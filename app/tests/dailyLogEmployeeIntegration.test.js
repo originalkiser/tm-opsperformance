@@ -34,11 +34,11 @@ for(const view of ['table','card'])for(const formula of ['simple','detailed'])te
  if(view==='card'){h.find(n=>n.type==='select').props.onChange({target:{value:'08:00:00'}});await h.flush()}
  assert.equal(h.picker().props.value,'  Nickname  ')
  const number=h.find(n=>n.type==='input'&&n.props.type==='number'&&n.props.min===0&&!n.props.disabled)
- number.props.onChange({target:{value:'3'}});await h.save()
+ number.props.onChange({target:{value:'30'}});await h.save()
  assert.equal(h.db[0].employee_name,'  Nickname  ');assert.equal(h.db[0].employee_id,'stable-identity')
  assert.ok(!('employee_name' in h.writes[0].body));assert.ok(!('employee_id' in h.writes[0].body))
  assert.equal(h.db[0].memberships_sold,2)
- assert.equal(h.db[0].opportunities,formula==='simple'?10:12)
+ assert.equal(h.db[0].opportunities,formula==='simple'?20:22)
  h.picker().props.onChange('Cam');await h.save()
  assert.equal(h.db[0].employee_name,'Cam');assert.equal(h.db[0].employee_id,'stable-identity')
  assert.equal(h.writes.at(-1).body.employee_name,'Cam')

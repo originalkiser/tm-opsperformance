@@ -14,7 +14,6 @@ const derive = (d, formula) => {
   return {
     tw:         toInt(d.total_washes),
     mw:         toInt(d.member_washes),
-    gr:         toInt(d.google_reviews),
     nm:         toInt(d.net_members),
     ms,
     opp,
@@ -27,7 +26,6 @@ const derive = (d, formula) => {
 
 const HEADERS = [
   ['Employee',         'text-left',                                                           ],
-  ['Google Reviews',   '',                                                                    ],
   ['Total Washes',     '',                                                                    ],
   ['Member Washes',    '',                                                                    ],
   ['Memberships Sold', 'bg-[#8ECFCB] text-tm-navy dark:bg-tm-teal/30 dark:text-white'        ],
@@ -41,7 +39,6 @@ const HEADERS = [
 
 const IMG_COLS = [
   { key: 'name', label: 'Employee',         align: 'left',   w: 90                    },
-  { key: 'gr',   label: 'Google\nReviews',  align: 'center', w: 68                    },
   { key: 'tw',   label: 'Total\nWashes',    align: 'center', w: 64                    },
   { key: 'mw',   label: 'Member\nWashes',   align: 'center', w: 68                    },
   { key: 'ms',   label: 'Memberships\nSold',align: 'center', w: 78, accent: 'teal'    },
@@ -65,7 +62,7 @@ export default function EmployeeSummary({ rows = [], opportunitiesFormula = 'det
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, d]) => ({ name, ...derive(d, opportunitiesFormula) }))
 
-  const sumFields = { total_washes: 0, member_washes: 0, google_reviews: 0, net_members: 0, basic: 0, good: 0, better: 0, best: 0 }
+  const sumFields = { total_washes: 0, member_washes: 0, net_members: 0, basic: 0, good: 0, better: 0, best: 0 }
   Object.values(deltaMap).forEach(d => {
     Object.keys(sumFields).forEach(f => { sumFields[f] += toInt(d[f]) })
   })
@@ -270,7 +267,6 @@ export default function EmployeeSummary({ rows = [], opportunitiesFormula = 'det
               {employees.map((emp, i) => (
                 <tr key={emp.name} className={i % 2 === 0 ? 'bg-[#f0f9f8] dark:bg-tm-dark-row-alt' : 'bg-white dark:bg-tm-dark-surface'}>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-1.5 font-medium font-brand dark:text-tm-dark-text">{emp.name}</td>
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(emp.gr)}</td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(emp.tw)}</td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(emp.mw)}</td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(emp.ms)}</td>
@@ -284,7 +280,6 @@ export default function EmployeeSummary({ rows = [], opportunitiesFormula = 'det
               ))}
               <tr className="bg-tm-sky/25 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">
                 <td className="border border-gray-300 dark:border-tm-dark-border px-3 py-1.5 font-brand dark:text-tm-dark-text">Totals</td>
-                <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(totals.gr)}</td>
                 <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(totals.tw)}</td>
                 <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(totals.mw)}</td>
                 <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center dark:text-tm-dark-text">{fmtNum(totals.ms)}</td>

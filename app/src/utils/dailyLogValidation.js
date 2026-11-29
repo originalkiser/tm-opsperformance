@@ -1,7 +1,7 @@
 import { chronoCompare, hasCount, positiveCount, validCount } from './dailyLogCounts.js'
 
 export const cumulativeFields = {
-  total_washes: 'Total Washes', member_washes: 'Member Washes', google_reviews: 'Google Reviews',
+  total_washes: 'Total Washes', member_washes: 'Member Washes',
   basic: 'Basic', good: 'Good', better: 'Better', best: 'Best', reactivations: 'Reactivations',
 }
 export function checkpointLabel(row) {

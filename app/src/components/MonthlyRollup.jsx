@@ -157,7 +157,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
   // ── Shared sub-components ─────────────────────────────────────────────────────
 
   const activeEmployees = employees.filter(emp =>
-    empLogs(emp).some(r => ['total_washes','member_washes','google_reviews','net_members','basic','good','better','best'].some(f => toInt(r[f]) > 0))
+    empLogs(emp).some(r => ['total_washes','member_washes','net_members','basic','good','better','best'].some(f => toInt(r[f]) > 0))
   )
 
   const TableHeader = ({ extraCols = [] }) => (
