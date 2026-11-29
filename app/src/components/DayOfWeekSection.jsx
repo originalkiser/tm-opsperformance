@@ -130,13 +130,13 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
         if (!empAccum[eKey]) {
           empAccum[eKey] = {
             dow, locId, name,
-            tw: 0, mw: 0, gr: 0, basic: 0, good: 0, btr: 0, bst: 0,
+            tw: 0, mw: 0, basic: 0, good: 0, btr: 0, bst: 0,
             dates: new Set(),
           }
         }
         const e = empAccum[eKey]
         e.tw    += d.total_washes;   e.mw  += d.member_washes
-        e.gr    += d.google_reviews; e.basic += d.basic; e.good += d.good
+        e.basic += d.basic; e.good += d.good
         e.btr   += d.better;         e.bst  += d.best
         e.dates.add(date)
       })
@@ -174,7 +174,6 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
         site:       loc?.name || e.locId,
         count:      n,
         avgMs:      Math.round(ms / n),
-        avgGr:      Math.round(e.gr / n),
         p_mix:      pct(e.btr + e.bst, ms),
         conversion: pct(ms, opp),
         pmixN:      pctN(e.btr + e.bst, ms),
@@ -417,7 +416,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
                             {fmtNum(showTotals ? e.ms : e.avgMs)}
                           </td>
                           <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-1.5 text-center dark:text-tm-dark-text">
-                            {fmtNum(showTotals ? e.gr : e.avgGr)}
+                            —
                           </td>
                           <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-1.5 text-center font-semibold ${convCls(e.conversion)}`}>{e.conversion}</td>
                           <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-1.5 text-center font-semibold ${pmixCls(e.p_mix)}`}>{e.p_mix}</td>

@@ -1,6 +1,6 @@
-import { hasCount, hasDailyLogCheckpoint, positiveCount, validCount } from './dailyLogCounts.js'
+import { hasCount, positiveCount, validCount } from './dailyLogCounts.js'
 import { employeeDeltasByDay } from './logMath.js'
-import { summarizeTeamSalesDay, teamSalesCheckpoints, teamSalesCounts } from './teamSalesCheckpoints.js'
+import { hasEmployeeCheckpoint, summarizeTeamSalesDay, teamSalesCheckpoints, teamSalesCounts } from './teamSalesCheckpoints.js'
 import { teamSalesEmployeeLogs } from './teamSalesIdentities.js'
 import { mappedEmployeeLogs } from './employeeMappingAttribution.js'
 
@@ -71,7 +71,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     const key = `${locationId}::${name.toLowerCase()}`
     if (!employees.has(key)) employees.set(key, { key, name: mapped.labels.get(key) || name, locationId, site: locationMap.get(locationId).name,
       formula: locationMap.get(locationId).opportunities_formula ?? 'detailed',
-      total_washes: 0, member_washes: 0, google_reviews: 0, basic: 0, good: 0, better: 0, best: 0,
+      total_washes: 0, member_washes: 0, basic: 0, good: 0, better: 0, best: 0,
       uncertain: new Set(), issues: [], employeeIds: new Set() })
     return employees.get(key)
   }
@@ -80,7 +80,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     if (row.id && seenIds.has(row.id)) {
       // Repeated identical read rows are not additional activity.
       const prior = seenIds.get(row.id)
-      if (['location_id', 'log_date', 'time_slot', 'split_index', 'employee_name', '_mappingOriginalName', ...COUNTS, ...(teamSales ? ['google_reviews', 'reactivations'] : [])].every(k => prior[k] === row[k])) {
+      if (['location_id', 'log_date', 'time_slot', 'split_index', 'employee_name', '_mappingOriginalName', ...COUNTS, ...(teamSales ? ['reactivations'] : [])].every(k => prior[k] === row[k])) {
         ensure(row.location_id, row.employee_name)?.employeeIds.add(row._mappingEmployeeId ?? row.employee_id ?? null)
         continue
       }
@@ -104,7 +104,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
       for (const [name, result] of summary.employees) {
         const employee = ensure(locationId, name)
         usedTeamSalesEmployees.add(employee.key)
-        for (const key of [...COUNTS, 'google_reviews']) employee[key] += result.values[key]
+        for (const key of COUNTS) employee[key] += result.values[key]
         for (const { field, text } of result.issues) {
           employee.uncertain.add(field)
           employee.issues.push(`${date}: ${field} — ${text}`)
@@ -118,7 +118,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     }
     const check = inspectEmployeeDay(day)
     const checkpoints = new Set()
-    const enteredRows = day.filter(hasDailyLogCheckpoint)
+    const enteredRows = day.filter(hasEmployeeCheckpoint)
     if (enteredRows.some(row => row.id && ambiguousIds.has(row.id)) || enteredRows.some(row => {
       const key = `${row.time_slot}:${row.split_index ?? 0}`
       if (checkpoints.has(key)) return true
@@ -131,7 +131,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     if (check.issues.length) attributionNotes.push({ locationId, site: locationMap.get(locationId).name, date, issues: check.issues })
     for (const [name, delta] of Object.entries(employeeDeltasByDay(check.rows))) {
       const employee = ensure(locationId, name)
-      for (const key of [...COUNTS, 'google_reviews']) employee[key] += delta[key]
+      for (const key of COUNTS) employee[key] += delta[key]
       if (washCountsPaired && delta.member_washes > delta.total_washes) employee.issues.push(`${date}: Attributed member washes exceed total washes; counts are inconsistent`)
     }
     for (const [name, fields] of check.uncertain) {
@@ -154,7 +154,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     if (opp != null && opp <= 0) issues.push('Opportunities must be positive; conversion is undefined')
     if ([...Object.values(values), ms, opp].some(v => v != null && !Number.isSafeInteger(v))) issues.push('Invalid accumulated count')
     const mix = ms == null ? null : ms > 0 ? (e.better + e.best) / ms : 0
-    return { ...e, ...values, ms, opp, gr: e.google_reviews,
+    return { ...e, ...values, ms, opp,
       pmixN: mix == null ? null : round(mix * 100), convN: rate == null ? null : round(rate * 100),
       p_mix: mix == null ? '—' : `${round(mix * 100).toFixed(1)}%`, conversion: rate == null ? '—' : `${round(rate * 100).toFixed(1)}%`,
       rate, mix, partial: e.uncertain.size > 0, issues, eligible: issues.length === 0,

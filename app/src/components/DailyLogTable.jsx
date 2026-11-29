@@ -41,7 +41,6 @@ export const TIME_SLOTS = [
 ]
 
 const COLUMN_DEFS = [
-  { key: 'google_reviews', label: 'Google\nReviews' },
   { key: 'total_washes',   label: 'Total\nWashes'   },
   { key: 'member_washes',  label: 'Member\nWashes'  },
   { key: 'basic',          label: 'Basic'            },
@@ -53,6 +52,12 @@ const COLUMN_DEFS = [
 ]
 
 const ALL_KEYS = COLUMN_DEFS.map(c => c.key)
+const savedColumnOrder = value => {
+  if (!Array.isArray(value)) return null
+  const order = value.filter(key => key !== 'google_reviews')
+  return order.length === ALL_KEYS.length && ALL_KEYS.every(key => order.includes(key)) ? order : null
+}
+
 
 const toInt = (v) => Math.max(0, parseInt(v) || 0)
 
@@ -163,7 +168,7 @@ function PasteModal({ onClose, onApply }) {
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-white text-xl leading-none">×</button>
         </div>
         <p className="text-xs text-gray-500 dark:text-tm-dark-muted mb-3 font-brand">
-          Copy the table from your spreadsheet and paste it below. Must include a header row with column names (Name, Time, Google Reviews, Total Washes, etc.).
+          Copy the table from your spreadsheet and paste it below. Must include a header row with column names (Name, Time, Total Washes, etc.).
         </p>
         <textarea
           autoFocus
@@ -243,9 +248,8 @@ export default function DailyLogTable({
   const roleKey = `tm_col_order_${profile?.role || 'default'}`
   const [columnOrder, setColumnOrder] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(roleKey))
-      if (Array.isArray(saved) && saved.length === ALL_KEYS.length &&
-          ALL_KEYS.every(k => saved.includes(k))) return saved
+      const saved = savedColumnOrder(JSON.parse(localStorage.getItem(roleKey)))
+      if (saved) return saved
     } catch {}
     return [...ALL_KEYS]
   })
@@ -266,9 +270,8 @@ export default function DailyLogTable({
   useEffect(() => {
     if (profileSyncedRef.current || !profile) return
     profileSyncedRef.current = true
-    const profileOrder = profile?.settings?.[roleKey]
-    if (Array.isArray(profileOrder) && profileOrder.length === ALL_KEYS.length &&
-        ALL_KEYS.every(k => profileOrder.includes(k))) {
+    const profileOrder = savedColumnOrder(profile.settings?.[roleKey])
+    if (profileOrder) {
       setColumnOrder(profileOrder)
       localStorage.setItem(roleKey, JSON.stringify(profileOrder))
     }
@@ -396,7 +399,7 @@ export default function DailyLogTable({
   const hydrateRow = (existing, timeSlot, splitIndex) => {
     if (!existing) return emptyRow(timeSlot, splitIndex)
     const hasData = existing.plans_lost_today != null || hasHourlyActivity(existing)
-    if (!hasData) return emptyRow(timeSlot, splitIndex)
+    if (!hasData && !Number(existing.google_reviews)) return emptyRow(timeSlot, splitIndex)
     return {
       ...existing,
       ...ALL_KEYS.reduce((acc, f) => ({ ...acc, [f]: existing[f] ?? '' }), {}),
@@ -446,6 +449,9 @@ export default function DailyLogTable({
       .sort((a, b) => a.time_slot.localeCompare(b.time_slot) || a.split_index - b.split_index)
       .map(d => hydrateRow(d, d.time_slot, d.split_index))
 
+    setRemovedSplitIndices(new Set(splitRows.flatMap((row, index) =>
+      Number(row.google_reviews) && !rowHasData(row) && !Number(row.net_members)
+        ? [baseRows.length + index] : [])))
     setRows([...baseRows, ...splitRows])
   }
 
@@ -550,7 +556,7 @@ export default function DailyLogTable({
     persistence.current.stage(row, !forceDelete && rowHasData(row) ? {
       location_id: locationIdRef.current, log_date: dateRef.current,
       time_slot: row.time_slot, split_index: row.split_index ?? 0,
-      google_reviews: toInt(row.google_reviews), total_washes: toInt(row.total_washes),
+      total_washes: toInt(row.total_washes),
       member_washes: toInt(row.member_washes), basic: toInt(row.basic), good: toInt(row.good),
       better: toInt(row.better), best: toInt(row.best),
       ...(formulaRef.current !== 'simple' ? { reactivations: toInt(row.reactivations) } : {}),
@@ -682,9 +688,8 @@ export default function DailyLogTable({
     snapshot.employeeChanges = [index]
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
     const next = [...rowsRef.current]
-    // Keep the id so a previously-saved split gets deleted (doSave/flushSave
-    // already delete any row that no longer rowHasData()).
-    next[index] = { ...emptyRow(next[index].time_slot, next[index].split_index), id: next[index].id }
+    const { time_slot, split_index, id, google_reviews } = next[index]
+    next[index] = { ...emptyRow(time_slot, split_index), id, google_reviews }
     rowsRef.current = next
     setRows(next)
     setRemovedSplitIndices(prev => new Set(prev).add(index))
@@ -717,7 +722,7 @@ export default function DailyLogTable({
 
     const KEY_W = {
       employee_name: 90, _time: 64,
-      google_reviews: 54, total_washes: 54, member_washes: 60,
+      total_washes: 54, member_washes: 60,
       basic: 44, good: 44, better: 44, best: 44, reactivations: 78, net_members: 54,
       _ms: 74, _opp: 72, _pmix: 55, _conv: 64,
     }
@@ -942,7 +947,6 @@ export default function DailyLogTable({
 
     const FIELD_MAP = {
       'name': 'employee_name',
-      'google reviews': 'google_reviews',
       'total washes': 'total_washes',
       'member washes': 'member_washes',
       'basic': 'basic',
@@ -1008,7 +1012,7 @@ export default function DailyLogTable({
     // Reactivations is only meaningful for shops using the Detailed opportunities formula
     .filter(c => c.key !== 'reactivations' || opportunitiesFormula !== 'simple')
 
-  const reportRows = rows.filter((_, index) => !removedSplitIndices.has(index))
+  const reportRows = rows.filter((row, index) => !removedSplitIndices.has(index) || Number(row.google_reviews))
   const reportCounts = runningDailyCounts(reportRows)
   const runningNets = runningNetMembers(reportRows, opportunitiesFormula)
   const calculatedNet = dailyNetMembers(reportRows, opportunitiesFormula)
@@ -1269,7 +1273,7 @@ export default function DailyLogTable({
           {/* Input grid */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             {[
-              'google_reviews', 'total_washes',
+              'total_washes',
               'member_washes',  'basic',
               'good',           'better',
               'best',           ...(opportunitiesFormula !== 'simple' ? ['reactivations'] : []),

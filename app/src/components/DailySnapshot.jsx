@@ -30,7 +30,6 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
       name,
       ms,
       opp,
-      gr:         d.google_reviews,
       conversion: pct(ms, opp),
       pmix:       pct(d.better + d.best, ms),
     }
@@ -257,7 +256,6 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
           { text: emp.conversion, color: convFg(emp.conversion) },
           { text: '  ·  P-Mix: ', color: C.muted },
           { text: emp.pmix, color: pmixFg(emp.pmix) },
-          ...(emp.gr > 0 ? [{ text: '  ·  Reviews: ', color: C.muted }, { text: String(emp.gr), color: C.muted }] : []),
         ]
         let subX = empAreaX + 44
         for (const part of subParts) {
@@ -384,11 +382,6 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
                     <span className="text-[10px] text-gray-500 dark:text-tm-dark-muted font-brand">
                       P-Mix: <span className={`font-semibold ${pmixTextCls(emp.pmix)}`}>{emp.pmix}</span>
                     </span>
-                    {emp.gr > 0 && (
-                      <span className="text-[10px] text-gray-500 dark:text-tm-dark-muted font-brand">
-                        Reviews: <span className="font-semibold text-tm-blue dark:text-tm-teal">{emp.gr}</span>
-                      </span>
-                    )}
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0">

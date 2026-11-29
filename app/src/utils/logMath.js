@@ -3,10 +3,11 @@ import { runningDailyCounts } from './dailyLogCounts.js'
 export { chronoCompare } from './dailyLogCounts.js'
 const toInt = (v) => Math.max(0, parseInt(v) || 0)
 
-export const FIELDS = [
-  'total_washes', 'member_washes', 'google_reviews',
+const FIELDS = [
+  'total_washes', 'member_washes',
   'basic', 'good', 'better', 'best', 'net_members',
 ]
+const cumulativeFields = FIELDS.filter(field => field !== 'net_members')
 
 /**
  * Returns the latest time-slot row that has any data entered for a shop day.
@@ -30,7 +31,7 @@ export function shopTotals(rows, formula = 'detailed') {
  * all accumulate into a single entry keyed by the first-seen capitalization.
  */
 export function employeeDeltasByDay(allDayRows) {
-  const sorted = [...runningDailyCounts(allDayRows)].map(([row, counts]) => ({ ...row, ...counts }))
+  const sorted = [...runningDailyCounts(allDayRows, cumulativeFields)].map(([row, counts]) => ({ ...row, ...counts }))
   const result    = {}   // lowercase key → accumulated deltas
   const canonical = {}   // lowercase key → first-seen display name
 

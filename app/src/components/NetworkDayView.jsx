@@ -77,7 +77,7 @@ function HourlyTable({ rows, thresholds, formula }) {
   const qualifying = [...rows]
     .sort((a, b) => a.time_slot.localeCompare(b.time_slot) || (a.split_index ?? 0) - (b.split_index ?? 0))
     .filter(r => r.employee_name || r.plans_lost_today != null || [
-      'google_reviews','total_washes','member_washes','basic','good','better','best','reactivations','net_members',
+      'total_washes','member_washes','basic','good','better','best','reactivations','net_members',
     ].some(f => toInt(r[f]) > 0))
 
   if (!qualifying.length) {
@@ -91,7 +91,6 @@ function HourlyTable({ rows, thresholds, formula }) {
   const COLS = [
     { key: 'time_slot',     label: 'Time'           },
     { key: 'employee_name', label: 'Employee'        },
-    { key: 'google_reviews',label: 'Google'          },
     { key: 'total_washes',  label: 'Total\nWashes'   },
     { key: 'member_washes', label: 'Member\nWashes'  },
     { key: 'basic',         label: 'Basic'           },
@@ -155,7 +154,6 @@ function HourlyTable({ rows, thresholds, formula }) {
                 <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-xs dark:text-tm-dark-text">
                   {row.employee_name || ''}
                 </td>
-                {cell(fmtNum(row.google_reviews))}
                 {cell(fmtNum(row.total_washes))}
                 {cell(fmtNum(row.member_washes))}
                 {cell(toInt(row.basic)          || '')}

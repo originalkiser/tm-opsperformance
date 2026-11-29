@@ -170,7 +170,7 @@ test('mapping read failure or missing RPC withholds scores rather than hiding ap
 
 test('zero and negative opportunities show unranked reasons and missing conversion in UI and exports',async()=>{
  for(const total of [0,-1]) {
-  const data=total===0?[row('Invalid','08:00:00',0,0)]:[{...row('Invalid','08:00:00',1,0),member_washes:2}]
+  const data=total===0?[{...row('Invalid','08:00:00',1,0),member_washes:1}]:[{...row('Invalid','08:00:00',1,0),member_washes:2}]
   const h=await table(data),spec=h.csv(),html=h.html()
   assert.match(html,/Unranked/);assert.match(html,/Opportunities must be positive/)
   assert.equal(spec.rows[0][7],'—');assert.equal(spec.rows[0][9],'')

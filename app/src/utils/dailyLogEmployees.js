@@ -55,6 +55,7 @@ export async function saveDailyLogCheckpoint(client, row, payload) {
 
 const checkpointKey = row => `${row.time_slot}|${row.split_index ?? 0}`
 const conflict = () => new Error('This checkpoint changed in another session. Reload this date before saving again.')
+const activityFields = ['total_washes', 'member_washes', 'basic', 'good', 'better', 'best', 'reactivations']
 const same = (a, b) => a === b || (a == null && b == null)
 
 // One queue per mounted location/business date, shared by hourly and loss writes.
@@ -126,6 +127,22 @@ export function dailyLogPersistence(client, locationId, date, onSaved = () => {}
           const anchor = await checked(scope(client.from('daily_logs').select('*')).eq('time_slot', '08:00:00').eq('split_index', 0).maybeSingle())
           if (anchor?.plans_lost_today != null) throw new Error('This historical Net Members checkpoint cannot be safely deleted on a calculated day.')
         }
+        // A removed checkpoint can still hold historical reviews. Retain the
+        // record and clear only the activity that the Daily Log can edit.
+        if (Number(record.google_reviews) !== 0 && record.google_reviews != null) {
+          const cleared = Object.fromEntries(
+            [...activityFields, 'memberships_sold', 'opportunities']
+              .filter(key => Number(record[key]) !== 0 && record[key] != null)
+              .map(key => [key, 0]),
+          )
+          if (record.employee_name) cleared.employee_name = null
+          const saved = Object.keys(cleared).length
+            ? await checked(cas(scope(client.from('daily_logs').update(cleared)), record).select('*').maybeSingle())
+            : record
+          if (!saved) throw conflict()
+          commit(entry, saved, intent, revision)
+          continue
+        }
         const removed = await checked(cas(scope(client.from('daily_logs').delete()), record).select('*').maybeSingle())
         if (!removed) throw conflict()
         entry.deleted = { ...record }
@@ -142,8 +159,7 @@ export function dailyLogPersistence(client, locationId, date, onSaved = () => {}
         }
         const body = restore ? { ...restore, employee_name: name } : { ...fields, employee_name: name, id: entry.insertId }
         if (restore) {
-          const raw = ['google_reviews', 'total_washes', 'member_washes', 'basic', 'good', 'better', 'best', 'reactivations']
-          const changed = raw.filter(key => key in fields && Number(fields[key]) !== Number(restore[key]))
+          const changed = activityFields.filter(key => key in fields && Number(fields[key]) !== Number(restore[key]))
           for (const key of changed) body[key] = fields[key]
           if (changed.length) { body.memberships_sold = fields.memberships_sold; body.opportunities = fields.opportunities }
         }

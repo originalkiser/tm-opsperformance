@@ -1,10 +1,10 @@
-import { chronoCompare, enteredCount, hasDailyLogCheckpoint, validCount } from './dailyLogCounts.js'
+import { chronoCompare, enteredCount, validCount } from './dailyLogCounts.js'
 
 export const teamSalesCounts = ['total_washes', 'member_washes', 'basic', 'good', 'better', 'best']
-const fields = [...teamSalesCounts, 'google_reviews']
+export const hasEmployeeCheckpoint = row => [...teamSalesCounts, 'reactivations'].some(field => enteredCount(row[field]))
 
 export function teamSalesCheckpoints(rows) {
-  return [...rows].sort(chronoCompare).filter(hasDailyLogCheckpoint)
+  return [...rows].sort(chronoCompare).filter(hasEmployeeCheckpoint)
 }
 
 export function summarizeTeamSalesDay(rows, conflictingIds) {
@@ -16,13 +16,13 @@ export function summarizeTeamSalesDay(rows, conflictingIds) {
     const name = row.employee_name?.trim().toLowerCase()
     if (name && !employees.has(name)) employees.set(name, { values: {}, issues: [] })
   }
-  for (const field of fields) {
+  for (const field of teamSalesCounts) {
     let previous = 0, unresolvedCheckpoint = false
     const balances = new Map()
     const issue = (name, text) => {
       const employee = employees.get(name)
-      if (employee && field !== 'google_reviews') employee.issues.push({ field, text })
-      if (field !== 'google_reviews') notes.add(`${field}: ${text}`)
+      if (employee) employee.issues.push({ field, text })
+      notes.add(`${field}: ${text}`)
     }
     const increase = (owner, amount) => {
       const [low, high] = balances.get(owner) ?? [0, 0]

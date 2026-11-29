@@ -93,3 +93,10 @@ test('dashboard, hourly attribution and net members carry independent fields thr
  assert.equal(shopTotals(entries).time_slot,'10:00:00')
  assert.deepEqual(entries,before)
 })
+
+test('historical reviews remain in site totals without employee attribution or decrease warnings', () => {
+  const rows = [row('09:00:00', 10, 2, { google_reviews: 7 }), row('10:00:00', 20, 4, { google_reviews: 3 })]
+  assert.deepEqual(cumulativeLogWarnings(rows), [])
+  assert.equal(shopTotals(rows).google_reviews, 3)
+  assert.equal(Object.hasOwn(employeeDeltasByDay(rows).Employee, 'google_reviews'), false)
+})
