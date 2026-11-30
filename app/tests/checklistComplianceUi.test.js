@@ -16,6 +16,7 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     ...compliance, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
     fetchChecklistCompliance: async (_client, range) => { calls.push(range); if (slow) return new Promise((resolve, reject) => pending.push({ resolve, reject })); if (fail) throw new Error('Report unavailable'); return payload || snapshot() },
     downloadComplianceCsv: (...args) => exports.push(args),
+    downloadChecklistComplianceWorkbook: options => exports.push(options),
   })
   return { ...h, calls, exports, pending, auth: value => { auth = value; h.render() } }
 }
@@ -139,4 +140,22 @@ test('new weekly UI preserves separate late, overdue and draft filters and shows
  change(h,'Completion status','overdue');h.render();assert.equal(bodyRows(h).length,1)
  change(h,'Completion status','progress');h.render();assert.equal(bodyRows(h).length,1)
  h.unmount()
+})
+
+test('Excel uses the selected market and location and only excludes dates from the workbook', async () => {
+  const h = fixture(); await h.flush()
+  change(h, 'Market', 'North')
+  change(h, 'Location', 'a')
+  change(h, 'Date to exclude', '2026-11-09')
+  button(h, 'Exclude date').props.onClick()
+  await button(h, 'Export Excel').props.onClick()
+  const [options] = h.exports
+  assert.deepEqual(options.locations.map(location => location.id), ['a'])
+  assert.deepEqual(options.rows.map(row => row.site.id), ['a'])
+  assert.deepEqual(options.excludedDates, ['2026-11-09'])
+  assert.equal(text(overall(h)), '100%')
+  h.find(node => node.props['aria-label'] === 'Include 2026-11-09 again').props.onClick()
+  await button(h, 'Export Excel').props.onClick()
+  assert.deepEqual(h.exports[1].excludedDates, [])
+  h.unmount()
 })
