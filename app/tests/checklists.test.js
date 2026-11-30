@@ -30,7 +30,7 @@ test('required responses/evidence, failure/N/A explanations, name and signature;
   answers[first.id]={value:'N/A',explanation:'Not applicable'}
   assert.match(validateChecklist(t.definition,answers,evidence,'Test Manager')[first.id],/Choose/)
   const conditional=t.definition.find(i=>i.na_allowed)
-  if(conditional){answers[first.id]={value:first.options[0]};answers[conditional.id]={value:'N/A'};assert.match(validateChecklist(t.definition,answers,evidence,'Test Manager')[conditional.id],/explanation/)}
+  if(conditional){answers[first.id]={value:first.options[0]};answers[conditional.id]={value:'N/A'};assert.equal(validateChecklist(t.definition,answers,evidence,'Test Manager')[conditional.id], undefined)}
  }
 })
 test('single-selection and overflow explanations; Admin-configurable conditional evidence',()=>{
@@ -150,4 +150,19 @@ test('lifecycle error explanation fails closed on permission/read/network errors
  const client={from(){throw Error('Unrelated errors must not trigger a lifecycle lookup')}}
  assert.equal(await checklistUploadRejection(client,'draft',{status:500,message:'Different error'}),null)
  assert.equal(await checklistUploadRejection(client,'draft',{status:401,message:'Expired session'}),null)
+})
+
+test('active written follow-up replaces parent explanation and still requires a response and evidence', () => {
+ const parent = { id: 'q', type: 'yesno', options: ['Yes','No'], failure_values: ['No'], critical: true, na_allowed: true }
+ const follow = { id: 'f', type: 'text', options: [], failure_values: [], required: false, photo_required: true,
+  condition: { item_id: parent.id, value: 'No' } }
+ const signature = { id: 'sig', item_id: null, kind: 'signature' }
+ const photo = { id: 'pic', item_id: 'f', kind: 'photo' }
+ const items = [parent, follow]
+ assert.deepEqual(validateChecklist(items, {q:{value:'N/A'}}, [signature], 'Manager'), {})
+ assert.deepEqual(validateChecklist(items, {q:{value:'Yes'}}, [signature], 'Manager'), {})
+ assert.match(validateChecklist(items, {q:{value:'No'}}, [signature], 'Manager').f, /response/)
+ assert.match(validateChecklist(items, {q:{value:'No'},f:{value:'Repair required'}}, [signature], 'Manager').f, /photo/)
+ assert.deepEqual(validateChecklist(items, {q:{value:'No'},f:{value:'Repair required'}}, [signature,photo], 'Manager'), {})
+ assert.match(validateChecklist([parent], {q:{value:'No'}}, [signature], 'Manager').q, /explanation/)
 })

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import ChecklistSignature from './ChecklistSignature'
 import ChecklistCamera from './ChecklistCamera'
-import { validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
+import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
 export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, admin = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
@@ -312,7 +312,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           <textarea aria-label={`Written response ${item.id}`} className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.value || ''} onChange={event => change(item.id, 'value', event.target.value)} />
         </label> : <div className="flex flex-wrap gap-2">{[...item.options, ...(item.na_allowed ? ['N/A'] : [])].map(option => <label key={option} className="min-h-11 flex items-center gap-2 border rounded px-3 text-sm cursor-pointer">
           <input type="radio" name={item.id} value={option} checked={answers[item.id]?.value === option} onChange={() => change(item.id, 'value', option)} className="w-5 h-5 shrink-0" />{option}</label>)}</div>}
-        {(item.explanation_required || item.failure_values.includes(answers[item.id]?.value) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{managementAudit && answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation / N/A reason'}
+        {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
           <textarea className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.explanation || ''} onChange={event => change(item.id, 'explanation', event.target.value)} /></label>}
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}

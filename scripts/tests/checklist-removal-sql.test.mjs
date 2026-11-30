@@ -92,3 +92,56 @@ test('empty templates and forged changes stay rejected; remaining IDs/flags and 
   await db.exec('reset role');await assert.rejects(db.exec(migration),/differs from the reviewed baseline/);await db.exec('rollback')
  }finally{await db.close()}
 })
+
+test('operational follow-up migration preserves editor scope and shares the validator across QR and account submission',async()=>{
+ const {db,today}=await fixture()
+ try {
+  await db.exec('reset role')
+  await db.exec(sql('20261122231616_management_audit_optional_na_reason.sql'))
+  await db.exec(sql('20261130202452_operational_checklist_validation_followups.sql'))
+  await actor(db,admin)
+  const state=await editor(db,'read'), original=state.published.definition
+  const parent=original[0], trigger=parent.failure_values[0]
+  const follow={ id:'q-00000000-0000-4000-8000-000000000001',section:parent.section,text:'Describe the issue',instruction:'',
+   type:'text',options:[],failure_values:[],critical:false,photo_required:true,photo_min_count:1,na_allowed:false,required:true,
+   condition:{item_id:parent.id,value:trigger} }
+  const draft=[{...parent,na_allowed:true},follow,...original.slice(1)]
+  await assert.rejects(editor(db,'save',state,[follow,...draft.slice(2)]),/after their parent/)
+  await assert.rejects(editor(db,'save',state,[draft[0],{...follow,condition:{...follow.condition,value:'Invented response'}},...draft.slice(2)]),/valid triggering response/)
+  await assert.rejects(editor(db,'save',state,[follow,draft[0],...draft.slice(2)]),/after their parent/)
+  await actor(db,store);await assert.rejects(editor(db,'save',state,draft),/Super Admin/)
+  await actor(db,admin)
+  let edited=await editor(db,'save',state,draft)
+  await editor(db,'preview',edited)
+  edited=await editor(db,'publish',edited)
+  assert.equal(edited.published.definition[1].condition.item_id,parent.id)
+  const historic=await root(db,'select definition from configuration_private.template_versions where template_key=$1 and version=$2',['midday',state.published.version])
+  assert.deepEqual(historic[0].definition,original)
+
+  await configure(db)
+  const qr='a'.repeat(64)
+  const qrDraft=(await guest(db,'start',{template_key:'midday'})).submission
+  const qrAnswers={...allAnswers(qrDraft),[parent.id]:{value:trigger}}
+  delete qrAnswers[follow.id]
+  await assert.rejects(saveNew(db,qrDraft,true,null,qr,qrAnswers),/Required response: Describe the issue/)
+  qrAnswers[follow.id]={value:'Fixture issue'}
+  await assert.rejects(saveNew(db,qrDraft,true,null,qr,qrAnswers),/Photo required: Describe the issue/)
+  await ready(db,qrDraft,null,qr)
+  assert.equal((await saveNew(db,qrDraft,true,null,qr,qrAnswers)).submission.status,'submitted')
+
+  const priorDay=(await root(db,'select ($1::date-1)::text d',[today]))[0].d
+  const signed=(await start(db,'midday',store,null,priorDay)).submission
+  await ready(db,signed)
+  const na={...allAnswers(signed),[parent.id]:{value:'N/A'}}
+  delete na[follow.id]
+  assert.equal((await saveNew(db,signed,true,store,null,na)).submission.status,'submitted')
+
+  await actor(db,admin)
+  const remove=await editor(db,'save',edited,draft.slice(2))
+  assert.equal(remove.draft.definition.some(q=>q.id===follow.id||q.id===parent.id),false)
+  assert.equal(remove.published.definition.some(q=>q.id===follow.id),true)
+  const audit=await editor(db,'read',null,null,'monthly_site_assessment')
+  const protectedChild=audit.published.definition.find(q=>q.condition)
+  await assert.rejects(editor(db,'save',audit,audit.published.definition.filter(q=>q.id!==protectedChild.id),'monthly_site_assessment'),/Cannot remove conditional/)
+ }finally{await db.close()}
+})

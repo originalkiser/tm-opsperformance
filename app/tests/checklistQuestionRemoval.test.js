@@ -36,14 +36,34 @@ test('cancel keeps question and unsaved wording; confirmed removal is local unti
  await button(h,'Publish new version').props.onClick();await h.flush()
  assert.deepEqual(h.state().published.definition.map(i=>i.id),['two']);assert.equal(h.state().published.version,2);h.unmount()
 })
-test('protected removal buttons are disabled with explanations, including both ends of conditional chains',async()=>{
+test('protected removal buttons are disabled with explanations, including required signatures and system dependencies',async()=>{
  const def=[first,{...second,signature_required:true},{...question('follow'),condition:{item_id:'one',value:'Not Completed'}},question('weekly-9')]
  const h=fixture({definition:def,key:'weekly'});button(h,'Fictional checklist').props.onClick();await h.flush()
- for(let n=1;n<=4;n++){const b=button(h,`Remove question ${n}`);assert.equal(b.props.disabled,true);assert.ok(h.find(node=>node.props?.id===b.props['aria-describedby']))}
+ for(const n of [2,4]){const b=button(h,`Remove question ${n}`);assert.equal(b.props.disabled,true);assert.ok(h.find(node=>node.props?.id===b.props['aria-describedby']))}
  button(h,'Remove question 2').props.onClick();assert.equal(h.confirmations.length,0);assert.ok(h.find(n=>n.props?.role==='alert'));h.unmount()
 })
 test('last question cannot be removed and missing metadata does not mutate questions',()=>{
  assert.match(questionRemovalReason('midday',first,[first]),/at least one/)
  assert.equal(questionRemovalReason('midday',first,[first,second]),'')
  const sig={...first,signature_required:true};assert.match(questionRemovalReason('midday',first,[first,second],[sig,second]),/signature/)
+})
+
+
+test('add a written follow-up, edit its trigger, and confirm cascading removal',async()=>{
+ const h=fixture({definition:[first,second],confirm:false})
+ button(h,'Fictional checklist').props.onClick();await h.flush()
+ button(h,'Add written follow-up to Question 1').props.onClick()
+ const trigger=button(h,'Trigger for Question 2')
+ assert.equal(trigger.props.value,'Not Completed')
+ trigger.props.onChange({target:{value:'Completed'}})
+ assert.equal(button(h,'Move question 2 up').props.disabled,true)
+ button(h,'Remove question 1').props.onClick()
+ assert.match(h.confirmations[0],/Also remove these follow-ups:[\s\S]*New written follow-up/)
+ assert.ok(button(h,'Trigger for Question 2'))
+ h.allow(true)
+ button(h,'Remove question 1').props.onClick()
+ assert.equal(button(h,'Remove question 2'),undefined)
+ await button(h,'Save unpublished draft').props.onClick();await h.flush()
+ assert.deepEqual(h.calls.find(c=>c.action==='save').extra.p_definition.map(item=>item.id),['two'])
+ h.unmount()
 })
