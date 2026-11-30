@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dailyNetMembers, hasLegacyNet, parsePlansLost, lossWriter } from '../src/utils/dailyMemberships.js'
+import { dailyNetMembers, runningNetMembers, hasLegacyNet, parsePlansLost, lossWriter } from '../src/utils/dailyMemberships.js'
 import { shopTotals, employeeDeltasByDay } from '../src/utils/logMath.js'
+import { dashboardDailyNet } from '../src/utils/dashboardNetMembers.js'
 const rows = lost => [
   { time_slot: '08:00:00', split_index: 0, plans_lost_today: lost, total_washes: 10, member_washes: 2, basic: 3, net_members: 0 },
   { time_slot: '09:00:00', split_index: 0, total_washes: 30, member_washes: 10, basic: 7, best: 2, employee_name: 'Alex', net_members: 0 },
@@ -53,4 +54,32 @@ test('failed saves surface errors and the queue permits a retry', async () => {
   const write = lossWriter({ from() { return { async upsert() { return { error: fail ? { message: 'denied' } : null } } } } }, 'a', '2026-10-20')
   await assert.rejects(write(2), e => e.message === 'denied')
   fail = false; await write(0)
+})
+
+test('Plano Nov 11 replay preserves the 7 PM balance through an unsaved closing row', () => {
+  const scope = { location_id: '1516-Plano', log_date: '2026-11-11' }
+  const data = [
+    { ...scope, time_slot: '08:00:00', plans_lost_today: 3 },
+    { ...scope, time_slot: '17:00:00', basic: 1, best: 2 },
+    { ...scope, time_slot: '19:00:00', basic: 0, best: '', total_washes: 42 },
+    { time_slot: '20:00:00', basic: '', best: 0 },
+  ]
+  assert.equal(runningNetMembers(data).get(data[2]), 0)
+  assert.equal(dailyNetMembers(data), 0)
+  assert.equal(shopTotals(data).net_members, 0)
+  assert.equal(dashboardDailyNet(data), 0)
+})
+
+test('closing totals use independent carry-forward, corrections and the site formula', () => {
+  const scope = { location_id: 'example', log_date: '2026-11-12' }
+  const data = [
+    { ...scope, time_slot: '08:00:00', plans_lost_today: 7 },
+    { ...scope, time_slot: '10:00:00', basic: 4, best: 2, reactivations: 3 },
+    { ...scope, time_slot: '12:00:00', basic: 2, best: 0, reactivations: '' },
+    { ...scope, time_slot: '20:00:00', basic: 0 },
+  ]
+  assert.equal(runningNetMembers(data).get(data[3]), 0)
+  assert.equal(dailyNetMembers(data), 0)
+  assert.equal(dailyNetMembers(data, 'simple'), -3)
+  assert.equal(dashboardDailyNet(data, 'simple'), -3)
 })
