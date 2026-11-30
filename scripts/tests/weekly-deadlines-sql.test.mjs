@@ -203,3 +203,36 @@ test('Tuesday cutover keeps the final legacy draft, preserves history, and exclu
   assert.equal((await guest(db,'context')).weekly_periods.at(-1).period_date,'2026-12-15')
  } finally {await db.close()}
 })
+
+test('assigned Store sees five operational statuses without gaining submission or evidence access',async()=>{
+ const db=await fixture();try{
+  await configure(db)
+  const qr='a'.repeat(64)
+  const day='2026-11-30'
+  const ids=[]
+  for (const key of ['opening','midday','closing','weekly','weekly_pm']) {
+   const who=key==='closing'?store:null
+   const token=who?null:qr
+   const row=who?(await start(db,key,who,null,day)).submission:(await guest(db,'start',{template_key:key,period_date:day})).submission
+   ids.push(row.id)
+   if(key!=='weekly_pm'){await ready(db,row,who,token);await saveNew(db,row,true,who,token)}
+  }
+  await db.exec('reset role')
+  await db.exec(file('20261130180421_checklist_occurrence_status.sql'))
+  const {other}=await import('./helpers/checklistPhotoFixture.mjs')
+  await actor(db,other)
+  const read=async(location=site,date=day)=>(await db.query('select public.checklist_occurrence_status($1,$2) j',[location,date])).rows[0].j
+  const data=await read()
+  assert.deepEqual(Object.fromEntries(data.occurrences.map(x=>[x.template_key,x.status])),
+   {opening:'submitted',midday:'submitted',closing:'submitted',weekly:'submitted',weekly_pm:'draft'})
+  assert.ok(data.occurrences.every(x=>Object.keys(x).sort().join() === 'period_date,status,template_key'))
+  assert.deepEqual((await db.query('select id from public.checklist_submissions where id=any($1::uuid[])',[ids])).rows,[])
+  await assert.rejects(read(away),{code:'42501'})
+  await assert.rejects(read(site,'2026-12-01'),/Valid checklist date/)
+  await assert.rejects(api(db,'read',{id:ids[0]},other),{code:'42501'})
+  await actor(db,null,'anon')
+  await assert.rejects(read(),{code:'42501'})
+  await actor(db,admin)
+  assert.equal((await read()).occurrences.length,5)
+ }finally{await db.close()}
+})

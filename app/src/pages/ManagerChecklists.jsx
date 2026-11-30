@@ -9,7 +9,7 @@ import { validateWeeklyPeriods } from '../utils/checklistWeekly'
 import { addChecklistDays } from '../utils/checklistCompliance'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase, supabasePublicKey } from '../lib/supabase'
-import { checklistPeriod, completionStatus, localChecklistDate } from '../utils/checklistRules'
+import { checklistPeriod, localChecklistDate } from '../utils/checklistRules'
 import { createChecklistTransport, findChecklistOccurrence } from '../utils/checklistAccess'
 import '../styles/boldPages.css'
 
@@ -24,6 +24,8 @@ export default function ManagerChecklists({ audit } = {}) {
   const [site, setSite] = useState(audit ? '' : locations[0]?.id || ''), [date, setDate] = useState(''), [form, setForm] = useState(null)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
+  const [siteStatus, setSiteStatus] = useState(null)
+  const sharedStatus = !audit && !admin
   const [existing, setExisting] = useState(null)
   const request = useRef(0), opening = useRef(false)
   useEffect(() => { setExisting(null) }, [site, date, user?.id, authorized])
@@ -31,11 +33,18 @@ export default function ManagerChecklists({ audit } = {}) {
   const selected = scope.find(location => location.id === site)
   let today = ''
   try { today = localChecklistDate(selected?.timezone) } catch { /* Invalid zones block starting a checklist. */ }
-  useEffect(() => { setDate(today) }, [site, today])
+  const previousDay = useRef({ site: '', today: '' })
+  useEffect(() => {
+    const previous = previousDay.current
+    previousDay.current = { site, today }
+    setDate(selectedDate => previous.site !== site || !selectedDate || selectedDate === previous.today ? today : selectedDate)
+  }, [site, today])
+  const statusKey = `${user?.id}:${site}:${date}`
   async function load() {
     if (!authorized || !site || !date || (audit && !selected)) { setTemplates([]); setRows([]); setForm(null); return }
     const current = ++request.current
     setError(''); setExisting(null); setBusy(true)
+    if (sharedStatus) setSiteStatus(null)
     try {
       if (audit) {
         const [templateResult, rowResult] = await Promise.all([
@@ -57,7 +66,7 @@ export default function ManagerChecklists({ audit } = {}) {
         readRows().in('template_key', displayOrder).gte('period_date', start).lte('period_date', date || start).order('created_at'),
         readRows().in('template_key', auditKeys)
           .gte('period_date', date ? checklistPeriod({ cadence: 'quarterly' }, date) : start).lte('period_date', date || start).order('created_at'),
-        supabase.rpc('checklist_weekly_periods', { p_location: site, p_date: date }),
+        supabase.rpc(sharedStatus ? 'checklist_occurrence_status' : 'checklist_weekly_periods', { p_location: site, p_date: date }),
         readRows().in('template_key', ['weekly','weekly_pm']).gte('period_date', addChecklistDays(start,-8)).lte('period_date', addChecklistDays(start,-1)).order('created_at'),
       ])
       if (current !== request.current) return
@@ -67,7 +76,10 @@ export default function ManagerChecklists({ audit } = {}) {
         (displayOrder.indexOf(a.key) < 0 ? displayOrder.length : displayOrder.indexOf(a.key)) -
         (displayOrder.indexOf(b.key) < 0 ? displayOrder.length : displayOrder.indexOf(b.key))))
       const auditRows = (results[2].data || []).filter(row => row.period_date === checklistPeriod({ cadence: row.template_key === auditKeys[0] ? 'monthly' : 'quarterly' }, date || start))
-      const periods = validateWeeklyPeriods(results[3].data)
+      const status = results[3].data
+      if (sharedStatus && !Array.isArray(status?.occurrences)) throw new Error('Checklist status could not be verified. Refresh before starting.')
+      const periods = validateWeeklyPeriods(sharedStatus ? status.weekly_periods : status)
+      if (sharedStatus) setSiteStatus({ key: statusKey, occurrences: status.occurrences })
       setWeeklyPeriods(periods)
       const previous = new Set(periods.filter(p => p.previous).map(p => p.period_date))
       setRows([...(results[1].data || []), ...(results[4].data || []).filter(row => previous.has(row.period_date)), ...auditRows])
@@ -75,9 +87,27 @@ export default function ManagerChecklists({ audit } = {}) {
     } catch (error) { if (current === request.current) setError(error.message) } finally { if (current === request.current) setBusy(false) }
   }
   useEffect(() => { load(); return () => { request.current++ } }, [date, site, user?.id, authorized])
+  useEffect(() => {
+    if (!sharedStatus || !authorized || form || !site || !date || typeof window === 'undefined' || typeof document === 'undefined') return
+    const refresh = () => {
+      if (opening.current || document.visibilityState === 'hidden') return
+      let currentDate
+      try { currentDate = localChecklistDate(selected?.timezone) } catch { return }
+      // Preserve an explicitly selected historical date, but follow midnight
+      // when the screen was showing the previous current business day.
+      if (date === today && currentDate !== today) setDate(currentDate)
+      else load()
+    }
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [sharedStatus, authorized, form, site, date, today, user?.id])
   useEffect(() => { if (!audit && !admin && scope.length && !scope.some(location => location.id === site)) setSite(scope[0].id) }, [locations, site])
   async function open(template, record, periodOverride) {
-    if (opening.current) return
+    if (opening.current || (!record && sharedStatus && siteStatus?.key !== statusKey)) return
     if (audit) {
       const templateKey = record?.template_key || template?.key
       if (!authorized || !selected || !today || date !== today || templateKey !== audit.key) return
@@ -146,9 +176,19 @@ export default function ManagerChecklists({ audit } = {}) {
           const period = option.period_date
           const records = rows.filter(row => row.location_id === site)
           const record = records.find(row => row.template_key === template.key && row.period_date === period)
-          return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={record?.status || 'available'}>
-            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2><p className="tm-checklist-card-meta"><span className="tm-checklist-status">{completionStatus(template, period, records)}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
-            <button disabled={busy || date > today} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{record?.status === 'submitted' ? 'View submission' : record?.status === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : audit ? 'Start audit' : 'Start checklist'}</button>
+          const confirmedStatus = sharedStatus && siteStatus?.key === statusKey
+            ? siteStatus.occurrences.find(row => row.template_key === template.key && row.period_date === period)?.status
+            : undefined
+          const statusUnavailable = sharedStatus && siteStatus?.key !== statusKey
+          const displayStatus = confirmedStatus || record?.status
+          const statusText = statusUnavailable ? (busy ? 'Checking status…' : 'Status unavailable')
+            : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
+            : displayStatus === 'draft' ? 'Draft' : 'Available'
+          return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
+            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2><p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
+            {sharedStatus && displayStatus && !record ? <p className="text-sm">
+              {displayStatus === 'submitted' ? 'Completed for this location' : 'Continue from the original account or store QR.'}
+            </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : audit ? 'Start audit' : 'Start checklist'}</button>}
           </section>
         }))}</div></div>)}
         {!audit && site && <ChecklistOpenWork key={site} locationId={site} onOpen={record => open(null, record)} disabled={busy} />}
