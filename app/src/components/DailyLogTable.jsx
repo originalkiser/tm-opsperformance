@@ -61,8 +61,10 @@ const savedColumnOrder = value => {
 
 const toInt = (v) => Math.max(0, parseInt(v) || 0)
 
-const emptyRow = (timeSlot, splitIndex = 0) =>
+const emptyRow = (locationId, logDate, timeSlot, splitIndex = 0) =>
   ALL_KEYS.reduce((acc, f) => ({ ...acc, [f]: '' }), {
+    location_id: locationId,
+    log_date: logDate,
     time_slot: timeSlot,
     split_index: splitIndex,
     employee_name: '',
@@ -219,7 +221,7 @@ export default function DailyLogTable({
   const [lossError, setLossError] = useState('')
   const [logLoaded, setLogLoaded] = useState(false)
   const lossRevision = useRef(0)
-  const [rows, setRows]       = useState(TIME_SLOTS.map(s => emptyRow(s.value)))
+  const [rows, setRows]       = useState(TIME_SLOTS.map(s => emptyRow(locationId, selectedDate, s.value)))
   const [employees, setEmps]  = useState([])
   const [rosterLoading, setRosterLoading] = useState(true)
   const [rosterError, setRosterError] = useState('')
@@ -397,9 +399,9 @@ export default function DailyLogTable({
   }, [])
 
   const hydrateRow = (existing, timeSlot, splitIndex) => {
-    if (!existing) return emptyRow(timeSlot, splitIndex)
+    if (!existing) return emptyRow(locationId, selectedDate, timeSlot, splitIndex)
     const hasData = existing.plans_lost_today != null || hasHourlyActivity(existing)
-    if (!hasData && !Number(existing.google_reviews)) return emptyRow(timeSlot, splitIndex)
+    if (!hasData && !Number(existing.google_reviews)) return emptyRow(locationId, selectedDate, timeSlot, splitIndex)
     return {
       ...existing,
       ...ALL_KEYS.reduce((acc, f) => ({ ...acc, [f]: existing[f] ?? '' }), {}),
@@ -678,7 +680,7 @@ export default function DailyLogTable({
     ]
     const forSlot       = rowsRef.current.filter(r => r.time_slot === timeSlotValue)
     const nextSplitIndex = Math.max(0, ...forSlot.map(r => r.split_index ?? 0)) + 1
-    const next = [...rowsRef.current, emptyRow(timeSlotValue, nextSplitIndex)]
+    const next = [...rowsRef.current, emptyRow(locationId, selectedDate, timeSlotValue, nextSplitIndex)]
     rowsRef.current = next
     setRows(next)
   }
@@ -689,7 +691,7 @@ export default function DailyLogTable({
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
     const next = [...rowsRef.current]
     const { time_slot, split_index, id, google_reviews } = next[index]
-    next[index] = { ...emptyRow(time_slot, split_index), id, google_reviews }
+    next[index] = { ...emptyRow(locationId, selectedDate, time_slot, split_index), id, google_reviews }
     rowsRef.current = next
     setRows(next)
     setRemovedSplitIndices(prev => new Set(prev).add(index))
@@ -1046,7 +1048,7 @@ export default function DailyLogTable({
 
   const cardSlotIdx = Math.max(0, rows.findIndex(row => ((row.split_index ?? 0) > 0
     ? `${row.time_slot}:${row.split_index}` : row.time_slot) === cardHour))
-  const cardRow     = rows[cardSlotIdx >= 0 ? cardSlotIdx : 0] ?? emptyRow(cardHour)
+  const cardRow     = rows[cardSlotIdx >= 0 ? cardSlotIdx : 0] ?? emptyRow(locationId, selectedDate, cardHour)
   const cardComputed = compute(reportCounts.get(cardRow) ?? cardRow, opportunitiesFormula)
 
   const rowBg = (i) => i % 2 === 0

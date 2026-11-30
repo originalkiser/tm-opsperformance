@@ -213,3 +213,15 @@ test('legacy spreadsheet reviews are ignored and removing a split preserves reco
  historical = h.db.find(r=>r.id==='historical-split')
  assert.equal(historical.google_reviews,7);assert.equal(historical.basic,2);assert.equal(historical.employee_name,'Cam')
 })
+
+test('Daily Log scopes unsaved checkpoints and displays the Plano closing balance', async () => {
+  const h = open([
+    row({ plans_lost_today: 3 }),
+    row({ id: 'closing', time_slot: '19:00:00', basic: 1, best: 2 }),
+  ], 'card')
+  await h.ready()
+  assert.ok(h.live().length > 2)
+  assert.ok(h.live().every(checkpoint => checkpoint.location_id === 'a' && checkpoint.log_date === '2025-01-15'))
+  const total = h.find(n => n.type === 'p' && Array.isArray(n.props.children) && n.props.children[0] === 'Daily Net Members: ')
+  assert.equal(total.props.children[1], 0)
+})

@@ -16,19 +16,26 @@ export function membershipSnapshot(rows) {
   }
   return latest
 }
+const membershipFields = [...membershipTiers, 'reactivations']
+const netFromCounts = (counts, lost, formula) => {
+  const sales = membershipTiers.reduce((sum, field) => sum + (counts?.[field] ?? 0), 0)
+  return sales + (formula === 'simple' ? 0 : counts?.reactivations ?? 0) - lost
+}
+
 // Carry each reported cumulative count through empty inputs. The daily loss
 // is a separate entry and is subtracted once from each running balance.
 export function runningNetMembers(rows, formula = 'detailed') {
   const lost = plansLost(rows)
-  return new Map([...runningDailyCounts(rows, [...membershipTiers, 'reactivations'])].map(([row, counts]) => {
-    const sales = membershipTiers.reduce((sum, field) => sum + counts[field], 0)
-    return [row, lost === null ? null : sales + (formula === 'simple' ? 0 : counts.reactivations) - lost]
-  }))
+  return new Map([...runningDailyCounts(rows, membershipFields)].map(([row, counts]) =>
+    [row, lost === null ? null : netFromCounts(counts, lost, formula)]))
 }
 export function dailyNetMembers(rows, formula = 'detailed') {
-  if (plansLost(rows) === null) return null
-  const values = [...runningNetMembers(rows, formula).values()]
-  return values.at(-1) ?? null
+  const lost = plansLost(rows)
+  if (lost === null) return null
+  // Only membership readings can establish the effective closing balance.
+  const entered = rows.filter(row => membershipFields.some(field => positiveCount(row[field])))
+  const counts = [...runningDailyCounts(entered, membershipFields).values()].at(-1)
+  return netFromCounts(counts, lost, formula)
 }
 // A per-component queue serializes rapid edits; each request captures its day/site.
 export function lossWriter(client, locationId, logDate) {
