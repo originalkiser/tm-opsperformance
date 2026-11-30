@@ -38,7 +38,7 @@ test('Admin and assigned managers see explicit checklist order regardless of ret
  for(const role of ['admin','store']){
   const templates=['closing','weekly','midday','opening'].map(key=>checklistTemplates.find(t=>t.key===key))
   const before=JSON.stringify(templates)
-  const client={async rpc(name,args){if(name==='checklist_weekly_periods')return {data:legacyWeeklyPeriods(args)};assert.equal(name,'configuration_capabilities');return {data:{can_edit_templates:false}}},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?templates:name==='checklist_pilot_access'?[{location_id:'site',is_active:true,enabled_from:'2026-01-01'}]:[]}).then(resolve)}}}}
+  const client={async rpc(name,args){if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};if(name==='checklist_weekly_periods')return {data:legacyWeeklyPeriods(args)};assert.equal(name,'configuration_capabilities');return {data:{can_edit_templates:false}}},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?templates:name==='checklist_pilot_access'?[{location_id:'site',is_active:true,enabled_from:'2026-01-01'}]:[]}).then(resolve)}}}}
   const h=locationHelpHarness('pages/ManagerChecklists',{
    ChecklistAccessForm:()=>null,ChecklistQrAdmin:()=>null,ChecklistOpenWork:()=>null,
    useAuth:()=>({user:{id:actor},profile:{role,is_active:true,deleted_at:null},locations:[{id:'site',site_code:'1512',timezone:'America/New_York'}]}),supabase:client,
@@ -336,7 +336,7 @@ test('companywide page shows availability without auto-created drafts or derived
   const h=locationHelpHarness('pages/ManagerChecklists',{
    ChecklistAccessForm:()=>null,ChecklistQrAdmin:()=>null,ChecklistOpenWork:()=>null,ChecklistSubmissionReview:Review,
    useAuth:()=>({user:{id:actor},profile:{role,is_active:true},locations:[{id:'site',site_code:'Fictional Site',timezone:'America/New_York'}]}),
-   supabase:{from(name){calls.push(name);return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?checklistTemplates:records}).then(resolve)}}},async rpc(name,args){calls.push(name);if(name==='checklist_weekly_periods')return {data:legacyWeeklyPeriods(args)};assert.equal(name,'configuration_capabilities','Availability must not create drafts');return {data:{can_edit_templates:false}}}},
+   supabase:{from(name){calls.push(name);return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?checklistTemplates:records}).then(resolve)}}},async rpc(name,args){calls.push(name);if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};if(name==='checklist_weekly_periods')return {data:legacyWeeklyPeriods(args)};assert.equal(name,'configuration_capabilities','Availability must not create drafts');return {data:{can_edit_templates:false}}}},
    checklistPeriod,completionStatus:(t,d,rows)=>rows.some(r=>r.template_key===t.key)?'Submitted':'Available',localChecklistDate:()=> '2026-11-02',checklistTimestamp,
    Link:()=>null,NavBar:()=>null,ChecklistForm:()=>null,ChecklistAdmin:()=>null,
   })
@@ -372,7 +372,7 @@ test('checklist configuration links to Administration for Admin only, with the s
   const h = locationHelpHarness('pages/ManagerChecklists', {
    useAuth: () => ({ user: { id: actor }, profile: { role, is_active: true }, managerPreview, locations: [{ id: 'site', site_code: 'Fictional', timezone: 'America/New_York' }] }),
    supabase: {
-    async rpc(name, args) { calls.push(name); assert.equal(name, 'checklist_weekly_periods'); return { data: legacyWeeklyPeriods(args) } },
+    async rpc(name, args) { calls.push(name); if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};assert.equal(name, 'checklist_weekly_periods'); return { data: legacyWeeklyPeriods(args) } },
     from(name) { return { select() { return this }, in() { return this }, gte() { return this }, lte() { return this }, eq() { return this }, order() { return this }, then(resolve) { return Promise.resolve({ data: name === 'checklist_templates' ? checklistTemplates : [] }).then(resolve) } } },
    },
    checklistPeriod, completionStatus: () => 'Available', localChecklistDate: () => '2026-11-02', checklistTimestamp,
@@ -380,8 +380,9 @@ test('checklist configuration links to Administration for Admin only, with the s
   })
   await h.flush()
   assert.equal(!!h.find(node => node.props?.to === '/admin?category=checklists&site=site'), allowed)
-  assert.ok(calls.includes('checklist_weekly_periods'))
-  assert.ok(calls.every(name => name === 'checklist_weekly_periods'))
+  const expectedRpc = role === 'store' ? 'checklist_occurrence_status' : 'checklist_weekly_periods'
+  assert.ok(calls.includes(expectedRpc))
+  assert.ok(calls.every(name => name === expectedRpc))
   h.unmount()
  }
 })
@@ -445,7 +446,7 @@ test('PM restored draft can submit with inactive branches unanswered and three s
  h.unmount()
 })
 test('PM remains fifth after Weekly Manager Administrative regardless of database order',async()=>{
- const client={async rpc(name,args){assert.equal(name,'checklist_weekly_periods');return {data:legacyWeeklyPeriods(args)}},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?[pm,...checklistTemplates.slice().reverse()]:[]}).then(resolve)}}}}
+ const client={async rpc(name,args){if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};assert.equal(name,'checklist_weekly_periods');return {data:legacyWeeklyPeriods(args)}},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?[pm,...checklistTemplates.slice().reverse()]:[]}).then(resolve)}}}}
  const h=locationHelpHarness('pages/ManagerChecklists',{
    ChecklistAccessForm:()=>null,ChecklistQrAdmin:()=>null,ChecklistOpenWork:()=>null,
   useAuth:()=>({user:{id:actor},profile:{role:'store',is_active:true},locations:[{id:'site',timezone:'America/New_York'}]}),supabase:client,
@@ -453,4 +454,46 @@ test('PM remains fifth after Weekly Manager Administrative regardless of databas
   Link:()=>null,NavBar:()=>null,ChecklistForm:()=>null,ChecklistAdmin:()=>null,
  })
  await h.flush();assert.deepEqual(h.all(n=>n.type==='h2').map(n=>n.props.children),[...checklistTemplates,pm].map(t=>t.name));h.unmount()
+})
+
+
+test('Store completion uses shared status on return without opening another owner’s submission', async () => {
+  const day = '2026-11-30'
+  const templates = [...checklistTemplates, pm]
+  const events = new Map()
+  let saved = false
+  let failing = false
+  const client = {
+    from(table) {
+      return { select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},
+        then(resolve){return Promise.resolve({data:table==='checklist_templates'?templates:[]}).then(resolve)} }
+    },
+    async rpc(name, args) {
+      assert.equal(name, 'checklist_occurrence_status')
+      assert.equal(args.p_location, 'site')
+      if (failing) return { error: { message: 'Offline' } }
+      return { data: { weekly_periods: legacyWeeklyPeriods(args), occurrences: saved
+        ? ['opening','midday','closing','weekly','weekly_pm'].map(template_key => ({ template_key, period_date: day, status:'submitted' })) : [] } }
+    },
+  }
+  const h=locationHelpHarness('pages/ManagerChecklists',{
+    useAuth:()=>({user:{id:actor},profile:{role:'store',is_active:true},locations:[{id:'site',timezone:'America/Chicago'}]}),
+    supabase:client,checklistPeriod,localChecklistDate:()=>day,NavBar:()=>null,Link:()=>null,ChecklistOpenWork:()=>null,ChecklistAccessForm:()=>null,
+    window:{addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)},
+    document:{visibilityState:'visible',addEventListener(){},removeEventListener(){}},
+  })
+  await h.flush()
+  assert.equal(h.all(n=>n.props['data-status']==='available').length,5)
+  saved=true
+  events.get('focus')()
+  await h.flush()
+  assert.equal(h.all(n=>n.props['data-status']==='submitted').length,5)
+  assert.equal(h.all(n=>n.type==='button'&&n.props.children==='View submission').length,0)
+  assert.equal(h.all(n=>n.type==='button'&&n.props.children==='Start checklist').length,0)
+  failing=true
+  events.get('focus')()
+  await h.flush()
+  assert.equal(h.all(n=>n.props['data-status']==='unknown').length,5)
+  assert.ok(h.all(n=>n.type==='button'&&n.props.children==='Start checklist').every(n=>n.props.disabled))
+  h.unmount()
 })
