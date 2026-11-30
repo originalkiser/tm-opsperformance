@@ -42,10 +42,13 @@ export function membershipEventKey(system, { site, date, ticket }) {
 }
 const describeEvent = (event,row) => `${event.site} · ${event.date} · ticket ${event.ticket} · ${event.activity}` +
   (row ? ` · Excel row ${row}` : '')
-function parseCommissionDetails(rows, start, end) {
+function commissionScope(rows) {
   const [period, sourceSite] = clean(rows[2]?.[0]).split('·').map(clean)
   const [from, through = from] = period.split(/\s+[–—-]\s+/).map(date)
-  const site = micSites[sourceSite]
+  return { start: from, end: through, site: micSites[sourceSite] }
+}
+function parseCommissionDetails(rows, start, end) {
+  const { start: from, end: through, site } = commissionScope(rows)
   if (!site) return null
   if (from !== start || through !== end) throw new Error('Choose the exact date range printed on the commission report.')
   if (!/·\s*All Goods\/Services\s*·.*·\s*Pays: All\s*$/i.test(clean(rows[3]?.[0])))
@@ -173,6 +176,25 @@ export function parseMembershipSheet(rows, start, end) {
   }
   return {system:'Micrologic',events,snapshots:[...snapshot.values()],outside,overlaps}
 }
+// Transaction rows establish observed dates. Only the commissions header
+// verifies interval coverage, including dates with no signup rows.
+export function membershipWorkbookScope(rows) {
+  if (rows[1]?.[0] === 'Sales Commissions') {
+    return { ...commissionScope(rows), kind: 'mla-commissions' }
+  }
+  const kind = rows[0]?.[0] === 'SITENUMBER' ? 'drb-membership'
+    : rows[1]?.[0] === 'Unlimited Detailed Report' ? 'mla-activity' : null
+  if (!kind) return null
+  if (kind === 'mla-activity') {
+    const { start, end } = commissionScope(rows)
+    return { kind, start, end }
+  }
+  const header = rows[0]
+  const column = header?.indexOf('LOGDATE') ?? -1
+  const days = column < 0 ? [] : rows.slice(1).map(row => date(row[column])).filter(Boolean).sort()
+  return { kind, start: days[0], end: days.at(-1) }
+}
+
 export async function parseMembershipFile(file,start,end){
   if(!file||!/\.xlsx$/i.test(file.name)||file.size>10_000_000)throw new Error('Choose an original XLSX workbook up to 10 MB.')
   const bytes=await file.arrayBuffer()
