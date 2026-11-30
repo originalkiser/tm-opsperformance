@@ -63,11 +63,11 @@ function canonical(value) {
   return JSON.stringify(value)
 }
 
-export async function preparePosWorkbook(client, file, locations) {
+export async function preparePosWorkbook(client, file, locations, source) {
   if (!/\.xlsx$/i.test(file.name) || file.size > 10_000_000) throw new Error('Choose an original XLSX workbook up to 10 MB.')
-  const bytes = await file.arrayBuffer()
-  const sha = await fileDigest(bytes)
-  const report = await parseDailyPosFile({ name: file.name, arrayBuffer: async () => bytes })
+  const bytes = source ? null : await file.arrayBuffer()
+  const sha = source?.sha ?? await fileDigest(bytes)
+  const report = source?.report ?? await parseDailyPosFile({ name: file.name, arrayBuffer: async () => bytes })
   const day = report[0]?.businessDate
   const system = report[0]?.system
   if (!day || day < POS_START || report.some(row => row.businessDate !== day || row.system !== system)) {

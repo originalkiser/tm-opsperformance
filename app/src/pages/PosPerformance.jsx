@@ -55,7 +55,7 @@ function tone(key, value) {
 }
 
 export default function PosPerformance() {
-  const { user, profile, locations } = useAuth()
+  const { user, profile, locations, managerPreview } = useAuth()
   if (profile?.role !== 'admin' || profile.is_active !== true || profile.deleted_at) {
     return <><NavBar /><main className="p-4"><p role="alert">An active Admin account is required.</p></main></>
   }
@@ -147,7 +147,7 @@ function PerformanceReview({ locations }) {
             <h1 className="font-brand text-2xl font-bold">POS Performance</h1>
             {!error && !empty && <p className="text-sm">{period} · Business dates {start} through {end}{['WTD','MTD'].includes(period) && ' · completed days'}</p>}
           </div>
-          <Link to="/daily-pos-import" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold text-tm-blue hover:bg-tm-sky/30 dark:border-tm-teal dark:text-tm-teal dark:hover:bg-tm-dark-card">Daily POS Import</Link>
+          {profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview && <Link to="/pos-import-center" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold text-tm-blue hover:bg-tm-sky/30 dark:border-tm-teal dark:text-tm-teal dark:hover:bg-tm-dark-card">POS Import Center</Link>}
         </div>
       </header>
       <div className={panel + ' flex flex-wrap items-end gap-3'}>
