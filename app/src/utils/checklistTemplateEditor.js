@@ -23,15 +23,48 @@ export function moveChecklistSection(items, section, direction) {
   const index = groups.findIndex(g => g[0].section === section), target = index + direction
   if (index < 0 || target < 0 || target >= groups.length) return items
   ;[groups[index], groups[target]] = [groups[target], groups[index]]
-  return groups.flat()
+  const next = groups.flat()
+  return checklistOrderValid(next) ? next : items
 }
+const operationalKeys = new Set(['opening', 'midday', 'closing', 'weekly', 'weekly_pm'])
+export const allowsOperationalFollowups = key => operationalKeys.has(key)
+
+export function checklistRemovalIds(key, item, items) {
+  const ids = new Set([item.id])
+  if (allowsOperationalFollowups(key)) {
+    for (const parent of ids) {
+      for (const child of items) if (child.condition?.item_id === parent) ids.add(child.id)
+    }
+  }
+  return ids
+}
+
+export function checklistOrderValid(items) {
+  const seen = new Set()
+  for (const item of items) {
+    if (item.condition && !seen.has(item.condition.item_id)) return false
+    seen.add(item.id)
+  }
+  return true
+}
+
+export function moveChecklistQuestion(items, index, direction) {
+  const target = index + direction
+  if (!items[target] || items[target].section !== items[index].section) return items
+  const next = [...items]
+  ;[next[index], next[target]] = [next[target], next[index]]
+  return checklistOrderValid(next) ? next : items
+}
+
 // The server repeats these checks against trusted published/restored definitions.
 export function questionRemovalReason(key, item, items, baseline = items) {
-  if (items.length <= 1) return 'A checklist must contain at least one question.'
+  const ids = checklistRemovalIds(key, item, items)
+  if (items.length <= ids.size) return 'A checklist must contain at least one question.'
   const protectedItems = [...baseline, ...items]
-  if (protectedItems.some(i => i.id === item.id && i.signature_required)) return 'This question requires a signature and cannot be removed.'
-  if (protectedItems.some(i => (i.id === item.id && i.condition) || i.condition?.item_id === item.id)) return 'Conditional follow-ups and their parent questions cannot be removed.'
-  if (key === 'weekly' && item.id === 'weekly-9') return 'This communications-board photo question is used by the checklist form and cannot be removed.'
+  if (protectedItems.some(i => ids.has(i.id) && i.signature_required)) return 'This removal would delete a required signature question.'
+  if (!allowsOperationalFollowups(key) && protectedItems.some(i =>
+    (i.id === item.id && i.condition) || i.condition?.item_id === item.id)) return 'Conditional follow-ups and their parent questions cannot be removed.'
+  if (key === 'weekly' && ids.has('weekly-9')) return 'This communications-board photo question is used by the checklist form and cannot be removed.'
   return ''
 }
 export async function templateEditorAction(client, action, key, state = null, extra = {}) {

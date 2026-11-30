@@ -1,5 +1,5 @@
 import { runningDailyCounts } from '../../src/utils/dailyLogCounts.js'
-import { questionRemovalReason } from '../../src/utils/checklistTemplateEditor.js'
+import { allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, questionRemovalReason } from '../../src/utils/checklistTemplateEditor.js'
 import { cumulativeLogWarnings, confirmCumulativeLeave } from '../../src/utils/dailyLogValidation.js'
 import { assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey } from '../../src/utils/managerViewPolicy.js'
 import { readFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { transformSync } from 'esbuild'
 import React from 'react'
 import { validateWeeklyPeriods } from '../../src/utils/checklistWeekly.js'
 import { addChecklistDays } from '../../src/utils/checklistCompliance.js'
-import { requiredChecklistPhotos } from '../../src/utils/checklistRules.js'
+import { checklistExplanationRequired, requiredChecklistPhotos } from '../../src/utils/checklistRules.js'
 
 export function locationHelpHarness(path, globals = {}, props = {}, exportName = 'default') {
   const hooks = []; let cursor, queue, dirty, tree
@@ -24,7 +24,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
   const source = readFileSync(new URL(`../../src/${path}.jsx`, import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
     + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
   const mod = { exports: {} }
-  const bindings = { runningDailyCounts, questionRemovalReason, ChecklistSubmissionReview: () => null, DailyLogRevenueGoal: () => null, cumulativeLogWarnings, confirmCumulativeLeave, canLeaveDailyLog: () => true, validateWeeklyPeriods, addChecklistDays, ChecklistWeeklyDue: () => null, ChecklistPrintButton: () => null, requiredChecklistPhotos, assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey, PreviewReadOnly: ({children}) => children, ManagerViewSwitch: () => null, React, createContext: React.createContext, useState, useEffect, useRef, ChecklistCamera: () => null, ...globals }
+  const bindings = { allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, checklistExplanationRequired, runningDailyCounts, questionRemovalReason, ChecklistSubmissionReview: () => null, DailyLogRevenueGoal: () => null, cumulativeLogWarnings, confirmCumulativeLeave, canLeaveDailyLog: () => true, validateWeeklyPeriods, addChecklistDays, ChecklistWeeklyDue: () => null, ChecklistPrintButton: () => null, requiredChecklistPhotos, assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey, PreviewReadOnly: ({children}) => children, ManagerViewSwitch: () => null, React, createContext: React.createContext, useState, useEffect, useRef, ChecklistCamera: () => null, ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; tree = mod.exports[exportName](props); queue.forEach(fn => fn()) } while (dirty); return tree }
   const nodes = node => !node || typeof node !== 'object' ? [] : [node, ...React.Children.toArray(node.props?.children).flatMap(nodes)]

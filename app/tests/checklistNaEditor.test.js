@@ -5,10 +5,10 @@ import { newChecklistQuestion,photoBudget,moveChecklistSection,questionPresets }
 import { validateChecklist,requiredChecklistPhotos } from '../src/utils/checklistRules.js'
 const q={...newChecklistQuestion('completion','Fictional section',()=> '12345678-1234-4234-8234-123456789012'),critical:true,photo_required:true,photo_min_count:2,signature_required:true}
 const photo=n=>({id:'p'+n,item_id:q.id,kind:'photo'}),signature={id:'signature',item_id:null,kind:'signature'},itemSignature={id:'item-sig',item_id:q.id,kind:'signature'}
-test('N/A requires a reason for Critical and noncritical choice questions; disabled N/A is rejected',()=>{
+test('N/A allows an empty reason for Critical and noncritical choice questions; disabled N/A is rejected',()=>{
  for(const critical of [true,false]){
   const item={...q,critical,na_allowed:true},evidence=[photo(1),photo(2),signature,itemSignature]
-  assert.match(validateChecklist([item],{[q.id]:{value:'N/A'}},evidence,'Fictional')[q.id],/explanation/)
+  assert.deepEqual(validateChecklist([item],{[q.id]:{value:'N/A'}},evidence,'Fictional'),{})
   assert.deepEqual(validateChecklist([item],{[q.id]:{value:'N/A',explanation:'Not applicable because of fictional equipment'}},evidence,'Fictional'),{})
   assert.match(validateChecklist([{...item,na_allowed:false}],{[q.id]:{value:'N/A',explanation:'Reason'}},evidence,'Fictional')[q.id],/Choose a response/)
  }

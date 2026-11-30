@@ -74,7 +74,7 @@ test('audit N/A is optional only when enabled; Failed still requires its follow-
  const na = { q: { value: 'N/A' } }
  const files = [{ id: 'signature', kind: 'signature', item_id: null }, { id: 'photo', kind: 'photo', item_id: 'q' }]
  assert.deepEqual(validateChecklist([choice, followup], na, files, 'Auditor', true), {})
- assert.match(validateChecklist([choice], na, files, 'Auditor')[choice.id], /explanation/)
+ assert.deepEqual(validateChecklist([choice], na, files, 'Manager'), {})
  assert.match(validateChecklist([{ ...choice, na_allowed: false }], na, files, 'Auditor', true)[choice.id], /Choose/)
  assert.match(validateChecklist([choice, followup], na, [], 'Auditor', true)[choice.id], /photo/)
  const failed = validateChecklist([choice, followup], { q: { value: 'Failed' } }, [], 'Auditor', true)

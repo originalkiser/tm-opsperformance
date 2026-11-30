@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
+import { allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
 import ChecklistTemplatePreview from './ChecklistTemplatePreview'
 
 const control = 'border rounded p-2 bg-white dark:bg-tm-dark-surface dark:border-tm-dark-border disabled:opacity-50 min-h-11'
@@ -11,7 +11,7 @@ export default function ChecklistAdmin({ templates, reload }) {
   const [newSection, setNewSection] = useState('')
   const active = useRef(true), flight = useRef(false), generation = useRef(0)
   useEffect(() => { active.current = true; return () => { active.current = false; generation.current++ } }, [])
-  const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(key)
+  const operational = allowsOperationalFollowups(key)
   const saved = state?.draft?.editing ? state.draft.definition : state?.published.definition
   const dirty = !!state && JSON.stringify(items) !== JSON.stringify(saved)
   const sections = [...new Set(items.map(i => i.section))]
@@ -35,14 +35,23 @@ export default function ChecklistAdmin({ templates, reload }) {
     run(async current => { const value = await templateEditorAction(supabase, 'read', next); if (current()) { setKey(next); accept(value); setNote('') } })
   }
   const move = (index, direction) => {
-    setPreview(null); setItems(old => { const next = [...old]; [next[index], next[index + direction]] = [next[index + direction], next[index]]; return next })
+    setPreview(null); setItems(old => moveChecklistQuestion(old, index, direction))
+  }
+  const addFollowup = (parent, index) => {
+    const trigger = parent.failure_values.find(value => parent.options.includes(value)) ?? parent.options[0]
+    const child = { ...newChecklistQuestion('text', parent.section), text: 'New written follow-up',
+      condition: { item_id: parent.id, value: trigger } }
+    setPreview(null); setItems(old => [...old.slice(0, index + 1), child, ...old.slice(index + 1)])
   }
   const remove = item => {
     const reason = questionRemovalReason(key, item, items, state?.published.definition)
     if (reason) { setError(reason); return }
-    if (!window.confirm(`Remove this question from the unpublished template draft?\n\n${item.text}\n\nSave, preview and publish to apply it only to newly started checklists. Previous versions, submissions, active checklists and evidence will remain unchanged.`)) return
+    const ids = checklistRemovalIds(key, item, items)
+    const followups = items.filter(child => child.id !== item.id && ids.has(child.id))
+    const cascade = followups.length ? `\n\nAlso remove these follow-ups:\n${followups.map(child => child.text).join('\n')}` : ''
+    if (!window.confirm(`Remove this question from the unpublished template draft?\n\n${item.text}${cascade}\n\nSave, preview and publish to apply it only to newly started checklists. Previous versions, submissions, active checklists and evidence will remain unchanged.`)) return
     setPreview(null); setError(''); setNotice('Question removed from unsaved template edits. Save the unpublished draft, then preview before publishing.')
-    setItems(old => old.filter(i => i.id !== item.id))
+    setItems(old => old.filter(i => !ids.has(i.id)))
   }
   return <section className="space-y-4 border rounded-xl p-4" aria-label="Super Admin checklist editor">
     <h2 className="font-brand font-bold text-xl">Super Admin: checklist templates</h2>
@@ -52,23 +61,33 @@ export default function ChecklistAdmin({ templates, reload }) {
     {notice && <p role="status">{notice}</p>}
     {state && <>
       <h3 className="font-bold">{state.published.name} · published v{state.published.version} · draft revision {state.draft?.revision ?? 0}</h3>
-      <p className="text-sm">Keep sections grouped and conditional follow-ups after their parent. Response types, choices, conditional rules and signatures are protected. Allow N/A applies to choice questions; every N/A response requires a brief reason, including non-Critical questions. Required photo counts and signatures still apply. N/A does not trigger failure-only photos or follow-ups. Keep a required photo count when evidence is needed for every response. New questions use approved types. Removing a question changes only the unpublished draft until you preview and publish. Required-signature questions, conditional follow-ups and their parents, and system-dependent questions cannot be removed.</p>
+      <p className="text-sm">Keep sections grouped and follow-ups after their parent. N/A explanations are optional. Configured photos and signatures still apply. {operational ? 'Add a written follow-up from a choice question, then select its triggering response. Removing a parent also removes its follow-ups.' : 'Management Audit conditional rules are protected.'} Required-signature and system-dependent questions cannot be removed.</p>
       <p className="text-sm">Maximum required evidence: {Number.isFinite(photoBudget(items)) ? `${photoBudget(items)}/180` : 'Invalid photo count; enter 0–10'}. The 200-upload limit reserves space for retries and corrections.</p>
       <fieldset disabled={busy} className="space-y-4">
-        {items.map((item, index) => { const removalReason = questionRemovalReason(key, item, items, state.published.definition); return <div key={item.id} className="border rounded p-3 space-y-2 dark:border-tm-dark-border">
+        {items.map((item, index) => { const removalReason = questionRemovalReason(key, item, items, state.published.definition)
+          const parent = item.condition && items.find(question => question.id === item.condition.item_id)
+          return <div key={item.id} className="border rounded p-3 space-y-2 dark:border-tm-dark-border">
           {(index === 0 || items[index - 1].section !== item.section) && <div className="space-y-2"><label className="block font-semibold">Section heading<input aria-label={`Section heading ${index + 1}`} className={`${control} block w-full`} maxLength={200} value={item.section} onChange={e => {
             const section = e.target.value; setPreview(null); setItems(old => old.map(i => i.section === item.section ? { ...i, section } : i))
-          }} /></label><div className="flex flex-wrap gap-2">{[-1,1].map(direction => <button key={direction} className={control} disabled={sections.indexOf(item.section) + direction < 0 || sections.indexOf(item.section) + direction >= sections.length} onClick={() => { setPreview(null); setItems(old => moveChecklistSection(old,item.section,direction)) }}>Move section {direction < 0 ? 'up' : 'down'}</button>)}</div></div>}
+          }} /></label><div className="flex flex-wrap gap-2">{[-1,1].map(direction => <button key={direction} className={control} disabled={moveChecklistSection(items, item.section, direction) === items} onClick={() => { setPreview(null); setItems(old => moveChecklistSection(old,item.section,direction)) }}>Move section {direction < 0 ? 'up' : 'down'}</button>)}</div></div>}
           <label className="block">Question {index + 1}<textarea aria-label={`Question ${index + 1}`} maxLength={2000} className={`${control} block w-full`} value={item.text} onChange={e => change(index, { text: e.target.value })} /></label>
           <label className="block">Instructions<textarea aria-label={`Instructions ${index + 1}`} maxLength={2000} className={`${control} block w-full`} value={item.instruction || ''} onChange={e => change(index, { instruction: e.target.value })} /></label>
           <div className="flex flex-wrap items-center gap-3">
             <label><input aria-label={`Critical ${index + 1}`} type="checkbox" checked={item.critical} onChange={e => change(index, { critical: e.target.checked })} /> Critical</label>
             {item.type !== 'text' && <label><input aria-label={`Allow N/A ${index + 1}`} type="checkbox" checked={item.na_allowed === true} onChange={e => change(index, { na_allowed: e.target.checked })} /> Allow N/A</label>}
             <label>Required photos (0–10)<input aria-label={`Required photos ${index + 1}`} className={`${control} w-20 ml-2`} type="number" min="0" max="10" step="1" value={item.photo_min_count ?? (item.photo_required ? 1 : 0)} onChange={e => { const count = Number(e.target.value); change(index, { photo_min_count: count, photo_required: count > 0 }) }} /></label>
-            <button className={control} aria-label={`Move question ${index + 1} up`} disabled={index === 0 || items[index - 1].section !== item.section} onClick={() => move(index, -1)}>Move up</button>
-            <button className={control} aria-label={`Move question ${index + 1} down`} disabled={index === items.length - 1 || items[index + 1].section !== item.section} onClick={() => move(index, 1)}>Move down</button>
+            <button className={control} aria-label={`Move question ${index + 1} up`} disabled={moveChecklistQuestion(items, index, -1) === items} onClick={() => move(index, -1)}>Move up</button>
+            <button className={control} aria-label={`Move question ${index + 1} down`} disabled={moveChecklistQuestion(items, index, 1) === items} onClick={() => move(index, 1)}>Move down</button>
             <button className={`${control} text-red-700 dark:text-red-300`} aria-label={`Remove question ${index + 1}`} aria-describedby={removalReason ? `removal-${item.id}` : undefined} disabled={!!removalReason} onClick={() => remove(item)}>Remove Question</button>
           </div>
+          {operational && parent && <label className="block">Trigger for Question {index + 1}
+            <select aria-label={`Trigger for Question ${index + 1}`} className={`${control} ml-2`} value={item.condition.value}
+              onChange={e => change(index, { condition: { ...item.condition, value: e.target.value } })}>
+              {parent.options.map(value => <option key={value}>{value}</option>)}
+            </select>
+          </label>}
+          {operational && !item.condition && item.options.length > 0 && <button className={control}
+            aria-label={`Add written follow-up to Question ${index + 1}`} onClick={() => addFollowup(item, index)}>Add written follow-up to Question {index + 1}</button>}
           {removalReason && <p id={`removal-${item.id}`} className="text-sm text-slate-600 dark:text-tm-dark-muted">{removalReason}</p>}
           <p className="text-sm">{item.type === 'text' ? 'Written response' : item.options.join(' / ')}{item.na_allowed && ' / N/A'}{item.signature_required && ' · Required signature'}{item.photo_on_failure && ' · At least one photo on failure (preserved)'}</p>
         </div>})}
@@ -91,7 +110,7 @@ export default function ChecklistAdmin({ templates, reload }) {
         </div>
         {dirty && <p role="status">Unsaved template changes. Save before previewing or publishing.</p>}
       </fieldset>
-      {preview && <ChecklistTemplatePreview managementAudit={managementAudit} name={preview.name} definition={preview.definition} />}
+      {preview && <ChecklistTemplatePreview name={preview.name} definition={preview.definition} />}
       <details><summary className="cursor-pointer font-semibold">Published versions</summary><ul>{state.versions.map(version => <li key={version.version} className="border-b py-2 space-x-2">v{version.version} · {version.published_at} · {version.note}
         <button disabled={busy} className={control} onClick={() => run(async current => { const value = await templateEditorAction(supabase, 'version', key, null, { p_restore_version: version.version }); if (current()) setOldVersion(value) })}>Review version {version.version}</button>
         <button disabled={busy} className={control} onClick={() => {
@@ -99,9 +118,9 @@ export default function ChecklistAdmin({ templates, reload }) {
           run(async current => { const value = await templateEditorAction(supabase, 'restore', key, state, { p_restore_version: version.version, p_note: `Restore from version ${version.version}` }); if (current()) { accept(value); setNote(`Restore from version ${version.version}`); setNotice('Prior version copied into a draft. Preview and publish to activate it as a new version.') } })
         }}>Restore version {version.version} to draft</button>
       </li>)}</ul></details>
-      {oldVersion && <ChecklistTemplatePreview managementAudit={managementAudit} name={`${oldVersion.name} · version ${oldVersion.version}`} definition={oldVersion.definition} label="Previous template version preview" />}
+      {oldVersion && <ChecklistTemplatePreview name={`${oldVersion.name} · version ${oldVersion.version}`} definition={oldVersion.definition} label="Previous template version preview" />}
       <details><summary className="cursor-pointer font-semibold">Draft revision history</summary><button className={control} disabled={busy} onClick={() => run(async current => { const value = await templateEditorAction(supabase, 'revisions', key); if (current()) setRevisions(value.revisions) })}>Load revision history</button>
-        {revisions?.map(revision => <details key={revision.revision} className="p-2 border-b"><summary>Revision {revision.revision} · {revision.action} · {revision.recorded_at} · {revision.note}</summary><ChecklistTemplatePreview managementAudit={managementAudit} name={`${state.published.name} · revision ${revision.revision}`} definition={revision.definition} /></details>)}
+        {revisions?.map(revision => <details key={revision.revision} className="p-2 border-b"><summary>Revision {revision.revision} · {revision.action} · {revision.recorded_at} · {revision.note}</summary><ChecklistTemplatePreview name={`${state.published.name} · revision ${revision.revision}`} definition={revision.definition} /></details>)}
       </details>
     </>}
     {busy && <p role="status">Working…</p>}
