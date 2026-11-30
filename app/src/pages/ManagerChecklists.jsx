@@ -113,7 +113,15 @@ export default function ManagerChecklists({ audit } = {}) {
     <main className="max-w-5xl mx-auto p-4 space-y-5">
       <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
       {audit ? <p className="tm-checklists-notice rounded p-3">Choose an authorized location to start, resume, or review its current audit.</p>
-        : <p className="tm-checklists-notice rounded p-3">MonitorQA remains the official checklist system. Checklists are available, not mandatory. No automatic assignments or reminders. Online connection required.</p>}
+        : <aside aria-label="Checklist announcement" className="flex items-start gap-3 rounded-lg border border-yellow-500 bg-yellow-300 p-4 font-bold text-slate-950 sm:p-5">
+          <svg aria-hidden="true" className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m3 11 18-5v12L3 14v-3zM7 15l2 5h3l-2-4" />
+          </svg>
+          <div className="space-y-1">
+            <p className="text-lg">TM Ops is now the official source for checklists.</p>
+            <p>ALL checklists are to be completed through TM Ops.</p>
+          </div>
+        </aside>}
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
       {form ? <ChecklistAccessForm previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={() => { setForm(null); load() }} /> : <>
