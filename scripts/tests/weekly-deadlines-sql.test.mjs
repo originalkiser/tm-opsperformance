@@ -117,7 +117,7 @@ test('Tuesday late initial drafts remain editable and QR can start a missed new-
 
 test('install and activation do not rewrite existing templates, accounts, snapshots, evidence, working copies or history',async()=>{
  const {db}=await setup();try{
-  const row=(await start(db,'weekly',store,null,'2026-11-16')).submission;await ready(db,row);const submitted=await saveNew(db,row,true);await api(db,'begin_edit',{id:row.id,revision:submitted.submission.revision})
+  const row=(await start(db,'weekly')).submission;await ready(db,row);const submitted=await saveNew(db,row,true);await api(db,'begin_edit',{id:row.id,revision:submitted.submission.revision})
   await db.exec('reset role')
   const tables=['public.user_profiles','public.manager_locations','public.checklist_templates','public.checklist_submissions','public.checklist_attachments','checklist_private.working_copies','checklist_private.versions','public.edit_audit_log','checklist_private.photo_fingerprints','checklist_private.photo_claims','checklist_private.photo_rollout','checklist_private.upload_intents','storage.buckets','storage.objects']
   const snapshot=async()=>Promise.all(tables.map(async t=>(await db.query(`select coalesce(jsonb_agg(x order by x::text),'[]') j from (select to_jsonb(t) x from ${t} t) rows`)).rows[0].j))
@@ -148,4 +148,58 @@ test('older never-started QR weeks remain available late without exposing pre-po
   assert.equal(late.submission.period_date,'2026-11-23');assert.equal(late.capabilities.weekly_timing.phase,'completed_late')
   const reloaded=await guest(db,'context');assert.equal(reloaded.submissions.find(r=>r.id===row.id).weekly_timing.phase,'completed_late')
  }finally{await db.close()}
+})
+
+
+test('Tuesday cutover keeps the final legacy draft, preserves history, and excludes pending weeks from failure', async () => {
+ const db=await fixture({clock:'2026-12-06T20:00:00Z'})
+ try {
+  await configure(db)
+  const legacy=(await guest(db,'start',{template_key:'weekly',period_date:'2026-11-30'})).submission
+  await ready(db,legacy,null,'a'.repeat(64))
+  await db.exec('reset role')
+  const fingerprint=async () => (await db.query(`select
+   (select jsonb_agg(to_jsonb(s) order by id) from public.checklist_submissions s) submissions,
+   (select jsonb_agg(to_jsonb(a) order by id) from public.checklist_attachments a) evidence,
+   (select jsonb_agg(to_jsonb(v) order by to_jsonb(v)::text) from checklist_private.versions v) versions`)).rows[0]
+  const originalRows=await fingerprint()
+  const migration=file('20261130160000_weekly_checklist_tuesday_cycle.sql')
+  await db.exec(migration.replaceAll('clock_timestamp()','checklist_private.test_now()').replace(/\bnow\(\)/g,'checklist_private.test_now()'))
+  assert.deepEqual(await fingerprint(),originalRows)
+  await time(db,'2026-12-08T07:59:59.999Z') // Monday in Los Angeles, Tuesday in New York
+  const before=await guest(db,'context')
+  assert.ok(before.submissions.some(row=>row.id===legacy.id && row.status==='draft' && row.period_date==='2026-11-30'))
+  assert.equal(before.weekly_periods.at(-1).period_date,'2026-11-30')
+  await actor(db,store)
+  const options=(await db.query('select public.checklist_weekly_periods($1,$2) j',[site,'2026-12-07'])).rows[0].j
+  assert.equal(options.at(-1).period_date,'2026-11-30')
+  await assert.rejects(db.query('select public.checklist_weekly_periods($1,$2)',[away,'2026-12-07']),/Assigned location required/)
+  await assert.rejects(guest(db,'start',{template_key:'weekly_pm',period_date:'2026-12-07'}),/Invalid checklist business date/)
+  const saved=await saveNew(db,legacy,true,null,'a'.repeat(64))
+  assert.equal(saved.capabilities.weekly_timing.phase,'submitted_on_time')
+  assert.equal(saved.capabilities.weekly_timing.due_date,'2026-12-07')
+  const audit=await root(db,"select summary from public.edit_audit_log where table_name='checklist_submissions' and new_values->>'id'=$1",[legacy.id])
+  assert.ok(audit.some(entry=>entry.summary==='Checklist submitted in TM Ops'))
+  assert.ok(audit.every(entry=>!entry.summary.includes('MonitorQA')))
+  await time(db,'2026-12-08T08:00:00Z')
+  const after=await guest(db,'context')
+  assert.deepEqual(after.weekly_periods.slice(-2).map(p=>[p.period_date,p.period_end]),[['2026-11-30','2026-12-06'],['2026-12-08','2026-12-14']])
+  const first=(await guest(db,'start',{template_key:'weekly'})).submission
+  const second=(await guest(db,'start',{template_key:'weekly_pm'})).submission
+  assert.equal(first.period_date,'2026-12-08');assert.equal(second.period_date,'2026-12-08')
+  let snapshot=await report(db,'2026-12-07','2026-12-14')
+  assert.equal(snapshot.weekly_cycle_start,'2026-12-08')
+  assert.deepEqual(snapshot.weekly_periods.filter(p=>p.location_id===site).map(p=>[p.period_date,p.score]),[['2026-11-30',0],['2026-12-08',null]])
+  await ready(db,first,null,'a'.repeat(64));await ready(db,second,null,'a'.repeat(64))
+  await time(db,'2026-12-15T07:59:59.999Z')
+  assert.ok((await guest(db,'context')).submissions.some(row=>row.id===first.id && row.status==='draft'))
+  const submitted=await saveNew(db,first,true,null,'a'.repeat(64))
+  assert.equal(submitted.capabilities.weekly_timing.due_date,'2026-12-14')
+  await saveNew(db,second,true,null,'a'.repeat(64))
+  snapshot=await report(db,'2026-12-08','2026-12-14')
+  assert.equal(snapshot.weekly_periods.find(p=>p.location_id===site).score,100)
+  await time(db,'2026-12-15T08:00:00Z')
+  await assert.rejects(guest(db,'begin_edit',{id:first.id,revision:submitted.submission.revision}),/window is closed/)
+  assert.equal((await guest(db,'context')).weekly_periods.at(-1).period_date,'2026-12-15')
+ } finally {await db.close()}
 })

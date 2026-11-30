@@ -58,7 +58,7 @@ export default function ManagerChecklists({ audit } = {}) {
         readRows().in('template_key', auditKeys)
           .gte('period_date', date ? checklistPeriod({ cadence: 'quarterly' }, date) : start).lte('period_date', date || start).order('created_at'),
         supabase.rpc('checklist_weekly_periods', { p_location: site, p_date: date }),
-        readRows().in('template_key', ['weekly','weekly_pm']).eq('period_date', addChecklistDays(start,-7)).order('created_at'),
+        readRows().in('template_key', ['weekly','weekly_pm']).gte('period_date', addChecklistDays(start,-8)).lte('period_date', addChecklistDays(start,-1)).order('created_at'),
       ])
       if (current !== request.current) return
       const failed = results.find(result => result.error)

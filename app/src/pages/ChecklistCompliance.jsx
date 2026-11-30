@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
-import { localChecklistDate } from '../utils/checklistRules'
+import { localChecklistDate, weeklyCycleCutover } from '../utils/checklistRules'
 import { complianceTemplates, complianceStatusLabels, complianceRange, fetchChecklistCompliance, selectedComplianceRows, summarizeCompliance, downloadComplianceCsv, complianceShortcutRequest, complianceShortcutRange, compliancePeriodLabel, groupComplianceLocations } from '../utils/checklistCompliance'
+
+import { downloadChecklistComplianceWorkbook } from '../utils/checklistComplianceWorkbook'
 
 const control = 'block min-h-11 w-full rounded-md border border-slate-300 bg-white p-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const statusClass = { submitted_on_time: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', completed_late: 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-200', overdue: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200', submitted: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', discarding: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', missing: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200', future: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
@@ -20,9 +22,11 @@ export default function ChecklistCompliance() {
   const [start, setStart] = useState(initialDate), [end, setEnd] = useState(initialDate), [week, setWeek] = useState(initialDate)
   const [market, setMarket] = useState(''), [site, setSite] = useState(''), [status, setStatus] = useState('all')
   const [refresh, setRefresh] = useState(0), [result, setResult] = useState(null), [failure, setFailure] = useState(null)
+  const [excludedDates, setExcludedDates] = useState([]), [exclusion, setExclusion] = useState('')
+  const [exporting, setExporting] = useState(false), [exportError, setExportError] = useState('')
   const request = useRef(0)
   let range, validation = ''
-  try { range = shortcut ? complianceShortcutRequest(shortcut, locations.filter(l => l.exclude_from_reporting !== true), serverNow ? new Date(serverNow) : new Date()) : complianceRange(cadence, cadence === 'weekly' ? week : start, end) } catch (error) { validation = error.message }
+  try { range = shortcut ? complianceShortcutRequest(shortcut, locations.filter(l => l.exclude_from_reporting !== true), serverNow ? new Date(serverNow) : new Date()) : complianceRange(cadence, cadence === 'weekly' ? week : start, end, weeklyCycleCutover) } catch (error) { validation = error.message }
   const accountScope = `${user?.id}:${profile?.role}:${profile?.location_id}:${managerPreview}:${previewSiteId}:${locations.map(location => location.id).sort().join(',')}`
   const scope = `${authorized}:${accountScope}:${cadence}:${shortcut}:${range?.start}:${range?.end}:${refresh}`
   const data = authorized && result?.scope === scope ? result.data : null
@@ -52,11 +56,29 @@ export default function ChecklistCompliance() {
   }, [scope])
 
   useEffect(() => { setStatus('all') }, [cadence])
+  useEffect(() => { setExcludedDates([]); setExclusion('') }, [accountScope, cadence, shortcut, range?.start, range?.end])
   useEffect(() => { setExpanded({}) }, [scope, market, site, status])
 
   const markets = [...new Set((data?.locations || []).map(location => location.market).filter(Boolean))].sort()
   const sites = (data?.locations || []).filter(location => !market || location.market === market)
   const locationRows = data ? selectedComplianceRows(data, cadence, range, shortcut).filter(row => (!market || row.site.market === market) && (!site || row.site.id === site)) : []
+  const exportLocations = sites.filter(location => !site || location.id === site)
+  const exportRows = reportCadence => selectedComplianceRows(data, reportCadence, range, shortcut)
+    .filter(row => (!market || row.site.market === market) && (!site || row.site.id === site))
+  const dailyExportRows = data ? exportRows('daily') : []
+  const eligibleDates = [...new Set(dailyExportRows.filter(row => row.score !== null).map(row => row.period))].sort()
+  const exclusions = excludedDates.filter(date => eligibleDates.includes(date))
+  async function exportWorkbook() {
+    setExporting(true)
+    setExportError('')
+    try {
+      await downloadChecklistComplianceWorkbook({ dailyRows: dailyExportRows, weeklyRows: exportRows('weekly'), locations: exportLocations, range, excludedDates: exclusions, market })
+    } catch {
+      setExportError('Could not create the Excel report. Please try again.')
+    } finally {
+      setExporting(false)
+    }
+  }
   const rows = locationRows.filter(row => status === 'all' || (status === 'complete' && row.score === 100) || (status === 'incomplete' && row.score === 0) || (status === 'missing' && row.missing.length > 0) || (status === 'progress' && row.inProgress.length > 0) || (status === 'overdue' && row.overdue?.length > 0) || (status === 'late' && row.late?.length > 0) || (status === 'pending' && compliancePeriodLabel(row) === 'Pending'))
   const summary = summarizeCompliance(locationRows)
   const groups = groupComplianceLocations(locationRows, rows)
@@ -80,7 +102,7 @@ export default function ChecklistCompliance() {
             {[['lw', 'LW', 'Last week'], ['wtd', 'WTD', 'Week to date'], ['mtd', 'MTD', 'Month to date']].map(([value, label, title]) => <button key={value} title={title} aria-label={`${label} · ${title}`} aria-pressed={shortcut === value} onClick={() => setShortcut(value)} className={`min-h-11 rounded-md border px-5 font-bold ${shortcut === value ? 'border-tm-blue bg-tm-blue text-white dark:border-tm-teal dark:bg-tm-teal dark:text-tm-navy' : 'border-slate-300 dark:border-tm-dark-border'}`}>{label}</button>)}
           </div>
         </div>
-        <p className="text-sm font-medium">{shortcut ? { lw: 'Last complete week', wtd: 'Week to date', mtd: 'Month to date' }[shortcut] : 'Manual dates'} · {range ? `${range.start} – ${range.end}` : 'Choose dates'}<span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">Site-local dates{cadence === 'weekly' ? ' · Whole intersecting Monday–Sunday weeks' : ''}</span></p>
+        <p className="text-sm font-medium">{shortcut ? { lw: 'Last complete week', wtd: 'Week to date', mtd: 'Month to date' }[shortcut] : 'Manual dates'} · {range ? `${range.start} – ${range.end}` : 'Choose dates'}<span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">Site-local dates{cadence === 'weekly' ? ' · Whole intersecting reporting weeks' : ''}</span></p>
         <details className="rounded-md border border-slate-200 p-3 dark:border-tm-dark-border">
           <summary className="cursor-pointer text-sm font-semibold">Dates, filters and reporting rules</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -92,14 +114,27 @@ export default function ChecklistCompliance() {
           <label className="text-sm font-medium">Location<select className={control} aria-label="Location" value={site} onChange={event => setSite(event.target.value)}><option value="">All locations</option>{sites.map(location => <option key={location.id} value={location.id}>{location.site_code} · {location.name}</option>)}</select></label>
           <label className="text-sm font-medium">Show<select className={control} aria-label="Completion status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option><option value="complete">100% complete</option><option value="incomplete">0% complete</option><option value="pending">Pending periods</option><option value="missing">Missing checklists</option><option value="progress">In progress</option>{cadence === 'weekly' && <><option value="overdue">Overdue</option><option value="late">Completed Late</option></>}</select></label>
         </div>
-        <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Each site-day is 100% only when Opening, Mid-Day and Closing are submitted; otherwise 0%.' : 'New-policy weeks are 100% only when both weekly checklists were submitted on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Whole Monday–Sunday reporting weeks intersecting those dates are included. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. Weeks run Monday through Sunday. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
+        <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Each site-day is 100% only when Opening, Mid-Day and Closing are submitted; otherwise 0%.' : 'New-policy weeks are 100% only when both weekly checklists were submitted on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Whole reporting weeks intersecting those dates are included. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. New weeks run Tuesday through Monday beginning December 8, 2026. Earlier reporting periods keep their original dates. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
         <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The filter applies to expanded details and CSV. Future periods are excluded. Reporting uses today’s eligible locations; historical openings and closures are not inferred.</p>
         </details>
         <div className="flex flex-wrap items-center gap-3">
           <button className="min-h-11 rounded-md bg-tm-blue px-4 font-semibold text-white disabled:opacity-50" disabled={loading || !range} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Loading…' : 'Refresh'}</button>
           <button className="min-h-11 rounded-md border border-slate-300 px-4 font-semibold disabled:opacity-50 dark:border-tm-dark-border" disabled={!data || !rows.length} onClick={() => downloadComplianceCsv(rows, cadence, range, data.generated_at)}>Export detailed rows (CSV)</button>
+          <button className="min-h-11 rounded-md bg-tm-navy px-4 font-semibold text-white disabled:opacity-50 dark:bg-tm-teal dark:text-tm-navy" disabled={!data || !exportLocations.length || exporting} onClick={exportWorkbook}>{exporting ? 'Preparing Excel…' : 'Export Excel'}</button>
           {data && <span className="text-xs text-slate-500 dark:text-tm-dark-muted">Snapshot: {new Date(data.generated_at).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>}
         </div>
+        {data && eligibleDates.length > 0 && <details className="rounded-md border border-slate-200 p-3 dark:border-tm-dark-border">
+          <summary className="cursor-pointer text-sm font-semibold">Exclude dates from daily Excel compliance{exclusions.length ? ` (${exclusions.length})` : ''}</summary>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="text-sm">Business date<select className={control} aria-label="Date to exclude" value={exclusion} onChange={event => setExclusion(event.target.value)}>
+              <option value="">Choose a date</option>
+              {eligibleDates.filter(date => !exclusions.includes(date)).map(date => <option key={date}>{date}</option>)}
+            </select></label>
+            <button type="button" className="min-h-11 rounded-md border px-3 text-sm font-semibold disabled:opacity-50" disabled={!eligibleDates.includes(exclusion) || exclusions.includes(exclusion)} onClick={() => { setExcludedDates(dates => [...dates, exclusion]); setExclusion('') }}>Exclude date</button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">{[...exclusions].sort().map(date => <button type="button" key={date} aria-label={`Include ${date} again`} className="min-h-11 rounded-md border px-3 text-sm" onClick={() => setExcludedDates(dates => dates.filter(value => value !== date))}>{date} ×</button>)}</div>
+        </details>}
+        {exportError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{exportError}</p>}
       </section>
       {validation && <p role="alert">{validation}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
@@ -110,7 +145,7 @@ export default function ChecklistCompliance() {
           <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{groups.length} locations · {pending} pending periods{summary.completedLate ? ` · ${summary.completedLate} checklists Completed Late` : ''}</p>
         </section>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="max-w-3xl text-xs text-slate-500 dark:text-tm-dark-muted">Pending periods count as 0% so far; future periods are excluded. Expand a site for details.</p>
+          <p className="max-w-3xl text-xs text-slate-500 dark:text-tm-dark-muted">Open weekly periods awaiting completion are pending until the deadline. Future periods are excluded. Expand a site for details.</p>
           <div className="flex gap-2">
             <button disabled={!groups.length} onClick={() => setExpanded(Object.fromEntries(groups.map(group => [group.site.id, true])))} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Expand All</button>
             <button disabled={!Object.values(expanded).some(Boolean)} onClick={() => setExpanded({})} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Collapse All</button>

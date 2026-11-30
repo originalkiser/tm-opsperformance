@@ -51,7 +51,7 @@ test('site-local weekly periods, DST, calendar boundaries and availability witho
  assert.equal(localChecklistDate('America/Los_Angeles',new Date('2026-03-09T07:00:00Z')),'2026-03-09')
  assert.equal(mondayOf('2028-02-29'),'2028-02-28');assert.equal(mondayOf('2027-01-01'),'2026-12-28')
  assert.throws(()=>mondayOf('2026-02-29'),/Invalid/);assert.throws(()=>localChecklistDate(null),/time zone/)
- assert.equal(checklistPeriod(weekly,'2028-03-01'),'2028-02-28')
+ assert.equal(checklistPeriod(weekly,'2028-03-01'),'2028-02-29')
  assert.equal(completionStatus(weekly,'2026-11-02',[],'2026-11-02'),'Available')
  assert.equal(completionStatus(weekly,'2026-11-02',[],'2026-11-03'),'Available')
  for(const [status,label] of [['draft','Draft'],['discarding','Discarding draft'],['submitted','Submitted']]) {
