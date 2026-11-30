@@ -203,7 +203,7 @@ begin
   if coalesce((p_body->>'submit')::boolean,false) then
    perform checklist_private.record_version(s,p_actor,g.id,ids);
    insert into public.edit_audit_log(table_name,location_id,period,changed_by,changed_by_name,summary,new_values)
-    values('checklist_submissions',s.location_id,s.period_date,p_actor,s.manager_name,case when w.id is null then 'Checklist submitted; MonitorQA remains official' else 'Checklist correction submitted; original retained' end,
+    values('checklist_submissions',s.location_id,s.period_date,p_actor,s.manager_name,case when w.id is null then 'Checklist submitted in TM Ops' else 'Checklist correction submitted; original retained' end,
     jsonb_build_object('id',s.id,'revision',s.revision,'actor_kind',case when g.id is null then 'account' else 'guest' end,'guest_grant_id',g.id,'guest_generation',g.generation,'submitted_at',s.submitted_at,'edit_deadline_at',checklist_private.deadline(s)));
   end if;
   if g.id is not null and not coalesce((p_body->>'submit')::boolean,false) then
