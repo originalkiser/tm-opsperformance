@@ -1,4 +1,4 @@
-import { mondayOf } from './checklistRules.js'
+import { mondayOf, weeklyPeriodStart } from './checklistRules.js'
 export const weeklyPhases = { submitted_on_time: 'Submitted on time', completed_late: 'Completed Late', overdue: 'Overdue', in_progress: 'In progress', not_started: 'Not started' }
 export function validateWeeklyTiming(value) {
   if (value == null) return null
@@ -9,7 +9,7 @@ export function validateWeeklyPeriods(data) {
   if (!Array.isArray(data) || !data.length) throw Error('Weekly reporting periods could not be confirmed. Refresh before continuing.')
   const seen = new Set()
   return data.map(item => {
-    if (!item?.period_date || mondayOf(item.period_date) !== item.period_date || seen.has(item.period_date)) throw Error('Invalid weekly reporting period.')
+    if (!item?.period_date || weeklyPeriodStart(item.period_date) !== item.period_date || seen.has(item.period_date)) throw Error('Invalid weekly reporting period.')
     seen.add(item.period_date)
     const checklists = Object.fromEntries(Object.entries(item.checklists || {}).filter(([key]) => ['weekly','weekly_pm'].includes(key)).map(([key,value]) => [key,validateWeeklyTiming(value)]))
     return { ...item, weekly_timing: validateWeeklyTiming(item.weekly_timing), checklists }

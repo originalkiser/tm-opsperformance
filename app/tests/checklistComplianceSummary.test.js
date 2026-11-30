@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { complianceShortcutRange, complianceShortcutRequest, selectedComplianceRows, groupComplianceLocations, compliancePeriodLabel, complianceCsv } from '../src/utils/checklistCompliance.js'
+import { complianceShortcutRange, complianceShortcutRequest, selectedComplianceRows, groupComplianceLocations, summarizeCompliance, compliancePeriodLabel, complianceCsv } from '../src/utils/checklistCompliance.js'
 
 const site = (id, timezone = 'America/Chicago', today = '2026-11-30') => ({ id, site_code: id, name: `Fictional ${id}`, timezone, local_today: today })
 const occurrence = (location_id, template_key, period_date, status = 'submitted', weekly_timing) => ({ location_id, template_key, period_date, status, is_pilot: false, ...(weekly_timing ? { weekly_timing } : {}) })
@@ -75,4 +75,22 @@ test('Pending, overdue, completed-late and future presentation does not change e
   assert.equal(compliancePeriodLabel(rows[0]), 'Overdue')
   assert.equal(compliancePeriodLabel(rows.at(-1)), 'Future')
   assert.equal(groupComplianceLocations(rows)[0].summary.total, 2)
+})
+
+test('Tuesday cutover retains the final Monday period and omits open weeks from the denominator', () => {
+  const site = { id: 'transition', site_code: '1', local_today: '2026-12-14' }
+  const input = {
+    weekly_cycle_start: '2026-12-08', locations: [site], submissions: [],
+    weekly_periods: [
+      { location_id: site.id, period_date: '2026-11-30', weekly_timing: { phase: 'overdue' }, score: 0 },
+      { location_id: site.id, period_date: '2026-12-08', weekly_timing: { phase: 'in_progress' }, score: null },
+    ],
+  }
+  const rows = selectedComplianceRows(input, 'weekly', { start: '2026-12-07', end: '2026-12-14' })
+  assert.deepEqual(rows.map(row => [row.period, row.end, row.score]), [
+    ['2026-11-30', '2026-12-06', 0], ['2026-12-08', '2026-12-14', null],
+  ])
+  assert.equal(compliancePeriodLabel(rows[1]), 'Pending')
+  assert.equal(summarizeCompliance(rows).total, 1)
+  assert.equal(summarizeCompliance(rows).future, 0)
 })

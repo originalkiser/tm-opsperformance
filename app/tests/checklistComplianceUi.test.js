@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
+import { weeklyCycleCutover } from '../src/utils/checklistRules.js'
 import * as compliance from '../src/utils/checklistCompliance.js'
 const site = { id: 'a', site_code: '1001', name: 'Fictional North', market: 'North', timezone: 'America/New_York', local_today: '2026-11-09' }
 const snapshot = () => ({ generated_at: '2026-11-09T15:00:00Z', locations: [site, { ...site, id: 'b', site_code: '1002', name: 'Fictional South', market: 'South' }], submissions: ['opening', 'midday', 'closing'].map(template_key => ({ location_id: 'a', template_key, period_date: '2026-11-09', status: 'submitted', is_pilot: false })) })
@@ -13,7 +14,7 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     constructor(...args) { super(...(args.length ? args : [now])) }
   }
   const h = locationHelpHarness('pages/ChecklistCompliance', {
-    ...compliance, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
+    ...compliance, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
     fetchChecklistCompliance: async (_client, range) => { calls.push(range); if (slow) return new Promise((resolve, reject) => pending.push({ resolve, reject })); if (fail) throw new Error('Report unavailable'); return payload || snapshot() },
     downloadComplianceCsv: (...args) => exports.push(args),
     downloadChecklistComplianceWorkbook: options => exports.push(options),
@@ -151,7 +152,7 @@ test('Excel uses the selected market and location and only excludes dates from t
   await button(h, 'Export Excel').props.onClick()
   const [options] = h.exports
   assert.deepEqual(options.locations.map(location => location.id), ['a'])
-  assert.deepEqual(options.rows.map(row => row.site.id), ['a'])
+  assert.deepEqual(options.dailyRows.map(row => row.site.id), ['a'])
   assert.deepEqual(options.excludedDates, ['2026-11-09'])
   assert.equal(text(overall(h)), '100%')
   h.find(node => node.props['aria-label'] === 'Include 2026-11-09 again').props.onClick()

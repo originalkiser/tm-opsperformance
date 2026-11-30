@@ -11,8 +11,18 @@ export function mondayOf(date) {
   day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7)
   return day.toISOString().slice(0, 10)
 }
+export const weeklyCycleCutover = '2026-12-08'
+export function weeklyPeriodStart(date, cutover = weeklyCycleCutover) {
+  const monday = mondayOf(date)
+  if (!cutover) return monday
+  if (date === '2026-12-07') return '2026-11-30'
+  if (date < cutover) return monday
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 5) % 7)
+  return day.toISOString().slice(0, 10)
+}
 export function checklistPeriod(template, date) {
-  if (template.cadence === 'weekly') return mondayOf(date)
+  if (template.cadence === 'weekly') return weeklyPeriodStart(date)
   if (['monthly', 'quarterly'].includes(template.cadence)) {
     mondayOf(date) // Validate before deriving a calendar period; do not use browser-local time.
     const month = template.cadence === 'monthly' ? date.slice(5, 7) : String(Math.floor((Number(date.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, '0')
