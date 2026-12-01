@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import JSZip from 'jszip'
 import { parseBudgetSheets, parseMonthlyBudget, sumDecimals, decimal, monthDays } from '../src/utils/monthlyBudgetWorkbook.js'
-import { membershipStatus, computeMembershipGoal } from '../src/utils/budgetMath.js'
+import { membershipStatus, membershipPace, computeMembershipGoal } from '../src/utils/budgetMath.js'
 import { scoreBudgetLocations } from '../src/utils/budgetScoring.js'
 
 const col = n => { let s='';for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s }
@@ -65,4 +65,49 @@ test('pending membership is unavailable, not a zero goal or zero growth achievem
  assert.equal(result.componentIssues.growth,'Membership baseline pending; growth category unavailable')
  assert.ok(Number.isFinite(result.score));assert.equal(result.rank,1)
  assert.equal(computeMembershipGoal(0,2,'2028-02-01'),58)
+})
+
+
+test('distributed layout supports all 12 months and ignores unrelated worksheets', async () => {
+ for (let month=1;month<=12;month++) {
+  const start=`2028-${String(month).padStart(2,'0')}-01`
+  const sheets=fixture(start), days=monthDays(start)
+  sheets[0].name='Finance Plan'
+  sheets[1].name='Labor Goals'
+  for (const header of [3,10,17]) {
+   sheets[0].cells.set(col(days+3)+header,{value:'Total',numeric:false})
+   for (const row of [header+1,header+2]) {
+    sheets[0].cells.set(col(days+3)+row,sheets[0].cells.get(col(days+4)+row))
+    sheets[0].cells.delete(col(days+4)+row)
+   }
+  }
+  const zip=await JSZip.loadAsync(await workbook([...sheets,{name:'Volume Tiers',cells:new Map()}]))
+  zip.file('xl/worksheets/sheet3.xml','<worksheet><c r="G4" t="e"><v>#REF!</v></c></worksheet>')
+  const parsed=await parseMonthlyBudget(await zip.generateAsync({type:'arraybuffer'}))
+  assert.equal(parsed.month,start)
+  assert.equal(parsed.sites[0].daily.length,days)
+ }
+})
+
+test('uniform 98% Retail display values require independent network controls and preserve exact daily targets', () => {
+ const sheets=fixture('2026-12-01'), cells=sheets[0].cells
+ const put=(c,v)=>cells.set(c,{value:v,numeric:true})
+ put('B13','15.5');put('AI13','15.5')
+ put('AI11','7.595');put('AI12','7.595')
+ const result=parseBudgetSheets(sheets)
+ assert.equal(result.totals.retail,'15.5')
+ assert.equal(result.sites[0].daily[0].retail,'0.25')
+ assert.match(result.warnings[0],/98%/)
+ put('AI12','7.594')
+ assert.throws(()=>parseBudgetSheets(sheets),/control mismatch/)
+ put('AI12','7.595');put('AI13','15.19')
+ assert.throws(()=>parseBudgetSheets(sheets),/Network monthly revenue control mismatch/)
+})
+
+test('fixed opening, elapsed business dates and a pending opening across month boundaries', () => {
+ assert.equal(computeMembershipGoal(1000,2,'2026-12-01'),1062)
+ assert.equal(membershipPace(1090,1000,2,'2026-12-02').expected,1002)
+ assert.equal(membershipPace(1090,1000,2,'2027-01-01').expected,1062)
+ assert.equal(membershipPace(1090,null,2,'2026-12-02').expected,null)
+ assert.equal(computeMembershipGoal(1000,3,'2026-12-01'),1093)
 })
