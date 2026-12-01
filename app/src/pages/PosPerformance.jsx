@@ -59,10 +59,10 @@ export default function PosPerformance() {
   if (profile?.role !== 'admin' || profile.is_active !== true || profile.deleted_at) {
     return <><NavBar /><main className="p-4"><p role="alert">An active Admin account is required.</p></main></>
   }
-  return <PerformanceReview key={user.id} locations={locations} />
+  return <PerformanceReview key={user.id} locations={locations} canOpenImportCenter={!managerPreview} />
 }
 
-function PerformanceReview({ locations }) {
+function PerformanceReview({ locations, canOpenImportCenter }) {
   const today = toDateStr(new Date())
   const yesterday = shiftDate(today, -1)
   const [period, setPeriod] = useState('Yesterday')
@@ -147,7 +147,7 @@ function PerformanceReview({ locations }) {
             <h1 className="font-brand text-2xl font-bold">POS Performance</h1>
             {!error && !empty && <p className="text-sm">{period} · Business dates {start} through {end}{['WTD','MTD'].includes(period) && ' · completed days'}</p>}
           </div>
-          {profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview && <Link to="/pos-import-center" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold text-tm-blue hover:bg-tm-sky/30 dark:border-tm-teal dark:text-tm-teal dark:hover:bg-tm-dark-card">POS Import Center</Link>}
+          {canOpenImportCenter && <Link to="/pos-import-center" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold text-tm-blue hover:bg-tm-sky/30 dark:border-tm-teal dark:text-tm-teal dark:hover:bg-tm-dark-card">POS Import Center</Link>}
         </div>
       </header>
       <div className={panel + ' flex flex-wrap items-end gap-3'}>
