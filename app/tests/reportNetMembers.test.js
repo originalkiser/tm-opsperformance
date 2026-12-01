@@ -20,29 +20,29 @@ function harness(globals, locations, range, mtd = true) {
   const mod = { exports: {} }
   const source=readFileSync(new URL('../src/hooks/useReportNetMembers.js',import.meta.url),'utf8').replace(/^import .*\n/gm,'')
   new Function('module','exports',...Object.keys(bindings),transformSync(source,{format:'cjs'}).code)(mod,mod.exports,...Object.values(bindings))
-  const render=()=>{do{dirty=false;cursor=0;queued=[];result=mod.exports.default(locations,range,mtd);queued.forEach(f=>f())}while(dirty);return result}
+  const render=()=>{do{dirty=false;cursor=0;queued=[];result=mod.exports.default(locations,range,mtd ? shiftDate(range.end,1) : null);queued.forEach(f=>f())}while(dirty);return result}
   return { render, async flush(){for(let i=0;i<12;i++){await Promise.resolve();render()}return result}, change(next){range=next;return render()} }
 }
 const locations=[{id:'a',show_budget_tracking:true,opportunities_formula:'simple',timezone:'America/New_York'}]
 const range={start:'2026-10-01',end:'2026-10-23'}
 
-test('Reports MTD uses prior-day coverage, passes selected morning cutoff, and resets on range changes',async()=>{
+test('Reports MTD uses the final business date and next-morning cutoff, and resets on range changes',async()=>{
  const requests=[],pending=[]
  const h=harness({
   loadPerformanceLogs(client,locs,r){requests.push(r);return new Promise(resolve=>pending.push(resolve))},
   async loadMembershipSnapshots(client,locs,r,cutoff){assert.equal(cutoff,shiftDate(r.end,1));return [{location_id:'a',starting_members:100,active_members:100,covered_through:r.end}]},
  },locations,range)
  h.render()
- assert.deepEqual(requests,[{start:'2026-10-01',end:'2026-10-22'}])
+ assert.deepEqual(requests,[{start:'2026-10-01',end:'2026-10-23'}])
  assert.deepEqual(h.change({...range,end:'2026-10-21'}).values,{})
  pending[1]([]);let current=await h.flush()
- assert.equal(current.values.a.through,'2026-10-20');assert.equal(current.values.a.value,0)
+ assert.equal(current.values.a.through,'2026-10-21');assert.equal(current.values.a.value,0)
  pending[0]([]);current=await h.flush()
- assert.equal(current.values.a.through,'2026-10-20','late old cutoff cannot replace current result')
+ assert.equal(current.values.a.through,'2026-10-21','late old cutoff cannot replace current result')
 })
 
-test('Reports daily fallback reads prior history but respects selected cutoff; read errors show no invented value',async()=>{
- const h=harness({async loadDailyNetHistory(client,locs,r){assert.equal(r,'2026-10-23');return [{location_id:'a',log_date:'2026-10-21',time_slot:'08:00:00',plans_lost_today:0,basic:0}]}},locations,range,false)
+test('Reports daily fallback stays inside the selected date range; read errors show no invented value',async()=>{
+ const h=harness({async loadPerformanceLogs(client,locs,r){assert.deepEqual(r,range);return [{location_id:'a',log_date:'2026-10-21',time_slot:'08:00:00',plans_lost_today:0,basic:0}]}},locations,range,false)
  h.render();const current=await h.flush()
  assert.equal(current.values.a.value,0);assert.equal(current.values.a.through,'2026-10-21')
  const bad=harness({async loadPerformanceLogs(){throw new Error('Read denied')}},locations,range)

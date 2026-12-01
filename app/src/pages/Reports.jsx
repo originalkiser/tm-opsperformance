@@ -456,6 +456,7 @@ export default function Reports() {
                 )}
                 <DateSelector
                   dateRange={dateRange}
+                  includeYesterday
                   onChange={handleDateRangeChange}
                 />
               </div>
