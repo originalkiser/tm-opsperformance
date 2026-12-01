@@ -14,9 +14,9 @@ import * as display from '../src/utils/budgetDisplay.js'
 import { shiftDate, budgetMonthStart } from '../src/utils/budgetRevenue.js'
 import { pct1 } from '../src/utils/budgetMath.js'
 import { fmtNum } from '../src/utils/format.js'
-import { selectPerformanceSources, budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
+import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
 
-const date = '2026-10-03', dateRange = { start: '2026-10-01', end: date }
+const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
 const Placeholder = () => null
 function compile(name, globals, exportName = 'default') {
   const source = readFileSync(new URL(`../src/components/${name}.jsx`, import.meta.url), 'utf8').replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
@@ -37,7 +37,8 @@ function fixture() {
   }
 }
 function reports(data, locations = data.locations, range = dateRange, logs = []) {
-  const rows = buildBudgetReportRows(data, range.end)
+  const period = budgetReportPeriod(range)
+  const rows = buildBudgetReportRows(data, period.reportingDate)
   let sitePool, budgetPool, siteSource
   const Budget = compile('BudgetTrackingReport', {
     useAuth: () => ({ profile: { role: 'area_manager' } }), budgetReportPeriod,
@@ -48,7 +49,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
   })
   const Site = compile('SitePerformanceReport', {
     useReportNetMembers: () => ({values: undefined}),
-    budgetReportPeriod, shiftDate, selectPerformanceSources, budgetPerformanceRow, PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
+    budgetReportPeriod, shiftDate, toDayTotals: helpers.toDayTotals, budgetPerformanceRow, PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
     SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),
     useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows, loading: false, error: '' } },
   })
@@ -115,13 +116,58 @@ test('site/market display filtering never changes the competitive pool or an exi
 })
 
 test('periods align on morning entry date; future and non-MTD ranges cannot fabricate Budget scores', () => {
-  assert.deepEqual(budgetReportPeriod(dateRange, date), { reportingDate: date, supported: true })
+  assert.deepEqual(budgetReportPeriod(dateRange, date), { reportingDate: date, businessDate: '2026-10-02', supported: true })
   for (const range of [{ start: '2026-10-02', end: date }, { start: '2026-09-01', end: date }, { start: '2026-10-01', end: '2026-10-04' }]) assert.equal(budgetReportPeriod(range, date).supported, false)
   const result = reports(fixture(), undefined, { start: '2026-10-02', end: date })
-  assert.match(result.site, /Legacy range/)
-  assert.match(result.budget, /Budget scoring requires a month-to-date range/)
+  assert.match(result.site, /Showing Daily Log activity/)
+  assert.match(result.budget, /Budget scoring requires a completed business-date range/)
   assert.equal(result.pools.sitePool.day, null)
   assert.equal(result.pools.budgetPool.day, null)
+})
+
+test('Site Performance and Budget Tracking use the final morning entry, business-month goals and original scoring', () => {
+  const data = fixture()
+  const range = { preset: 'last_month', start: '2026-11-01', end: '2026-11-30' }
+  for (const target of data.targets) target.target_month = range.start
+  data.entries = data.entries.flatMap(e => [
+    { ...e, entry_date: '2026-11-30', mtd_membership_actual: 130, mtd_revenue_actual: 2700 },
+    { ...e, entry_date: '2026-12-01', mtd_membership_actual: 160, mtd_revenue_actual: 3100 },
+    { ...e, entry_date: '2026-12-02', mtd_membership_actual: 900, mtd_revenue_actual: 9999 },
+  ])
+  data.dailyGoals = data.locations.flatMap(loc => Array.from({ length: 30 }, (_, i) => ({
+    location_id: loc.id, business_date: shiftDate(range.start, i), total: '100', recurring: '80', retail: '20',
+  })))
+  const result = reports(data, undefined, range, [{ location_id: 'a', log_date: range.end, time_slot: '23:59', total_washes: 999 }])
+  assert.equal(result.pools.sitePool.day, '2026-12-01')
+  assert.equal(result.pools.budgetPool.day, '2026-12-01')
+  assert.match(result.site, /Morning reporting entry: 2026-12-01. MTD covers through 2026-11-30/)
+  assert.equal(result.source.cutoff, range.end)
+  assert.equal(result.source.totals.find(row => row.location_id === 'a').total_washes, 100)
+  assert.equal(result.rows[0].rev.reported.amount, 3100)
+  assert.equal(result.rows[0].scoringResult.expectedRevenue, 3000)
+  assert.equal(result.rows[0].scoringResult.expectedGrowth, 60)
+  assert.equal(result.rows[0].scoringResult.growth, 60)
+  assert.equal(result.rows[0].rank, 1)
+  assertParity(result)
+})
+
+test('MTD ends at the last completed business date and daily/custom dates stay literal', () => {
+  const mtd = { preset: 'month_to_date', start: '2026-12-01', end: '2026-12-02' }
+  assert.deepEqual(budgetReportPeriod(mtd, '2026-12-02'), {
+    reportingDate: '2026-12-02', businessDate: '2026-12-01', supported: true,
+  })
+  assert.equal(budgetReportPeriod({ ...mtd, end: '2026-12-01' }, '2026-12-01').supported, false)
+  for (const preset of ['yesterday', 'custom']) {
+    const range = { preset, start: '2026-12-01', end: '2026-12-01' }
+    assert.deepEqual(budgetReportPeriod(range, '2026-12-02'), {
+      reportingDate: '2026-12-02', businessDate: '2026-12-01', supported: false,
+    })
+    const result = reports(fixture(), undefined, range, ['2026-11-30', '2026-12-01', '2026-12-02'].map(log_date => ({
+      log_date, location_id: 'a', time_slot: '23:59', total_washes: 10,
+    })))
+    assert.equal(result.pools.sitePool.day, null)
+    assert.deepEqual(result.source.totals.map(row => row.log_date), ['2026-12-01'])
+  }
 })
 
 test('shared row selector ignores other months/future snapshots and uses exactly the existing scoring function', () => {
@@ -286,7 +332,7 @@ function overlapFixture() {
     log_date: '2026-10-30', time_slot: '20:00', split_index: 0,
     total_washes, member_washes: 6000, memberships_sold: 100,
     opportunities: 2000, better: 30, best: 40, google_reviews: 8, ...extra })
-  return { data, range: { start: '2026-10-01', end: '2026-10-31' }, logs: [
+  return { data, range: { start: '2026-10-01', end: '2026-10-30' }, logs: [
     log('a', 9390), log('b', 9036),
     log('c', 50, { member_washes: 30, memberships_sold: 4,
       opportunities: 24, better: 1, best: 2, google_reviews: 3 }),
@@ -320,7 +366,7 @@ test('Cleveland and Greenville contribute one Budget snapshot despite overlappin
   assert.deepEqual({ data, logs }, before)
 })
 
-test('non-Budget logs retain latest split selection and the prior-business-day cutoff', () => {
+test('non-Budget logs retain latest split selection through the selected business date', () => {
   const { data, range, logs } = overlapFixture()
   logs.push({ ...logs[2], time_slot: '09:00', total_washes: 20 },
     { ...logs[2], split_index: 1, total_washes: 60 },
@@ -328,7 +374,7 @@ test('non-Budget logs retain latest split selection and the prior-business-day c
     { ...logs[2], log_date: '2026-10-31', total_washes: 999 })
   const result = reports(data, data.locations, range, logs)
   const selected = result.source.totals.filter(r => r.location_id === 'c')
-  assert.deepEqual(counts(selected), counts(helpers.toDayTotals(logs.filter(r => r.location_id === 'c' && r.log_date < range.end))))
+  assert.deepEqual(counts(selected), counts(helpers.toDayTotals(logs.filter(r => r.location_id === 'c' && r.log_date <= range.end))))
   assert.equal(helpers.agg(selected).tw, 100)
   assert.equal(selected.length, 2)
   assert.equal(result.source.cutoff, '2026-10-30')
@@ -360,7 +406,7 @@ test('November reported revenue is dated consistently in both report layouts', (
   data.targets = data.targets.map(t => ({ ...t, target_month: '2026-11-01' }))
   data.entries = data.entries.map(e => ({ ...e, entry_date: '2026-11-03', mtd_revenue_actual: 123.45 }))
   data.balances = []
-  const result = reports(data, data.locations, { start: '2026-11-01', end: '2026-11-03' })
+  const result = reports(data, data.locations, { start: '2026-11-01', end: '2026-11-02' })
   assertParity(result)
   assert.match(result.site, /reported MTD · through 2026-11-02/)
   assert.match(result.budget, /reported MTD · through 2026-11-02/)
