@@ -25,7 +25,7 @@ function modal({existing=null,source=null,fail=false,drift=false}={}) {
 const button=(h,text)=>h.find(n=>n.type==='button'&&n.props.children===text)
 
 test('missing baseline warns but revenue/labor can confirm; duplicate clicks are blocked',async()=>{
- const h=modal();assert.match(h.html(),/Membership baseline pending/)
+ const h=modal();assert.match(h.html(),/Membership baseline pending/);assert.match(h.html(),/Monthly growth 58/)
  assert.equal(button(h,'Confirm Import').props.disabled,true)
  await h.find(n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}})
  const save=button(h,'Confirm Import');assert.equal(save.props.disabled,false)

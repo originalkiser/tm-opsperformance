@@ -5,7 +5,7 @@ import { computeMembershipGoal } from '../utils/budgetMath'
 import { displayMoney } from '../utils/budgetDisplay'
 
 // One modal, one server endpoint. The workbook remains local to this browser.
-export default function MonthlyBudgetImport({ onSaved, onClose }) {
+export default function MonthlyBudgetImport({ onSaved, onClose, locations = [] }) {
   const [workbook, setWorkbook] = useState(null), [preview, setPreview] = useState(null)
   const [openings, setOpenings] = useState({}), [replace, setReplace] = useState({})
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
@@ -23,7 +23,7 @@ export default function MonthlyBudgetImport({ onSaved, onClose }) {
       const result = await supabase.rpc('import_monthly_budget', { p_month: parsed.month, p_sites: parsed.sites })
       if (result.error) throw result.error
       if (request !== generation.current) return
-      setWorkbook(parsed); setPreview(result.data)
+      setWorkbook({ ...parsed, name: file.name }); setPreview(result.data)
       setOpenings(Object.fromEntries(result.data.sites.map(s => [s.site, s.starting_members == null ? '' : String(s.starting_members)])))
     } catch (e) { if (request === generation.current) setError(e.message || 'Unable to preview workbook.') }
     finally { if (request === generation.current) setBusy(false) }
@@ -73,24 +73,27 @@ export default function MonthlyBudgetImport({ onSaved, onClose }) {
       {busy && <p role="status">{inFlight.current ? 'Importing…' : 'Validating workbook…'}</p>}
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
       {preview && <>
-        <p className="font-semibold">{workbook.month.slice(0,7)} · {preview.sites.length} sites · {workbook.sites.reduce((n,s)=>n+s.daily.length,0)} daily goals · Revenue {displayMoney(workbook.totals.total)}</p>
+        <p className="font-semibold">{workbook.name} · {workbook.month.slice(0,7)} · {preview.sites.length} sites · {workbook.sites.reduce((n,s)=>n+s.daily.length,0)} daily goals · Revenue {displayMoney(workbook.totals.total)}</p>
         <p className="text-sm">Retail {displayMoney(workbook.totals.retail)} · Recurring {displayMoney(workbook.totals.recurring)}. Preview amounts display rounded; exact workbook decimals are imported.</p>
+        {workbook.warnings?.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
         <p className="text-sm">Opening membership comes only from the entry dated {workbook.month} (previous month's closing count). Blank openings remain pending; revenue and labor can still import. Saved baselines are retained unless replacement is explicitly selected.</p>
         <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>
-          {['Site / action','Revenue: existing → proposed','Weekly labor: existing → proposed','First-day count','Opening / EOM membership'].map(t=><th key={t} className="p-2">{t}</th>)}
+          {['Site / action','Revenue: existing → proposed','Weekly labor: existing → proposed','First-day count','Opening / growth / ending goal'].map(t=><th key={t} className="p-2">{t}</th>)}
         </tr></thead><tbody>{preview.sites.map(s => {
+          const siteName = locations.find(location => location.site_code?.split('-')[0] === s.site)?.name
           const approved = s.keep_membership, replacing = !!replace[s.site], baseline = openings[s.site]
           const eom = approved && !replacing ? s.existing.membership_goal : baseline === '' ? null : computeMembershipGoal(Number(baseline), s.membership_daily_growth, workbook.month)
+          const growth = computeMembershipGoal(0, s.membership_daily_growth, workbook.month)
           const hours = s.percentage != null ? `${Number(s.percentage)*100}% full service` : `${s.hours} / ${s.hours_with_manager} hours including manager`
           const oldLabor = !s.existing ? '—' : s.existing.full_service_labor_percentage != null ? `${Number(s.existing.full_service_labor_percentage)*100}%` : `${s.existing.labor_hours_non_salary} / ${s.existing.labor_hours_with_salary} hours`
           return <tr key={s.site} className="border-t dark:border-tm-dark-border">
-            <td className="p-2">{s.site}<br/>{s.existing ? 'Review replacement' : 'New target'}</td>
+            <td className="p-2">{s.site}{siteName && ` · ${siteName}`}<br/>{s.existing ? 'Review replacement' : 'New target'}</td>
             <td className="p-2" title={`Exact proposed revenue: ${s.revenue_goal}`}>{displayMoney(s.existing?.revenue_goal)} → {displayMoney(s.revenue_goal)}</td>
             <td className="p-2">{oldLabor} → {hours}</td>
             <td className="p-2">{s.source_members ?? 'Missing — Admin input needed'}{approved && s.source_members !== s.existing.starting_members && <p className="text-amber-800 dark:text-amber-300">Historical count differs; saved baseline retained.</p>}</td>
             <td className="p-2">
               <label>Opening {s.site} <input aria-label={`Opening members ${s.site}`} className={input} type="number" min="0" step="1" value={baseline} disabled={busy || (approved && !replacing)} onChange={e=>{setOpenings(o=>({...o,[s.site]:e.target.value}));setConfirmed(false)}} /></label>
-              <p>Daily growth {s.membership_daily_growth} · EOM {eom ?? 'Membership baseline pending'}</p>
+              <p>Daily growth {s.membership_daily_growth} · Monthly growth {growth} · Ending goal {eom ?? 'Membership baseline pending'}</p>
               {s.existing && <p>Saved opening {s.existing.starting_members ?? 'pending'} · EOM {s.existing.membership_goal ?? 'pending'}</p>}
               {approved && <label><input type="checkbox" disabled={busy} checked={replacing} onChange={e=>{setReplace(r=>({...r,[s.site]:e.target.checked}));setOpenings(o=>({...o,[s.site]:s.existing.starting_members == null ? '' : String(s.existing.starting_members)}));setConfirmed(false)}} /> Explicitly replace approved membership</label>}
             </td>

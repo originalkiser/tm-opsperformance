@@ -205,7 +205,7 @@ export default function BudgetTargetsTable({ locations, profile, onSaved }) {
 
   return (
     <div className="space-y-4">
-      {importing && <MonthlyBudgetImport onClose={() => setImporting(false)} onSaved={(importMonth, result) => { setImporting(false); setMonth(importMonth); fetchTargets(importMonth); onSaved?.(); setImportResult(`Imported ${result.sites} sites; ${result.changed_sites} changed; ${result.pending_membership} membership baselines pending.`) }} />}
+      {importing && <MonthlyBudgetImport locations={locations} onClose={() => setImporting(false)} onSaved={(importMonth, result) => { setImporting(false); setMonth(importMonth); fetchTargets(importMonth); onSaved?.(); setImportResult(`Imported ${result.sites} sites; ${result.changed_sites} changed; ${result.pending_membership} membership baselines pending.`) }} />}
       {importResult && <p role="status">{importResult}</p>}
       <div className="flex items-center gap-2">
         {profile?.role === 'admin' && <button onClick={() => setImporting(true)} className="px-3 py-1 rounded bg-tm-teal text-tm-navy text-sm font-bold">Import Monthly Budget</button>}
