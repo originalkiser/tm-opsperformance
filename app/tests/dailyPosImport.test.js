@@ -290,11 +290,13 @@ test('review groups location results by business date even when the same site ap
     [['2026-11-23', 2], ['2026-11-22', 1]])
 })
 
-test('POS workflow shortcuts live in Admin report headers and retain guarded routes and Back links', () => {
+test('POS Import Center navigation and shortcuts retain Admin restrictions and existing routes', () => {
   const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
   const reports = source('pages/Reports.jsx')
   const sidebar = reports.slice(reports.indexOf('<aside'), reports.indexOf('</aside>'))
   assert.doesNotMatch(sidebar, /to="\/(daily-pos-import|sales-reconciliation)"/)
+  assert.match(sidebar, /profile\?\.role === 'admin' && profile\.is_active === true && !profile\.deleted_at && !managerPreview && \(\s*<Link to="\/pos-import-center"/)
+  assert.deepEqual([...sidebar.matchAll(/<Link to="([^"]+)"/g)].map(match => match[1]).slice(0, 2), ['/pos-import-center', '/pos-performance'])
   assert.match(reports, /report.id === 'team' && profile\?\.role === 'admin' && profile\.is_active === true && !profile\.deleted_at && !managerPreview && \(\s*<Link to="\/pos-import-center"/)
   const performance = source('pages/PosPerformance.jsx')
   assert.match(performance, /if \(profile\?\.role !== 'admin' \|\| profile\.is_active !== true \|\| profile\.deleted_at\)/)
