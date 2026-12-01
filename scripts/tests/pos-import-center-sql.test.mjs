@@ -42,7 +42,7 @@ test('POS center reuses native commits and isolates rejected files, retries and 
       '20261119162120_drb_sales_reconciliation.sql', '20261125150136_daily_pos_import.sql',
       '20261125201500_pos_v31_reprocessing.sql', '20261126160000_pos_membership_v4.sql',
       '20261126180000_micrologic_membership_identity.sql', '20261128150724_micrologic_commission_coverage.sql',
-      '20261130153552_pos_import_center.sql',
+      '20261130153552_pos_import_center.sql', '20261201134148_drb_three_month_membership_products.sql',
     ]) await db.exec(await migration(file))
     await db.query('insert into reconciliation_private.reviewers(user_id) values($1)', [admin])
     const login = async id => {
@@ -91,6 +91,17 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     assert.equal((await save('drb-membership', 'sales.xlsx', sales)).status, 'Saved')
     const failed = { ...sales, sha: '2'.repeat(64), events: [{ ...drbEvent, date: '2026-11-24', expectedRevision: 9 }] }
     assert.equal((await save('drb-membership', 'sales-stale.xlsx', failed)).status, 'Import Failed')
+    const threeMonthSales = { ...sales, sha: '3'.repeat(64), events: [
+      { ...drbEvent, ticket: '12346', product: 'Unl Best 3MO Sld', tier: 'best' },
+      { ...drbEvent, ticket: '12347', product: 'Unl Better 3MO Sld', tier: 'better',
+        activity: 'regular', identifier: '6789', legalName: null },
+    ] }
+    const previewThreeMonths = async request => (await db.query(
+      "select public.pos_membership_import('preview',$1) as j", [JSON.stringify(request)])).rows[0].j
+    const threeMonthReview = await previewThreeMonths(threeMonthSales)
+    assert.deepEqual(threeMonthReview.rows.map(event => event.activity), ['new','regular'])
+    await assert.rejects(previewThreeMonths({ ...threeMonthSales, events: [{ ...threeMonthSales.events[0], tier: 'better' }] }),
+      /Invalid sanitized membership event/)
     const report = await read()
     const rows = report.coverage
     assert.deepEqual(rows.find(row => row.kind === 'gsr' && row.location_id === drb).ranges,
@@ -102,5 +113,28 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     assert.equal(report.history.find(row => row.file_name === 'commission.xlsx').state, 'Superseded')
     assert.equal(report.history.filter(row => row.file_name === 'first.xlsx').length, 1)
     assert.ok(report.failures.some(row => row.start === '2026-11-24' && row.locations.includes(drb)))
+    if (process.env.DRB_PREVIEW_WORKBOOK) {
+      await db.exec('reset role')
+      for (const [i, code] of ['1508','1511','1516','1519','1520','1521','1522','1524','1525','1526','1527','1530'].entries()) {
+        await db.query("insert into public.locations values($1,$2,false,$2,'America/Chicago')",
+          ['00000000-0000-4000-8000-'+String(i+100).padStart(12,'0'),code])
+      }
+      await login(admin)
+      const { inspectImportWorkbook, previewImportWorkbook } = await import('../../app/src/utils/posImportCenter.js')
+      const bytes = await readFile(process.env.DRB_PREVIEW_WORKBOOK)
+      const file = { name: 'DRB membership.xlsx', size: bytes.length, arrayBuffer: async () => bytes }
+      const client = { rpc: async (name, args) => {
+        if (name === 'pos_membership_import') return { data: await previewThreeMonths(args.p_payload) }
+        if (name === 'pos_import_center_seen') return { data: false }
+        assert.fail('Unexpected workbook RPC: '+name)
+      } }
+      const inspected = await inspectImportWorkbook(file)
+      const result = await previewImportWorkbook(client,file,[],inspected,{externallyValidated:true})
+      assert.equal(result.count,85)
+      const promos = result.request.events.filter(event => event.site==='1511' && event.product.includes('3MO'))
+      assert.equal(promos.filter(event=>event.tier==='best').length,6)
+      assert.equal(promos.filter(event=>event.tier==='better').length,1)
+      console.log('Private workbook preview: 85 transactions, including all seven Allen three-month products.')
+    }
   } finally { await db.close() }
 })

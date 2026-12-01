@@ -129,3 +129,18 @@ test('aggregate scope gaps remain provisional even when existing detail matches 
   assert.equal(membershipCoverage([{imported:true,gsr:5,observed:5,unresolved:0,commission_provisional:true}]).provisional,true)
   assert.equal(membershipCoverage([{imported:true,gsr:5,observed:2,commission_daily_observed:5,unresolved:0}]).verified,1)
 })
+
+test('DRB three-month products preserve sale qualification and identify unsupported product source rows', () => {
+ const best=row('17','0123456789'), better=row('18','6789')
+ best[0]=better[0]='1511'
+ best[3]='Unl Best 3MO Sld';better[3]='Unl Better 3MO Sld'
+ const {events}=parse([drb,best,better])
+ assert.deepEqual(events.map(event=>[event.tier,event.activity,event.eligible,event.commission]),
+   [['best','new',true,58],['better','regular',false,58]])
+ const unknown=[...better];unknown[3]='Unl Good 3MO Sld'
+ assert.throws(()=>parse([drb,best,[],unknown]), error => {
+  assert.equal(error.message,'Unsupported DRB membership product "Unl Good 3MO Sld" at site 1511, Excel row 4.')
+  assert.doesNotMatch(error.message,/Customer example|5555555555|6789|Employee example/)
+  return true
+ })
+})

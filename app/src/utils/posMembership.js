@@ -10,6 +10,8 @@ const memberTier = (system, product) => {
   const item = posUsername(product)
   if (system === 'DRB') {
     if (item === 'unl police special') return 'non-tier'
+    if (item === 'unl best 3mo sld') return 'best'
+    if (item === 'unl better 3mo sld') return 'better'
     if (item === 'unl. military sld') return 'best'
     return /^unl\. (basic|good|better|best)(?: w\$| int)? sld$/.exec(item)?.[1] ?? null
   }
@@ -116,13 +118,17 @@ export function parseMembershipSheet(rows, start, end) {
     const header=rows[0]
     const required=['SITENUMBER','LOGDATE','SALEID','ITEM_NAME','CUST_ALTPHONE','COMMISSION','Legal Name']
     if(required.some(k=>header.filter(h=>h===k).length!==1))throw new Error('DRB source columns are missing or ambiguous.')
-    for(const row of rows.slice(1)){
+    for(const [index,row] of rows.slice(1).entries()){
       if(!row.some(clean)||row.slice(1).every(v=>!clean(v))&&!/^\d{4}$/.test(clean(row[0])))continue
       const get=k=>clean(row[header.indexOf(k)])
       const site=get('SITENUMBER'),ticket=get('SALEID'),product=get('ITEM_NAME')
       if(!/^\d{4}$/.test(site)||!/^\d{1,30}$/.test(ticket))throw new Error('Unexpected DRB location or sale ID.')
       const id=classifyDrbIdentifier(get('CUST_ALTPHONE'))
-      record('DRB',{site,date:date(get('LOGDATE')),ticket,product,tier:memberTier('DRB',product),activity:id.activity,
+      const day=date(get('LOGDATE')),tier=memberTier('DRB',product)
+      if(day && day>=start && day<=end && !tier) {
+        throw new Error(`Unsupported DRB membership product "${product.slice(0,150) || '(blank)'}" at site ${site}, Excel row ${index+2}.`)
+      }
+      record('DRB',{site,date:day,ticket,product,tier,activity:id.activity,
         identifier:id.digits?id.raw:null,legalName:id.activity==='new'?get('Legal Name')||null:null,
         commission:cents(get('COMMISSION')),greeter:null,cashier:null,eligible:id.activity==='new'})
     }
