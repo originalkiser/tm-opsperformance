@@ -63,6 +63,29 @@ test('coverage detects an interior gap even with a current latest date', () => {
   assert.equal(coverageRows({ coverage: [{ ...row, ranges: [{ start, end }] }], failures: [failure] }, start, end, now)[0].status, 'Current')
 })
 
+test('closures and GSR zero sales waive expected reports without certifying MLA activity', () => {
+  const start = '2026-11-24', end = '2026-11-29'
+  const observed = { start: '2026-11-27', end: '2026-11-27' }
+  const types = ['gsr', 'drb-membership', 'mla-activity', 'mla-commissions']
+  const report = {
+    coverage: types.map(kind => ({ location_id: 'a', kind, timezone: 'America/Chicago', latest: observed.end, ranges: [observed] })),
+    closures: [{ day: '2026-11-26', location_id: null }, { day: '2026-11-25', location_id: 'a' },
+      { day: '2026-11-24', location_id: 'b' }],
+    gsr_sales: [{ day: '2026-11-24', location_id: 'a', sales: 0 }, { day: '2026-11-27', location_id: 'a', sales: 4 }],
+    new_sales: [{ day: '2026-11-28', location_id: 'a' }],
+    failures: [],
+  }
+  const rows = coverageRows(report, start, end, new Date('2026-11-30T12:00:00Z'))
+  for (const row of rows) assert.deepEqual(row.closed, ['2026-11-25', '2026-11-26'])
+  assert.deepEqual(rows[0].missing, ['2026-11-24', '2026-11-28', '2026-11-29'])
+  assert.deepEqual(rows[1].missing, ['2026-11-27']) // Existing reactivation/activity is not a new sale.
+  assert.deepEqual(rows[1].unverified, ['2026-11-29'])
+  assert.deepEqual(rows[2].unverified, ['2026-11-24', '2026-11-28', '2026-11-29'])
+  assert.equal(rows[2].status, 'Unverified')
+  assert.deepEqual(rows[2].zeroSales, [start])
+  assert.deepEqual(rows[3].missing, ['2026-11-28', '2026-11-29'])
+})
+
 test('batch screen saves valid workbooks after an isolated rejection and skips repeated bytes', async () => {
   const { locationHelpHarness } = await import('./helpers/locationHelpHarness.js')
   const { lastCompletedBusinessDate, shiftDate } = await import('../src/utils/budgetRevenue.js')

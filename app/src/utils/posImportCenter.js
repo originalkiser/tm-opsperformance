@@ -122,23 +122,49 @@ function inRanges(day, ranges) {
 }
 
 export function coverageRows(report, start, end, now = new Date()) {
+  const key = (location, day) => `${location}:${day}`
+  const closures = new Set((report.closures || []).map(row => key(row.location_id, row.day)))
+  const gsrSales = new Map((report.gsr_sales || []).map(row => [key(row.location_id, row.day), row.sales]))
+  const drbNewSales = new Set((report.new_sales || []).map(row => key(row.location_id, row.day)))
   return report.coverage.map(row => {
     let through
     try {
       if (!row.timezone) throw new Error('Missing timezone')
       through = lastCompletedBusinessDate(row.timezone, now)
     } catch {
-      return { ...row, missing: [], status: 'Time zone unavailable' }
+      return { ...row, missing: [], unverified: [], zeroSales: [], closed: [], status: 'Time zone unavailable' }
     }
     const stop = end < through ? end : through
-    const missing = [], covered = []
+    const missing = [], unverified = [], zeroSales = [], closed = []
+    let observed = false, openDays = 0
     for (let day = start; day <= stop; day = shiftDate(day, 1)) {
-      (inRanges(day, row.ranges) ? covered : missing).push(day)
+      const siteDay = key(row.location_id, day)
+      if (closures.has(key(null, day)) || closures.has(siteDay)) {
+        closed.push(day)
+        continue
+      }
+      openDays++
+      const imported = inRanges(day, row.ranges)
+      const expectedSales = gsrSales.get(siteDay)
+      if (row.kind !== 'gsr' && expectedSales === 0) zeroSales.push(day)
+      if (row.kind === 'drb-membership') {
+        if (drbNewSales.has(siteDay) || expectedSales === 0) {
+          observed ||= imported
+        } else if (expectedSales > 0) missing.push(day)
+        else unverified.push(day)
+      } else if (imported) observed = true
+      else if (row.kind === 'mla-activity') unverified.push(day)
+      else if (row.kind === 'gsr' || expectedSales !== 0) missing.push(day)
     }
-    const failed = missing.some(day => report.failures.some(failure =>
+    const failed = [...missing, ...unverified].some(day => report.failures.some(failure =>
       failure.kind === row.kind && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end))
-    const status = stop < start ? 'Not due' : failed ? 'Import Failed' : !missing.length ? 'Current' : row.latest || covered.length ? 'Behind' : 'Missing'
-    return { ...row, missing, status }
+    let status = 'Current'
+    if (stop < start) status = 'Not due'
+    else if (openDays === 0) status = 'Closed'
+    else if (failed) status = 'Import Failed'
+    else if (missing.length) status = row.latest || observed ? 'Behind' : 'Missing'
+    else if (unverified.length) status = 'Unverified'
+    return { ...row, missing, unverified, zeroSales, closed, status }
   })
 }
 

@@ -17,6 +17,8 @@ const badge = {
   'Import Failed': 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
 }
 const dates = ranges => ranges.map(({ start, end }) => start === end ? start : `${start} to ${end}`).join(', ') || '—'
+const locationLabel = ({ site_code, name }) => !name || site_code === name || site_code.endsWith(`-${name}`)
+  ? site_code : `${site_code} · ${name}`
 const formatTime = value => value ? new Date(value).toLocaleString() : '—'
 const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.needsValidation ? 'Confirm DRB validation'
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
@@ -24,18 +26,67 @@ const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.ne
 function Coverage({ rows }) {
   return <div className="overflow-x-auto">
     <table className="w-full text-left text-sm">
-      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Status', 'Latest business date', 'Covered dates', 'Missing dates', 'Last successful import'].map(label => <th className="px-3 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
+      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Status', 'Latest business date', 'Imported dates', 'Missing dates', 'Unverified dates', 'GSR zero sales', 'Closed dates', 'Last successful import'].map(label => <th className="px-3 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
-        <th scope="row" className="px-3 py-2 font-semibold">{row.site_code} · {row.name}</th>
+        <th scope="row" className="px-3 py-2 font-semibold">{locationLabel(row)}</th>
         <td className="px-3 py-2">{importTypes[row.kind]}</td>
         <td className="px-3 py-2"><span className={`inline-block whitespace-nowrap rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span></td>
         <td className="whitespace-nowrap px-3 py-2 tabular-nums">{row.latest || '—'}</td>
         <td className="min-w-32 px-3 py-2">{dates(row.ranges)}</td>
         <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.missing))}</td>
+        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.unverified))}</td>
+        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.zeroSales))}</td>
+        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.closed))}</td>
         <td className="min-w-32 px-3 py-2">{formatTime(row.last_import)}</td>
       </tr>)}</tbody>
     </table>
   </div>
+}
+
+function Closures({ locations, closures, refresh }) {
+  const [day, setDay] = useState(''), [site, setSite] = useState(''), [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false), [message, setMessage] = useState('')
+  const names = new Map(locations.map(location => [location.id, locationLabel(location)]))
+  async function save(date, location, description) {
+    setBusy(true)
+    setMessage('')
+    try {
+      const { data, error } = await supabase.rpc('pos_import_center_set_closure', {
+        p_date: date, p_location: location || null, p_reason: description,
+      })
+      if (error || data !== true) throw new Error()
+      setMessage(description === null ? 'Closure removed.' : 'Closure saved.')
+      refresh()
+    } catch {
+      setMessage('The closure could not be updated.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <details>
+    <summary className="cursor-pointer font-semibold">Manage closure dates</summary>
+    <form className="my-3 flex flex-wrap items-end gap-2" onSubmit={event => {
+      event.preventDefault()
+      if (!busy && day && reason.trim()) save(day, site, reason.trim())
+    }}>
+      <label className="grid gap-1 text-sm">Closure date<input type="date" className={control} required value={day} onChange={event => setDay(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Closure scope<select className={control} value={site} onChange={event => setSite(event.target.value)}>
+        <option value="">Entire network</option>
+        {locations.map(location => <option key={location.id} value={location.id}>{locationLabel(location)}</option>)}
+      </select></label>
+      <label className="grid gap-1 text-sm">Reason<input className={control} required maxLength={200} value={reason} onChange={event => setReason(event.target.value)} /></label>
+      <button className={button} disabled={busy || !day || !reason.trim()}>Save closure</button>
+    </form>
+    <p role="status" className="text-sm">{message}</p>
+    <ul className="space-y-1 text-sm">{closures.map(closure => {
+      const label = `${closure.day} · ${closure.location_id ? names.get(closure.location_id) || 'Historical location' : 'Entire network'}`
+      return <li key={label} className="flex flex-wrap items-center gap-2">
+        <span>{label} · {closure.reason}</span>
+        <button type="button" className={control} disabled={busy} aria-label={`Remove closure for ${label}`}
+          onClick={() => save(closure.day, closure.location_id, null)}>Remove</button>
+      </li>
+    })}</ul>
+  </details>
 }
 
 function History({ entries, locations, page, hasMore, setPage }) {
@@ -105,7 +156,7 @@ export default function PosImportCenter() {
     if (!authorized || !start || !end || start > end || start < POS_START || end > shiftDate(start, 92)) return
     let current = true
     setReportError('')
-    supabase.rpc('pos_import_center_report', { p_start: start, p_end: end, p_offset: page * 100 }).then(({ data, error }) => {
+    supabase.rpc('pos_import_center_coverage_report', { p_start: start, p_end: end, p_offset: page * 100 }).then(({ data, error }) => {
       if (!current) return
       if (error || !data) setReportError('Coverage and unified history could not be loaded. Verify the Import Center database update and your access, then refresh.')
       else setReport({ key: reportKey, data })
@@ -215,7 +266,9 @@ export default function PosImportCenter() {
           <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
           <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
         </div>
-        <p className="text-sm">Missing dates are through the last completed local business day. Membership transaction reports show dates with saved activity; dates without rows have unverified coverage. Commission reports cover their declared date range.</p>
+        <p className="text-sm">Missing dates are through the last completed local business day. Confirmed closures are excluded. GSR zero sales removes the sales expectation, but dates without saved Unlimited Detailed activity remain unverified. Commission reports cover their declared date range.</p>
+        {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
+          closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
         {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
         {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
           : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}

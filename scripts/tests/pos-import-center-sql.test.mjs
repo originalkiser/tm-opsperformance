@@ -28,6 +28,7 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     await db.exec(`
       create role anon; create role authenticated; create role service_role; create schema auth;
       create table auth.users(id uuid primary key);
+      create schema configuration_private;
       create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
       create table public.locations(id uuid primary key,site_code text,exclude_from_reporting boolean,name text,timezone text);
       create table public.user_profiles(id uuid primary key,role text,is_active boolean,deleted_at timestamptz,location_id uuid);
@@ -43,20 +44,25 @@ test('POS center reuses native commits and isolates rejected files, retries and 
       '20261125201500_pos_v31_reprocessing.sql', '20261126160000_pos_membership_v4.sql',
       '20261126180000_micrologic_membership_identity.sql', '20261128150724_micrologic_commission_coverage.sql',
       '20261130153552_pos_import_center.sql', '20261201134148_drb_three_month_membership_products.sql',
+      '20261201141912_pos_coverage_closures.sql',
     ]) await db.exec(await migration(file))
     await db.query('insert into reconciliation_private.reviewers(user_id) values($1)', [admin])
     const login = async id => {
       await db.exec('reset role; set role authenticated')
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id])
     }
-    const read = async () => (await db.query("select public.pos_import_center_report('2026-11-23','2026-11-26') j")).rows[0].j
+    const read = async () => (await db.query("select public.pos_import_center_coverage_report('2026-11-23','2026-11-26') j")).rows[0].j
     const save = async (kind, name, request) => (await db.query('select public.pos_import_center_save($1,$2,$3) j',
       [kind, name, JSON.stringify(request)])).rows[0].j
+    const setClosure = (date, site, reason) => db.query('select public.pos_import_center_set_closure($1,$2,$3)',
+      [date, site, reason])
     await db.exec('set role anon')
     await assert.rejects(read(), { code: '42501' })
     await login(store)
     await assert.rejects(read(), { code: '42501' })
+    await assert.rejects(setClosure(day, drb, 'Closed'), { code: '42501' })
     await login(admin)
+    await assert.rejects(db.query('select * from configuration_private.operating_closures'), { code: '42501' })
     await assert.rejects(db.query('select * from pos_import_private.center_attempts'), { code: '42501' })
     const first = { ...payload, p_sha: 'a'.repeat(64) }
     assert.equal((await save('gsr', 'first.xlsx', first)).status, 'Saved')
@@ -103,6 +109,13 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     await assert.rejects(previewThreeMonths({ ...threeMonthSales, events: [{ ...threeMonthSales.events[0], tier: 'better' }] }),
       /Invalid sanitized membership event/)
     const report = await read()
+    assert.deepEqual(report.closures, [{ day: '2026-11-26', location_id: null, reason: 'Thanksgiving' }])
+    assert.deepEqual(report.new_sales, [{ day: '2026-11-25', location_id: drb }])
+    assert.equal(report.gsr_sales.find(row => row.day === day && row.location_id === drb).sales, 5)
+    await setClosure(day, drb, '  Site closure  ')
+    assert.deepEqual((await read()).closures[0], { day, location_id: drb, reason: 'Site closure' })
+    await setClosure(day, drb, null)
+    assert.deepEqual((await read()).closures, report.closures)
     const rows = report.coverage
     assert.deepEqual(rows.find(row => row.kind === 'gsr' && row.location_id === drb).ranges,
       [{ start: day, end: day }, { start: '2026-11-25', end: '2026-11-25' }])
