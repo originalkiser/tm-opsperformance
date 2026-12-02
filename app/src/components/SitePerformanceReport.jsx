@@ -1,41 +1,65 @@
 import useReportNetMembers from '../hooks/useReportNetMembers'
-import { shiftDate } from '../utils/budgetRevenue.js'
 import useBudgetReport from '../hooks/useBudgetReport'
+import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
+import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { PerformanceTable } from './SiteMetricTable'
-import { toDayTotals } from '../utils/insightsHelpers.js'
 import TmLoader from './TmLoader'
 import { budgetReportPeriod } from '../utils/budgetReportRows.js'
-import { budgetPerformanceRow } from '../utils/budgetPerformanceSource.js'
+import { POS_START } from '../utils/posImportStorage.js'
+import { isPosReportingLocation } from '../utils/posPerformance.js'
+import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
+import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 
-export default function SitePerformanceReport({ data, locations, scoringLocations, dateRange }) {
+export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
   const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
+  const range = { ...dateRange, end: businessDate }
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
-  const range = { ...dateRange, end: dateRange.preset === 'month_to_date' ? businessDate : dateRange.end }
+  const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
-  const logs = data.filter(row => row.log_date >= range.start && row.log_date <= range.end)
-  const netNote = <>{net.error && <p role="alert" className="text-sm text-red-600">{net.error}</p>}<p className="text-xs mb-3 text-gray-500">Net Members: {supported ? 'MTD through the selected business date' : 'latest daily balance within the selected dates'}; each value shows its last supported date.</p></>
-  if (range.end < range.start) return <p className="text-sm text-gray-500">No completed business dates in this month yet.</p>
-  if (!supported) {
-    const source = { totals: toDayTotals(logs, locations), notes: [], active: false }
-    return <>{netNote}<p className="text-xs mb-3 text-gray-500">Showing Daily Log activity for the selected business dates. Monthly Budget targets, scores and rankings are available for month-based reporting periods.</p><PerformanceTable tableId="reports-sites" netMembers={net.values} source={source} locations={locations} dateRange={range} /></>
-  }
-  if (report.loading) return <div className="flex justify-center py-12"><TmLoader /></div>
-  if (report.error) return <p role="alert" className="text-red-600">{report.error}</p>
-  const legacyLocations = locations.filter(l => !l.show_budget_tracking)
-  const legacyIds = new Set(legacyLocations.map(l => l.id))
-  // Budget sites contribute only their MTD snapshot, never overlapping Daily Logs.
-  const legacy = toDayTotals(logs.filter(r => legacyIds.has(r.location_id)), legacyLocations)
-  const visibleIds = new Set(locations.map(l => l.id))
-  const budgetRows = report.rows.filter(r => visibleIds.has(r.loc.id))
-  const notes = budgetRows.map(row => {
-    const through = row.entry ? shiftDate(row.entry.entry_date, -1) : null
-    const complete = !row.formatting.stale && row.formatting.mtdAvailable
-    const message = !through || !row.formatting.mtdAvailable ? 'Budget Tracking MTD unavailable.'
-      : complete ? 'Budget Tracking MTD through ' + through + '.'
-      : 'Budget Tracking MTD through ' + through + '; expected ' + businessDate + '.'
-    return { id: row.loc.id, name: row.loc.name, complete, through, message }
-  })
-  const snapshots = budgetRows.map((row, index) => budgetPerformanceRow(row.entry, 'mtd', notes[index].through, row.loc)).filter(Boolean)
-  const source = { active: budgetRows.length > 0, cutoff: businessDate, totals: [...legacy, ...snapshots], notes }
-  return <>{netNote}{report.goalError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{report.goalError}</p>}<p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}, matching Budget Tracking. Rankings use all accessible eligible Budget sites; site/market filters only hide rows. Non-Budget and excluded sites have no Budget score.</p><PerformanceTable tableId="reports-sites" netMembers={net.values} source={source} locations={locations} dateRange={{ ...range, end: businessDate }} budgetRows={budgetRows} /></>
+  const posStart = range.start < POS_START ? POS_START : range.start
+  const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
+  const membership = usePosMembershipReport(sellerLocations, posStart, range.end, true)
+
+  if (range.end < range.start) return <p className="text-sm text-gray-500">No completed business dates in this period.</p>
+  if (!locations.length) return <p className="text-sm">No locations match the selected filters.</p>
+  if (!sources || (supported && report.loading)) return <div className="flex justify-center py-12"><TmLoader /></div>
+
+  const sites = buildSitePerformance({ ...sources, locations, range, budgetRows: report.rows,
+    entries: supported && !report.error ? report.entries : sources.entries })
+  const imported = sites.reduce((total, site) => total + site.imported, 0)
+  const expected = sites.reduce((total, site) => total + site.expected, 0)
+  const sellers = Object.fromEntries(sites.map(site => {
+    const id = site.location.id
+    const leader = topMembershipSeller((membership?.result?.people || []).filter(person => person.location_id === id))
+    const coverage = membershipCoverage((membership?.result?.coverage || []).filter(day => day.loc === id))
+    return [id, leader && { ...leader, ...coverage, provisional: coverage.provisional || coverage.verified < site.expected }]
+  }))
+  return <>
+    <p className="text-xs mb-3 text-gray-500">Business dates {range.start}{range.start !== range.end && ' through ' + range.end} · {imported} of {expected} location-days imported.</p>
+    {supported ? <p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
+      : <p className="text-xs mb-3 text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
+    {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
+      .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
+    <p className="text-xs mb-3 text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires matching revenue and wash dates.</p>
+    <PerformanceTable tableId="reports-sites" source={{ totals: [], notes: [], sites, sellers }}
+      netMembers={net.values} locations={locations} dateRange={range} budgetRows={supported ? report.rows : undefined} />
+    <details className="mt-3 text-xs">
+      <summary className="cursor-pointer font-semibold">Source details</summary>
+      {sites.map(site => {
+        const { coverage } = summarizeSitePerformance([site])
+        return <div className="mt-2" key={site.location.id}>
+          <strong>{site.location.name}</strong> · {site.imported}/{site.expected} imported
+          {site.financial > 0 && ` · ${site.financial} financial warnings`}
+          {site.incomplete > 0 && ` · ${site.incomplete} incomplete imports`}
+          {site.provisional > 0 && ` · ${site.provisional} provisional tender results`}
+          {site.revenueProvisional > 0 && ` · ${site.revenueProvisional} unsupported revenue results`}
+          {site.unclassified > 0 && ` · ${site.unclassified} unclassified results`}
+          {site.calculated > 0 && ` · ${site.calculated} calculated wash counts`}
+          {site.missing.length > 0 && <p className="break-words">Missing POS dates: {site.missing.join(', ')}</p>}
+          <p>Total revenue: {coverage.revenue.days}/{site.expected} days · {coverage.revenue.sources.join(', ') || 'Unavailable'}</p>
+          {site.reviewThrough && <p>Budget Tracker reviews through {site.reviewThrough}</p>}
+        </div>
+      })}
+    </details>
+  </>
 }

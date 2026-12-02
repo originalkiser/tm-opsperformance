@@ -15,6 +15,8 @@ import { shiftDate, budgetMonthStart } from '../src/utils/budgetRevenue.js'
 import { pct1 } from '../src/utils/budgetMath.js'
 import { fmtNum } from '../src/utils/format.js'
 import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
+import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
+import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
 const Placeholder = () => null
@@ -26,7 +28,7 @@ function compile(name, globals, exportName = 'default') {
 }
 const details = compile('BudgetScoreDetails', { SCORE_LABELS, SCORE_WEIGHTS }, '*')
 const SourceNote = compile('BudgetSourceNote', {})
-const Table = compile('SiteMetricTable', { ...kpiTableBindings(), ...helpers, ...colors, ...display, pct1, fmtNum, BudgetScoreDetails: details.default, formatBudgetScore: details.formatBudgetScore, BudgetSourceNote: SourceNote, ExportMenu: Placeholder, fmtDateRange: () => 'October' }, 'PerformanceTable')
+const Table = compile('SiteMetricTable', { summarizeSitePerformance, ...kpiTableBindings(), ...helpers, ...colors, ...display, pct1, fmtNum, BudgetScoreDetails: details.default, formatBudgetScore: details.formatBudgetScore, BudgetSourceNote: SourceNote, ExportMenu: Placeholder, fmtDateRange: () => 'October' }, 'PerformanceTable')
 function fixture() {
   const ids = ['a', 'b', 'c', 'd']
   return {
@@ -49,9 +51,13 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
   })
   const Site = compile('SitePerformanceReport', {
     useReportNetMembers: () => ({values: undefined}),
-    budgetReportPeriod, shiftDate, toDayTotals: helpers.toDayTotals, budgetPerformanceRow, PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
+    budgetReportPeriod,
+    POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
+    topMembershipSeller, membershipCoverage, buildSitePerformance, summarizeSitePerformance,
+    useSitePerformanceSources: () => ({ records: [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
+    PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
     SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),
-    useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows, loading: false, error: '' } },
+    useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
   })
   return {
     rows,
@@ -66,20 +72,20 @@ const plain = s => s.replace(/<[^>]*>/g, '')
 function assertParity(result) {
   const budget = rowsOf(result.budget), site = rowsOf(result.site)
   for (const b of budget) {
-    const s = site.find(s => plain(s[0]) === plain(b[1]))
+    const s = site.find(s => plain(s[0]).startsWith(plain(b[1])))
     assert.ok(s, `site row for ${plain(b[1])}`)
-    for (const [bi, si] of [[0,8],[5,7],[6,6],[7,9],[8,11],[9,12],[10,10],[13,15],[14,16]]) assert.equal(s[si], b[bi], `same KPI/score markup ${bi} for ${plain(b[1])}`)
+    for (const [bi, si] of [[0,8],[9,12],[10,10],[13,15],[14,16]]) assert.equal(s[si], b[bi], `same KPI/score markup ${bi} for ${plain(b[1])}`)
   }
 }
 
-test('both reports render identical KPI values, scores, details and ranks from the same Budget dataset', () => {
+test('both reports render identical scores, ranks and Budget-only metrics', () => {
   const result = reports(fixture())
   assertParity(result)
   assert.deepEqual(result.pools.sitePool, result.pools.budgetPool)
   assert.equal(result.rows[0].score, 100)
-  assert.match(result.site, /MTD shop totals prioritize Budget Tracking through 2026-10-02/)
+  assert.match(result.site, /MTD covers through 2026-10-02/)
   assert.match(result.site, /Source details/)
-  for (const label of ['MTD Revenue','Total Members','Membership Growth','Expected Growth','Rating','Score','Rank']) assert.ok(result.site.includes(label))
+  for (const label of ['Total Revenue','Total Members','Membership Growth','Expected Growth','Rating','Score','Rank']) assert.ok(result.site.includes(label))
 })
 
 test('missing, stale, provisional and invalid Budget records have numeric scores and ranks in both reports', () => {
@@ -119,7 +125,7 @@ test('periods align on morning entry date; future and non-MTD ranges cannot fabr
   assert.deepEqual(budgetReportPeriod(dateRange, date), { reportingDate: date, businessDate: '2026-10-02', supported: true })
   for (const range of [{ start: '2026-10-02', end: date }, { start: '2026-09-01', end: date }, { start: '2026-10-01', end: '2026-10-04' }]) assert.equal(budgetReportPeriod(range, date).supported, false)
   const result = reports(fixture(), undefined, { start: '2026-10-02', end: date })
-  assert.match(result.site, /Showing Daily Log activity/)
+  assert.match(result.site, /Budget scores and ranks are available for month-based reporting periods/)
   assert.match(result.budget, /Budget scoring requires a completed business-date range/)
   assert.equal(result.pools.sitePool.day, null)
   assert.equal(result.pools.budgetPool.day, null)
@@ -141,8 +147,8 @@ test('Site Performance and Budget Tracking use the final morning entry, business
   assert.equal(result.pools.sitePool.day, '2026-12-01')
   assert.equal(result.pools.budgetPool.day, '2026-12-01')
   assert.match(result.site, /Morning reporting entry: 2026-12-01. MTD covers through 2026-11-30/)
-  assert.equal(result.source.cutoff, range.end)
-  assert.equal(result.source.totals.find(row => row.location_id === 'a').total_washes, 100)
+  assert.equal(result.source.sites[0].expected, 30)
+  assert.equal(summarizeSitePerformance(result.source.sites.filter(site => site.location.id === 'a')).tw, 100)
   assert.equal(result.rows[0].rev.reported.amount, 3100)
   assert.equal(result.rows[0].scoringResult.expectedRevenue, 3000)
   assert.equal(result.rows[0].scoringResult.expectedGrowth, 60)
@@ -166,7 +172,7 @@ test('MTD ends at the last completed business date and daily/custom dates stay l
       log_date, location_id: 'a', time_slot: '23:59', total_washes: 10,
     })))
     assert.equal(result.pools.sitePool.day, null)
-    assert.deepEqual(result.source.totals.map(row => row.log_date), ['2026-12-01'])
+    assert.deepEqual(result.source.sites[0].parts.tw.map(part => part.start), ['2026-12-01'])
   }
 })
 
@@ -338,31 +344,20 @@ function overlapFixture() {
       opportunities: 24, better: 1, best: 2, google_reviews: 3 }),
   ] }
 }
-const counts = rows => {
-  const totals = helpers.agg(rows)
-  return Object.fromEntries(['tw', 'mw', 'ms', 'opp', 'gr', 'btr', 'bst'].map(k => [k, totals[k]]))
-}
-
 test('Cleveland and Greenville contribute one Budget snapshot despite overlapping Daily Logs', () => {
   const { data, range, logs } = overlapFixture()
   const before = structuredClone({ data, logs })
   const baseline = reports(data, data.locations, range)
   const result = reports(data, data.locations, range, logs)
   for (const [id, tw] of [['a', 10096], ['b', 10114]]) {
-    const selected = result.source.totals.filter(r => r.location_id === id)
-    assert.equal(selected.length, 1)
-    assert.equal(selected[0].budget_source, true)
-    assert.deepEqual(counts(selected), { tw, mw: 7000, ms: 140,
-      opp: tw - 7000, gr: 12, btr: 40, bst: 50 })
-    const rendered = rowsOf(result.site).find(r => plain(r[0]) === data.locations.find(l => l.id === id).name)
-    assert.equal(plain(rendered[1]), tw.toLocaleString('en-US'))
+    const site = result.source.sites.find(row => row.location.id === id)
+    assert.deepEqual(site.parts.tw, [{ start: range.start, end: range.end, value: tw, source: 'Budget Tracker' }])
   }
-  assert.deepEqual(counts(result.source.totals), { tw: 20260, mw: 14030,
-    ms: 284, opp: 6234, gr: 27, btr: 81, bst: 102 })
-  assert.deepEqual(result.rows, baseline.rows, 'KPIs, scores and ranks remain unchanged')
-  const filtered = reports(data, [data.locations[0]], range, logs.filter(r => r.location_id === 'a'))
-  assert.deepEqual(counts(filtered.source.totals), counts(result.source.totals.filter(r => r.location_id === 'a')))
-  assert.deepEqual(filtered.rows, result.rows, 'display filtering preserves the scoring pool')
+  assert.equal(summarizeSitePerformance(result.source.sites).tw, 20260)
+  assert.deepEqual(result.rows, baseline.rows)
+  const filtered = reports(data, [data.locations[0]], range, logs)
+  assert.deepEqual(filtered.source.sites, result.source.sites.slice(0, 1))
+  assert.deepEqual(filtered.rows, result.rows)
   assert.deepEqual({ data, logs }, before)
 })
 
@@ -373,25 +368,22 @@ test('non-Budget logs retain latest split selection through the selected busines
     { ...logs[2], log_date: '2026-10-29', total_washes: 40 },
     { ...logs[2], log_date: '2026-10-31', total_washes: 999 })
   const result = reports(data, data.locations, range, logs)
-  const selected = result.source.totals.filter(r => r.location_id === 'c')
-  assert.deepEqual(counts(selected), counts(helpers.toDayTotals(logs.filter(r => r.location_id === 'c' && r.log_date <= range.end))))
-  assert.equal(helpers.agg(selected).tw, 100)
-  assert.equal(selected.length, 2)
-  assert.equal(result.source.cutoff, '2026-10-30')
+  const site = result.source.sites.find(site => site.location.id === 'c')
+  assert.equal(summarizeSitePerformance([site]).tw, 100)
+  assert.equal(site.parts.tw.at(-1).end, '2026-10-30')
 })
 
-test('missing or invalid Budget snapshots never fall back to overlapping Daily Logs', () => {
+test('missing or invalid Budget snapshots fall back to dated entries or Daily Logs', () => {
   const { data, range, logs } = overlapFixture()
   data.entries = data.entries.filter(e => e.location_id !== 'a')
   data.entries[0].mtd_redemptions = null
   const result = reports(data, data.locations, range, logs)
-  assert.ok(result.source.totals.every(r => r.location_id === 'c'))
-  for (const name of ['1520-Cleveland', '1519-Greenville']) {
-    const rendered = rowsOf(result.site).find(r => plain(r[0]).startsWith(name))
-    assert.equal(plain(rendered[1]), '—')
+  for (const [site, tw, source] of [[result.source.sites[0], 9390, 'Daily Log'], [result.source.sites[1], 100, 'Budget Tracker']]) {
+    assert.equal(summarizeSitePerformance([site]).tw, tw)
+    assert.deepEqual(site.parts.tw.map(part => part.source), [source])
   }
+  assert.match(result.site, /1\/30 location-days · Daily Log/)
 })
-
 
 test('December 1 loader requests November targets and includes the closing morning', () => {
   const client = reads(), data = fixture(), h = reportHook(client, data.locations)
@@ -408,7 +400,7 @@ test('November reported revenue is dated consistently in both report layouts', (
   data.balances = []
   const result = reports(data, data.locations, { start: '2026-11-01', end: '2026-11-02' })
   assertParity(result)
-  assert.match(result.site, /reported MTD · through 2026-11-02/)
+  assert.match(result.site, /\$123\.45/)
   assert.match(result.budget, /reported MTD · through 2026-11-02/)
 })
 
@@ -427,5 +419,36 @@ test('a daily-budget read failure leaves reported revenue and other KPIs visible
   assert.equal(result.rows[0].rev.reported.amount, 123.45)
   assert.equal(result.rows[0].plan.expected, null)
   assert.equal(result.rows[0].scoringResult.washes, 100)
+  h.unmount()
+})
+
+test('consolidated table exports one total revenue column and recalculates the visible filtered RPC', () => {
+  const locations = fixture().locations.slice(0, 2)
+  const range = { start: '2026-11-30', end: '2026-11-30' }
+  const records = locations.map((location, i) => ({
+    location_id: location.id, business_date: range.start, validation: 'validated', financial_status: 'reconciled',
+    document: { metrics: { total: 10000, washes: i ? 100 : 50 } },
+  }))
+  const sites = buildSitePerformance({ locations, range, records, goals: [], entries: [], logs: [], budgetRows: [] })
+  let spec
+  const bindings = kpiTableBindings()
+  const h = locationHelpHarness('components/SiteMetricTable', { ...bindings, ...helpers, ...display, ...colors,
+    pct1, fmtNum, summarizeSitePerformance, BudgetSourceNote: Placeholder, ExportMenu: Placeholder,
+    fmtDateRange: () => 'November', exportCsv: value => { spec = value },
+  }, { source: { sites, totals: [], notes: [] }, locations, dateRange: range }, 'PerformanceTable')
+  const csv = action => h.find(n => n.type === Placeholder && n.props.items).props.items[action].run()
+  h.find(n => n.type === 'button' && n.props.children?.[0] === 'RPC').props.onClick()
+  csv(2)
+  const rpc = spec.columns.findIndex(c => c.label === 'RPC')
+  assert.equal(spec.columns.filter(c => c.label === 'Total Revenue').length, 1)
+  assert.deepEqual(spec.rows.map(row => row[rpc]), [2, 1])
+  assert.equal(spec.totalsRow[rpc], 1.33)
+  h.find(n => n.type === bindings.KpiTableControls).props.update(previous => ({
+    ...previous, filters: { rpc: { op: 'gte', value: '2' } },
+  }))
+  csv(5)
+  assert.equal(spec.rows.length, 1)
+  assert.equal(spec.totalsRow[rpc], 2)
+  assert.match(spec.filename, /2026-11-30_to_2026-11-30_visible$/)
   h.unmount()
 })

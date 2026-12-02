@@ -269,13 +269,10 @@ export default function Reports() {
     if (!report.filterNeeds.date || report.filterNeeds.date === 'single') return
     if (report.filterNeeds.shops === 'single') return
     if (!locations.length) return
+    if (activeReport === 'sites') return
     if (activeReport === 'downtime') fetchDowntimeLogs()
     else fetchLogs()
   }, [locations, dateRange, activeReport])
-
-  useEffect(() => {
-    setSelectedShops(null)
-  }, [selectedMarkets])
 
   const fetchLogs = async () => {
     setLoading(true)
@@ -401,7 +398,6 @@ export default function Reports() {
                 <span aria-hidden="true">↑</span><span className={sidebarOpen ? 'text-xs' : 'sr-only'}>POS Import Center</span>
               </Link>
             )}
-            {profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && <Link to="/pos-performance" title="POS Performance" className="tm-reports-nav-item flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-tm-blue hover:bg-gray-50 dark:text-tm-teal dark:hover:bg-tm-dark-card">POS Performance</Link>}
             <Link to="/checklist-compliance" title="Checklist Compliance" className="tm-reports-nav-item flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-tm-blue hover:bg-gray-50 dark:text-tm-teal dark:hover:bg-tm-dark-card">
               <span aria-hidden="true">✓</span>{sidebarOpen && <span className="text-xs">Checklist Compliance</span>}
             </Link>
@@ -447,6 +443,7 @@ export default function Reports() {
                     selected={selectedMarkets}
                     onChange={v => {
                       setSelectedMarkets(v)
+                      setSelectedShops(null)
                       localStorage.setItem('tm_reports_market_filter', JSON.stringify(v))
                     }}
                   />
@@ -457,6 +454,7 @@ export default function Reports() {
                 <DateSelector
                   dateRange={dateRange}
                   includeYesterday
+                  includePosWeeks={report.id === 'sites'}
                   onChange={handleDateRangeChange}
                 />
               </div>
@@ -472,12 +470,10 @@ export default function Reports() {
 
             {/* Site Performance */}
             {activeReport === 'sites' && (
-              loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-4 font-brand">{rangeLabel}</p>
-                  <SitePerformanceReport data={filterLogs(logs)} locations={visibleLocations} scoringLocations={budgetLocations} dateRange={dateRange} />
-                </div>
-              )
+              <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+                <SitePerformanceReport locations={visibleLocations} scoringLocations={budgetLocations} dateRange={dateRange}
+                  canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />
+              </div>
             )}
 
             {/* Team Sales */}

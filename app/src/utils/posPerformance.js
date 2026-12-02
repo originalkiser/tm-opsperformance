@@ -24,6 +24,14 @@ export function posPeriod(period, today, customStart, customEnd) {
   return { start, end, empty: end < start }
 }
 
+// The POS APIs accept at most 367 inclusive business dates per request.
+export function* posDateChunks(start, end) {
+  for (let date = start; date && date <= end; date = shiftDate(date, 367)) {
+    const last = shiftDate(date, 366)
+    yield [date, last < end ? last : end]
+  }
+}
+
 export function isPosReportingLocation(location) {
   return !location.exclude_from_reporting && /^(1508|1511|1512|1515|1516|1517|1518|1519|1520|1521|1522|1524|1525|1526|1527|1528|1529|1530|1531|1532)(?:-|$)/.test(String(location.site_code))
 }
@@ -47,27 +55,38 @@ const totals = ['total', 'member', 'retail', 'washes', 'opportunities', 'redempt
 const available = value => Number.isSafeInteger(value)
 const supportedRevenue = record => record.document.quality
   ? record.document.quality.revenueStatus === 'supported' : record.financial_status !== 'provisional'
-const field = (record, key) => !supportedRevenue(record) && revenueMetrics.has(key)
+export const posMetric = (record, key) => !supportedRevenue(record) && revenueMetrics.has(key)
   ? null : record.document.metrics[key]
 const tenderStatus = record => record.document.quality?.tenderStatus ?? record.financial_status
 const hasFinancialWarning = record => tenderStatus(record) !== 'reconciled'
 
+const ratioFields = {
+  retailMix: ['premiumRetail', 'eligibleRetail'],
+  redeemMix: ['premiumRedeemed', 'redemptions', 'unclassifiedRedeemed', 'nonTierRedeemed'],
+  soldMix: ['premiumSold', 'memberships', 'unclassifiedSold', 'nonTierSold'],
+  conversion: ['memberships', 'opportunities'],
+}
+
+export function posRatioInputs(record, key) {
+  const [numerator, denominator, unresolved, nonTier] = ratioFields[key]
+  const n = posMetric(record, numerator)
+  const raw = posMetric(record, denominator)
+  const excluded = record.document.quality && nonTier ? record.document.quality[nonTier] : 0
+  const d = available(raw) && available(excluded) && raw >= excluded ? raw - excluded : null
+  return { n, d, usable: available(n) && available(d) && (d > 0 || n === 0) &&
+    (!unresolved || posMetric(record, unresolved) === 0) }
+}
+
 function aggregate(records, expected, targets, targetComplete) {
   const values = {}, coverage = {}
   for (const key of totals) {
-    const amounts = records.map(row => field(row, key)).filter(available)
+    const amounts = records.map(row => posMetric(row, key)).filter(available)
     values[key] = amounts.length ? amounts.reduce((a, b) => a + b, 0) : null
     values[key + 'Partial'] = amounts.length !== expected
     coverage[key] = { usable: amounts.length, expected }
   }
-  const weighted = (key, numerator, denominator, unresolved, nonTier) => {
-    const inputs = records.map(record => {
-      const n = field(record, numerator)
-      const raw = field(record, denominator)
-      const excluded = record.document.quality && nonTier ? record.document.quality[nonTier] : 0
-      const d = available(raw) && available(excluded) && raw >= excluded ? raw - excluded : null
-      return { n, d, usable: available(n) && available(d) && (d > 0 || n === 0) && (!unresolved || field(record, unresolved) === 0) }
-    })
+  const weighted = key => {
+    const inputs = records.map(record => posRatioInputs(record, key))
     const matched = inputs.filter(input => input.usable)
     const denom = matched.reduce((sum, input) => sum + input.d, 0)
     const knownDenoms = inputs.filter(input => available(input.d))
@@ -85,10 +104,10 @@ function aggregate(records, expected, targets, targetComplete) {
   }, 0n)
   const target = targets.length ? Number(units) / 10 ** scale : null
   const targetVerified = targetComplete && !values.totalPartial
-  const retailMix = weighted('retailMix','premiumRetail','eligibleRetail')
-  const redeemMix = weighted('redeemMix','premiumRedeemed','redemptions','unclassifiedRedeemed','nonTierRedeemed')
-  const soldMix = weighted('soldMix','premiumSold','memberships','unclassifiedSold','nonTierSold')
-  const conversion = weighted('conversion','memberships','opportunities')
+  const retailMix = weighted('retailMix')
+  const redeemMix = weighted('redeemMix')
+  const soldMix = weighted('soldMix')
+  const conversion = weighted('conversion')
   return { ...values, coverage, target, targetPartial: !targetComplete,
     comparison: target != null && target > 0 && targetVerified ? (values.total / 100 - target) / target : null,
     retailMix, redeemMix, soldMix, conversion,

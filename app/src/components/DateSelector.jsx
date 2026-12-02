@@ -26,6 +26,14 @@ export function computeDateRange(preset) {
     const date = toDateStr(yesterday)
     return { preset, start: date, end: date }
   }
+  if (preset === 'pos_week_to_date' || preset === 'pos_last_week') {
+    const sunday = new Date(today)
+    sunday.setDate(today.getDate() - today.getDay())
+    const end = new Date(preset === 'pos_last_week' ? sunday : today)
+    end.setDate(end.getDate() - 1)
+    if (preset === 'pos_last_week') sunday.setDate(sunday.getDate() - 7)
+    return { preset, start: toDateStr(sunday), end: toDateStr(end) }
+  }
   if (preset === 'current_week') {
     const mon = getMonday(today)
     const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
@@ -97,7 +105,12 @@ const PRESETS = [
   { key: 'last_month',    label: 'Last Month'      },
 ]
 
-export default function DateSelector({ dateRange, onChange, includeYesterday = false }) {
+const POS_WEEK_PRESETS = [
+  { key: 'pos_week_to_date', label: 'Week to Date (Sun start)' },
+  { key: 'pos_last_week', label: 'Last Week (Sun–Sat)' },
+]
+
+export default function DateSelector({ dateRange, onChange, includeYesterday = false, includePosWeeks = false }) {
   const [open, setOpen]               = useState(false)
   const [dropdownAlign, setDropdownAlign] = useState('right')
   const [customStart, setCustomStart] = useState(dateRange?.start || '')
@@ -133,9 +146,14 @@ export default function DateSelector({ dateRange, onChange, includeYesterday = f
     }
   }
 
-  const presets = includeYesterday ? [PRESETS[0], { key: 'yesterday', label: 'Yesterday' }, ...PRESETS.slice(1)] : PRESETS
+  const presets = [
+    PRESETS[0],
+    ...(includeYesterday ? [{ key: 'yesterday', label: 'Yesterday' }] : []),
+    ...(includePosWeeks ? POS_WEEK_PRESETS : []),
+    ...PRESETS.slice(1),
+  ]
   const currentPresetLabel =
-    (dateRange?.preset === 'yesterday' ? 'Yesterday' : presets.find(p => p.key === dateRange?.preset)?.label) ||
+    (dateRange?.preset === 'yesterday' ? 'Yesterday' : [...presets, ...POS_WEEK_PRESETS].find(p => p.key === dateRange?.preset)?.label) ||
     (dateRange?.preset === 'custom' ? 'Custom' : 'Select Range')
 
   // For 'today' preset, hide the date range suffix in the trigger (it's redundant)
