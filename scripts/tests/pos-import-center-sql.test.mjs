@@ -43,6 +43,7 @@ test('POS center reuses native commits and isolates rejected files, retries and 
       '20261125201500_pos_v31_reprocessing.sql', '20261126160000_pos_membership_v4.sql',
       '20261126180000_micrologic_membership_identity.sql', '20261128150724_micrologic_commission_coverage.sql',
       '20261130153552_pos_import_center.sql', '20261201134148_drb_three_month_membership_products.sql',
+      '20261202170509_drb_gsr_automation.sql',
     ]) await db.exec(await migration(file))
     await db.query('insert into reconciliation_private.reviewers(user_id) values($1)', [admin])
     const login = async id => {
@@ -136,5 +137,68 @@ test('POS center reuses native commits and isolates rejected files, retries and 
       assert.equal(promos.filter(event=>event.tier==='better').length,1)
       console.log('Private workbook preview: 85 transactions, including all seven Allen three-month products.')
     }
+    await db.exec('reset role')
+    const sites = ['1508-Mesquite','1511-Allen','1516-Plano','1518-Greenwood','1519-Greenville',
+      '1520-Cleveland','1521-Port Arthur','1522-Groves','1524-Beaumont','1525-Breaux Bridge',
+      '1526-Mansura','1527-Carencro','1530-Batesville']
+    for (const [i, site] of sites.entries()) {
+      if (site.startsWith('1518')) continue
+      await db.query("insert into public.locations select $1::uuid,$2::text,false,$2::text,'America/Chicago' where not exists(select 1 from public.locations where split_part(site_code,'-',1)=split_part($2,'-',1))",
+        ['00000000-0000-4000-8000-'+String(i+200).padStart(12,'0'),site])
+    }
+    // Fixture coverage for the focused automation checks uses a completed date.
+    const date = '2026-11-22'
+    const token = 'a1'.repeat(32)
+    await db.query("insert into pos_import_private.drb_automation_credentials(token_digest,actor) values(sha256(convert_to($1,'UTF8')),$2)", [token,admin])
+    const autoDoc = structuredClone(payload.p_rows[0].document)
+    autoDoc.quality = { revenueStatus: 'supported', tenderStatus: 'reconciled', employeeWashes: 0,
+      nonTierSold: 0, nonTierRedeemed: 0 }
+    const autoRows = sites.map(sourceId => ({ sourceId, document: autoDoc }))
+    await db.exec("set role anon; select set_config('request.jwt.claim.sub','',false)")
+    const automate = (hash, rows=autoRows, supplied=token) => db.query('select public.pos_drb_automation_save($1,$2,$3,$4,$5) j',
+      [supplied, 'automation.xlsx', hash.repeat(64), date, JSON.stringify(rows)]).then(r=>r.rows[0].j)
+    await assert.rejects(automate('b',autoRows,'b1'.repeat(32)), {code:'42501'})
+    await assert.rejects(read(), {code:'42501'})
+    await assert.rejects(save('gsr','forbidden.xlsx',first), {code:'42501'})
+    await assert.rejects(db.query('select * from pos_import_private.drb_automation_credentials'), {code:'42501'})
+    const invalidSite = autoRows.map((row,i)=>i===0 ? {...row,sourceId:'TCWFM'} : row)
+    assert.equal((await automate('6',invalidSite)).status,'Import Failed')
+    const firstRun = await automate('7')
+    assert.equal(firstRun.status,'Saved')
+    assert.equal(firstRun.results.imported,13)
+    assert.deepEqual(await automate('7'),firstRun)
+    assert.equal((await db.query("select nullif(current_setting('request.jwt.claim.sub',true),'') actor")).rows[0].actor,null)
+    const duplicate = await automate('8')
+    assert.equal(duplicate.status,'Already imported')
+    assert.equal(duplicate.results.identical,13)
+    const changed = autoRows.map((row,i)=>i===0
+      ? {...row,document:{...row.document,warnings:['Different source details']}} : row)
+    await assert.rejects(automate('7',changed),{code:'PT409'})
+    const conflict = await automate('9',changed)
+    assert.equal(conflict.status,'Needs Admin Review')
+    assert.deepEqual(conflict.results,{ source:'DRB automation', imported:0, identical:12, conflicts:1, 'sites for review':'1508-Mesquite' })
+    await login(admin)
+    const history = (await db.query("select public.pos_import_center_report('2026-11-22','2026-11-22')->'history' j")).rows[0].j
+    assert.equal(history.length,4)
+    assert.equal(history.filter(entry=>entry.state==='Saved').length,1)
+    assert.ok(history.every(entry=>entry.results.source==='DRB automation'))
+    await db.exec('reset role')
+    const counts = await db.query("select count(*)::int n,max(revision) revision from pos_import_private.current_records where business_date='2026-11-22'")
+    assert.deepEqual(counts.rows[0],{n:13,revision:1})
+    await login(admin)
+    const mixedDate = '2026-11-21'
+    const old = { ...payload, p_day:mixedDate, p_sha:'a3'.repeat(32) }
+    assert.equal((await save('gsr','manual.xlsx',old)).status,'Saved')
+    await assert.rejects(automate('5'),{code:'42501'})
+    await db.exec("reset role; set role anon; select set_config('request.jwt.claim.sub','',false)")
+    const mixed = (await db.query('select public.pos_drb_automation_save($1,$2,$3,$4,$5) j',
+      [token, 'mixed.xlsx', 'b3'.repeat(32), mixedDate, JSON.stringify(autoRows)])).rows[0].j
+    assert.equal(mixed.status,'Needs Admin Review')
+    assert.equal(mixed.results.imported,12)
+    assert.equal(mixed.results.conflicts,1)
+    await db.exec('reset role')
+    assert.equal((await db.query("select max(revision) n from pos_import_private.current_records where business_date='2026-11-21'")).rows[0].n,1)
+    await db.exec("update pos_import_private.drb_automation_credentials set revoked_at=now(); set role anon")
+    await assert.rejects(automate('7'),{code:'42501'})
   } finally { await db.close() }
 })
