@@ -81,7 +81,9 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const parts = Object.fromEntries(metrics.map(key => [key, []]))
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
       const through = key === 'revenue' ? revenueThrough : activityThrough
-      const eligible = usable(snapshot[key]) && through >= range.start && through <= range.end &&
+      // A first-day MTD entry can disagree with the explicitly dated daily
+      // fields. Use daily inputs for single-day and custom reports.
+      const eligible = range.preset !== 'custom' && usable(snapshot[key]) && through > range.start && through <= range.end &&
         range.start === revenueMonthStart(through) &&
         !site.records.some(record => record.business_date <= through && usable(days.get(record.business_date)?.[key]))
       return [key, eligible ? through : null]
