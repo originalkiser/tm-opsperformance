@@ -143,11 +143,11 @@ function EditModal({ location, onClose }) {
 
 export default function BudgetTrackingReport({ locations, dateRange }) {
   const { profile } = useAuth()
-  const { reportingDate, supported } = budgetReportPeriod(dateRange)
+  const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
   const { rows, loading, goalError: reportGoalError, error: reportError, refresh: fetchAll } = useBudgetReport(locations, supported ? reportingDate : null)
   const [editingLoc, setEditingLoc] = useState(null)
 
-  if (!supported) return <p className="text-sm text-gray-500">Budget scoring requires a month-to-date range ending on a morning reporting date no later than today. The entry covers through the prior business day.</p>
+  if (!supported) return <p className="text-sm text-gray-500">Budget scoring requires a completed business-date range starting on the first day of the month.</p>
   if (loading) return <div><div className="flex justify-center py-12"><TmLoader /></div></div>
   if (reportError) return <div><p role="alert" className="text-red-600">{reportError}</p></div>
   if (!locations.length) return <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-10 text-center">No sites have Budget Tracking enabled yet. Turn it on in Admin → Locations.</div>
@@ -155,7 +155,7 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
   return (
     <div>
       {reportGoalError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{reportGoalError}</p>}
-      <p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through the prior business day; rankings use all accessible eligible Budget sites.</p>
+      <p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use all accessible eligible Budget sites.</p>
       <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
         <table className="w-full text-xs font-brand border-collapse">
           <thead>

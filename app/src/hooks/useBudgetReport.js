@@ -38,6 +38,7 @@ export default function useBudgetReport(locations, reportingDate) {
   const current = state.key === key
   return {
     rows: current && !state.error && reportingDate ? buildBudgetReportRows({ locations, ...state }, reportingDate) : [],
+    entries: current ? state.entries : [],
     goalError: current ? state.goalError : '', loading: !current, error: current ? state.error : '', refresh: () => reload.current(),
   }
 }

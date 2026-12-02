@@ -19,6 +19,17 @@ export const KPI_COLUMNS = [
   { key: 'rating', label: 'Rating', type: 'number', budget: true },
   { key: 'score', label: 'Score', type: 'number', filterDecimals: 1, budget: true },
 ]
+export const SITE_PERFORMANCE_COLUMNS = [
+  { key: 'retailRevenue', label: 'Retail Revenue', type: 'number', money: true },
+  { key: 'memberRevenue', label: 'Member Revenue', type: 'number', money: true },
+  { key: 'target', label: 'Revenue Target', type: 'number', money: true },
+  { key: 'comparison', label: 'vs Target (%)', type: 'percent', ratio: true },
+  { key: 'rpc', label: 'RPC', type: 'number', money: true, description: 'Total Revenue / Total Washes' },
+  { key: 'retailMix', label: 'Retail P-Mix', type: 'percent', ratio: true },
+  { key: 'redeemMix', label: 'Member Redeem P-Mix', type: 'percent', ratio: true },
+  { key: 'seller', label: 'Top Seller', type: 'text' },
+]
+export const SITE_PREFERENCE_COLUMNS = [...KPI_COLUMNS, ...SITE_PERFORMANCE_COLUMNS]
 export const TEXT_OPERATORS = [['contains', 'Contains'], ['equals', 'Equals'], ['starts', 'Starts with'], ['notContains', 'Does not contain']]
 export const NUMBER_OPERATORS = [['gte', '≥'], ['gt', '>'], ['lte', '≤'], ['lt', '<'], ['eq', '='], ['ne', '≠']]
 export const PRESENCE_OPERATORS = [['missing', 'Is missing'], ['present', 'Has a value']]
@@ -43,9 +54,9 @@ export function normalizePreferences(saved, columns = KPI_COLUMNS, defaultSort =
     ? { col: saved.sort.col, dir: saved.sort.dir } : { col: defaultSort, dir: 'desc' }
   return { order, hidden, filters, sort }
 }
-export function readPreferences(storage, key, defaultSort) {
-  try { return normalizePreferences(JSON.parse(storage?.getItem(key) || 'null'), KPI_COLUMNS, defaultSort) }
-  catch { return normalizePreferences(null, KPI_COLUMNS, defaultSort) }
+export function readPreferences(storage, key, defaultSort, columns = KPI_COLUMNS) {
+  try { return normalizePreferences(JSON.parse(storage?.getItem(key) || 'null'), columns, defaultSort) }
+  catch { return normalizePreferences(null, columns, defaultSort) }
 }
 export function savePreferences(storage, key, config) {
   try { if (!storage) return false; storage.setItem(key, JSON.stringify(config)); return true }
@@ -67,7 +78,7 @@ const numeric = value => {
   return Number.isFinite(parsed) ? parsed : null
 }
 export function columnValue(row, column) {
-  if (column.key === 'name') return row.name ?? ''
+  if (column.type === 'text') return row[column.key] ?? null
   if (row.missing && baseMetrics.has(column.key)) return null
   const value = numeric(row[column.key])
   return value === null ? null : column.ratio ? value * 100 : value
@@ -82,7 +93,7 @@ export function matchesColumn(row, column, filter) {
   if (!activeFilter(filter, column)) return true
   const raw = columnValue(row, column)
   const decimals = column.type === 'percent' ? 1 : column.filterDecimals
-  const value = raw !== null && decimals !== undefined ? Number(raw.toFixed(decimals)) : raw
+  const value = typeof raw === 'number' && decimals !== undefined ? Number(raw.toFixed(decimals)) : raw
   const missing = value == null || value === ''
   if (filter.op === 'missing') return missing
   if (filter.op === 'present') return !missing

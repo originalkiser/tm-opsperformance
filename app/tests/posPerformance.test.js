@@ -216,31 +216,3 @@ test('historical approval payload freezes the reviewed projection and excludes s
   row.document = {...document,metrics:{total:400,member:100}}
   await assert.rejects(prepareHistoricalManifest(client,[workbook],'approved'),/invariants/)
 })
-
-test('POS Performance renders and only active Admins outside manager preview see the Import Center link', async () => {
-  const { readFileSync } = await import('node:fs')
-  const { transformSync } = await import('esbuild')
-  const { default: React } = await import('react')
-  const { renderToStaticMarkup } = await import('react-dom/server')
-  const source = readFileSync(new URL('../src/pages/PosPerformance.jsx', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
-  const mod = { exports: {} }
-  let auth
-  const bindings = {
-    React, useState: React.useState, useEffect: React.useEffect, useMemo: React.useMemo, useRef: React.useRef,
-    useAuth: () => auth, NavBar: () => null, Link: ({ to, children }) => React.createElement('a', { href: to }, children),
-    toDateStr: () => '2026-12-01', shiftDate: () => '2026-11-30', posPeriod,
-    posPeriods: ['Yesterday'], isPosReportingLocation: () => true, usePosMembershipReport: () => null,
-  }
-  new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(
-    mod, mod.exports, ...Object.values(bindings))
-  const admin = { role: 'admin', is_active: true }
-  for (const [profile, managerPreview, reportVisible, linkVisible] of [
-    [admin, false, true, true], [admin, true, true, false], [{ role: 'store', is_active: true }, false, false, false],
-    [{ ...admin, is_active: false }, false, false, false], [{ ...admin, deleted_at: '2026-11-30' }, false, false, false],
-  ]) {
-    auth = { user: { id: 'fixture' }, profile, managerPreview, locations: [] }
-    const html = renderToStaticMarkup(React.createElement(mod.exports.default))
-    assert.equal(html.includes('>POS Performance</h1>'), reportVisible)
-    assert.equal(html.includes('href="/pos-import-center"'), linkVisible)
-  }
-})

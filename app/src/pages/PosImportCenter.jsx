@@ -97,12 +97,13 @@ function History({ entries, locations, page, hasMore, setPage }) {
       <table className="w-full text-left text-sm">
         <thead className="bg-tm-navy text-white"><tr>{['Workbook', 'Report', 'Locations', 'Business dates', 'Status', 'Import results', 'Timestamp'].map(label => <th scope="col" className="px-3 py-2" key={label}>{label}</th>)}</tr></thead>
         <tbody>{entries.map(entry => <tr key={entry.id} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
-          <th scope="row" className="max-w-56 break-all px-3 py-2 font-semibold">{entry.file_name || 'Filename unavailable for legacy import'}</th>
+          <th scope="row" className="max-w-56 break-all px-3 py-2 font-semibold">{entry.file_name || 'Filename unavailable for legacy import'}{entry.results.source === 'DRB automation' &&
+            <span className="block text-xs font-normal">DRB automation</span>}</th>
           <td className="px-3 py-2">{importTypes[entry.kind]}</td>
           <td className="px-3 py-2">{entry.locations.map(id => names.get(id) || 'Historical location').join(', ')}</td>
           <td className="min-w-32 px-3 py-2">{dates([{ start: entry.starts, end: entry.ends }])}</td>
           <td className="px-3 py-2">{entry.state}</td>
-          <td className="px-3 py-2">{entry.state === 'Import Failed' ? 'Import rejected' : Object.entries(entry.results).map(([key, value]) => `${key}: ${typeof value === 'boolean' ? value ? 'Yes' : 'No' : value}`).join(' · ')}</td>
+          <td className="px-3 py-2">{entry.state === 'Import Failed' ? 'Import rejected' : Object.entries(entry.results).filter(([key]) => key !== 'source').map(([key, value]) => `${key}: ${typeof value === 'boolean' ? value ? 'Yes' : 'No' : value}`).join(' · ')}</td>
           <td className="min-w-32 px-3 py-2">{formatTime(entry.attempted_at)}</td>
         </tr>)}</tbody>
       </table>

@@ -1,15 +1,20 @@
-import { budgetMonthStart } from './budgetRevenue.js'
+import { budgetMonthStart, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { scoreBudgetLocations } from './budgetScoring.js'
 import { reportedRevenuePace } from './budgetRevenueReporting.js'
 import { yesterdayMetrics, mtdMetrics, membershipStatus, membershipPace, toDateStr } from './budgetMath.js'
 import { reportCash, reportMetricFormatting } from './budgetReportFormatting.js'
 import { revenueDisplayPlan } from './budgetDisplay.js'
 
-// Both reports use the same morning entry date; its MTD ends the prior day.
+// Report filters are business dates. Budget entries are keyed by the following morning.
 export function budgetReportPeriod(range, today = toDateStr(new Date())) {
-  const reportingDate = range?.end || today
-  const supported = reportingDate <= today && (!range || range.start === budgetMonthStart(reportingDate))
-  return { reportingDate, supported }
+  const completed = shiftDate(today, -1)
+  const businessDate = !range || (range.preset === 'month_to_date' && range.end > completed)
+    ? completed : range.end
+  const reportingDate = shiftDate(businessDate, 1)
+  const month = revenueMonthStart(businessDate)
+  const supported = reportingDate <= today && budgetMonthStart(reportingDate) === month
+    && (!range || (range.start === month && !['custom', 'today', 'yesterday'].includes(range.preset)))
+  return { reportingDate, businessDate, supported }
 }
 
 export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals }, reportingDate) {

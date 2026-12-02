@@ -103,6 +103,7 @@ function addStyledSheet(ws, { title, subtitle, columns, rows, totalsRow, thresho
       cell.border = border
       cell.font   = { size: 10, bold: isTotals || !!colors }
       if (type === 'num') cell.numFmt = '#,##0'
+      if (type === 'money') cell.numFmt = '$#,##0.00'
       if (colors) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + colors.bg } }
         cell.font = { ...cell.font, color: { argb: 'FF' + colors.fg } }
@@ -159,10 +160,16 @@ function pdfHeader(doc, title, subtitle) {
 function pdfStyledTable(doc, autoTable, { columns, rows, totalsRow, thresholds }, startY) {
   const raw  = totalsRow ? [...rows, totalsRow] : rows
   const body = raw.map(r =>
-    r.map((v, i) => (columns[i]?.type === 'num' && typeof v === 'number') ? v.toLocaleString('en-US') : v)
+    r.map((v, i) => {
+      if (typeof v !== 'number') return v
+      if (columns[i]?.type === 'money') return v.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+      return columns[i]?.type === 'num' ? v.toLocaleString('en-US') : v
+    })
   )
   autoTable(doc, {
     startY,
+    horizontalPageBreak: columns.length > 20,
+    horizontalPageBreakRepeat: 0,
     head: [columns.map(c => c.label)],
     body,
     styles:        { fontSize: 8, cellPadding: 5, lineColor: [209, 213, 219], lineWidth: 0.5 },
