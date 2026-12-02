@@ -6,7 +6,7 @@
 //   10:00 AM or later     → 'overdue' (red — past the 10:00 AM target)
 // 'complete' whenever the entry already exists, regardless of time.
 
-import { localHourMinute } from './operatingHours'
+import { localHourMinute } from './operatingHours.js'
 
 export const PENDING_START_HOUR = 6
 export const OVERDUE_START_HOUR = 10

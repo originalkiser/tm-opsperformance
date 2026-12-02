@@ -14,6 +14,7 @@ import DailyTrendsSection from '../components/DailyTrendsSection'
 import DayOfWeekSection from '../components/DayOfWeekSection'
 import DowntimeSection from '../components/DowntimeSection'
 import AreaManagerOverview from '../components/AreaManagerOverview'
+import DashboardCompliance from '../components/DashboardCompliance'
 import '../styles/boldPages.css'
 
 // ── Layout persistence ────────────────────────────────────────────────────────
@@ -358,7 +359,10 @@ export default function Insights() {
   const SECTION_CFG = {
     ...(isManager ? {
       site_health: {
-        content: <AreaManagerOverview locations={visibleLocations} />,
+        content: <div className="space-y-4">
+          <AreaManagerOverview locations={visibleLocations} />
+          {profile.is_active === true && !profile.deleted_at && <DashboardCompliance locations={visibleLocations} />}
+        </div>,
       },
     } : {}),
     network: {
