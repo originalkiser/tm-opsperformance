@@ -113,3 +113,48 @@ test('blank Daily Log fields stay missing, even when another field was recorded'
   assert.equal(actual.tw, null)
   assert.equal(actual.coverage.tw.days, 0)
 })
+
+test('December 1 uses December 2 daily Budget fields even when the MTD preset spans one completed day', () => {
+  const rows = [
+    ['Jackson', 3235, 210, 5, 4, 26, 3235, 6503, 66],
+    ['Largo', 3928, 84, 1, 1, 10, 7125, 84, 0],
+    ['Dunedin', 3533, 128, 2, 0, 28, 6171, 128, 2],
+    ['Albuquerque', 2057, 94, 3, 3, 26, 3577, 94, 3],
+  ]
+  const date = '2026-12-01'
+  const sites = rows.map(([id]) => ({ id, name: id, opportunities_formula: 'detailed' }))
+  const entries = rows.map(([id, revenue, washes, sold, premium, opp, , mtdWashes, mtdSold]) => ({
+    ...budgetEntry(id, '2026-12-02', revenue),
+    yesterday_washes: washes, yesterday_redemptions: washes - opp,
+    yesterday_good: sold - premium, yesterday_better: premium,
+    mtd_washes: mtdWashes, mtd_redemptions: 0, mtd_basic: 0, mtd_good: mtdSold, mtd_better: 0, mtd_best: 0,
+  }))
+  const budgetRows = sites.map((loc, i) => ({ loc, entry: entries[i], rev: { reported: { amount: rows[i][6], throughDate: date } } }))
+  const remainder = { id: 'other', name: 'Other locations' }
+  const records = [pos('other', date, { total: 6378262, washes: 2480 })]
+  const report = buildSitePerformance({ locations: [...sites, remainder], entries, records, budgetRows, goals: [], logs: [],
+    range: { preset: 'month_to_date', start: date, end: date } })
+  report.slice(0, 4).forEach((site, i) => {
+    const [, revenue, washes, sold, premium, opp] = rows[i]
+    const actual = summarizeSitePerformance([site])
+    assert.deepEqual([actual.revenue, actual.tw, actual.ms, actual.p_mix, actual.conversion, actual.rpc],
+      [revenue, washes, sold, premium / sold, sold / opp, revenue / washes])
+  })
+  assert.equal(summarizeSitePerformance(report).rpc.toFixed(2), '25.55')
+})
+
+test('a custom month-prefix range uses dated daily fallback without its cumulative snapshot', () => {
+  const data = fixture()
+  const date = '2026-11-01'
+  const entry = { ...budgetEntry('a', '2026-11-03', 100),
+    mtd_washes: 999, mtd_redemptions: 0, mtd_basic: 0, mtd_good: 0, mtd_better: 0, mtd_best: 0 }
+  const sites = buildSitePerformance({ ...data, locations: [locations[0]], records: [], logs: [],
+    range: { preset: 'custom', start: date, end: '2026-11-02' },
+    entries: [budgetEntry('a', '2026-11-02', 200), entry],
+    budgetRows: [{ loc: locations[0], entry, rev: { reported: { amount: 9999, throughDate: '2026-11-02' } } }],
+  })
+  const actual = summarizeSitePerformance(sites)
+  assert.equal(actual.tw, 20)
+  assert.equal(actual.revenue, 300)
+  assert.equal(actual.rpc, 15)
+})
