@@ -3,28 +3,27 @@ import { supabase } from '../lib/supabase'
 import { fetchChecklistCompliance } from '../utils/checklistCompliance.js'
 import { complianceDateRange, dashboardComplianceRows } from '../utils/dashboardCompliance.js'
 
-const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue', unavailable: 'Unavailable' }
+const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue', none: 'Not due yet' }
 const statusStyles = {
   complete: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
   overdue: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
-  unavailable: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  none: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
 async function loadCompliance(locations, range) {
   const ids = locations.map(site => site.id)
-  const [checklist, budgets, ownership, calendar, hours] = await Promise.all([
+  const [checklist, budgets, ownership, calendar] = await Promise.all([
     fetchChecklistCompliance(supabase, range),
     supabase.from('budget_daily_entries').select('*').in('location_id', ids).gte('entry_date', range.start).lte('entry_date', range.end),
     supabase.from('ownership_log_entries').select('location_id,log_date,submitted_at').in('location_id', ids).gte('log_date', range.start).lte('log_date', range.end),
     supabase.rpc('pos_import_center_coverage_report', { p_start: range.start, p_end: range.end }),
-    supabase.from('app_settings').select('value').eq('key', 'operating_hours').maybeSingle(),
   ])
-  if ([budgets, ownership, calendar, hours].some(result => result.error) ||
+  if ([budgets, ownership, calendar].some(result => result.error) ||
       !Array.isArray(calendar.data?.closures) || !Array.isArray(budgets.data) || !Array.isArray(ownership.data)) {
     throw new Error('Saved completion or closure records could not be verified.')
   }
-  return { checklist, budgets: budgets.data, ownership: ownership.data, closures: calendar.data.closures, hours: hours.data?.value }
+  return { checklist, budgets: budgets.data, ownership: ownership.data, closures: calendar.data.closures }
 }
 
 export default function DashboardCompliance({ locations }) {
