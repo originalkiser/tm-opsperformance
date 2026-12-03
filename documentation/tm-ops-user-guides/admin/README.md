@@ -49,3 +49,21 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 | GSR comparisons and historical reprocessing | Open the existing dedicated page from POS Reports, choose matching business dates/sites, review DB/POS evidence and select a correction scope before confirming. Preserve attribution and use existing replay safeguards. |
 | Membership review and legacy reconciliation | Open the existing reconciliation workspace. Review imports, identity aliases, unresolved names and historical corrections. Authorized reviewers make approved attribution corrections separately from product tiers or new import confirmation. |
 | Monthly Budget & Goals | Move through months, use Edit for eligible site targets, or Import Monthly Budget to choose the finance workbook. Preview site/target changes, review openings and explicit replacements, approve the proposal and confirm. Conflicts require a fresh preview. Review Recent edits after save. |
+
+## Administrator operating cadence
+
+| Cadence | What to do |
+|---|---|
+| Daily | Open Dashboard → Site Health and Compliance. Review the site-local pending or overdue work and follow up on missing morning entries. Open Reports → Site Performance and check coverage before comparing results. In Import Center → POS Reports, review imported business dates, gaps, closures, and unresolved products or attribution. |
+| Weekly | Review Checklist Compliance and confirm the reporting cycle before following up on Weekly Administrative and Weekly PM tasks. In Team Performance and Performance Trends, review supported results and investigate exceptions. Open Weekly Labor Planner for affected sites to review the approved cap and saved drafts. |
+| Monthly | Review the prior month's completed business dates before comparing balances. In Monthly Budget & Goals, preview the finance workbook or edit approved targets. Review pending membership openings and audit history. Enter or review the Ownership Scorecard in AM Entry and check Monthly Site Assessment completion. |
+
+## Administrator troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| POS workbook is rejected, skipped, or already imported | In Import Center, inspect detected workbook type, location and business date. Resolve preview validation and check Import history before reselecting a file. For duplicates, use the existing explicitly authorized correction or replacement flow where offered. |
+| A sale or tier remains unclassified | Review the product or employee exception in the import review or dedicated reconciliation view. Product tier, sale eligibility and attribution are separate. Historical credit changes require the audited correction workflow. |
+| A monthly membership baseline is pending | In Monthly Budget & Goals, confirm the required first-day Budget Tracker entry and prior closing membership balance. Review the audit history and use an approved correction workflow for an override. |
+| The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
+| Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |

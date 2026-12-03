@@ -54,3 +54,40 @@ export function contentBlocks(lines) {
   }
   return blocks
 }
+
+export function guideContents(guide) {
+  return [
+    { id: 'whats-new', title: 'What’s New' },
+    ...guide.training, ...guide.sections,
+    { id: 'control-index', title: 'Alphabetical control index' },
+  ]
+}
+
+export function guideSearch(guide, query) {
+  if (!query.trim()) return []
+  const topics = [
+    { id: 'whats-new', title: 'What’s New', keywords: guide.release.whatsNew },
+    ...guide.training.map(task => ({ ...task, keywords: [...task.steps, ...task.notes.map(note => note.label)] })),
+    ...guide.sections.map(section => ({ ...section, keywords: section.lines })),
+  ]
+  const results = topics.filter(topic => guideMatches(query, topic.title, ...topic.keywords))
+    .map(({ id, title, keywords }) => ({ id, title, context: plainText(keywords.find(line => guideMatches(query, line)) || '') }))
+  const controls = guide.controls.flatMap((item, index) => guideMatches(query, item.label, ...item.locations)
+    ? [{ id: `control-${index}`, title: item.label, context: item.locations.join(' · ') }] : [])
+  return [...results, ...controls].sort((a, b) =>
+    Number(guideMatches(query, b.title)) - Number(guideMatches(query, a.title)))
+}
+
+export function createGuide({ role, roleGuide, shared, metrics, training, release, controls, imageUrl }) {
+  return {
+    title: role === 'admin' ? 'Administrator guide' : 'Store Manager guide',
+    release,
+    sections: guideSections(roleGuide, shared, metrics),
+    controls,
+    training: training.filter(task => task.roles.includes(role)).map(task => ({
+      ...task,
+      id: guideId(task.title),
+      imageUrl: imageUrl(task.image),
+    })),
+  }
+}

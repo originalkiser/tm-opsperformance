@@ -13,10 +13,10 @@ export default function HelpTraining() {
     <NavBar />
     <main className="mx-auto max-w-screen-xl space-y-5 p-4 sm:p-6">
       <Link to="/resources" className="inline-flex min-h-11 items-center text-sm font-semibold text-tm-blue underline dark:text-tm-teal">Back to Resources</Link>
-      <h1 className="font-brand text-3xl font-bold">Help &amp; Training</h1>
+      <h1 className="font-brand text-3xl font-bold">User Guides</h1>
       {roles.length ? <Suspense fallback={<p role="status">Loading guides…</p>}>
         <Guide key={roles.join(':')} roles={roles} />
-      </Suspense> : <p role="alert">Help &amp; Training is available to active Admin and Store accounts.</p>}
+      </Suspense> : <p role="alert">User Guides are available to active Admin and Store accounts.</p>}
     </main>
   </div>
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { guideRoles, contentBlocks, guideSections, guideMatches } from '../src/guides/guideModel.js'
+import { guideRoles, contentBlocks, guideSections, guideMatches, guideSearch, guideContents, createGuide } from '../src/guides/guideModel.js'
 import { buildGuideIndex } from '../scripts/guideIndex.js'
 import { createGuidePdf } from '../src/guides/guidePdf.js'
 
@@ -40,6 +40,26 @@ test('guide search finds workflow, fields, metrics and multiword terms', () => {
   const blocks = contentBlocks(['| Label | Purpose |', '| --- | --- |', '| Save | Save draft |', '- Review'])
   assert.deepEqual(blocks.map(block => block.type), ['table', 'list'])
   assert.deepEqual(blocks[0].items[1], ['Save', 'Save draft'])
+})
+
+test('search returns direct link targets for tasks, metrics and exact controls', () => {
+  const guide = createGuide({
+    role: 'store',
+    roleGuide: read('store-manager/README.md'),
+    shared: read('shared/workflows.md'),
+    metrics: read('shared/metrics-and-dates.md'),
+    training: JSON.parse(read('training.json')),
+    release: JSON.parse(read('release.json')),
+    controls: buildGuideIndex(read('store-manager/control-index.csv')),
+    imageUrl: value => value,
+  })
+  assert.ok(guideSearch(guide, 'daily log').some(item => item.id === 'enter-and-review-a-daily-log'))
+  assert.ok(guideSearch(guide, 'Save draft').some(item => /^control-\d+$/.test(item.id)))
+  assert.ok(guideSearch(guide, 'revenue per car').some(item => item.id.endsWith('-site-performance')))
+  assert.ok(guideContents(guide).some(item => item.title === 'Store Manager operating cadence'))
+  assert.ok(guideContents(guide).some(item => item.title === 'Store Manager troubleshooting'))
+  assert.ok(!guideContents(guide).some(item => item.title === 'Import Monthly Budget & Goals'))
+  assert.deepEqual(guideSearch(guide, 'unmatched sentinel xyz'), [])
 })
 
 test('both PDF editions generate text, image annotations and internal contents links from guide sources', async () => {

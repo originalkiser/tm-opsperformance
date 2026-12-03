@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "guides:pdf": "node scripts/generate-guides.js",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js"
   },

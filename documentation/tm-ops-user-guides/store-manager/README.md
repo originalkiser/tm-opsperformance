@@ -13,3 +13,21 @@
 | Manager Checklists → View Checklist Compliance | Select Daily/Weekly, choose a date shortcut or manual dates, filter, expand site details and export. | Store scope applies even through the direct URL. The primary Reports workspace is reserved for Admins. |
 | Resources | Browse categories/folders, search and open a PDF. Use available viewer, download, and navigation controls. | Active Store accounts can access published resources. Catalog organization and document administration require Admin access. |
 | Menu | Account information, Appearance (System/Light/Dark), Settings, Help and Sign Out. | Settings and recovery actions depend on account state. The Admin-to-Manager view switch belongs to eligible Admin accounts. |
+
+## Store Manager operating cadence
+
+| Cadence | What to do |
+|---|---|
+| Daily | Verify the site and local date. Complete the Opening, Mid-Day and Closing Checklists as due. Submit the required morning Budget Tracking entry and Ownership Log where enabled. Maintain Daily Log checkpoints and review Snapshot for gaps or invalid counts. |
+| Weekly | Complete the Weekly Administrative and Weekly PM Checklists in the applicable reporting cycle. Use Checklist Compliance to verify submitted status. Prepare the next schedule in Weekly Labor Planner, review staffing and the approved hours cap, and save the draft. |
+| Monthly | Review Rollup for the prior month. Check the completed business date before entering the first morning Budget Tracker figures of the new month. Complete the Monthly Site Assessment if assigned, and flag target or opening-balance discrepancies for an Administrator. |
+
+## Store Manager troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| My location is missing | Use Menu → Help or the location repair prompt and choose Reload My Location. If the site is still absent, ask an Administrator to check the account assignment. |
+| Save is disabled or the Daily Log shows a warning | Check the selected date, employee selection, required fields and running totals. Enter explicitly known losses, including zero, and correct decreases or other invalid checkpoints. |
+| Checklist cannot be submitted | Look for required responses, follow-up explanations, photos and signature fields. Confirm site, checklist type and period. Save a draft if more evidence is needed. |
+| A Budget Tracking or Ownership Log tab is missing | Confirm the selected site and its enabled tools. Ask an Administrator to check the location settings if the tab should be visible. |
+| An imported figure is missing or differs | Confirm the business date and the scope shown on the report. Share the site, date and metric with an Administrator for coverage or correction review. |

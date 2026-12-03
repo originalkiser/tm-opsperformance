@@ -26,7 +26,7 @@
   {
     "title": "Find a document or guide",
     "roles": ["admin", "store"],
-    "steps": ["Open Resources to browse folders or search by document title, category or manufacturer.", "Choose Open / Download PDF when you find the document.", "For training, open Help & Training. Search by feature, task, button, field or metric, or open a heading from Contents.", "Choose Download searchable PDF for an offline or printable copy."],
+    "steps": ["Open Resources to browse folders or search by document title, category or manufacturer.", "Choose Open / Download PDF when you find the document.", "For training, open User Guides. Search by feature, task, button, field or metric, or open a heading from Contents.", "Choose Download searchable PDF for an offline or printable copy."],
     "image": "store-manager/resources/resource-library-desktop.jpg",
     "alt": "The Store Manager Resource Center before the Help & Training entry was added.",
     "notes": [{"x":14,"y":14,"label":"Resources opens the document library"}]

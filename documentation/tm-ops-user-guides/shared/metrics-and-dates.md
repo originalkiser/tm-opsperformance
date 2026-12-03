@@ -11,7 +11,7 @@
 | Membership Sold P-Mix | Better and Best membership sales divided by eligible classified sales. POS denominator excludes Non-Tier and unresolved sold tier data can leave the ratio unavailable. |
 | Retail P-Mix and Member Redeem P-Mix | Premium retail divided by eligible retail, and premium redeemed divided by eligible classified redemptions. Important distinctions include Non-Tier exclusions and unresolved classifications. |
 | Total Revenue, Retail Revenue, Member Revenue | Use supported imported POS amounts. Provisional POS financial amounts do not automatically qualify as approved revenue. Budget Tracker supplements available total revenue using appropriate completed business dates and supported historical coverage. A source split is available only where supported. |
-| RPC | Total Revenue divided by Total Washes. Each site must have matching revenue and wash date coverage. Network RPC divides summed matched revenue by summed washes. |
+| RPC (Revenue Per Car) | Total Revenue divided by Total Washes. Each site must have matching revenue and wash date coverage. Network RPC divides summed matched revenue by summed washes. |
 | Revenue Target and vs Target (%) | Read approved daily goals for selected site/business dates. Variance is (revenue − target) ÷ target when target and revenue coverage are adequate. |
 | % of Monthly Revenue Goal and MTD Goal % | Budget pace against the monthly goal and against the elapsed-period plan respectively. Approved daily goals inform the elapsed plan where configured. |
 | Google Reviews and Rating | Dated Budget Tracker observations are preferred. Supported Daily Log Google Review counts can supply the applicable fallback. Rating is a dated observation, not an activity total. |

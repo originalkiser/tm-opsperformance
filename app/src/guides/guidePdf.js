@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { contentBlocks, plainText } from './guideModel.js'
+import { contentBlocks, guideContents, plainText } from './guideModel.js'
 
 const navy = '#10233f'
 const teal = '#126b66'
@@ -67,8 +67,11 @@ export async function createGuidePdf(guide, loadScreenshot = screenshot) {
     y = pdf.lastAutoTable.finalY + 6
   }
 
-  // Hold the first page for linked contents, then lay out chapters and the index.
-  page()
+  // Reserve enough linked contents pages for the current guide.
+  const rowsPerColumn = 22
+  const entriesPerPage = rowsPerColumn * 2
+  const contentsPages = Math.ceil(guideContents(guide).length / entriesPerPage)
+  for (let i = 0; i < contentsPages; i++) page()
   heading("What's New")
   release.whatsNew.forEach(text => write('- ' + text))
   for (const task of training) {
@@ -106,27 +109,26 @@ export async function createGuidePdf(guide, loadScreenshot = screenshot) {
   table(['Control', 'Navigation context'], controls.map(row => [row.label, row.locations.join(' / ')]),
     { 0: { cellWidth: 65 } })
 
-  pdf.setPage(1)
-  y = 24
-  write('TM Ops | Help & Training', { size: 13, color: teal, bold: true })
-  write(title, { size: 25, bold: true })
-  write(`Guide v${release.version} | ${release.applicationRelease}`)
-  write(`Application commit ${release.applicationCommit}`, { size: 8 })
-  y += 5
-  write('Contents', { size: 16, bold: true })
-  // A second column keeps the contents on one page as the guide grows.
-  const rowLimit = 23
   const columnWidth = bodyWidth / 2
-  for (const [index, item] of contents.entries()) {
-    const column = Math.floor(index / rowLimit)
-    if (column > 1) throw new Error('Guide contents exceed the available first page.')
-    const x = margin + column * columnWidth
-    const top = y + index % rowLimit * 7
-    const label = pdf.splitTextToSize(printable(item.title), columnWidth - 13)[0]
-    pdf.setTextColor(teal).setFont('helvetica', 'normal').setFontSize(9)
-    pdf.text(label, x, top)
-    pdf.text(String(item.pageNumber), x + columnWidth - 5, top, { align: 'right' })
-    pdf.link(x, top - 4, columnWidth - 3, 6, { pageNumber: item.pageNumber, top: item.y - 7 })
+  for (let index = 0; index < contentsPages; index++) {
+    pdf.setPage(index + 1)
+    y = 24
+    write('TM Ops | Help & Training', { size: 13, color: teal, bold: true })
+    write(title, { size: 25, bold: true })
+    write(`Guide v${release.version} | ${release.applicationRelease}`)
+    write(`Application commit ${release.applicationCommit}`, { size: 8 })
+    y += 5
+    write(index ? 'Contents (continued)' : 'Contents', { size: 16, bold: true })
+    const entries = contents.slice(index * entriesPerPage, (index + 1) * entriesPerPage)
+    for (const [position, item] of entries.entries()) {
+      const x = margin + Math.floor(position / rowsPerColumn) * columnWidth
+      const top = y + position % rowsPerColumn * 8
+      pdf.setTextColor(teal).setFont('helvetica', 'normal').setFontSize(9)
+      const label = pdf.splitTextToSize(printable(item.title), columnWidth - 13)
+      pdf.text(label, x, top, { lineHeightFactor: 1 })
+      pdf.text(String(item.pageNumber), x + columnWidth - 5, top, { align: 'right' })
+      pdf.link(x, top - 4, columnWidth - 3, 8, { pageNumber: item.pageNumber, top: item.y - 7 })
+    }
   }
 
   const pages = pdf.getNumberOfPages()

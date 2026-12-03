@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { loadGuide } from './guideData'
-import { contentBlocks, guideMatches, plainText } from './guideModel'
+import { contentBlocks, guideContents, guideSearch, plainText } from './guideModel'
 
 const panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
 const button = 'inline-flex min-h-11 items-center rounded-md border border-current px-3 text-sm font-semibold aria-pressed:bg-tm-teal aria-pressed:text-tm-navy'
@@ -29,7 +29,7 @@ function SectionContent({ section }) {
 }
 
 function TrainingTask({ task }) {
-  return <article id={task.id} className={panel + ' scroll-mt-4 space-y-3'}>
+  return <article id={task.id} className={panel + ' scroll-mt-28 lg:scroll-mt-4 space-y-3'}>
     <h3 tabIndex={-1} className="text-lg font-bold">{task.title}</h3>
     <ol className="list-decimal space-y-1 pl-5">{task.steps.map(step => <li key={step}>{step}</li>)}</ol>
     <figure className="space-y-2">
@@ -53,23 +53,19 @@ export default function UserGuide({ roles }) {
   const role = roles.includes(edition) ? edition : roles[0]
   const guide = useMemo(() => loadGuide(role), [role])
   const { title, release, training, sections, controls } = guide
-  const matchingTasks = training.filter(task => guideMatches(query, task.title, ...task.steps, ...task.notes.map(note => note.label)))
-  const matchingSections = sections.filter(section => guideMatches(query, section.title, ...section.lines))
-  const matchingControls = controls.filter(item => guideMatches(query, item.label, ...item.locations))
-  const showChanges = guideMatches(query, "What's New", ...release.whatsNew)
-  const matches = matchingTasks.length + matchingSections.length + matchingControls.length + Number(showChanges)
-  const contents = [
-    ...(showChanges ? [{ id: 'whats-new', title: 'What’s New' }] : []),
-    ...matchingTasks, ...matchingSections,
-    ...(matchingControls.length ? [{ id: 'control-index', title: 'Alphabetical control index' }] : []),
-  ]
+  const contents = guideContents(guide)
+  const results = useMemo(() => guideSearch(guide, query), [guide, query])
 
-  // HashRouter owns the document hash. Scroll within the guide without changing it.
-  function jump(event, id) {
-    event.preventDefault()
+  // HashRouter owns the page URL. Keep guide navigation within the current route.
+  function jump(id) {
     const section = document.getElementById(id)
     section?.scrollIntoView({ block: 'start' })
-    section?.querySelector('h2,h3')?.focus({ preventScroll: true })
+    section?.querySelector('h2,h3,dt')?.focus({ preventScroll: true })
+  }
+
+  function follow(event, id) {
+    event.preventDefault()
+    jump(id)
   }
 
   async function download() {
@@ -103,35 +99,49 @@ export default function UserGuide({ roles }) {
     </header>
     <label className={panel + ' grid gap-2 text-sm font-semibold'}>Search guide
       <input type="search" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder="Feature, task, button, field or metric" className="min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-3" />
+        placeholder="Task, feature, button, field, report or metric" className="min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-3" />
     </label>
-    {query.trim() && <p role="status" className="text-sm">{matches ? `${matches} matches` : 'No matches. Try a different control or task.'}</p>}
-    <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      {!!contents.length && <nav aria-label="Guide contents" className={panel + ' lg:sticky lg:top-4 lg:max-h-[86vh] lg:overflow-y-auto'}>
-        <h2 className="mb-2 font-bold">Contents</h2>
-        <ul className="space-y-1 text-sm">{contents.map(item => <li key={item.id}>
-          <a className={link + ' inline-block py-1'} href={'#' + item.id} onClick={event => jump(event, item.id)}>{item.title}</a>
-        </li>)}</ul>
-      </nav>}
+    {query.trim() && <section aria-label="Guide search results" className={panel + ' space-y-2'}>
+      <p role="status" className="text-sm">{results.length ? `${results.length} matches` : 'No matches. Try a different control or task.'}</p>
+      <ul className="max-h-72 space-y-2 overflow-y-auto">{results.map(result => <li key={result.id}>
+        <a className={link + ' inline-block py-1'} href={'#' + result.id} onClick={event => follow(event, result.id)}>{result.title}</a>
+        {result.context && <p className="line-clamp-2 text-sm">{result.context}</p>}
+      </li>)}</ul>
+    </section>}
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <nav aria-label="Guide contents" className={panel + ' sticky top-0 z-10 lg:top-4 lg:max-h-[86vh] lg:overflow-y-auto'}>
+        <label className="grid gap-1 text-sm font-bold lg:hidden">Contents
+          <select value="" onChange={event => jump(event.target.value)} className="min-h-11 w-full rounded-md border border-slate-400 bg-white px-2 dark:bg-tm-dark-card">
+            <option value="" disabled>Jump to a section</option>
+            {contents.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </label>
+        <div className="hidden lg:block">
+          <h2 className="mb-2 font-bold">Contents</h2>
+          <ul className="space-y-1 text-sm">{contents.map(item => <li key={item.id}>
+            <a className={link + ' inline-block py-1'} href={'#' + item.id} onClick={event => follow(event, item.id)}>{item.title}</a>
+          </li>)}</ul>
+        </div>
+      </nav>
       <div className="min-w-0 space-y-4">
-        {showChanges && <section id="whats-new" className={panel + ' scroll-mt-4 space-y-2'}>
+        <section id="whats-new" className={panel + ' scroll-mt-28 lg:scroll-mt-4 space-y-2'}>
           <h2 tabIndex={-1} className="text-lg font-bold">What’s New</h2>
           <ul className="list-disc space-y-1 pl-5">{release.whatsNew.map(item => <li key={item}>{item}</li>)}</ul>
-        </section>}
-        {matchingTasks.map(task => <TrainingTask key={task.id} task={task} />)}
-        {matchingSections.map(section => <section key={section.id} id={section.id} className={panel + ' scroll-mt-4 space-y-3'}>
+        </section>
+        {training.map(task => <TrainingTask key={task.id} task={task} />)}
+        {sections.map(section => <section key={section.id} id={section.id} className={panel + ' scroll-mt-28 lg:scroll-mt-4 space-y-3'}>
           <h2 tabIndex={-1} className="text-lg font-bold">{section.title}</h2>
           <SectionContent section={section} />
         </section>)}
-        {!!matchingControls.length && <section id="control-index" className={panel + ' scroll-mt-4'}>
+        <section id="control-index" className={panel + ' scroll-mt-28 lg:scroll-mt-4'}>
           <h2 tabIndex={-1} className="mb-3 text-lg font-bold">Alphabetical control index</h2>
-          <dl className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            {matchingControls.map(item => <div key={item.label} className="contents">
-              <dt className="border-t border-slate-200 pt-2 font-semibold dark:border-tm-dark-border">{item.label}</dt>
-              <dd className="pb-2 text-sm sm:border-t sm:border-slate-200 sm:pt-2 dark:border-tm-dark-border">{item.locations.join(' · ')}</dd>
+          <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            {controls.map((item, index) => <div id={`control-${index}`} key={item.label} className="scroll-mt-28 min-w-0 break-words border-t border-slate-200 py-2 dark:border-tm-dark-border">
+              <dt tabIndex={-1} className="font-semibold">{item.label}</dt>
+              <dd className="text-sm">{item.locations.join(' · ')}</dd>
             </div>)}
           </dl>
-        </section>}
+        </section>
       </div>
     </div>
   </div>
