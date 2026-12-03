@@ -93,7 +93,7 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
         <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">Checklist Compliance</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · Daily and weekly compliance</p></div>
         <Link to="/checklists" className="rounded-md border border-tm-blue px-4 py-3 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>
       </header>
-      <p className="text-xs text-slate-600 dark:text-tm-dark-muted">MonitorQA remains official; these checklists remain optional. Earlier periods retain their original rules.</p>
+      <p className="text-xs text-slate-600 dark:text-tm-dark-muted">Earlier periods retain their original rules.</p>
       <section aria-label="Report filters" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
         <div className="flex flex-wrap justify-between gap-3">
           <div className="flex gap-2" role="group" aria-label="Reporting period">
