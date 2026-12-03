@@ -56,14 +56,14 @@ test('coverage detects an interior gap even with a current latest date', () => {
     ranges: [{ start, end: start }, { start: '2026-11-26', end }] }
   const now = new Date('2026-11-29T00:00:00Z')
   const [behind] = coverageRows({ coverage: [row], failures: [] }, start, end, now)
-  assert.equal(behind.status, 'Behind')
+  assert.equal(behind.status, 'Missing Report')
   assert.deepEqual(groupImportDates(behind.missing), [{ start: '2026-11-24', end: '2026-11-25' }])
   const failure = { kind: 'gsr', locations: ['a'], start: '2026-11-24', end: '2026-11-24' }
   assert.equal(coverageRows({ coverage: [row], failures: [failure] }, start, end, now)[0].status, 'Import Failed')
   assert.equal(coverageRows({ coverage: [{ ...row, ranges: [{ start, end }] }], failures: [failure] }, start, end, now)[0].status, 'Current')
 })
 
-test('closures and GSR zero sales waive expected reports without certifying MLA activity', () => {
+test('closures and zero GSR counts preserve historical uncertainty', () => {
   const start = '2026-11-24', end = '2026-11-29'
   const observed = { start: '2026-11-27', end: '2026-11-27' }
   const types = ['gsr', 'drb-membership', 'mla-activity', 'mla-commissions']
@@ -72,17 +72,20 @@ test('closures and GSR zero sales waive expected reports without certifying MLA 
     closures: [{ day: '2026-11-26', location_id: null }, { day: '2026-11-25', location_id: 'a' },
       { day: '2026-11-24', location_id: 'b' }],
     gsr_sales: [{ day: '2026-11-24', location_id: 'a', sales: 0 }, { day: '2026-11-27', location_id: 'a', sales: 4 }],
-    new_sales: [{ day: '2026-11-28', location_id: 'a' }],
+    drb_sales: [{ day: '2026-11-27', location_id: 'a', saved: 3 }],
     failures: [],
   }
   const rows = coverageRows(report, start, end, new Date('2026-11-30T12:00:00Z'))
   for (const row of rows) assert.deepEqual(row.closed, ['2026-11-25', '2026-11-26'])
   assert.deepEqual(rows[0].missing, ['2026-11-24', '2026-11-28', '2026-11-29'])
-  assert.deepEqual(rows[1].missing, ['2026-11-27']) // Existing reactivation/activity is not a new sale.
-  assert.deepEqual(rows[1].unverified, ['2026-11-29'])
+  assert.deepEqual(rows[1].missing, [])
+  assert.deepEqual(rows[1].covered, ['2026-11-27'])
+  assert.deepEqual(rows[1].unverified, ['2026-11-24', '2026-11-28', '2026-11-29'])
+  assert.equal(rows[1].reconciliationStatus, 'Needs Reconciliation')
+  assert.deepEqual(rows[1].differences, [{ start: observed.start, end: observed.end, expected: 4, saved: 3 }])
   assert.deepEqual(rows[2].unverified, ['2026-11-24', '2026-11-28', '2026-11-29'])
   assert.equal(rows[2].status, 'Unverified')
-  assert.deepEqual(rows[2].zeroSales, [start])
+  assert.deepEqual(rows[2].gsrZero, [start])
   assert.deepEqual(rows[3].missing, ['2026-11-28', '2026-11-29'])
 })
 
@@ -117,4 +120,102 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
   assert.deepEqual(saved, ['first.xlsx', 'valid.xlsx'])
   assert.ok(h.find(n => n.props.job?.status === 'Import Failed' && n.props.job.error === 'Fixture rejection'))
   h.unmount()
+})
+
+test('Mesquite and Allen regular rows establish coverage independently of GSR reconciliation', () => {
+  const cases = [
+    ['1508', '2026-11-17', 4, 3], ['1508', '2026-11-23', 1, 1], ['1508', '2026-11-24', 2, 2],
+    ['1511', '2026-11-16', 5, 4], ['1511', '2026-11-22', 5, 3], ['1511', '2026-11-23', 4, 3],
+  ]
+  for (const [location_id, day, expected, saved] of cases) {
+    const [row] = coverageRows({
+      coverage: [{ location_id, kind: 'drb-membership', timezone: 'America/Chicago', ranges: [{ start: day, end: day }] }],
+      gsr_sales: [{ location_id, day, sales: expected }],
+      drb_sales: [{ location_id, day, saved }],
+    }, day, day, new Date('2026-12-04T12:00:00Z'))
+    assert.equal(row.status, 'Current')
+    assert.deepEqual(row.covered, [day])
+    assert.equal(row.reconciliationStatus, expected === saved ? null : 'Needs Reconciliation')
+  }
+})
+
+test('Plano historical omissions stay unverified and attested zero days establish receipt', () => {
+  const location_id = '1516', start = '2026-12-01', end = '2026-12-02'
+  const report = {
+    coverage: [{ location_id, kind: 'drb-membership', timezone: 'America/Chicago', ranges: [] }],
+    history: [{ locations: ['1508', '1511'], starts: '2026-11-29', ends: end, state: 'Saved' }],
+    gsr_sales: [start, end].map(day => ({ location_id, day, sales: 2 })),
+  }
+  const now = new Date('2026-12-04T12:00:00Z')
+  assert.equal(coverageRows(report, start, end, now)[0].status, 'Unverified')
+  assert.equal(coverageRows({ ...report, drb_tracked_from: { [location_id]: start } }, start, end, now)[0].status, 'Missing Report')
+  const [confirmed] = coverageRows({
+    ...report, drb_receipts: [{ location_id, day: start, source_rows: 0 }],
+  }, start, start, now)
+  assert.equal(confirmed.status, 'Confirmed Zero Activity')
+  assert.equal(confirmed.reconciliationStatus, 'Needs Reconciliation')
+})
+
+test('DRB review identifies omitted Plano and sends only explicitly confirmed coverage locations', async () => {
+  const file = await workbook('validated.xlsx', [
+    ['SITENUMBER', 'LOGDATE', 'SALEID', 'ITEM_NAME', 'CUST_ALTPHONE', 'COMMISSION', 'Legal Name'],
+    ['1508', '2026-12-01', '100', 'Unl. Best Sld', '1234', '0', ''],
+  ])
+  const calls = []
+  const client = { async rpc(name, args) {
+    calls.push({ name, args })
+    if (name === 'pos_membership_product_tiers') return { data: { 'unl. best sld': 'best' } }
+    if (name === 'pos_membership_import') return { data: { rows: [{ site: '1508', ticket: '100', expectedRevision: 0 }], snapshots: [] } }
+    if (name === 'pos_import_center_seen') return { data: false }
+    return { data: { status: 'Saved' } }
+  } }
+  const locations = ['1508-Mesquite', '1516-Plano', '1512-Fort Mohave'].map(site_code => ({ site_code }))
+  const inspected = await inspectImportWorkbook(file)
+  const preview = await previewImportWorkbook(client, file, locations, inspected, { externallyValidated: true, end: '2026-12-02' })
+  assert.deepEqual(preview.availableSites, ['1508', '1516'])
+  assert.deepEqual(preview.sites, ['1508'])
+  const job = { file, preview, status: 'Reviewed' }
+  assert.equal(importJobReady(job), false)
+  assert.equal(importJobReady({ ...job, confirmCoverage: true, selectedSites: ['1516'] }), false)
+  await saveImportWorkbook(client, { ...job, confirmCoverage: true })
+  assert.equal(calls.at(-1).name, 'pos_import_center_save_drb')
+  assert.deepEqual(calls.at(-1).args.p_sites, ['1508'])
+  assert.equal(calls.at(-1).args.p_payload.end, '2026-12-02')
+})
+
+test('Dunedin and Cape Girardeau zero-unit commissions keep the printed period and require replacement approval', async () => {
+  for (const [store, site, gsr] of [['TCWBR', '1528', 5], ['TCWBLO', '1531', 0]]) {
+    const day = '2026-11-28'
+    const file = await workbook('downloaded December 3.xlsx', [
+      ['TRADEMARKCW'], ['Sales Commissions'], [`Nov 28, 2026 – Nov 28, 2026 · ${store}`],
+      ['Generated Dec 03, 2026 · Type: Summary w. Details · All Goods/Services · Active users only · Pays: All'],
+      ['Name', 'Qty (#)'], ['User: test'], ['Category: UNGROUPED'], ['Basic', '2'], ['User Total', '2'], ['GRAND TOTALS:', '2'],
+    ])
+    const calls = []
+    const client = { async rpc(name, args) {
+      calls.push({ name, args })
+      return { data: name === 'pos_membership_commissions'
+        ? { repeat: false, replaces: 'prior', users: [] } : { status: 'Saved' } }
+    } }
+    const inspected = await inspectImportWorkbook(file)
+    const preview = await previewImportWorkbook(client, file, [], inspected, { start: '2026-12-03', end: '2026-12-03' })
+    const job = { file, preview, status: 'Reviewed' }
+    assert.equal(preview.count, 0)
+    assert.equal(importJobReady(job), false)
+    await saveImportWorkbook(client, { ...job, approveReplacement: true })
+    const payload = calls.at(-1).args.p_payload
+    assert.deepEqual([payload.site, payload.start, payload.end, payload.details, payload.expectedReport], [site, day, day, [], 'prior'])
+
+    const row = { location_id: site, kind: 'mla-commissions', timezone: 'America/Chicago', ranges: [] }
+    const gsr_sales = [{ location_id: site, day, sales: gsr }]
+    const now = new Date('2026-12-04T12:00:00Z')
+    const [unreceived] = coverageRows({ coverage: [row], gsr_sales }, day, day, now)
+    assert.equal(unreceived.status, gsr ? 'Missing Report' : 'Unverified')
+    const [received] = coverageRows({
+      coverage: [{ ...row, ranges: [{ start: day, end: day }] }], gsr_sales,
+      commission_periods: [{ location_id: site, starts: day, ends: day, units: 0 }],
+    }, day, day, now)
+    assert.equal(received.status, 'Confirmed Zero Activity')
+    assert.equal(received.reconciliationStatus, gsr ? 'Needs Reconciliation' : null)
+  }
 })
