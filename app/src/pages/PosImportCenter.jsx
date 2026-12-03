@@ -1,3 +1,5 @@
+import PosProductReview from '../components/PosProductReview'
+import { posUsername, saveMembershipProductTier } from '../utils/posMembership.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
@@ -115,7 +117,7 @@ function History({ entries, locations, page, hasMore, setPage }) {
   </>
 }
 
-function WorkbookReview({ job, disabled, retry, update, superseded }) {
+function WorkbookReview({ job, disabled, retry, update, superseded, classify }) {
   const { preview } = job
   return <li className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm dark:border-tm-dark-border">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -125,6 +127,7 @@ function WorkbookReview({ job, disabled, retry, update, superseded }) {
     {!!preview?.sites?.length && <p>{preview.sites.join(', ')}</p>}
     {job.error && <p className="text-red-700 dark:text-red-300" role="alert">{job.error}</p>}
     {preview?.blocked && <p role="status">{preview.blocked}</p>}
+    <PosProductReview products={preview?.unknownProducts} disabled={disabled} classify={classify} />
     {preview?.notes?.map((note, i) => <p key={i}>{note}</p>)}
     {superseded && <p role="status">A newer commission workbook for this location and start date is in the batch. Only the latest will be saved.</p>}
     {!!preview?.changes?.length && <details>
@@ -189,6 +192,22 @@ export default function PosImportCenter() {
     } catch (error) { update(job.id, { status: 'Import Failed', error: error.message, preview: null }) }
   }
 
+  function classifyProduct(job, product, tier) {
+    return run(async () => {
+      try {
+        await saveMembershipProductTier(supabase, job.preview.system, product, tier)
+        for (const queued of jobs) {
+          if (queued.preview?.system === job.preview.system &&
+              queued.preview.unknownProducts?.some(item => posUsername(item.product) === posUsername(product))) {
+            await preview(queued)
+          }
+        }
+      } catch (error) {
+        update(job.id, { error: error.message })
+      }
+    })
+  }
+
   function addFiles(files) {
     const added = Array.from(files).map(file => ({ file, id: ++nextId.current, status: 'Queued' }))
     if (!added.length) return
@@ -247,7 +266,7 @@ export default function PosImportCenter() {
           </label>
         </div>
         {jobs.length > 0 && <>
-          <ul className="space-y-2">{jobs.map(job => <WorkbookReview key={job.id} job={job} disabled={busy} superseded={superseded.has(job.id)} retry={() => run(() => preview(job))} update={changes => update(job.id, changes)} />)}</ul>
+          <ul className="space-y-2">{jobs.map(job => <WorkbookReview key={job.id} job={job} disabled={busy} superseded={superseded.has(job.id)} classify={(product, tier) => classifyProduct(job, product, tier)} retry={() => run(() => preview(job))} update={changes => update(job.id, changes)} />)}</ul>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={button} disabled={busy || !eligible.length} onClick={saveBatch}>Save eligible workbooks ({eligible.length})</button>
             <button type="button" className={control} disabled={busy} onClick={() => setJobs([])}>Clear batch</button>

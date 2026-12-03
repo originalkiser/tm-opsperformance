@@ -13,6 +13,7 @@ async function preview(parsed, review) {
   const h=locationHelpHarness('components/PosMembershipImport',{
     useAuth:()=>({locations:[]}), toDateStr:()=>base.start, supabase:{}, membershipTotals, readStoredPos:async()=>[],
     parseMembershipFile:async()=>parsed,
+    classifyMembershipProducts:async(_client,parsed)=>({parsed,unknownProducts:[]}), PosProductReview:()=>null,
     membershipRpc:async(_client,name,{p_action})=>{
       calls.push([name,p_action]); return p_action==='queue'?saved:review
     },

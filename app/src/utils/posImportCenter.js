@@ -2,7 +2,7 @@ import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
 import { parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { commitPosWorkbook, fileDigest, preparePosWorkbook } from './posImportStorage.js'
-import { membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
+import { classifyMembershipProducts, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
   gsr: 'Daily GSR',
@@ -64,7 +64,8 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
     }
   }
   if (kind === 'drb-membership' && !options.externallyValidated) return { kind, start, end, needsValidation: true }
-  const { events, snapshots, system, outside, overlaps } = parsed
+  const classified = await classifyMembershipProducts(client, parsed)
+  const { events, snapshots, system, outside, overlaps } = classified.parsed
   const sites = [...new Set([...events, ...snapshots].map(row => row.site))].sort()
   if (!events.length && !snapshots.length) return { kind, start, end, blocked: 'No membership activity or snapshots in this scope.' }
   const request = { start, end, sha: inspected.sha, system, events, snapshots, externallyValidated: kind === 'drb-membership' }
@@ -74,6 +75,7 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
   const recorded = !correction && await rpc(client, 'pos_import_center_seen', { p_kind: kind, p_sha: inspected.sha, p_start: start, p_end: end })
   return {
     kind, start, end, sites, count: events.length + snapshots.length, correction,
+    system, unknownProducts: classified.unknownProducts,
     repeat: recorded,
     request: { ...request, events: events.map(row => ({ ...row, expectedRevision: revisions.get(membershipEventKey(system, row)) })),
       snapshots: snapshots.map((row, index) => ({ ...row, expectedBatch: review.snapshots[index].expectedBatch })) },

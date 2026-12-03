@@ -213,5 +213,56 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     assert.equal((await db.query("select max(revision) n from pos_import_private.current_records where business_date='2026-11-21'")).rows[0].n,1)
     await db.exec("update pos_import_private.drb_automation_credentials set revoked_at=now(); set role anon")
     await assert.rejects(automate('7'),{code:'42501'})
+
+    // Reproduce each original rejection independently before installing the catalog.
+    const forney = '00000000-0000-4000-8000-000000000031'
+    const jackson = '00000000-0000-4000-8000-000000000032'
+    const newDate = '2026-12-01'
+    await db.exec('reset role')
+    await db.query("insert into public.locations values ($1,'1517-Forney',false,'Forney','America/Chicago'),($2,'1532-Jackson',false,'Jackson','America/Chicago')", [forney,jackson])
+    const seller = '00000000-0000-4000-8000-000000000033'
+    await db.query("insert into public.employees values ($1,$2,'Sample Seller',true)",[seller,jackson])
+    await db.query("insert into membership_private.aliases(location_id,employee_id,kind,identifier,starts,actor) values ($1,$2,'username','employee','2026-11-01',$3)",[jackson,seller,admin])
+    await login(admin)
+    const mixedActivity = { system: 'Micrologic', start: newDate, end: newDate, sha: '61'.repeat(32),
+      events: [{ site:'1532',date:newDate,ticket:'JACK1',activity:'new',product:'Fam Best Wash Unlimited 22',tier:null,greeter:'employee' }],
+      snapshots: [{ site:'1517',date:newDate,activity:'decline',product:'zGood Unlimited',count:1 }] }
+    await assert.rejects(previewThreeMonths({ ...mixedActivity, events: [] }), /Invalid membership activity snapshot/)
+    await assert.rejects(previewThreeMonths({ ...mixedActivity, snapshots: [] }), /Invalid sanitized membership event/)
+
+    await db.exec('reset role')
+    await db.exec(await migration('20261203142058_pos_product_catalog.sql'))
+    assert.deepEqual((await db.query(`select count(*)::int as count, bool_and(c.tier=membership_private.tier(c.system,c.product)) as matches
+      from membership_private.product_catalog c`)).rows[0], { count:34, matches:true })
+    const setTier = (system, product, tier) => db.query('select public.pos_membership_set_product_tier($1,$2,$3)', [system,product,tier])
+    const lookup = (system, products) => db.query('select public.pos_membership_product_tiers($1,$2) j',[system,products]).then(r=>r.rows[0].j)
+    await login(store)
+    await assert.rejects(setTier('Micrologic','Unknown','best'), { code:'42501' })
+    await assert.rejects(lookup('DRB',['unl police special']), { code:'42501' })
+    await login(admin)
+    const unclassified = await previewThreeMonths(mixedActivity)
+    assert.equal(unclassified.rows[0].activity,'new')
+    assert.equal(unclassified.rows[0].attribution,'no-credit')
+    assert.equal(unclassified.snapshots[0].quantity,1)
+    const reviewed = { ...mixedActivity,
+      events:mixedActivity.events.map((row,i)=>({...row,expectedRevision:unclassified.rows[i].expectedRevision})),
+      snapshots:mixedActivity.snapshots.map((row,i)=>({...row,expectedBatch:unclassified.snapshots[i].expectedBatch})) }
+    assert.equal((await save('mla-activity','review.xlsx',reviewed)).status,'Saved')
+    assert.equal((await save('mla-activity','review.xlsx',reviewed)).status,'Already imported')
+    await setTier('Micrologic',' Fam Best Wash Unlimited 22 ','best')
+    await setTier('DRB','New Wash Product','non-tier')
+    assert.deepEqual(await lookup('Micrologic',['fam best wash unlimited 22','zGood Unlimited']), {'fam best wash unlimited 22':'best'})
+    assert.deepEqual(await lookup('DRB',['NEW WASH PRODUCT','Unl Police Special']), {'new wash product':'non-tier','unl police special':'non-tier'})
+    await assert.rejects(previewThreeMonths(mixedActivity), /Invalid sanitized membership event/)
+    const classified = await previewThreeMonths({ ...mixedActivity, events:[{ ...mixedActivity.events[0],tier:'best' }] })
+    assert.equal(classified.rows[0].action,'correction')
+    assert.equal(classified.rows[0].activity,'new')
+    assert.equal(classified.rows[0].attribution,'matched')
+    const grace = { ...mixedActivity, events:[{ ...mixedActivity.events[0],ticket:'JACK2',activity:'grace',tier:'best' }] }
+    assert.equal((await previewThreeMonths(grace)).rows[0].attribution,'no-credit')
+    await db.exec('reset role')
+    const frozen = (await db.query(`select r.source->>'tier' tier,r.attribution from membership_private.revisions r
+      join membership_private.events e on e.id=r.event_id where e.ticket='JACK1'`)).rows
+    assert.deepEqual(frozen,[{tier:null,attribution:'no-credit'}])
   } finally { await db.close() }
 })
