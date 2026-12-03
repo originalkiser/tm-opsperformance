@@ -2,7 +2,6 @@ import PosProductReview from '../components/PosProductReview'
 import { posUsername, saveMembershipProductTier } from '../utils/posMembership.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import NavBar from '../components/NavBar'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
@@ -247,56 +246,51 @@ export default function PosImportCenter() {
 
   const data = authorized && report?.key === reportKey ? report.data : null
   const visibleHistory = data?.history.filter(entry => (!type || entry.kind === type) && (!site || entry.locations.includes(site)))
-  if (!authorized) return <><NavBar/><p role="alert" className="p-4">Active Admin access is required.</p></>
+  if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
   const coverage = data ? coverageRows(data, start, end).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
-  return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
-    <NavBar/>
-    <main className="mx-auto max-w-screen-2xl space-y-5 p-4 sm:p-6">
-      <header className="space-y-2">
-        <Link className="text-sm font-semibold text-tm-blue dark:text-tm-teal" to="/reports">Back to Reports</Link>
-        <h1 className="text-2xl font-bold">POS Import Center</h1>
-        <p className="text-sm">Upload daily financial reports and membership workbooks together.</p>
-      </header>
-      <section className={panel} aria-labelledby="pos-upload-heading">
-        <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
-        <div className="rounded-lg border border-dashed border-tm-blue p-4 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
-          <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
-            <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
-          </label>
+  return <section aria-label="POS Reports" className="space-y-5">
+    <header className="space-y-2">
+      <p className="text-sm">Upload daily financial reports and membership workbooks together.</p>
+    </header>
+    <section className={panel} aria-labelledby="pos-upload-heading">
+      <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
+      <div className="rounded-lg border border-dashed border-tm-blue p-4 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
+        <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
+          <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
+        </label>
+      </div>
+      {jobs.length > 0 && <>
+        <ul className="space-y-2">{jobs.map(job => <WorkbookReview key={job.id} job={job} disabled={busy} superseded={superseded.has(job.id)} classify={(product, tier) => classifyProduct(job, product, tier)} retry={() => run(() => preview(job))} update={changes => update(job.id, changes)} />)}</ul>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={button} disabled={busy || !eligible.length} onClick={saveBatch}>Save eligible workbooks ({eligible.length})</button>
+          <button type="button" className={control} disabled={busy} onClick={() => setJobs([])}>Clear batch</button>
         </div>
-        {jobs.length > 0 && <>
-          <ul className="space-y-2">{jobs.map(job => <WorkbookReview key={job.id} job={job} disabled={busy} superseded={superseded.has(job.id)} classify={(product, tier) => classifyProduct(job, product, tier)} retry={() => run(() => preview(job))} update={changes => update(job.id, changes)} />)}</ul>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={button} disabled={busy || !eligible.length} onClick={saveBatch}>Save eligible workbooks ({eligible.length})</button>
-            <button type="button" className={control} disabled={busy} onClick={() => setJobs([])}>Clear batch</button>
-          </div>
-        </>}
-        <div className="flex flex-wrap gap-4 text-sm">
-          <Link className="underline" to="/daily-pos-import">GSR comparisons and historical reprocessing</Link>
-          <Link className="underline" to="/sales-reconciliation">Membership review and legacy reconciliation</Link>
-        </div>
-      </section>
-      <section className={panel} aria-labelledby="pos-coverage-heading">
-        <h2 id="pos-coverage-heading" className="text-lg font-bold">Import coverage</h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-sm">From<input className={control} type="date" min={POS_START} value={start} onChange={e => { setStart(e.target.value); setPage(0) }} /></label>
-          <label className="grid gap-1 text-sm">Through<input className={control} type="date" min={start} value={end} onChange={e => { setEnd(e.target.value); setPage(0) }} /></label>
-          <label className="grid gap-1 text-sm">Report<select className={control} value={type} onChange={e => setType(e.target.value)}><option value="">All eligible reports</option>{Object.entries(importTypes).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label>
-          <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
-          <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
-        </div>
-        <p className="text-sm">Missing dates are through the last completed local business day. Confirmed closures are excluded. GSR zero sales removes the sales expectation, but dates without saved Unlimited Detailed activity remain unverified. Commission reports cover their declared date range.</p>
-        {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
-          closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
-        {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
-        {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
-          : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}
-      </section>
-      {data && <section className={panel} aria-labelledby="pos-history-heading">
-        <h2 id="pos-history-heading" className="text-lg font-bold">Import history</h2>
-        <History entries={visibleHistory} locations={locations} page={page} hasMore={data.has_more} setPage={setPage} />
-      </section>}
-    </main>
-  </div>
+      </>}
+      <div className="flex flex-wrap gap-4 text-sm">
+        <Link className="underline" to="/daily-pos-import">GSR comparisons and historical reprocessing</Link>
+        <Link className="underline" to="/sales-reconciliation">Membership review and legacy reconciliation</Link>
+      </div>
+    </section>
+    <section className={panel} aria-labelledby="pos-coverage-heading">
+      <h2 id="pos-coverage-heading" className="text-lg font-bold">Import coverage</h2>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-sm">From<input className={control} type="date" min={POS_START} value={start} onChange={e => { setStart(e.target.value); setPage(0) }} /></label>
+        <label className="grid gap-1 text-sm">Through<input className={control} type="date" min={start} value={end} onChange={e => { setEnd(e.target.value); setPage(0) }} /></label>
+        <label className="grid gap-1 text-sm">Report<select className={control} value={type} onChange={e => setType(e.target.value)}><option value="">All eligible reports</option>{Object.entries(importTypes).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label>
+        <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
+        <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
+      </div>
+      <p className="text-sm">Missing dates are through the last completed local business day. Confirmed closures are excluded. GSR zero sales removes the sales expectation, but dates without saved Unlimited Detailed activity remain unverified. Commission reports cover their declared date range.</p>
+      {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
+        closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
+      {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
+      {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
+        : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}
+    </section>
+    {data && <section className={panel} aria-labelledby="pos-history-heading">
+      <h2 id="pos-history-heading" className="text-lg font-bold">Import history</h2>
+      <History entries={visibleHistory} locations={locations} page={page} hasMore={data.has_more} setPage={setPage} />
+    </section>}
+  </section>
 }

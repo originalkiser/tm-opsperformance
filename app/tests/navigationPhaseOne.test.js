@@ -45,6 +45,7 @@ test('operational direct links highlight their primary section', () => {
     ['/checklists', '/', 'location'],
     ['/pos-import-center', '/pos-import-center', 'page'],
     ['/daily-pos-import', '/pos-import-center', 'location'],
+    ['/import-center/monthly-budget', '/pos-import-center', 'location'],
   ]) {
     const h = navigation({ ...active, role: 'admin' }, pathname)
     assert.deepEqual(h.all(node => node.type === Link && node.props['aria-current']).map(node => [node.props.to, node.props['aria-current']]), [[destination, current]])

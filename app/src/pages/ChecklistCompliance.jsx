@@ -11,7 +11,7 @@ import { downloadChecklistComplianceWorkbook } from '../utils/checklistComplianc
 const control = 'block min-h-11 w-full rounded-md border border-slate-300 bg-white p-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const statusClass = { submitted_on_time: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', completed_late: 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-200', overdue: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200', submitted: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', discarding: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', missing: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200', future: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
 
-export default function ChecklistCompliance() {
+export default function ChecklistCompliance({ embedded = false } = {}) {
   const { user, profile, locations, managerPreview, previewSiteId } = useAuth()
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   let initialDate = ''
@@ -83,13 +83,14 @@ export default function ChecklistCompliance() {
   const summary = summarizeCompliance(locationRows)
   const groups = groupComplianceLocations(locationRows, rows)
   const pending = locationRows.filter(row => compliancePeriodLabel(row) === 'Pending').length
+  const Content = embedded ? 'div' : 'main'
   const units = cadence === 'daily' ? 'site-days' : 'site-weeks'
-  if (!authorized) return <div><NavBar /><p role="alert" className="p-4">An active checklist account is required to view completion reporting.</p></div>
+  if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active checklist account is required to view completion reporting.</p></div>
   return <div className="min-h-screen bg-tm-cream text-slate-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
-    <NavBar />
-    <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
+    {!embedded && <NavBar />}
+    <Content className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p><h1 className="mt-1 text-2xl font-bold">Checklist Compliance</h1><p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · Daily and weekly compliance</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">Checklist Compliance</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · Daily and weekly compliance</p></div>
         <Link to="/checklists" className="rounded-md border border-tm-blue px-4 py-3 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>
       </header>
       <p className="text-xs text-slate-600 dark:text-tm-dark-muted">MonitorQA remains official; these checklists remain optional. Earlier periods retain their original rules.</p>
@@ -180,6 +181,6 @@ export default function ChecklistCompliance() {
           </table>
         </div>}
       </>}
-    </main>
+    </Content>
   </div>
 }
