@@ -13,7 +13,7 @@ import Employees from './pages/Employees'
 import WeeklyLaborPlanner from './pages/WeeklyLaborPlanner'
 import Insights from './pages/Insights'
 import Reports from './pages/Reports'
-import PosImportCenter from './pages/PosImportCenter'
+import ImportCenter from './pages/ImportCenter'
 import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
 import AmEntry from './pages/AmEntry'
@@ -98,7 +98,8 @@ function AccountApp() {
               element={<ProtectedRoute><ManagerRoute><AmEntry /></ManagerRoute></ProtectedRoute>}
             />
             <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
-            <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><PosImportCenter /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/import-center/monthly-budget" element={<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget /></ManagerRoute></ProtectedRoute>} />
             <Route path="/daily-pos-import" element={<ProtectedRoute><ManagerRoute><DailyPosImport /></ManagerRoute></ProtectedRoute>} />
             <Route path="/sales-reconciliation" element={<ProtectedRoute><ManagerRoute><SalesReconciliation /></ManagerRoute></ProtectedRoute>} />
             {managementAudits.map(audit => <Route key={audit.key} path={audit.path}

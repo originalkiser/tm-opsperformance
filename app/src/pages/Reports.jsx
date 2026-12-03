@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import NavBar from '../components/NavBar'
+import ChecklistCompliance from './ChecklistCompliance'
 import TmLoader from '../components/TmLoader'
 import DateSelector, { fmtDateRange, loadSavedDateRange, saveDateRange } from '../components/DateSelector'
 import { MarketMultiSelect, ShopMultiSelect } from '../components/FilterControls'
@@ -41,7 +42,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'single', markets: true, shops: true },
-    badge: { text: 'NETWORK', cls: 'bg-tm-blue' },
   },
   {
     id:    'sites',
@@ -52,7 +52,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: true, shops: true },
-    badge: { text: 'SITES', cls: 'bg-tm-blue' },
   },
   {
     id:    'team',
@@ -63,7 +62,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: true, shops: true },
-    badge: { text: 'TEAM', cls: 'bg-[#1A3555]' },
   },
   {
     id:    'daily',
@@ -74,7 +72,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: true, shops: true },
-    badge: { text: 'DAILY', cls: 'bg-orange-600' },
   },
   {
     id:    'dow',
@@ -85,7 +82,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: true, shops: true },
-    badge: { text: 'DOW', cls: 'bg-tm-teal text-tm-navy' },
   },
   {
     id:    'snapshot',
@@ -96,7 +92,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'single', markets: false, shops: 'single' },
-    badge: { text: 'SNAP', cls: 'bg-purple-600' },
   },
   {
     id:    'monthly',
@@ -107,7 +102,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: false, shops: 'single' },
-    badge: { text: 'MTH', cls: 'bg-indigo-600' },
   },
   {
     id:    'downtime',
@@ -118,7 +112,6 @@ const REPORTS = [
       </svg>
     ),
     filterNeeds: { date: 'range', markets: true, shops: true },
-    badge: { text: 'DOWN', cls: 'bg-red-600' },
   },
   {
     id:    'budget',
@@ -131,7 +124,6 @@ const REPORTS = [
     ),
     requiresToggle: 'show_budget_tracking',
     filterNeeds: { date: false, markets: false, shops: false },
-    badge: { text: 'BUDGET', cls: 'bg-emerald-600' },
   },
   {
     id:    'ownership_log',
@@ -143,7 +135,6 @@ const REPORTS = [
     ),
     requiresToggle: 'show_ownership_tools',
     filterNeeds: { date: false, markets: false, shops: false },
-    badge: { text: 'OWN LOG', cls: 'bg-purple-700' },
   },
   {
     id:    'ownership_scorecard',
@@ -155,8 +146,16 @@ const REPORTS = [
     ),
     requiresToggle: 'show_ownership_tools',
     filterNeeds: { date: false, markets: false, shops: false },
-    badge: { text: 'SCORE', cls: 'bg-purple-700' },
   },
+]
+
+export const reportSections = [
+  { id: 'sites', label: 'Site Performance', views: ['sites', 'budget'] },
+  { id: 'team', label: 'Team Performance', views: ['team', 'monthly'] },
+  { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
+  { id: 'downtime', label: 'Downtime', views: ['downtime'] },
+  { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
+  { id: 'checklist_compliance', label: 'Checklist Compliance', views: ['checklist_compliance'], icon: '✓' },
 ]
 
 // ── Snapshot data fetcher ─────────────────────────────────────────────────────
@@ -216,7 +215,7 @@ export default function Reports() {
   const routerLocation = useLocation()
   const jumpTo = routerLocation.state || null
 
-  const [activeReport, setActiveReport]   = useState(() => jumpTo?.report || localStorage.getItem('tm_reports_active') || 'sites')
+  const [selectedReport, setActiveReport]   = useState(() => jumpTo?.report || localStorage.getItem('tm_reports_active') || 'sites')
   const [sidebarOpen,  setSidebarOpen]    = useState(true)
   const [logs,          setLogs]          = useState([])
   const [downtimeLogs,  setDowntimeLogs]  = useState([])
@@ -244,9 +243,14 @@ export default function Reports() {
   const [monthlyLocId,   setMonthlyLocId]   = useState(() => locations[0]?.id || null)
   const [trendLocIds,    setTrendLocIds]    = useState(null)
 
-  // Hide toggle-gated sidebar items unless at least one visible location has them enabled
   const visibleReports = REPORTS.filter(r => !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
-  const report = visibleReports.find(r => r.id === activeReport) || visibleReports[0] || REPORTS[0]
+  const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
+  const availableReports = [...visibleReports, compliance]
+  const report = availableReports.find(r => r.id === selectedReport) || visibleReports.find(r => r.id === 'sites')
+  const activeReport = report.id
+  const sections = reportSections.filter(section => availableReports.some(view => view.id === section.id))
+  const section = sections.find(section => section.views.includes(activeReport))
+  const sectionViews = section.views.map(id => availableReports.find(view => view.id === id)).filter(Boolean)
   const markets = [...new Set(locations.map(l => l.market).filter(Boolean))].sort()
 
   // Budget-Tracking / Ownership-Tools scoped location lists
@@ -341,7 +345,7 @@ export default function Reports() {
 
   // Snapshot fetch
   const snapshotDate = dateRange.end
-  const { rows: snapshotRows, loading: snapshotLoading } = useSnapshotRows(snapshotLocId, snapshotDate)
+  const { rows: snapshotRows, loading: snapshotLoading } = useSnapshotRows(activeReport === 'snapshot' ? snapshotLocId : null, snapshotDate)
   const snapshotLoc = locations.find(l => l.id === snapshotLocId)
 
   // Monthly rollup loc
@@ -374,33 +378,25 @@ export default function Reports() {
           </button>
 
           <nav aria-label="Reports" className="tm-reports-navigation flex-1 py-2 overflow-y-auto">
-            {visibleReports.map(r => (
+            {sections.map(r => (
               <button
                 key={r.id}
                 data-report-id={r.id}
-                aria-pressed={activeReport === r.id}
+                aria-pressed={section.id === r.id}
                 onClick={() => handleReportChange(r.id)}
                 className={`tm-reports-nav-item w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors font-brand text-sm group ${
-                  activeReport === r.id
+                  section.id === r.id
                     ? 'bg-tm-sky/20 dark:bg-tm-teal/10 text-tm-blue dark:text-tm-teal border-r-2 border-tm-teal'
                     : 'text-gray-600 dark:text-tm-dark-muted hover:bg-gray-50 dark:hover:bg-tm-dark-card hover:text-tm-blue dark:hover:text-tm-teal'
                 }`}
                 title={!sidebarOpen ? r.label : undefined}
               >
-                <span className="flex-shrink-0">{r.icon}</span>
+                <span className="flex-shrink-0">{r.icon || visibleReports.find(view => view.id === r.id)?.icon}</span>
                 {sidebarOpen && (
                   <span className="truncate text-xs font-semibold tracking-wide">{r.label}</span>
                 )}
               </button>
             ))}
-            {profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview && (
-              <Link to="/pos-import-center" title={!sidebarOpen ? 'POS Import Center' : undefined} className="tm-reports-nav-item flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-tm-blue hover:bg-gray-50 dark:text-tm-teal dark:hover:bg-tm-dark-card">
-                <span aria-hidden="true">↑</span><span className={sidebarOpen ? 'text-xs' : 'sr-only'}>POS Import Center</span>
-              </Link>
-            )}
-            <Link to="/checklist-compliance" title="Checklist Compliance" className="tm-reports-nav-item flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-tm-blue hover:bg-gray-50 dark:text-tm-teal dark:hover:bg-tm-dark-card">
-              <span aria-hidden="true">✓</span>{sidebarOpen && <span className="text-xs">Checklist Compliance</span>}
-            </Link>
           </nav>
         </aside>
 
@@ -410,17 +406,20 @@ export default function Reports() {
           <div className="tm-reports-toolbar sticky top-0 z-20 bg-tm-cream dark:bg-tm-dark-bg border-b border-gray-200 dark:border-tm-dark-border shadow-sm">
             <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="tm-reports-heading flex items-center gap-3">
-                <span className={`tm-reports-badge text-white text-xs font-brand font-bold px-2.5 py-1 rounded tracking-widest ${report.badge.cls}`}>
-                  {report.badge.text}
-                </span>
                 <h2 className="font-brand font-bold text-tm-blue dark:text-tm-teal text-base tracking-wide">
-                  {report.label}
+                  {section.label}
                 </h2>
               </div>
+              {sectionViews.length > 1 && (
+                <div role="group" aria-label={section.label + ' views'} className="flex flex-wrap gap-2">
+                  {sectionViews.map(view => <button key={view.id} type="button" aria-pressed={view.id === activeReport}
+                    onClick={() => handleReportChange(view.id)}
+                    className="min-h-11 rounded-md border border-current px-3 text-sm font-semibold aria-pressed:bg-tm-teal aria-pressed:text-tm-navy">
+                    {view.label}
+                  </button>)}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
-                {report.id === 'team' && profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview && (
-                  <Link to="/pos-import-center" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-tm-teal px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tm-teal">POS Import Center</Link>
-                )}
                 {/* Single-shop picker (Snapshot / Monthly) */}
                 {report.filterNeeds.shops === 'single' && report.id === 'snapshot' && (
                   <SingleShopSelect
@@ -451,18 +450,19 @@ export default function Reports() {
                 {report.filterNeeds.shops === true && marketLocations.length > 1 && (
                   <ShopMultiSelect locations={marketLocations} selected={selectedShops} onChange={setSelectedShops} />
                 )}
-                <DateSelector
+                {activeReport !== 'checklist_compliance' && <DateSelector
                   dateRange={dateRange}
                   includeYesterday
                   includePosWeeks={report.id === 'sites'}
                   onChange={handleDateRangeChange}
-                />
+                />}
               </div>
             </div>
           </div>
 
           {/* Report content */}
           <div className="tm-reports-content px-5 py-6">
+            {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {/* Network Day View */}
             {activeReport === 'network' && (
               <NetworkDayView locations={visibleLocations} date={dateRange.end} />
