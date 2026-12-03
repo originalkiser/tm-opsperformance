@@ -270,3 +270,32 @@ test('Team Sales isolates disputes over a duplicate checkpoint to the affected f
  assert.deepEqual(report.rows.map(r=>[r.name,r.ms,r.opp]),[['A',null,20],['B',null,20],['C',1,20]])
  assert.match(report.rows[0].issues.join(' '),/best.*Conflicting checkpoint/)
 })
+
+test('Team Sales carries the previous employee through blank checkpoints within the same site and date', () => {
+  const data = [
+    row(null,'08:00:00',10,1),
+    row('Alex','09:00:00',20,2),
+    row('  ','09:00:00',30,3,{split_index:1}),
+    row(null,'10:00:00',40,4),
+    row('Blair','11:00:00',null,null),
+    row('', '12:00:00',50,5),
+    row(null,'08:00:00',15,1,{log_date:'2026-10-21'}),
+    row(null,'13:00:00',15,1,{location_id:'d'}),
+  ].reverse()
+  const original = structuredClone(data)
+  const { rows, attributionNotes } = buildTeamSalesPerformance(data, sites, dateRange)
+  assert.deepEqual(data,original)
+  assert.deepEqual(rows.map(({name,ms,opp})=>[name,ms,opp]).sort(),[['Alex',3,30],['Blair',1,10]])
+  assert.equal(attributionNotes.length,3)
+  assert.match(attributionNotes.find(note=>note.date==='2026-10-20'&&note.locationId==='s').issues.join(' '),/08:00:00/)
+})
+
+test('Team Sales does not pick a previous employee from conflicting names at the same checkpoint', () => {
+  const report = buildTeamSalesPerformance([
+    row('Alex','08:00:00',10,1),
+    row('Blair','08:00:00',10,1),
+    row(null,'09:00:00',20,2),
+  ], sites, dateRange)
+  assert.match(report.attributionNotes[0].issues.join(' '),/Conflicting checkpoint.*Increase spans an invalid checkpoint/)
+  assert.ok(report.rows.every(r => !r.ms))
+})

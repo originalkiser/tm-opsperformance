@@ -4,7 +4,27 @@ export const teamSalesCounts = ['total_washes', 'member_washes', 'basic', 'good'
 export const hasEmployeeCheckpoint = row => [...teamSalesCounts, 'reactivations'].some(field => enteredCount(row[field]))
 
 export function teamSalesCheckpoints(rows) {
-  return [...rows].sort(chronoCompare).filter(hasEmployeeCheckpoint)
+  const slots = new Map()
+  for (const row of [...rows].sort(chronoCompare)) {
+    const key = `${row.time_slot}:${row.split_index ?? 0}`
+    if (!slots.has(key)) slots.set(key, [])
+    slots.get(key).push(row)
+  }
+  let previous = null
+  const checkpoints = []
+  for (const slot of slots.values()) {
+    for (const row of slot) {
+      if (!hasEmployeeCheckpoint(row)) continue
+      checkpoints.push(previous && !row.employee_name?.trim() && !row.employee_id
+        ? { ...row, employee_name: previous }
+        : row)
+    }
+    // A tied checkpoint cannot establish an order between different employees.
+    const names = new Set(slot.map(row => row.employee_name?.trim().toLowerCase()).filter(Boolean))
+    if (names.size) previous = names.size === 1 ? names.values().next().value : null
+    if (slot.some(row => row.employee_id && !row.employee_name?.trim())) previous = null
+  }
+  return checkpoints
 }
 
 export function summarizeTeamSalesDay(rows, conflictingIds) {
