@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { PGlite } from '@electric-sql/pglite'
+
+const db = new PGlite()
+const path = new URL('./', import.meta.url)
+await db.exec(await readFile(new URL('workspace_postgres.sql', path), 'utf8'))
+await db.exec(await readFile(new URL('../../supabase/migrations/20261203232239_leadership_workspace.sql', path), 'utf8'))
+
+const user = n => `00000000-0000-4000-8000-00000000000${n}`
+const location = n => `10000000-0000-4000-8000-00000000000${n}`
+const week = '2026-11-30'
+const snapshot = { periods: [{ label: 'WTD', rows: [] }, { label: 'MTD', rows: [] }] }
+const call = async (name, value) => (await db.query(`select public.${name}($1) as result`, [value])).rows[0].result
+const actor = async id => {
+  await db.exec('reset role; set role authenticated;')
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user(id)])
+}
+const save = value => call('leadership_save_entry', JSON.stringify(value))
+const read = () => call('leadership_workspace', week)
+const open = id => call('leadership_open_entry', id)
+await actor(2)
+assert.deepEqual((await read()).sites.map(site => site.id), [location(1)])
+assert.deepEqual((await read()).markets, [])
+await assert.rejects(() => save({kind:'monday',meeting_date:week,market:'North',status:'complete',snapshot}), /scope/)
+await assert.rejects(() => db.query('select * from leadership_private.coaching'), /permission denied/)
+const draft = await save({kind:'one_on_one',meeting_date:'2026-12-03',scheduled_time:'09:00',
+  location_id:location(1),gm_id:user(4), status:'draft', coaching:{ interviews:'2',coaching:'Private coaching marker' },
+  body:{summary:'Confirm training dates'},actions:[{action:'Schedule coaching',target:'One session',owner_id:user(4),due_date:'2026-12-07'}]})
+assert.equal(draft.status,'draft')
+assert.equal((await read()).actions.length,0)
+const approved = await save({...draft,snapshot,status:'complete'})
+assert.equal(approved.status,'complete')
+await assert.rejects(() => save({...approved,status:'draft'}), /finalized/)
+const recap = await call('leadership_record_recap_sent',approved.id)
+assert.equal(recap.coaching.recap_sent,true)
+assert.ok(recap.coaching.recap_sent_at)
+await actor(3)
+assert.equal((await read()).entries[0].can_open,false)
+await assert.rejects(() => open(draft.id), /unavailable/)
+const monday = await save({kind:'monday',meeting_date:week,market:'North',status:'complete',snapshot,body:{priorities:'Review weekend follow-up'}})
+assert.equal(monday.status,'complete')
+const friday = await save({kind:'friday',meeting_date:'2026-12-04',market:'North',status:'published',snapshot,body:{expectations:'Prepare the lane'}})
+assert.equal(friday.status,'published')
+await actor(5)
+assert.equal((await read()).briefings.length,0)
+await assert.rejects(() => call('leadership_acknowledge',friday.id), /unavailable/)
+await actor(4)
+const gm = await read()
+assert.equal(gm.actions.length,1)
+assert.equal(gm.briefings.length,1)
+assert.doesNotMatch(JSON.stringify(gm),/Private coaching marker/)
+assert.equal(gm.recaps[0].body.summary,'Confirm training dates')
+await assert.rejects(() => open(approved.id), /unavailable/)
+await assert.rejects(() => save({kind:'friday',meeting_date:'2026-12-04',market:'North',status:'published',snapshot}), /scope/)
+await call('leadership_acknowledge',friday.id)
+await call('leadership_acknowledge',friday.id)
+await call('leadership_complete_action',gm.actions[0].id)
+assert.ok((await read()).actions[0].completed_at)
+await actor(3)
+assert.equal((await read()).entries.find(row=>row.id===friday.id).recipients.filter(row=>row.acknowledged_at).length,1)
+await actor(7)
+assert.equal((await read()).sites.length,0)
+await actor(1)
+assert.equal((await read()).sites.length,3)
+await db.close()
+console.log('Leadership PostgreSQL permissions, history, scope, publishing, action completion and acknowledge checks passed.')

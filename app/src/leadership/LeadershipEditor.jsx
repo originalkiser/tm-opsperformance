@@ -1,0 +1,185 @@
+import { useMemo, useState } from 'react'
+import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
+import { actionGuidance, agenda, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
+
+export const field = 'block min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-2 py-1.5 text-sm'
+export const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-tm-blue px-3 text-sm font-semibold dark:border-tm-teal disabled:opacity-50'
+export const primary = button + ' bg-tm-teal text-tm-navy'
+export const panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
+
+function Input({ label, value = '', change, type, children, required }) {
+  return <label className="grid gap-1 text-sm font-semibold">{label}
+    {children
+      ? <select className={field} value={value ?? ''} onChange={event => change(event.target.value)} required={required}>{children}</select>
+      : type === 'notes'
+        ? <textarea className={field} rows={3} maxLength={2500} value={value ?? ''} onChange={event => change(event.target.value)} required={required} />
+        : <input className={field} type={type ?? 'text'} min={type === 'number' ? 0 : undefined}
+          maxLength={500} value={value ?? ''} onChange={event => change(event.target.value)} required={required} />}
+  </label>
+}
+
+function Person({ label, people, value, change, required = true }) {
+  return <Input label={label} value={value} change={change} required={required}>
+    <option value="">Select person</option>
+    {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+  </Input>
+}
+
+function PrivateAgenda({ coaching, set }) {
+  return <section className={panel + ' space-y-4'} aria-labelledby="coaching-title">
+    <div><h3 id="coaching-title" className="text-lg font-bold">Private discussion and coaching</h3>
+      <p className="text-sm">Only the record creator and assigned reviewer can open these responses.</p></div>
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 font-bold">Meeting Standards Checklist</legend>
+      {meetingStandards.map(([key, label]) => <label key={key} className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={coaching[key] === true} onChange={event => set(key, event.target.checked)} />{label}
+      </label>)}
+    </fieldset>
+    {agenda.map(([title, fields]) => <fieldset key={title} className="grid gap-3">
+      <legend className="mb-2 font-bold">{title}</legend>
+      {fields.map(([key, label, type]) => type === 'yesno'
+        ? <Input key={key} label={label} value={coaching[key]} change={value => set(key, value)}>
+          <option value="">Not answered</option><option>Yes</option><option>No</option>
+        </Input>
+        : <Input key={key} label={label} type={type === 'count' ? 'number' : 'notes'} value={coaching[key]} change={value => set(key, value)} />)}
+      {title.startsWith('7.') && [1, 2, 3].map(index => <fieldset key={index} className="grid gap-2 sm:grid-cols-3">
+        <legend className="text-sm font-semibold">Claim {index}</legend>
+        {['Open Claim', 'What Went Wrong', 'Corrective Action Taken'].map(label =>
+          <Input key={label} label={label} value={coaching[`claim_${index}_${label}`]} change={value => set(`claim_${index}_${label}`, value)} />)}
+      </fieldset>)}
+    </fieldset>)}
+    <fieldset><legend className="mb-2 font-bold">Immediate Post-Call Follow-Up</legend>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={coaching.recap_sent === true} onChange={event => set('recap_sent', event.target.checked)} />
+        Recap Email Sent: Sent immediately following the meeting clearly laying out expectations and action items for the week.
+      </label>
+    </fieldset>
+  </section>
+}
+
+export function ActionsList({ actions, people, today, complete, busy }) {
+  const names = new Map(people.map(person => [person.id, person.name]))
+  return <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">
+    {actions.map(action => <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={action.id}>
+      <div className="min-w-0 break-words"><p className="font-semibold">{action.action}</p>
+        <p>{action.target} · {names.get(action.owner_id) || 'Assigned owner'} · Due {action.due_date}</p>
+        <p className={action.completed_at || action.due_date >= today ? '' : 'font-semibold text-red-700 dark:text-red-300'}>
+          {action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}
+        </p></div>
+      {complete && !action.completed_at && <button type="button" className={button} disabled={busy} onClick={() => complete(action.id)}>Mark complete</button>}
+    </li>)}
+  </ul>
+}
+
+export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap }) {
+  const [draft, setDraft] = useState(entry)
+  const [capture, setCapture] = useState(null)
+  const [copyStatus, setCopyStatus] = useState('')
+  const gmMeeting = draft.kind === 'one_on_one'
+  const locked = draft.status !== 'draft'
+  const scoped = useMemo(() => sites.filter(site => gmMeeting ? site.id === draft.location_id : site.market === draft.market),
+    [sites, gmMeeting, draft.location_id, draft.market])
+  const siteIds = new Set(scoped.map(site => site.id))
+  const managers = data.people.filter(person => person.role === 'store' && siteIds.has(person.location_id))
+  const leaders = data.people.filter(person => person.role === 'admin' && (!siteIds.size || [...siteIds].every(id => person.site_ids.includes(id))))
+  const people = [...managers, ...leaders]
+  const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
+  const scopeKey = [draft.kind, draft.meeting_date, ...siteIds].join(':')
+  const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date ? entry.snapshot : null
+  const carry = openActionsForMeeting(data.actions, draft).filter(action => action.entry_id !== draft.id)
+  const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
+  const recap = gmMeeting ? recapEmail(draft, {
+    gm: lookup(draft.gm_id, 'GM'), site: scoped[0]?.name || 'Location', reviewer: lookup(draft.reviewer_id, viewer.name || 'Leadership'),
+  }, [...draft.actions, ...carry].map(action => ({ ...action, owner: lookup(action.owner_id, 'Assigned owner') }))) : ''
+  const updateAction = (index, field, value) => set('actions', draft.actions.map((action, i) => i === index ? { ...action, [field]: value } : action))
+  const canFinish = !!snapshot?.periods?.length && !!scoped.length
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(recap)
+      setCopyStatus('Recap copied.')
+    } catch {
+      setCopyStatus('Select and copy the recap text below.')
+    }
+  }
+
+  return <form className="space-y-4" onSubmit={event => {
+    event.preventDefault()
+    const status = event.nativeEvent.submitter?.value || 'draft'
+    if (status !== 'draft' && !canFinish) return
+    save({ ...draft, status, snapshot: snapshot || {} })
+  }}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
+      <button type="button" className={button} onClick={close} disabled={busy}>Back to workspace</button>
+    </div>
+    <fieldset disabled={locked || busy} className={panel + ' grid min-w-0 gap-3 sm:grid-cols-2'}>
+      <legend className="px-2 font-bold">Meeting details</legend>
+      <Input label={gmMeeting ? 'Site / Location' : 'Market'} required
+        value={gmMeeting ? draft.location_id : draft.market} change={value => {
+          if (gmMeeting) setDraft(previous => ({ ...previous, location_id: value, gm_id: '' }))
+          else set('market', value)
+        }}>
+        <option value="">Select {gmMeeting ? 'location' : 'market'}</option>
+        {gmMeeting ? sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)
+          : data.markets.map(market => <option key={market}>{market}</option>)}
+      </Input>
+      <Input label={gmMeeting ? 'Meeting date' : 'Scheduled date'} type="date" required value={draft.meeting_date} change={value => set('meeting_date', value)} />
+      {gmMeeting && <>
+        <Input label="Scheduled time (site local)" type="time" required value={draft.scheduled_time} change={value => set('scheduled_time', value)} />
+        <Person label="General Manager" people={managers} value={draft.gm_id} change={value => set('gm_id', value)} />
+      </>}
+      <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
+    </fieldset>
+    {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
+      <h3 className="font-bold">Performance and coverage snapshot</h3>
+      {locked ? <SnapshotView snapshot={draft.snapshot} /> :
+        <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
+          setCapture={setCapture} scopeKey={scopeKey} />}
+    </section>}
+    <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
+      {gmMeeting && <PrivateAgenda coaching={draft.coaching} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
+      <section className={panel + ' grid gap-3'}>
+        <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
+        {sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
+          value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
+      </section>
+      <section className={panel + ' space-y-3'}>
+        <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
+        {gmMeeting && <p className="text-sm">{actionGuidance}</p>}
+        {draft.actions.map((action, index) => <fieldset className="grid gap-2 rounded-md border p-3 sm:grid-cols-2" key={action.id || index}>
+          <legend className="px-1 text-sm font-semibold">Action {index + 1}</legend>
+          <Input label="Action Item / Direct Behavior Expected" required value={action.action} change={value => updateAction(index, 'action', value)} />
+          <Input label="Target / Metric" required value={action.target} change={value => updateAction(index, 'target', value)} />
+          <Person label="Responsible party" people={people} value={action.owner_id} change={value => updateAction(index, 'owner_id', value)} />
+          <Input label="Due date" required type="date" value={action.due_date} change={value => updateAction(index, 'due_date', value)} />
+          {locked ? <p className="text-sm">{action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}</p> :
+            <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
+        </fieldset>)}
+        {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
+      </section>
+    </fieldset>
+    {!!carry.length && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
+      <ActionsList actions={carry} people={data.people} today={today} />
+    </section>}
+    {gmMeeting && <section className={panel + ' space-y-2'}>
+      <h3 className="font-bold">Post-meeting recap email</h3>
+      <label className="block text-sm">Copyable email<textarea className={field} readOnly rows={8} value={recap} /></label>
+      <button type="button" className={button} onClick={copy}>Copy recap email</button>
+      {locked && !draft.coaching.recap_sent && <button type="button" className={button} disabled={busy} onClick={() => recordRecap(draft.id)}>Record recap email sent</button>}
+      <p role="status" className="text-sm">{copyStatus}</p>
+    </section>}
+    {!locked && <div className="flex flex-wrap gap-2">
+      <button className={button} type="submit" value="draft" disabled={busy}>Save draft</button>
+      <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || !canFinish}>
+        {draft.kind === 'friday' ? 'Publish briefing' : 'Complete meeting'}
+      </button>
+    </div>}
+    {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}</p>}
+  </form>
+}
+
+function SnapshotCapture({ kind, date, locations, scopeKey, setCapture }) {
+  const receive = useMemo(() => value => setCapture({ key: scopeKey, value }), [scopeKey, setCapture])
+  return <MeetingSnapshot kind={kind} date={date} locations={locations} onCapture={receive} />
+}

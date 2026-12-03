@@ -15,6 +15,7 @@ export default function SiteEntryLayout() {
       { path: '/weekly-labor-planner', label: 'Weekly Labor Planner' },
     ] : []),
     ...(canUseChecklists ? [{ path: '/checklists', label: 'Manager Checklists' }] : []),
+    ...(profile?.role === 'store' && profile.is_active === true ? [{ path: '/am-entry/leadership', label: 'Leadership Briefings' }] : []),
   ]
 
   return <div className="tm-site-entry-shell min-h-screen bg-tm-cream dark:bg-tm-dark-bg">
