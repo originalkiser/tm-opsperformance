@@ -1,5 +1,6 @@
 import '../styles/operationsColors.css'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import ResourceViewer from '../components/ResourceViewer'
 import ResourceCatalogEditor from '../components/ResourceCatalogEditor'
@@ -101,6 +102,7 @@ export default function Resources() {
         <p className="font-brand text-xs font-semibold uppercase tracking-widest text-tm-teal">TM Operations · Resources</p>
         <h1 className="font-brand text-3xl sm:text-4xl font-bold mt-2">Resource Center</h1>
         <p className="mt-2 text-sm text-slate-300 max-w-xl">Your library of manuals, guides, and reference documents. Browse a folder or search to find what you need.</p>
+        <Link to="/resources/help" className="mt-4 inline-flex min-h-11 items-center rounded-md bg-tm-teal px-4 text-sm font-bold text-tm-navy">Help &amp; Training</Link>
       </header>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} Refresh before retrying if the document changed.</p>}
       <label className="tm-resource-search resource-panel grid gap-2 font-brand text-sm font-semibold">Search all documents<input type="search" className={control} placeholder="Title, category or manufacturer" value={query} onChange={e => setQuery(e.target.value)} /></label>

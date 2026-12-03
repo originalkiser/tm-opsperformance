@@ -1,0 +1,58 @@
+[
+  {
+    "title": "Enter and review a daily log",
+    "roles": ["admin", "store"],
+    "steps": ["Open Site Entry and choose Daily Entry.", "Set the day and confirm the location. Open Daily Log.", "Select an employee for the hour and enter the running counts from your source. Enter plans lost, including an explicit zero when confirmed.", "Review any validation or unsaved-change warning. Save, then use Snapshot to confirm the day's totals."],
+    "image": "store-manager/site-entry/daily-entry-mobile.jpg",
+    "alt": "Store Manager Daily Entry on a phone showing the site sidebar, date controls and Daily Log.",
+    "notes": [{"x":17,"y":14,"label":"Daily Entry in the Site Entry sidebar"},{"x":46,"y":39,"label":"Day selector for the saved log"},{"x":22,"y":61,"label":"Daily Log tab with Snapshot and Rollup beside it"}]
+  },
+  {
+    "title": "Complete an assigned checklist",
+    "roles": ["admin", "store"],
+    "steps": ["Open Site Entry, then Manager Checklists.", "Choose your assigned location and the applicable daily or weekly period.", "Open or resume the checklist. Answer the applicable items and add any required explanation, photo evidence or signature.", "Save a draft if you need to finish later. Submit the completed checklist and use View Checklist Compliance to review its status."],
+    "image": "store-manager/site-entry/manager-checklists-mobile.jpg",
+    "alt": "Manager Checklists on a phone.",
+    "notes": [{"x":12,"y":25,"label":"Manager Checklists workspace"}]
+  },
+  {
+    "title": "Prepare a weekly labor schedule",
+    "roles": ["admin", "store"],
+    "steps": ["Open Site Entry, then Weekly Labor Planner.", "Choose the site and week, then verify the approved cap and roster.", "Open Staffing settings to review the inputs, then generate a schedule when available.", "Review coverage and hours. Save draft, reload draft or print the schedule as needed."],
+    "image": "store-manager/site-entry/weekly-labor-planner-desktop.jpg",
+    "alt": "The Weekly Labor Planner with scheduling inputs.",
+    "notes": [{"x":21,"y":12,"label":"Weekly Labor Planner heading and site/week controls"}]
+  },
+  {
+    "title": "Find a document or guide",
+    "roles": ["admin", "store"],
+    "steps": ["Open Resources to browse folders or search by document title, category or manufacturer.", "Choose Open / Download PDF when you find the document.", "For training, open Help & Training. Search by feature, task, button, field or metric, or open a heading from Contents.", "Choose Download searchable PDF for an offline or printable copy."],
+    "image": "store-manager/resources/resource-library-desktop.jpg",
+    "alt": "The Store Manager Resource Center before the Help & Training entry was added.",
+    "notes": [{"x":14,"y":14,"label":"Resources opens the document library"}]
+  },
+  {
+    "title": "Review Site Performance",
+    "roles": ["admin"],
+    "steps": ["Open Reports and select Site Performance.", "Choose the business dates and select the relevant markets and shops.", "Inspect source and coverage notes before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.", "Open Export and choose the available output for your review."],
+    "image": "admin/reports/site-performance-desktop.jpg",
+    "alt": "Administrator Site Performance with Reports sidebar, filters and source coverage notes.",
+    "notes": [{"x":10,"y":29,"label":"Site Performance in the Reports sidebar"},{"x":33,"y":55,"label":"Columns & filters"},{"x":85,"y":18,"label":"Market selector in the report toolbar"}]
+  },
+  {
+    "title": "Review and import POS reports",
+    "roles": ["admin"],
+    "steps": ["Open Import Center and choose POS Reports.", "Choose or drop the workbook files. Review detected sites, business dates and file types.", "Resolve any review items you are authorized to handle. Use existing duplicate and replacement checks before saving eligible files.", "Check Coverage and Import history for the affected dates and locations."],
+    "image": "admin/import-center/pos-reports-desktop.jpg",
+    "alt": "POS Reports inside Import Center.",
+    "notes": [{"x":14,"y":22,"label":"POS Reports tab and workbook upload workspace"}]
+  },
+  {
+    "title": "Import Monthly Budget & Goals",
+    "roles": ["admin"],
+    "steps": ["Open Import Center and choose Monthly Budget & Goals.", "Select Import Monthly Budget and choose the finance workbook.", "Review the month, matched locations and proposed targets. Resolve opening balances or explicitly approve replacements if authorized.", "Approve the preview and confirm the import. Review Recent edits for the saved audit information."],
+    "image": "admin/import-center/budget-workbook-dialog-desktop.jpg",
+    "alt": "Monthly Budget workbook dialog in the Import Center.",
+    "notes": [{"x":24,"y":44,"label":"Monthly Budget workbook dialog with the Excel file chooser"}]
+  }
+]

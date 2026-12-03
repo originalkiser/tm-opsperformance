@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "applicationRelease": "Combined Navigation (PR #127)",
+  "applicationCommit": "5ce49285c04443e1ef6fae0684e935ae6289a4d4",
+  "whatsNew": [
+    "Reports now groups team results in Team Performance and daily views in Performance Trends.",
+    "Import Center brings POS Reports and Monthly Budget & Goals together.",
+    "Site Entry keeps Daily Entry, Employees, Weekly Labor Planner and Manager Checklists in one workspace."
+  ]
+}

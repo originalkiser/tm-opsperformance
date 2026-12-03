@@ -38,7 +38,7 @@ export default function NavBar() {
   const primary = [
     { path: '/insights', label: 'Dashboard' },
     { path: '/', label: 'Site Entry', children: ['/employees', '/weekly-labor-planner', '/checklists'] },
-    ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources' }] : []),
+    ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
     ...(isManager ? [
       { path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance'] },
       { path: '/am-entry', label: 'AM Entry' },

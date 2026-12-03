@@ -20,6 +20,7 @@ import AmEntry from './pages/AmEntry'
 import ManagerChecklists from './pages/ManagerChecklists'
 import ChecklistCompliance from './pages/ChecklistCompliance'
 import Resources from './pages/Resources'
+import HelpTraining from './pages/HelpTraining'
 import GuestChecklists from './pages/GuestChecklists'
 import UpdateBanner from './components/UpdateBanner'
 import DailyLogSaveNotice from './components/DailyLogSaveNotice'
@@ -106,6 +107,7 @@ function AccountApp() {
               element={<ProtectedRoute auditReturn={audit.path}><ManagerChecklists key={audit.key} audit={audit} /></ProtectedRoute>} />)}
             <Route path="/checklist-compliance" element={<ProtectedRoute><ChecklistCompliance /></ProtectedRoute>} />
             <Route path="/resources" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
+            <Route path="/resources/help" element={<ProtectedRoute><HelpTraining /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></ViewPages>
 
