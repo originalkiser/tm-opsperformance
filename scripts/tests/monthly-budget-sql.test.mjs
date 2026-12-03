@@ -185,3 +185,53 @@ test('preview fingerprint binds all proposed budgets, baselines, growth and repl
   await assert.rejects(call(db,original,true,fresh.fingerprint),/changed since preview/)
  }finally{await db.close()}
 })
+
+test('pending targets resolve from the exact first-day entry once and retain audited provenance', async () => {
+  const db = await database()
+  try {
+    await db.exec(`reset role; create role service_role; create schema configuration_private;
+      grant usage on schema configuration_private to authenticated;
+      grant insert,update,select on public.budget_daily_entries to authenticated;
+      insert into public.budget_targets(location_id,target_month,starting_members,membership_goal,membership_daily_growth,revenue_goal,labor_hours_non_salary,labor_hours_with_salary) values
+        ('${site}','2026-12-01',null,null,2,41000,120,165),
+        ('${site}','2028-02-01',null,null,2,29000,110,155),
+        ('${full}','2028-02-01',null,null,2,35000,0,0),
+        ('${full}','2028-03-01',null,500,2,38000,0,0),
+        ('${site}','2028-03-01',0,null,2,37000,110,155),
+        ('${site}','2028-04-01',null,null,3,36000,110,155);
+      insert into public.budget_daily_entries values ('${site}','2026-12-01',2529,1234);
+    `)
+    const migration = readFileSync(new URL('../../app/supabase/migrations/20261203145159_resolve_pending_membership_baselines.sql',import.meta.url),'utf8')
+    const actuals = "select * from public.budget_daily_entries order by location_id,entry_date"
+    const before = (await db.query(actuals)).rows
+    await db.exec(migration)
+    assert.deepEqual((await db.query(actuals)).rows,before)
+    const target = async (location, date) => (await db.query(
+      'select starting_members,membership_goal,revenue_goal::int as revenue,labor_hours_non_salary::int as regular,labor_hours_with_salary::int as all_hours from public.budget_targets where location_id=$1 and target_month=$2',
+      [location,date]
+    )).rows[0]
+    assert.deepEqual(await target(site,'2026-12-01'),{starting_members:2529,membership_goal:2591,revenue:41000,regular:120,all_hours:165})
+    assert.equal((await target(site,'2028-02-01')).membership_goal,158)
+    assert.equal((await target(full,'2028-02-01')).membership_goal,null)
+    await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${store}',false)`)
+    await assert.rejects(db.query("select configuration_private.resolve_pending_membership_baseline($1,'2028-02-01',500)",[full]),{code:'42501'})
+    await db.exec(`
+      insert into public.budget_daily_entries values ('${full}','2028-02-01',null,200);
+      update public.budget_daily_entries set mtd_membership_actual=0 where location_id='${full}' and entry_date='2028-02-01';
+      update public.budget_daily_entries set mtd_membership_actual=11 where location_id='${full}' and entry_date='2028-02-01';
+      insert into public.budget_daily_entries values ('${full}','2028-03-01',900,300),
+        ('${site}','2028-03-01',900,300),('${site}','2028-04-01',900,300);
+      reset role;
+    `)
+    assert.deepEqual(await target(full,'2028-02-01'),{starting_members:0,membership_goal:58,revenue:35000,regular:0,all_hours:0})
+    assert.equal((await target(full,'2028-03-01')).membership_goal,500)
+    assert.equal((await target(site,'2028-03-01')).starting_members,0)
+    assert.equal((await target(site,'2028-04-01')).membership_goal,null)
+    const audit = (await db.query(`select changed_by,old_values->'target'->>'starting_members' old_baseline,
+      new_values->>'baseline_entry_date' first_day,new_values->>'baseline_source_count' source_count
+      from public.edit_audit_log where summary like 'Membership baseline resolved automatically%' order by period, location_id`)).rows
+    assert.equal(audit.length,3)
+    assert.ok(audit.every(row=>row.old_baseline===null))
+    assert.deepEqual(audit.find(row=>row.changed_by===store),{changed_by:store,old_baseline:null,first_day:'2028-02-01',source_count:'0'})
+  } finally { await db.close() }
+})
