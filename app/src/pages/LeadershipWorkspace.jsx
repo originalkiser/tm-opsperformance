@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
+import { supabase } from '../lib/supabase'
+import { withViewWrite } from '../utils/managerViewPolicy.js'
+import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue.js'
+import NavBar from '../components/NavBar'
+import LeadershipEditor, { ActionsList, button, field, panel, primary } from '../leadership/LeadershipEditor'
+import { SnapshotView } from '../leadership/MeetingSnapshot'
+import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } from '../leadership/meetingModel.js'
+
+async function rpc(name, args) {
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) throw new Error(error.message)
+  return data
+}
+
+function Accountability({ data, week, today, complete, busy }) {
+  const result = leadershipAccountability(data)
+  const reviewers = [...new Map(result.rows.flatMap(row => row.reviewers).map(person => [person.reviewer_id, person.name]))]
+  const outstanding = data.actions.filter(action => !action.completed_at)
+  return <div className="space-y-4">
+    <section className={panel + ' space-y-3'}>
+      <h2 className="text-lg font-bold">Weekly accountability</h2>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ['Required GM 1:1s', result.oneOnOnes, data.sites.length],
+          ['Monday market meetings', result.monday, data.markets.length],
+          ['Friday briefings', result.friday, data.markets.length],
+          ['GM acknowledgments', result.acknowledgments, result.recipients],
+        ].map(([label, done, total]) => <div key={label} className="border-l-4 border-tm-teal pl-2">
+          <dt className="text-sm">{label}</dt><dd className="text-xl font-bold">{done}/{total}</dd>
+        </div>)}
+      </dl>
+      <p className="text-sm">Week starting {week}. Markets are counted where you have access to every reporting location.</p>
+      {!!reviewers.length && <div className="space-y-1"><h3 className="font-bold">By area manager</h3>
+        {reviewers.map(([id, name]) => {
+          const scope = result.rows.filter(row => row.reviewers.some(person => person.reviewer_id === id))
+          const marketEntries = data.entries.filter(row => row.reviewer_id === id && row.status !== 'draft')
+          const monday = marketEntries.filter(row => row.kind === 'monday').length
+          const friday = marketEntries.filter(row => row.kind === 'friday')
+          const recipients = friday.flatMap(row => row.recipients)
+          return <p className="text-sm" key={id}>{name} · {scope.filter(row => row.meeting?.reviewer_id === id).length}/{scope.length} GM 1:1s · {monday} Monday recaps · {friday.length} Friday briefings · {recipients.filter(row => row.acknowledged_at).length}/{recipients.length} acknowledgments</p>
+        })}
+      </div>}
+      <div className="overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-left text-sm">
+          <thead><tr>{['Location', 'GM 1:1', 'Monday recap', 'Friday briefing', 'Acknowledged'].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
+          <tbody>{result.rows.map(row => <tr key={row.site.id} className="border-t border-slate-200 dark:border-tm-dark-border">
+            <th scope="row" className="p-2">{row.site.name}</th><td className="p-2">{row.meeting ? 'Complete' : 'Required'}</td>
+            <td className="p-2">{row.monday ? 'Complete' : 'Pending'}</td><td className="p-2">{row.friday ? 'Published' : 'Pending'}</td>
+            <td className="p-2">{row.recipients.filter(item => item.acknowledged_at).length}/{row.recipients.length}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+    <section className={panel}><h2 className="font-bold">Action accountability</h2>
+      <p className="text-sm">{outstanding.length} outstanding · {outstanding.filter(item => item.due_date < today).length} overdue</p>
+      <ActionsList actions={data.actions} people={data.people} today={today} complete={complete} busy={busy} />
+    </section>
+  </div>
+}
+
+function StoreBriefings({ data, today, busy, action, preview }) {
+  return <div className="space-y-4">
+    <section className={panel + ' space-y-3'}>
+      <h2 className="text-lg font-bold">Friday Weekend Push</h2>
+      {preview ? <p className="text-sm">GM acknowledgments and assigned actions are available to the signed-in store account.</p> :
+        !data.briefings.length && <p className="text-sm">No briefing for this week.</p>}
+      {data.briefings.map(briefing => <article key={briefing.id} className="space-y-3 border-t pt-3">
+        <h3 className="font-bold">{briefing.market} · {briefing.meeting_date}</h3>
+        {sharedFields.friday.filter(([key]) => briefing.body[key]).map(([key, label]) => <div key={key}>
+          <h4 className="font-semibold">{label}</h4><p className="whitespace-pre-wrap break-words text-sm">{briefing.body[key]}</p>
+        </div>)}
+        <SnapshotView snapshot={briefing.snapshot || {}} />
+        {briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
+          <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', briefing.id)}>Acknowledge briefing</button>}
+      </article>)}
+    </section>
+    {!!data.recaps.length && <section className={panel + ' space-y-2'}><h2 className="font-bold">Weekly GM 1:1 recap</h2>
+      {data.recaps.map(recap => <article key={recap.id} className="space-y-2">
+        <h3 className="text-sm font-semibold">{recap.meeting_date}</h3>
+        {sharedFields.one_on_one.filter(([key]) => recap.body[key]).map(([key, name]) => <div key={key}>
+          <h4 className="text-sm font-semibold">{name}</h4>
+          <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
+        </div>)}
+      </article>)}
+    </section>}
+    <section className={panel}><h2 className="font-bold">My commitments</h2>
+      {!data.actions.length && <p className="text-sm">No commitments to display.</p>}
+      <ActionsList actions={data.actions} people={[]} today={today} busy={busy} complete={id => action('leadership_complete_action', id)} />
+    </section>
+  </div>
+}
+
+const empty = { sites: [], markets: [], people: [], entries: [], actions: [], assignments: [], briefings: [], recaps: [] }
+
+export default function LeadershipWorkspace() {
+  const { profile, locations, managerPreview } = useAuth()
+  const admin = profile?.role === 'admin' && !managerPreview
+  const allowed = profile?.is_active === true && !profile.deleted_at && ['admin','store'].includes(profile.role)
+  const zone = locations[0]?.timezone
+  const today = shiftDate(lastCompletedBusinessDate(zone), 1)
+  const [date, setDate] = useState(today)
+  const week = leadershipWeek(date)
+  const [tab, setTab] = useState('accountability')
+  const [data, setData] = useState(empty)
+  const [loadedWeek, setLoadedWeek] = useState(null)
+  const [entry, setEntry] = useState(null)
+  const [editorKey, setEditorKey] = useState(0)
+  const [refresh, setRefresh] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const pending = useRef(false)
+  const sites = useMemo(() => {
+    const ids = new Set(data.sites.map(site => site.id))
+    return locations.filter(site => ids.has(site.id))
+  }, [locations, data.sites])
+
+  useEffect(() => {
+    if (!allowed || managerPreview) return
+    let active = true
+    rpc('leadership_workspace', { p_week: week }).then(result => {
+      if (active) { setData({ ...empty, ...result }); setLoadedWeek(week) }
+    }).catch(failure => { if (active) setError(failure.message) })
+    return () => { active = false }
+  }, [allowed, managerPreview, week, refresh, profile?.id])
+
+  async function run(operation) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true); setError('')
+    try { await operation() }
+    catch (failure) { setError(failure.message) }
+    finally { pending.current = false; setBusy(false) }
+  }
+
+  function show(value) {
+    setEditorKey(key => key + 1)
+    setEntry(value)
+  }
+
+  function newEntry() {
+    show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
+      reviewer_id: profile.id, coaching: {}, body: {}, actions: [] })
+  }
+
+  function confirmAction(name, id) {
+    return run(async () => {
+      await withViewWrite(() => rpc(name, { p_id: id }))
+      setRefresh(value => value + 1)
+    })
+  }
+
+  const listing = data.entries.filter(row => row.kind === tab)
+  const loading = !managerPreview && loadedWeek !== week
+  return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
+    <NavBar />
+    <main className="mx-auto max-w-screen-xl space-y-4 p-4 sm:p-6">
+      <header className="rounded-xl bg-tm-navy p-5 text-white">
+        {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
+        <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
+      </header>
+      {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
+      {!allowed ? <p role="alert">An active account is required.</p> : entry ? (
+        <LeadershipEditor key={editorKey} entry={entry} sites={sites} data={data} viewer={profile}
+          today={today} busy={busy} close={() => setEntry(null)}
+          recordRecap={id => run(async () => show(await withViewWrite(() => rpc('leadership_record_recap_sent', { p_id: id }))))}
+          save={value => run(async () => {
+            const saved = await withViewWrite(() => rpc('leadership_save_entry', { p_payload: value }))
+            setDate(saved.meeting_date)
+            show(saved)
+            setRefresh(count => count + 1)
+          })} />
+      ) : <>
+        <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
+          <input type="date" className={field} value={date} onChange={event => {
+            if (event.target.value) { setError(''); setDate(event.target.value) }
+          }} />
+        </label>
+        {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
+          {Object.entries({ accountability: 'Accountability', ...meetingTypes }).map(([id, label]) => (
+            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </nav>}
+        {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :
+          <p role="status">Loading leadership records…</p>) : !admin ? (
+          <StoreBriefings data={data} today={today} busy={busy} action={confirmAction} preview={managerPreview} />
+        ) : !sites.length ? <p role="status">No reporting locations are assigned to your leadership account.</p> : tab === 'accountability' ? (
+          <Accountability data={data} today={today} week={week} busy={busy}
+            complete={id => confirmAction('leadership_complete_action', id)} />
+        ) : <section className={panel + ' space-y-3'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">{meetingTypes[tab]}</h2>
+            <button className={primary} disabled={busy || (tab !== 'one_on_one' && !data.markets.length)} onClick={newEntry}>New {tab === 'friday' ? 'briefing' : 'meeting'}</button>
+          </div>
+          {!listing.length && <p className="text-sm">No records for this week.</p>}
+          <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">{listing.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} · {row.status}</span>
+            {row.can_open && <button className={button} disabled={busy} onClick={() => run(async () => show(await rpc('leadership_open_entry', { p_id: row.id })))}>
+              {row.status === 'draft' ? 'Resume draft' : 'View record'}
+            </button>}
+          </li>)}</ul>
+        </section>}
+      </>}
+    </main>
+  </div>
+}

@@ -1,0 +1,38 @@
+# Leadership Workspace
+
+## Administrator edition
+
+Open **AM Entry → Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
+
+### Weekly GM 1:1
+
+1. Choose **New meeting**, then select the location, General Manager, reviewer, meeting date and site-local scheduled time.
+2. Review the performance and checklist snapshot and mark the meeting standards. Complete the form sections in order: Scheduling & Performance, Compliance, Current Challenges & Support, Staffing & Coaching, Ownership Log & Site Goals, Reviews & Cancellations, Damage Claims, and Improper Sales Audit.
+3. Add direct actions with an owner, measurable target and due date. Outstanding scoped actions appear under **Carried-forward actions**. Record the recap and support commitments using the separate GM-visible fields.
+4. **Save draft** to continue later or **Complete meeting** to finalize the record. The form requires at least one scheduled interview to complete a 1:1. Use **Copy recap email** or select the text manually. Send it through your normal email workflow and record the post-call follow-up. The application does not send the email.
+5. For previous weeks, use **Week containing**, then **Resume draft** or **View record**. The completed record keeps the saved metrics even if the underlying reports change.
+
+Private discussion, PTO details, coaching, review notes, damage claims and improper sales audit responses are restricted to the creator and reviewer while they retain leadership scope. The GM can read the completed shared recap and assigned actions. Keep personnel details out of recap text and shared action fields.
+
+### Monday and Friday
+
+- For Monday, choose **New meeting**, select a market and Monday date, then enter leadership, Marketing, HR, newsletter and operational updates. Review Last Week and MTD for the market and each site, record priorities and actions, and save or complete.
+- For Friday, choose **New briefing**, select a market and Friday date, and review WTD and MTD. Enter company and market updates, weekend revenue and membership targets, staffing, sales and equipment readiness, and expectations. **Publish briefing** freezes the briefing and records eligible GM recipients. No live call is required.
+- Under **Accountability**, review completed versus expected GM meetings, market recaps and briefings. Check acknowledgment counts by site and outstanding or overdue actions. **Mark complete** records completion without rewriting the original assignment.
+
+Market entries require access to every included reporting location. The workspace uses active Admin accounts with existing location assignments. Designated Super Admins have network scope. Store Manager preview is read-only.
+
+## Store Manager edition
+
+Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read the Friday briefing and use **Acknowledge briefing** after reviewing it. Published briefings appear for eligible assigned GMs. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
+
+## Calculation and date reference
+
+Meeting accountability uses a Monday week key. Snapshot date windows reuse the POS-first Site Performance calculations and existing site-local completed business date. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
+
+## Screenshots
+
+- [Weekly GM 1:1 on mobile](weekly-one-on-one-mobile.jpg)
+- [Leadership accountability on desktop](accountability-desktop.jpg)
+
+These captures use synthetic training data.
