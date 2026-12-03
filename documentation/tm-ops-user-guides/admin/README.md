@@ -1,0 +1,83 @@
+# Administrator inventory
+
+[Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
+
+Admins can use the common [Site Entry and Resources workflows](../shared/workflows.md) across authorized sites. Menu → Manager View selects a site and previews the store experience read-only. Return to Admin View to make authorized changes.
+
+## Primary navigation
+
+| Workspace | Controls and purpose | Restrictions |
+|---|---|---|
+| Dashboard | Date, market/site scope and Customize controls. Expand sections, follow Site Health actions, review Compliance counts by task/site and open related workflows. | Compliance reads saved records and distinguishes pending and overdue by deadline. Dashboard Site Health requires Admin view. |
+| Site Entry | Use Daily Entry and its five possible tabs, Employees, Weekly Labor Planner, Manager Checklists and assigned management audit pages. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
+| Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
+| Reports | Collapse/expand sidebar; select a report, subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
+| AM Entry | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
+| Import Center | Switch between POS Reports and Monthly Budget & Goals. Upload, preview, review and confirm, or inspect history and related corrections. | Active Admin outside Manager Preview. Membership processing and reviewer tools require the separate reviewer entitlement. |
+| Menu | Open Administration, switch views, choose appearance, view account information, open Settings or Help, sign out. The targets bell/banner leads to missing targets. | Restricted tools are gated independently of Administration navigation. |
+
+## Reports hierarchy
+
+| Sidebar section | Subviews and controls |
+|---|---|
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, open Score/Source details and Export. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
+| Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
+| Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
+| Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Edit scores in AM Entry, with site-level entry in Site Entry. |
+| Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, Dates/filters/reporting rules disclosure, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
+
+## Administration directory
+
+Search matches tool names, descriptions and aliases. Choose a category, then a tool, and select an eligible location where requested. Back navigation restores directory context.
+
+| Category | Tools and administrative actions |
+|---|---|
+| Locations & Cash Management | **Location settings** edits site identity, email, market, time zone, operating-hour overrides, reporting exclusion, feature switches, opportunity formula and thresholds. **Cash on Hand** sets the verified amount and effective business date and exposes history. **Operating hours** maintains shared standard and winter hours. |
+| Budget & Performance Configuration | **Historical MTD Starting Balances** selects site/month, records approved opening revenue and cutoff, and shows change history. **Budget Tracker Labels** edits or restores display/help text with restricted configuration access. **Location performance settings** opens the relevant site controls. **Budget targets and workbook import** opens AM Entry. |
+| Checklists & Audits | **Checklist QR access** checks, creates, replaces or revokes site guest links. **Management Audit QR codes** views/downloads/prints both sign-in QR codes. **Checklist and audit templates** edits draft items, order, prompts/rules/evidence and previews, publishes and reviews versions, with restricted configuration access. |
+| People & Access | **User accounts** searches and updates role, assignments, email, temporary password and active/deleted state, with confirmation for sensitive changes. **Add user** creates an account. **Employee roster administration** adds, edits or activates/deactivates eligible site employees. **Historical employee name mapping** opens the audited Employees workflow for legacy names. |
+| System Settings | **Downtime reasons and reporting connection** maintains reason categories, log information and connection references. **Jotform integration** maintains form settings and column mappings. **Resource library administration** opens the Resources catalog tools. |
+
+## Import Center and correction workflows
+
+| View | Control sequence and result |
+|---|---|
+| POS Reports | Choose or drop one or more XLSX files, inspect detected type/site/business dates and row counts, resolve review items, retry isolated files, clear batch, and save eligible workbooks. Duplicate and replacement states are shown in review. Existing history stays accessible separately from the upload queue. |
+| Product classification | When an unknown item is shown in review, select Basic, Good, Better, Best or Non-Tier and re-preview as prompted. Classification permission and sale/reactivation eligibility are separate. Previously saved rows require the explicit audited correction/reprocess flow. |
+| DRB membership coverage | Set **Business date from** and **Through** to the verified export period. Check **DRB source has been externally validated** and select **Preview again**. Review **No workbook rows for** against the expected locations. Under **DRB coverage locations**, select a location with no rows only when source evidence confirms zero transactions. Verify every selected site and date before checking the coverage confirmation and saving. |
+| Micrologic Sales Commissions | Verify the printed site and report period in preview. An original with zero signup units can be saved and confirms zero commission activity for its reporting period. Explicit approval is required to replace an existing report when preview requests it. |
+| Coverage and history | Use **From**, **Through**, **Report**, and **Location** to review completed business dates, then read **Coverage**, **Dates to review**, and **Reconciliation** independently. Use **Import history** for the saved filename, business dates, timestamp, and rejection or replacement outcome. |
+| GSR comparisons and historical reprocessing | Open the existing dedicated page from POS Reports, choose matching business dates/sites, review DB/POS evidence and select a correction scope before confirming. Preserve attribution and use existing replay safeguards. |
+| Membership review and legacy reconciliation | Open the existing reconciliation workspace. Review imports, identity aliases, unresolved names and historical corrections. Authorized reviewers make approved attribution corrections separately from product tiers or new import confirmation. |
+| Monthly Budget & Goals | Move through months, use Edit for eligible site targets, or Import Monthly Budget to choose the finance workbook. Preview site/target changes, review openings and explicit replacements, approve the proposal and confirm. Conflicts require a fresh preview. Review Recent edits after save. |
+
+### POS coverage statuses
+
+| Status | Action |
+|---|---|
+| Current | Report evidence is present for the expected open dates. Review any separate reconciliation item. Saved regular DRB transactions provide historical evidence for their dates. |
+| Needs Reconciliation | Expand the item to compare the saved count with GSR. DRB compares all saved membership transaction rows. Commission comparison uses the whole printed period when its GSR counts are available. Check transaction types and scope before requesting a correction. |
+| Unverified | Check the original report or export scope. Historical DRB batch ranges provide context, while zero-row site-days need separate evidence. Zero GSR sales can appear here when a membership report receipt is absent. |
+| Missing Report | Obtain the source report for the listed location and dates. |
+| Import Failed | Check the workbook and Import history, then review the failed import. |
+| Confirmed Zero Activity | The saved source confirms zero activity. A GSR difference may still warrant reconciliation. |
+| Closed | A recorded closure covers the business date. |
+
+## Administrator operating cadence
+
+| Cadence | What to do |
+|---|---|
+| Daily | Open Dashboard → Site Health and Compliance. Review the site-local pending or overdue work and follow up on missing morning entries. Open Reports → Site Performance and check coverage before comparing results. In Import Center → POS Reports, review imported business dates, gaps, closures, and unresolved products or attribution. |
+| Weekly | Review Checklist Compliance and confirm the reporting cycle before following up on Weekly Administrative and Weekly PM tasks. In Team Performance and Performance Trends, review supported results and investigate exceptions. Open Weekly Labor Planner for affected sites to review the approved cap and saved drafts. |
+| Monthly | Review the prior month's completed business dates before comparing balances. In Monthly Budget & Goals, preview the finance workbook or edit approved targets. Review pending membership openings and audit history. Enter or review the Ownership Scorecard in AM Entry and check Monthly Site Assessment completion. |
+
+## Administrator troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| POS workbook is rejected, skipped, or already imported | In Import Center, inspect detected workbook type, location and business date. Resolve preview validation and check Import history before reselecting a file. For duplicates, use the existing explicitly authorized correction or replacement flow where offered. |
+| A sale or tier remains unclassified | Review the product or employee exception in the import review or dedicated reconciliation view. Product tier, sale eligibility and attribution are separate. Historical credit changes require the audited correction workflow. |
+| A monthly membership baseline is pending | In Monthly Budget & Goals, confirm the required first-day Budget Tracker entry and prior closing membership balance. Review the audit history and use an approved correction workflow for an override. |
+| The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
+| Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
