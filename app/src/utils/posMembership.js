@@ -118,19 +118,16 @@ export function parseMembershipSheet(rows, start, end) {
     const header=rows[0]
     const required=['SITENUMBER','LOGDATE','SALEID','ITEM_NAME','CUST_ALTPHONE','COMMISSION','Legal Name']
     if(required.some(k=>header.filter(h=>h===k).length!==1))throw new Error('DRB source columns are missing or ambiguous.')
-    for(const [index,row] of rows.slice(1).entries()){
+    for(const row of rows.slice(1)){
       if(!row.some(clean)||row.slice(1).every(v=>!clean(v))&&!/^\d{4}$/.test(clean(row[0])))continue
       const get=k=>clean(row[header.indexOf(k)])
       const site=get('SITENUMBER'),ticket=get('SALEID'),product=get('ITEM_NAME')
       if(!/^\d{4}$/.test(site)||!/^\d{1,30}$/.test(ticket))throw new Error('Unexpected DRB location or sale ID.')
       const id=classifyDrbIdentifier(get('CUST_ALTPHONE'))
       const day=date(get('LOGDATE')),tier=memberTier('DRB',product)
-      if(day && day>=start && day<=end && !tier) {
-        throw new Error(`Unsupported DRB membership product "${product.slice(0,150) || '(blank)'}" at site ${site}, Excel row ${index+2}.`)
-      }
       record('DRB',{site,date:day,ticket,product,tier,activity:id.activity,
         identifier:id.digits?id.raw:null,legalName:id.activity==='new'?get('Legal Name')||null:null,
-        commission:cents(get('COMMISSION')),greeter:null,cashier:null,eligible:id.activity==='new'})
+        commission:cents(get('COMMISSION')),greeter:null,cashier:null,eligible:id.activity==='new' && tier !== null})
     }
     return {system:'DRB',events,snapshots:[],outside}
   }
@@ -173,9 +170,10 @@ export function parseMembershipSheet(rows, start, end) {
       snapshot.set(key,entry)
     }else{
       const greeter=get('Greeter')||null
-      record('Micrologic',{site,date:day,activity,product,tier:memberTier('Micrologic',product),ticket:get('Ticket Number'),
+      const tier=memberTier('Micrologic',product)
+      record('Micrologic',{site,date:day,activity,product,tier,ticket:get('Ticket Number'),
         greeter,cashier:get('Cashier')||null,identifier:null,legalName:null,commission:null,
-        eligible:activity==='new'&&!!greeter&&!kioskUsername(greeter)&&!/^employee\b/.test(posUsername(product))},{
+        eligible:membershipSaleCandidate('Micrologic',{site,activity,product,tier,greeter})},{
           row:index+1, fields:JSON.stringify(['Date','Barcode','Store Number','Name','Plan Type','Ticket Number','Cashier','Greeter'].map(get)),
         })
     }
@@ -207,6 +205,49 @@ export async function parseMembershipFile(file,start,end){
   const [sheet]=await readWorkbookSheets(bytes)
   return {...parseMembershipSheet(sheet.rows,start,end),sha:await fileDigest(bytes),start,end}
 }
+export const membershipProductTiers = ['basic', 'good', 'better', 'best', 'non-tier']
+
+function membershipSaleCandidate(system, row) {
+  const legacyFortMohave = system === 'Micrologic' && row.site === '1512' && posUsername(row.product) === '$18 unlimited'
+  return row.activity === 'new' && (row.tier !== null || legacyFortMohave) &&
+    (system === 'DRB' || (!!row.greeter && !kioskUsername(row.greeter) && !/^employee\b/.test(posUsername(row.product))))
+}
+
+// Shared by both import reviews and available to future membership collectors.
+// The server validates the returned tier again when the reviewed records are saved.
+export async function classifyMembershipProducts(client, parsed) {
+  const activity = [...parsed.events, ...parsed.snapshots]
+  const products = [...new Set(activity.map(row => posUsername(row.product)).filter(Boolean))]
+  const tiers = new Map()
+  for (let start = 0; start < products.length; start += 500) {
+    const result = await membershipRpc(client, 'product_tiers', {
+      p_system: parsed.system, p_products: products.slice(start, start + 500),
+    })
+    if (!result || Array.isArray(result) || typeof result !== 'object') throw new Error('Product classification could not be loaded.')
+    for (const [product, tier] of Object.entries(result)) {
+      if (!membershipProductTiers.includes(tier)) throw new Error('Product classification could not be verified.')
+      tiers.set(product, tier)
+    }
+  }
+  const unknown = new Map()
+  for (const row of activity) {
+    const key = posUsername(row.product)
+    if (!key || tiers.has(key)) continue
+    const entry = unknown.get(key) ?? { product: row.product, quantities: {} }
+    entry.quantities[row.activity] = (entry.quantities[row.activity] ?? 0) + (row.count ?? 1)
+    unknown.set(key, entry)
+  }
+  const events = parsed.events.map(row => {
+    const classified = { ...row, tier: tiers.get(posUsername(row.product)) ?? null }
+    return { ...classified, eligible: membershipSaleCandidate(parsed.system, classified) }
+  })
+  return { parsed: { ...parsed, events }, unknownProducts: [...unknown.values()] }
+}
+
+export function saveMembershipProductTier(client, system, product, tier) {
+  return membershipRpc(client, 'set_product_tier', { p_system: system, p_product: product, p_tier: tier })
+}
+
 export function membershipTotals(events,snapshots=[]){
   const totals={new:0,regular:0,grace:0,cancel:0,decline:0,unresolved:0,candidates:0,kiosk:0,blank:0,tiers:{}}
   for(const row of events){

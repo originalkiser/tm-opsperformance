@@ -1,7 +1,7 @@
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { classifyDrbIdentifier, membershipCoverage, membershipEventKey, membershipTotals, parseMembershipFile, parseMembershipSheet, topMembershipSeller } from '../src/utils/posMembership.js'
+import { classifyMembershipProducts, classifyDrbIdentifier, membershipCoverage, membershipEventKey, membershipTotals, parseMembershipFile, parseMembershipSheet, topMembershipSeller } from '../src/utils/posMembership.js'
 
 const drb=['SITENUMBER','LOGDATE','SALEID','ITEM_NAME','CUST_NAME','CUST_MAINPHONE','CUST_ALTPHONE','COMMISSION','Legal Name']
 const row=(id,identifier)=>['1508','2026-11-01',id,'Unl. Better Sld','Customer example','5555555555',identifier,'$0.58','Employee example']
@@ -130,7 +130,7 @@ test('aggregate scope gaps remain provisional even when existing detail matches 
   assert.equal(membershipCoverage([{imported:true,gsr:5,observed:2,commission_daily_observed:5,unresolved:0}]).verified,1)
 })
 
-test('DRB three-month products preserve sale qualification and identify unsupported product source rows', () => {
+test('DRB three-month mappings are retained and unknown products keep activity without sale credit', async () => {
  const best=row('17','0123456789'), better=row('18','6789')
  best[0]=better[0]='1511'
  best[3]='Unl Best 3MO Sld';better[3]='Unl Better 3MO Sld'
@@ -138,9 +138,14 @@ test('DRB three-month products preserve sale qualification and identify unsuppor
  assert.deepEqual(events.map(event=>[event.tier,event.activity,event.eligible,event.commission]),
    [['best','new',true,58],['better','regular',false,58]])
  const unknown=[...better];unknown[3]='Unl Good 3MO Sld'
- assert.throws(()=>parse([drb,best,[],unknown]), error => {
-  assert.equal(error.message,'Unsupported DRB membership product "Unl Good 3MO Sld" at site 1511, Excel row 4.')
-  assert.doesNotMatch(error.message,/Customer example|5555555555|6789|Employee example/)
-  return true
- })
+ const raw=parse([drb,best,unknown])
+ const client={rpc:async (name, args) => {
+  assert.equal(name,'pos_membership_product_tiers')
+  assert.deepEqual(args,{p_system:'DRB',p_products:['unl best 3mo sld','unl good 3mo sld']})
+  return {data:{'unl best 3mo sld':'best'}}
+ }}
+ const reviewed=await classifyMembershipProducts(client,raw)
+ assert.deepEqual(reviewed.unknownProducts,[{product:'Unl Good 3MO Sld',quantities:{regular:1}}])
+ assert.deepEqual(reviewed.parsed.events.map(event=>[event.tier,event.activity,event.eligible]),
+  [['best','new',true],[null,'regular',false]])
 })

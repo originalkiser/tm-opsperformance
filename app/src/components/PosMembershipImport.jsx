@@ -1,9 +1,10 @@
+import PosProductReview from './PosProductReview'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toDateStr } from '../utils/budgetMath'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { membershipEventKey, membershipRpc, membershipTotals, parseMembershipFile } from '../utils/posMembership'
+import { classifyMembershipProducts, saveMembershipProductTier, membershipEventKey, membershipRpc, membershipTotals, parseMembershipFile } from '../utils/posMembership'
 import { readStoredPos } from '../utils/posImportStorage'
 
 const control='rounded border px-3 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
@@ -23,7 +24,7 @@ function UnresolvedMappings({ rows, locations }) {
 }
 
 export default function PosMembershipImport(){
- const {locations}=useAuth()
+ const {locations,profile,managerPreview}=useAuth()
  const [file,setFile]=useState(null),[start,setStart]=useState(today),[end,setEnd]=useState(today)
  const [preview,setPreview]=useState(null),[reason,setReason]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [external,setExternal]=useState(false)
@@ -35,7 +36,7 @@ export default function PosMembershipImport(){
  const call=(action,payload={})=>membershipRpc(supabase,'import',{p_action:action,p_payload:payload})
  async function read(){
   setPreview(null)
-  const parsed=await parseMembershipFile(file,start,end)
+  let parsed=await parseMembershipFile(file,start,end)
   if(parsed.commissions){
     const request={...parsed.commissions,sha:parsed.sha,start:parsed.start,end:parsed.end}
     const review=await membershipRpc(supabase,'commissions',{p_action:'preview',p_payload:request})
@@ -43,10 +44,12 @@ export default function PosMembershipImport(){
     return
   }
   if(parsed.comparison){setPreview({parsed});return}
+  const classified=await classifyMembershipProducts(supabase,parsed)
+  parsed=classified.parsed
   const {outside:_,overlaps:__,...source}=parsed
   const request={...source,externallyValidated:parsed.system==='DRB'&&external}
   const [review,gsr]=await Promise.all([call('preview',request),readStoredPos(supabase,start,end)])
-  setPreview({parsed,request,review,gsr})
+  setPreview({parsed,request,review,gsr,unknownProducts:classified.unknownProducts})
  }
  async function save(){
   const revisions=new Map(preview.review.rows.map(r=>[membershipEventKey(preview.request.system,r),r.expectedRevision]))
@@ -120,6 +123,10 @@ export default function PosMembershipImport(){
    {!!parsed.overlaps?.length&&<details><summary>{parsed.overlaps.length} repeated source rows counted once</summary>
     <ul>{parsed.overlaps.map((row,i)=><li key={i}>{row.site} · {row.date} · ticket {row.ticket} · {activityLabels[row.activity]}</li>)}</ul>
    </details>}
+   <PosProductReview products={preview.unknownProducts} disabled={busy} classify={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview ? (product,tier) => run(async () => {
+     await saveMembershipProductTier(supabase,parsed.system,product,tier)
+     await read()
+   }) : undefined} />
    <ul className="grid gap-1 sm:grid-cols-2">{Object.entries(membershipTotals(parsed.events,parsed.snapshots)).map(([k,v])=><li key={k}>
     {activityLabels[k]??'New membership tiers'} · {typeof v==='number'?v:Object.entries(v).map(([tier,n])=>tier+' '+n).join(', ')}
    </li>)}</ul>
