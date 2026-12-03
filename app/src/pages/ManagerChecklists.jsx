@@ -16,7 +16,7 @@ import '../styles/boldPages.css'
 const displayOrder = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm']
 const auditKeys = ['monthly_site_assessment', 'quarterly_safety_audit']
 
-export default function ManagerChecklists({ audit } = {}) {
+export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const { user, profile, locations, managerPreview } = useAuth()
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   const admin = authorized && profile.role === 'admin'
@@ -137,9 +137,9 @@ export default function ManagerChecklists({ audit } = {}) {
       } else if (current === request.current) setError(`${error.message} Nothing was retried automatically. Refresh to confirm the saved state.`)
     } finally { opening.current = false; if (current === request.current) setBusy(false) }
   }
-  if (!authorized) return <div><NavBar /><p role="alert">Active checklist account required.</p></div>
+  if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert">Active checklist account required.</p></div>
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
-    <NavBar />
+    {!embedded && <NavBar />}
     <main className="max-w-5xl mx-auto p-4 space-y-5">
       <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
       {audit ? <p className="tm-checklists-notice rounded p-3">Choose an authorized location to start, resume, or review its current audit.</p>

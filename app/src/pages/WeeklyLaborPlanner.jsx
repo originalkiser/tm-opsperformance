@@ -64,7 +64,7 @@ async function loadPlanner(location, week) {
   return { roster, inputs, draft: data.draft }
 }
 
-export default function WeeklyLaborPlanner() {
+export default function WeeklyLaborPlanner({ embedded = false } = {}) {
   const { locations = [], profile, managerPreview } = useDisplayAuth()
   const [params, setParams] = useSearchParams()
   const dirty = useRef(false)
@@ -89,7 +89,7 @@ export default function WeeklyLaborPlanner() {
   }, [])
 
   return <div className="min-h-screen bg-tm-cream text-gray-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
-    <div className="labor-no-print"><NavBar /></div>
+    {!embedded && <div className="labor-no-print"><NavBar /></div>}
     <main className="mx-auto max-w-screen-2xl space-y-4 p-4 sm:p-6">
       <header className="labor-no-print">
         <h1 className="font-brand text-2xl font-bold">Weekly Labor Planner</h1>

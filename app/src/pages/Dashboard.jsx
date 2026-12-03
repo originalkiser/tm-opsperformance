@@ -33,7 +33,7 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export default function Dashboard() {
+export default function Dashboard({ embedded = false } = {}) {
   const { profile, locations, managerPreview, previewSiteId, locationSelectionVersion, locationRepairMessage, repairingLocation } = useAuth()
 
   const [selectedChoice, setSelectedLocationId] = useState(
@@ -170,7 +170,7 @@ export default function Dashboard() {
 
   return (
     <div data-entry-tab={activeTab} className="tm-site-entry-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg transition-colors">
-      <NavBar />
+      {!embedded && <NavBar />}
 
       <div className="max-w-screen-2xl mx-auto px-4 py-4">
         {(locationRepairMessage || repairingLocation || (profile?.role === 'store' && !locations.length)) && <LocationRepair />}

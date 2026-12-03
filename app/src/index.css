@@ -134,7 +134,7 @@ input[type='number'] {
   .tm-nav-item:hover, .tm-nav-summary:hover {
     background-color: rgb(255 255 255 / 0.12);
   }
-  .tm-nav-item[aria-current='page'] {
+  .tm-nav-item[aria-current='page'], .tm-nav-item[aria-current='location'] {
     background-color: theme('colors.tm-teal');
     color: theme('colors.tm-navy');
   }

@@ -12,7 +12,7 @@ import { loadMappingHistory, rosterHistoricalUsage } from '../utils/historicalEm
 import { addRosterEmployee, consolidatedRosterIds, filterRoster, loadConsolidatedRoster, loadRoster, reviewRosterDuplicates, rosterError, updateRosterEmployee, validateDuplicateReview } from '../utils/employeeRoster.js'
 
 const control = 'rounded border border-gray-300 dark:border-tm-dark-border bg-white dark:bg-tm-dark-card p-2 text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal'
-export default function Employees() {
+export default function Employees({ embedded = false } = {}) {
   const { user, profile, locations = [] } = useAuth()
   const [params] = useSearchParams()
   const [selected, setSelected] = useState(() => params.get('site') || '')
@@ -21,7 +21,7 @@ export default function Employees() {
     && profile?.is_active === true && !profile?.deleted_at
   const locationId = locations.some(row => row.id === selected) ? selected : locations[0]?.id || ''
   return <div className="tm-bold-page tm-operations-page tm-employees-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-gray-800 dark:text-tm-dark-text">
-    <NavBar />
+    {!embedded && <NavBar />}
     <main className="max-w-5xl mx-auto p-4 space-y-4">
       <header className="tm-operations-title"><h1 className="text-2xl font-brand font-bold">Employees</h1></header>
       {!allowed ? <p role="alert">Your active account must be authorized to maintain a location.</p> : <>
