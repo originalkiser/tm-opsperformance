@@ -7,7 +7,6 @@ import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { checklistTemplates } from '../src/utils/checklistTemplates.js'
 import { validateChecklist, validateEvidence, checklistTimestamp, checklistPeriod, isChecklistItemActive } from '../src/utils/checklistRules.js'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../src/utils/checklistEvidence.js'
-import { resourceAccess } from '../src/utils/resourceLibrary.js'
 const template=checklistTemplates.find(t=>t.key==='midday')
 const libraryTemplate={...checklistTemplates[0],key:'monthly_site_assessment'} // Synthetic audit fixture exercises the preserved library/legacy upload path.
 const actor='00000000-0000-0000-0000-000000000002'
@@ -108,9 +107,9 @@ test('both Management Audit photo controls retain the native camera/library pick
 })
 test('navigation follows the active assigned-account access decision',()=>{
  for(const allowed of [false,true]){
-  const h=locationHelpHarness('components/NavBar',{
-   useAuth:()=>({profile:{role:'store'},signOut(){}}),useNavigate:()=>()=>{},useLocation:()=>({pathname:'/'}),
-   useDarkModeCtx:()=>[false,()=>{}],useChecklistAccess:()=>allowed,resourceAccess,Link:()=>null,tmLogo:'',SettingsModal:()=>null,TargetsBell:()=>null,HelpPanel:()=>null,
+  const h=locationHelpHarness('components/SiteEntryLayout',{
+   useAuth:()=>({profile:{role:'store'}}),useChecklistAccess:()=>allowed,
+   NavLink:()=>null,NavBar:()=>null,Outlet:()=>null,
   })
   assert.equal(!!h.find(n=>n.props?.to==='/checklists'),allowed);h.unmount()
  }

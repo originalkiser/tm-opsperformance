@@ -1,5 +1,6 @@
 import { managementAudits } from './utils/managementAudits.js'
 import NavBar from './components/NavBar'
+import SiteEntryLayout from './components/SiteEntryLayout'
 import LocationRepair from './components/LocationRepair'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
@@ -74,7 +75,12 @@ function AccountApp() {
           <DailyLogSaveNotice />
           <ViewPages><Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route element={<ProtectedRoute><SiteEntryLayout /></ProtectedRoute>}>
+              <Route path="/" element={<Dashboard embedded />} />
+              <Route path="/employees" element={<Employees embedded />} />
+              <Route path="/weekly-labor-planner" element={<WeeklyLaborPlanner embedded />} />
+              <Route path="/checklists" element={<ManagerChecklists embedded />} />
+            </Route>
             <Route
               path="/insights"
               element={<ProtectedRoute><Insights /></ProtectedRoute>}
@@ -91,13 +97,10 @@ function AccountApp() {
               path="/am-entry"
               element={<ProtectedRoute><ManagerRoute><AmEntry /></ManagerRoute></ProtectedRoute>}
             />
-            <Route path="/weekly-labor-planner" element={<ProtectedRoute><WeeklyLaborPlanner /></ProtectedRoute>} />
-            <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
             <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><PosImportCenter /></ManagerRoute></ProtectedRoute>} />
             <Route path="/daily-pos-import" element={<ProtectedRoute><ManagerRoute><DailyPosImport /></ManagerRoute></ProtectedRoute>} />
             <Route path="/sales-reconciliation" element={<ProtectedRoute><ManagerRoute><SalesReconciliation /></ManagerRoute></ProtectedRoute>} />
-            <Route path="/checklists" element={<ProtectedRoute><ManagerChecklists /></ProtectedRoute>} />
             {managementAudits.map(audit => <Route key={audit.key} path={audit.path}
               element={<ProtectedRoute auditReturn={audit.path}><ManagerChecklists key={audit.key} audit={audit} /></ProtectedRoute>} />)}
             <Route path="/checklist-compliance" element={<ProtectedRoute><ChecklistCompliance /></ProtectedRoute>} />
