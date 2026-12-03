@@ -1,0 +1,33 @@
+# Store Manager inventory
+
+[Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
+
+| Navigation | Controls and purpose | Access and conditional behavior |
+|---|---|---|
+| Sign in | Email, password and Sign In establish the store session. Password-change and location-repair prompts can appear when the account needs attention. | The assigned account and site(s) determine what can be viewed and saved. A guest QR link uses a separate checklist flow. |
+| Dashboard | Set the date range and eligible market/site scope. Expand or collapse cards. Customize shows or hides and reorders available sections, with save/reset controls. Open metric details and sort or filter available tables. | Today’s Performance, MTD Performance, Team Sales, Daily Trends, Day of Week and Downtime depend on scope and configuration. Site Health and the network Compliance block are Admin dashboard functions. |
+| Site Entry → Daily Entry | Choose the date or range and location. Daily Log, Snapshot and Rollup are the core tabs. Budget Tracking and Ownership Log show their own date, status, history and input controls. | Site picker choices come from the account. Budget and ownership tabs require their respective site switches. See the [shared workflow detail](../shared/workflows.md). |
+| Site Entry → Employees | Select a site, search the roster and use status filters. Add or edit employee names and review active/inactive records. Employee pickers on Daily Log use the active roster. | Store roster actions are scoped to authorized locations. Historical mappings, duplicate consolidation and administrative corrections have separate gate and history controls. |
+| Site Entry → Weekly Labor Planner | Select site and week, view budget and staffing inputs, open Staffing settings, generate, edit, save or reload a draft, and print. Review warnings, coverage and totals. | Draft generation and editing depend on available roster and approved inputs. Manager Preview on an Admin account is read-only. |
+| Site Entry → Manager Checklists | Select location, checklist and period. Start or resume, open drafts or submissions, provide responses, evidence and signatures, save or submit and review results. Use scheduled audit links for Monthly Site Assessment or Quarterly Safety Audit where assigned. | Access depends on active assignment and template availability. Current drafts and previous submissions show different actions. |
+| Manager Checklists → View Checklist Compliance | Select Daily/Weekly, choose a date shortcut or manual dates, filter, expand site details and export. | Store scope applies even through the direct URL. The primary Reports workspace is reserved for Admins. |
+| Resources | Browse categories/folders, search and open a PDF. Use available viewer, download, and navigation controls. | Active Store accounts can access published resources. Catalog organization and document administration require Admin access. |
+| Menu | Account information, Appearance (System/Light/Dark), Settings, Help and Sign Out. | Settings and recovery actions depend on account state. The Admin-to-Manager view switch belongs to eligible Admin accounts. |
+
+## Store Manager operating cadence
+
+| Cadence | What to do |
+|---|---|
+| Daily | Verify the site and local date. Complete the Opening, Mid-Day and Closing Checklists as due. Submit the required morning Budget Tracking entry and Ownership Log where enabled. Maintain Daily Log checkpoints and review Snapshot for gaps or invalid counts. |
+| Weekly | Complete the Weekly Administrative and Weekly PM Checklists in the applicable reporting cycle. Use Checklist Compliance to verify submitted status. Prepare the next schedule in Weekly Labor Planner, review staffing and the approved hours cap, and save the draft. |
+| Monthly | Review Rollup for the prior month. Check the completed business date before entering the first morning Budget Tracker figures of the new month. Complete the Monthly Site Assessment if assigned, and flag target or opening-balance discrepancies for an Administrator. |
+
+## Store Manager troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| My location is missing | Use Menu → Help or the location repair prompt and choose Reload My Location. If the site is still absent, ask an Administrator to check the account assignment. |
+| Save is disabled or the Daily Log shows a warning | Check the selected date, employee selection, required fields and running totals. Enter explicitly known losses, including zero, and correct decreases or other invalid checkpoints. |
+| Checklist cannot be submitted | Look for required responses, follow-up explanations, photos and signature fields. Confirm site, checklist type and period. Save a draft if more evidence is needed. |
+| A Budget Tracking or Ownership Log tab is missing | Confirm the selected site and its enabled tools. Ask an Administrator to check the location settings if the tab should be visible. |
+| An imported figure is missing or differs | Confirm the business date and the scope shown on the report. Share the site, date and metric with an Administrator for coverage or correction review. |

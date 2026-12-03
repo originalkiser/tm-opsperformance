@@ -1,0 +1,49 @@
+# Shared workflows and control behavior
+
+[Contents](../README.md)
+
+## Navigation and account
+
+- **Logo** opens Daily Entry. **Dashboard** opens the role-scoped performance workspace. **Site Entry** retains its sidebar while opening Daily Entry, Employees, Weekly Labor Planner and Manager Checklists. **Resources** opens the document library. **Reports**, **AM Entry** and **Import Center** are in Admin navigation.
+- **Menu** opens account details and actions. **Administration** opens the Admin tool directory. **Manager View / Admin View** changes the viewing context and can require a site choice. **Appearance** selects System, Light or Dark. **Settings** and **Help** open dialogs with close controls. Help includes browser guidance. **Sign Out** ends the session.
+- **Location repair** appears when an authenticated account cannot load its location context. The available retry and account actions depend on the error. **Update banner** appears when a new version is detected. **Targets bell/banner** opens missing target actions for eligible Admins.
+- On phones the primary sections can scroll horizontally. Site Entry and Reports navigation become horizontal. Wide operational grids can scroll within the page. Daily Log also has a card view, and Site Performance can expose a separate mobile sort field and direction control.
+
+## Daily Entry
+
+| Tab | Controls and fields | Purpose and limits |
+|---|---|---|
+| Daily Log | Date range, day, location, Table/Card View, Employees, Columns, Copy, Paste Data, employee search/select, hourly running counts, plans-lost information, save controls and warnings. | Record cumulative checkpoints for Total Washes, Member Washes, Basic/Good/Better/Best sales and applicable reactivations. Employee names come from the roster. Enter plans lost explicitly, including a known zero. Invalid cumulative progressions and unsaved edits can trigger warnings. |
+| Snapshot | Selected day/site, hourly chart/table and series controls where available. | Inspect daily checkpoints and summary metrics. |
+| Rollup | Selected site/date range, daily summary and available results/actions. | Review multiple days using the same site opportunity formula and configured thresholds. |
+| Budget Tracking | Daily Entry form, business-date context, receipt/deposit and revenue inputs, operating counts, review/rating, membership balance/growth, cash fields and save. Eligible Admins see Targets, month arrows, site choices, confirmation for switching to another site and save. | Budget Tracking feature switch. Historical values and conditional fields depend on date/configuration. Daily amounts belong to the completed business date shown, and the morning submission is tracked on its entry date. |
+| Ownership Log | Current site-local date, entry fields, Save, history and eligible Edit actions. | Ownership Tools feature switch. History and edit availability depend on account and record date. |
+
+## Employees and planner
+
+Roster controls use site scope and active/inactive status. Search/select an employee from the roster to attribute Daily Log checkpoints. Authorized users can add, rename, activate or deactivate entries. Consolidation and historical-name review show affected records, proposed targets and review/confirmation controls where permitted. Review history after a correction.
+
+Weekly Labor Planner combines a site/week selector, approved cap and budget context, roster eligibility, staffing settings, schedule matrix and notices. Adjust staffing levels and time windows where enabled. Use **Generate** to propose staffing, edit permitted shifts, **Save draft** to persist, **Reload draft** to reload, and **Print schedule** for the print layout. Use the current approved cap when a newer cap is offered. Manager Preview displays the planner read-only.
+
+## Checklists and audits
+
+Choose a site and checklist period before opening a new or saved record. Opening, Mid-Day, Closing, Weekly Administrative and Weekly PM use site assignment and applicable template. Management audit links open Monthly Site Assessment or Quarterly Safety Audit. Guest checklist QR access is site-scoped and separate from the account menus.
+
+Forms can show pass/fail, yes/no, N/A, text or other template-defined responses. Conditions can reveal follow-up fields, required explanation, add/remove evidence, camera/file chooser and signature controls. Use Save draft or Submit as offered. Open Work, review, print and history actions depend on the submission state. Authorized corrections and discard operations require the displayed confirmations. The app preserves period and template version context on historical records.
+
+Compliance controls select daily or weekly scope, date shortcut or manual range, market, site, status, excluded dates and detail expansion. Exports reflect the selected reporting scope. A submission may be complete, late, pending, overdue, missing or in progress depending on the view and deadline.
+
+## Resources and reports
+
+Search, open a category or folder, select a published document, watch the viewer’s availability state, and use download/browser controls if offered. Admin controls add the upload, metadata, folder/reorder, lifecycle and publication workflows.
+
+Report date presets include Today, Yesterday when enabled, Monday-based Current Week/Last Week/Two Weeks Ago, Month to Date, Last Month and a custom range. Site Performance also has explicitly labeled Sunday-based POS week presets. Choose markets/sites where supported. A single-site report uses its site picker, and single-day views use the selected range end. Sorting changes display order. Column filters and visibility affect display, while the report explains which totals still represent the selected site/market scope. See [metric conventions](metrics-and-dates.md).
+
+## Common errors and troubleshooting
+
+| Symptom | First action |
+|---|---|
+| Session expired or access changed | Sign in again with the assigned account. Check the current view and site before resuming a saved draft. |
+| Search returns no guide results | Clear the search or try the exact button name, metric acronym or a shorter task phrase. Use Contents to browse the full edition. |
+| A report shows partial coverage or a dash | Check the date range, site scope and Source details. Missing data, invalid inputs and a confirmed zero have different meanings. |
+| PDF download fails | Retry Download searchable PDF after the page finishes loading. Check browser download permissions. The online guide remains searchable in Resources. |
