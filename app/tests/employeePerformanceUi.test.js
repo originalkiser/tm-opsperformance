@@ -22,6 +22,7 @@ const walk=n=>!n||typeof n!=='object'?[]:[n,...React.Children.toArray(n.props?.c
 async function table(data=fixture(),dataComplete=true,locs=locations,overrides={}) {
   let spec
   const h=locationHelpHarness('components/TeamSalesTable',{
+    ReportInformation: ({children}) => React.createElement('details', {}, children),
     supabase:{},readMappings:async()=>[],usePosMembershipReport:()=>null,useTeamSalesIdentities:()=>null,...overrides,
     ...scoring,...posSales,...colors,thCls,fmtNum,EmployeeScoreDetails:mod.exports.default,
     ExportMenu:Export,fmtDateRange:()=> 'October',exportCsv:value=>{spec=value},exportXlsx:value=>{spec=value},exportPdf:value=>{spec=value},
@@ -42,7 +43,7 @@ test('unified leaderboard shows requested columns, visible points arithmetic, ac
   for(const label of ['Rank','Employee','Site','TM Ops Sales','POS Verified Sales','Difference','Total Opportunities','Conversion %','P-Mix %','Total Points'])assert.ok(html.includes(label))
   assert.match(html,/130\.0/);assert.match(html,/20 \+ 10\.0 \+ 100\.0/)
   assert.doesNotMatch(html,/Simple #|Detailed #|33\.33|Score details|Google Reviews/)
-  assert.match(html,/scope="col"/);assert.match(html,/aria-sort="ascending"/);assert.match(html,/dark:/);assert.match(html,/overflow-x-auto/)
+  assert.match(html,/scope="col"/);assert.match(html,/aria-sort="ascending"/);assert.match(html,/dark:/);assert.match(html,/report-table-scroll/)
   h.sort('Total Points');assert.equal(h.csv().rows[0][1],'Alex')
   h.sort('Total Points');assert.equal(h.csv().rows[0][1],'Casey')
   h.unmount()

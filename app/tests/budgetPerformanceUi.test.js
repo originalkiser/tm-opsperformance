@@ -22,7 +22,7 @@ const range = { start: '2026-10-01', end: '2026-10-15' }
 const logs = [{ location_id: 'a', log_date: '2026-10-14', time_slot: '10:00', employee_name: 'Fictional employee', total_washes: 9999, member_washes: 0, basic: 1, good: 0, better: 1, best: 0, memberships_sold: 2, opportunities: 9999, google_reviews: 2 }]
 const entries = [{ location_id: 'a', entry_date: '2026-10-15', mtd_washes: 1000, mtd_redemptions: 500, mtd_basic: 10, mtd_good: 10, mtd_better: 15, mtd_best: 15, current_reviews: 12, yesterday_washes: 100, yesterday_redemptions: 50, yesterday_basic: 1, yesterday_good: 1, yesterday_better: 2, yesterday_best: 1 }]
 const source = selectPerformanceSources(logs, entries, [location], range, '2026-10-15')
-const Note = component('BudgetSourceNote', { React })
+const Note = component('BudgetSourceNote', { React, ReportInformation: component('ReportInformation', { React }) })
 
 test('Site Performance renders authoritative MTD and a collapsed source explanation, not covered logs', () => {
   const Table = component('SiteMetricTable', { ...kpiTableBindings(), React, useState: React.useState, ...helpers, ...colors, fmtNum,

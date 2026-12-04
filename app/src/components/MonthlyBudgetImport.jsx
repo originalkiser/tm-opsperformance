@@ -77,8 +77,8 @@ export default function MonthlyBudgetImport({ onSaved, onClose, locations = [] }
         <p className="text-sm">Retail {displayMoney(workbook.totals.retail)} · Recurring {displayMoney(workbook.totals.recurring)}. Preview amounts display rounded; exact workbook decimals are imported.</p>
         {workbook.warnings?.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
         <p className="text-sm">Opening membership comes only from the entry dated {workbook.month} (previous month's closing count). Blank openings remain pending; revenue and labor can still import. Saved baselines are retained unless replacement is explicitly selected.</p>
-        <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>
-          {['Site / action','Revenue: existing → proposed','Weekly labor: existing → proposed','First-day count','Opening / growth / ending goal'].map(t=><th key={t} className="p-2">{t}</th>)}
+        <div role="region" aria-label="Monthly budget workbook preview" tabIndex={0} className="report-table-scroll"><table className="report-table text-sm text-left"><thead><tr>
+          {['Site / action','Revenue: existing → proposed','Weekly labor: existing → proposed','First-day count','Opening / growth / ending goal'].map(t=><th key={t} scope="col" data-report-key={t === 'Site / action' || undefined} className="p-2">{t}</th>)}
         </tr></thead><tbody>{preview.sites.map(s => {
           const siteName = locations.find(location => location.site_code?.split('-')[0] === s.site)?.name
           const approved = s.keep_membership, replacing = !!replace[s.site], baseline = openings[s.site]
@@ -87,8 +87,8 @@ export default function MonthlyBudgetImport({ onSaved, onClose, locations = [] }
           const hours = s.percentage != null ? `${Number(s.percentage)*100}% full service` : `${s.hours} / ${s.hours_with_manager} hours including manager`
           const oldLabor = !s.existing ? '—' : s.existing.full_service_labor_percentage != null ? `${Number(s.existing.full_service_labor_percentage)*100}%` : `${s.existing.labor_hours_non_salary} / ${s.existing.labor_hours_with_salary} hours`
           return <tr key={s.site} className="border-t dark:border-tm-dark-border">
-            <td className="p-2">{s.site}{siteName && ` · ${siteName}`}<br/>{s.existing ? 'Review replacement' : 'New target'}</td>
-            <td className="p-2" title={`Exact proposed revenue: ${s.revenue_goal}`}>{displayMoney(s.existing?.revenue_goal)} → {displayMoney(s.revenue_goal)}</td>
+            <th scope="row" data-report-key className="text-left font-medium">{s.site}{siteName && ` · ${siteName}`}<br/>{s.existing ? 'Review replacement' : 'New target'}</th>
+            <td className="report-number" title={`Exact proposed revenue: ${s.revenue_goal}`}>{displayMoney(s.existing?.revenue_goal)} → {displayMoney(s.revenue_goal)}</td>
             <td className="p-2">{oldLabor} → {hours}</td>
             <td className="p-2">{s.source_members ?? 'Missing — Admin input needed'}{approved && s.source_members !== s.existing.starting_members && <p className="text-amber-800 dark:text-amber-300">Historical count differs; saved baseline retained.</p>}</td>
             <td className="p-2">

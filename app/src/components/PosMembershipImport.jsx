@@ -108,10 +108,10 @@ export default function PosMembershipImport(){
    <p>Commission coverage · Site {parsed.commissions.site} · {parsed.start} through {parsed.end}. Quantities apply to the full period.</p>
    {parsed.commissions.activeOnly&&<p role="status">Source includes active POS users only.</p>}
    <p>Employee aliases must cover the entire period. Counts with an unknown tier can earn sales credit and are excluded from P-Mix. Unverified products or identities remain uncredited.</p>
-   <div className="overflow-x-auto"><table className="w-full text-sm text-left">
-    <thead><tr>{['Username','Reported signups','Eligible products','Credited','Unknown tier','Unresolved product','Excluded'].map(label=><th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
+   <div role="region" aria-label="Commission workbook preview" tabIndex={0} className="report-table-scroll"><table className="report-table text-sm text-left">
+    <thead><tr>{['Username','Reported signups','Eligible products','Credited','Unknown tier','Unresolved product','Excluded'].map((label,i)=><th key={label} scope="col" data-report-key={i===0||undefined} data-report-number={i>0||undefined}>{label}</th>)}</tr></thead>
     <tbody>{commissionReview.users.map(user=><tr key={user.username} className="border-t">
-     {[user.username,user.reported,user.eligible,user.credited,user.unknown_tier,user.unknown_product,user.excluded].map((value,i)=><td key={i} className="p-2">{value}</td>)}
+     {[user.username,user.reported,user.eligible,user.credited,user.unknown_tier,user.unknown_product,user.excluded].map((value,i)=><td key={i} data-report-key={i===0||undefined} data-report-number={i>0||undefined}>{value}</td>)}
     </tr>)}</tbody>
    </table></div>
    {commissionReview.replaces&&<p role="status">Saving replaces the previous report for this start date. Prior imports remain in history.</p>}

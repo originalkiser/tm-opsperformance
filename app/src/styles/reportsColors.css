@@ -105,9 +105,9 @@
   :is(.tm-reports-page[data-report], .tm-site-entry-shell) .tm-reports-sidebar-toggle span:not(.sr-only) { font-size: .875rem; }
   :is(.tm-reports-page[data-report], .tm-site-entry-shell) .tm-reports-navigation { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 8px; }
   :is(.tm-reports-page[data-report], .tm-site-entry-shell) .tm-reports-nav-item { flex-shrink: 0; width: auto; margin: 0; }
-  .tm-reports-page[data-report] .tm-reports-content { padding: 16px 12px; }
-  .tm-reports-page[data-report] .tm-report-card { padding: 14px; }
-  .tm-reports-page[data-report] .tm-reports-toolbar > div { padding: 14px 12px; }
+  .tm-reports-page[data-report] .tm-reports-content { padding: 8px 10px; }
+  .tm-reports-page[data-report] .tm-report-card { padding: 10px; }
+  .tm-reports-page[data-report] .tm-reports-toolbar > div { padding: 8px 10px; }
 }
 .tm-site-entry-shell { --report-accent: #2266a8; }
 .tm-site-entry-content > .min-h-screen { min-height: 0; }

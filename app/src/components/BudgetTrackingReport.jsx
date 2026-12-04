@@ -1,3 +1,4 @@
+import ReportInformation from './ReportInformation'
 import useBudgetLabels from '../hooks/useBudgetLabels'
 import { budgetFieldWording, budgetDisplayFields } from '../utils/budgetLabels'
 import useBudgetReport from '../hooks/useBudgetReport'
@@ -155,48 +156,48 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
   return (
     <div>
       {reportGoalError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{reportGoalError}</p>}
-      <p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use all accessible eligible Budget sites.</p>
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="w-full text-xs font-brand border-collapse">
+      <ReportInformation><p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use all accessible eligible Budget sites.</p></ReportInformation>
+      <div role="region" aria-label="Budget tracking" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
+        <table className="report-table text-xs font-brand">
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-              <th className="px-3 py-2 text-center">Rank</th>
-              <th className="px-3 py-2 text-left">Site</th>
-              <th className="px-3 py-2 text-center">Yesterday Conv</th>
-              <th className="px-3 py-2 text-center">Yesterday P-Mix</th>
-              <th className="px-3 py-2 text-center">Yesterday CASH</th>
-              <th className="px-3 py-2 text-center">MTD Conv</th>
-              <th className="px-3 py-2 text-center">MTD P-Mix</th>
-              <th className="px-3 py-2 text-center">MTD Revenue</th>
-              <th className="px-3 py-2 text-center">Revenue %</th>
-              <th className="px-3 py-2 text-center">MTD Goal %</th>
-              <th className="px-3 py-2 text-center">Active Members</th>
-              <th className="px-3 py-2 text-center">Membership Pace</th>
+              <th className="px-3 py-2 report-number">Rank</th>
+              <th data-report-key className="text-left">Site</th>
+              <th className="px-3 py-2 report-number">Yesterday<br />Conv</th>
+              <th className="px-3 py-2 report-number">Yesterday<br />P-Mix</th>
+              <th className="px-3 py-2 report-number">Yesterday<br />CASH</th>
+              <th className="px-3 py-2 report-number">MTD<br />Conv</th>
+              <th className="px-3 py-2 report-number">MTD<br />P-Mix</th>
+              <th className="px-3 py-2 report-number">MTD<br />Revenue</th>
+              <th className="px-3 py-2 report-number">Revenue %</th>
+              <th className="px-3 py-2 report-number">MTD<br />Goal %</th>
+              <th className="px-3 py-2 report-number">Active<br />Members</th>
+              <th className="text-left">Membership<br />Pace</th>
               <th className="px-3 py-2 text-left">Notes</th>
-              <th className="px-3 py-2 text-center">Rating</th>
-              <th className="px-3 py-2 text-center">Score</th>
+              <th className="px-3 py-2 report-number">Rating</th>
+              <th className="px-3 py-2 report-number">Score</th>
               <th className="px-2 py-2" />
             </tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={r.loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
-                <td className="px-3 py-2 text-center font-bold text-tm-blue dark:text-tm-teal">{r.rank ?? '—'}</td>
-                <td className="px-3 py-2 font-semibold text-gray-700 dark:text-tm-dark-text whitespace-nowrap">{r.loc.name}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${REPORT_STATUS_CLS[r.formatting.yesterdayConversion]}`}>{pct1(r.formatting.yesterdayAvailable ? r.yst.conversion : null)}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${REPORT_STATUS_CLS[r.formatting.yesterdayPmix]}`}>{pct1(r.formatting.yesterdayAvailable ? r.yst.pmix : null)}</td>
-                <td className="px-3 py-2 text-center"><BudgetCashCell cash={r.cash} /></td>
-                <td className={`px-3 py-2 text-center font-semibold ${REPORT_STATUS_CLS[r.formatting.mtdConversion]}`}>{pct1(r.formatting.mtdAvailable ? r.mtd.conversion : null)}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${REPORT_STATUS_CLS[r.formatting.mtdPmix]}`}>{pct1(r.formatting.mtdAvailable ? r.mtd.pmix : null)}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap w-28 text-gray-800 dark:text-gray-100" aria-label={`${r.rev.reported.provisional ? 'Provisional ' : ''}MTD Revenue through ${r.rev.reported.throughDate || 'unavailable'}`}>{displayMoney(r.rev.reported.amount)}{r.rev.reported.source === 'reported MTD' && !r.rev.reported.provisional && r.rev.reported.throughDate && <div className="text-[10px] font-normal">{r.rev.reported.source} · through {r.rev.reported.throughDate}</div>}</td>
-                <td className={`px-3 py-2 text-center font-semibold ${REPORT_STATUS_CLS[r.formatting.revenue]}`}>{pct1(r.rev.pct)}{r.formatting.provisional && <span className="block text-[10px] font-normal">Provisional</span>}{r.formatting.stale && <span className="block text-[10px] font-normal">Stale entry</span>}</td>
-                <td className="px-3 py-2 text-center text-gray-800 dark:text-gray-100">{pct1(r.plan.progress)}</td>
-                <td className="px-3 py-2 text-center text-gray-800 dark:text-gray-100">{displayCount(r.entry?.mtd_membership_actual)}</td>
-                <td className="px-3 py-2 text-center">{r.formatting.membershipOnTrack == null ? <span className={REPORT_STATUS_CLS.neutral}>{r.scoringResult.membershipPending ? 'Membership baseline pending' : '—'}</span> : <PaceBadge onTrack={r.formatting.membershipOnTrack} label={r.formatting.membershipOnTrack ? 'On Track' : 'Off Track'} />}</td>
-                <td className="px-3 py-2"><BudgetRevenueNotes reportingDate={reportingDate} revenue={r.revenue} historical={r.historicalRevenue} monthlyGoal={r.target?.revenue_goal} /></td>
-                <td className="px-3 py-2 text-center text-gray-700 dark:text-tm-dark-text">{r.entry?.current_rating ?? '—'}</td>
-                <td className="px-3 py-2 text-center"><BudgetScoreDetails result={r.scoringResult} /></td>
-                <td className="px-2 py-2 text-center">
+                <td className="px-3 py-2 report-number font-bold text-tm-blue dark:text-tm-teal">{r.rank ?? '—'}</td>
+                <th scope="row" data-report-key className="font-semibold text-gray-700 dark:text-tm-dark-text text-left">{r.loc.name}</th>
+                <td className={`px-3 py-2 report-number font-semibold ${REPORT_STATUS_CLS[r.formatting.yesterdayConversion]}`}>{pct1(r.formatting.yesterdayAvailable ? r.yst.conversion : null)}</td>
+                <td className={`px-3 py-2 report-number font-semibold ${REPORT_STATUS_CLS[r.formatting.yesterdayPmix]}`}>{pct1(r.formatting.yesterdayAvailable ? r.yst.pmix : null)}</td>
+                <td className="px-3 py-2 report-number"><BudgetCashCell cash={r.cash} /></td>
+                <td className={`px-3 py-2 report-number font-semibold ${REPORT_STATUS_CLS[r.formatting.mtdConversion]}`}>{pct1(r.formatting.mtdAvailable ? r.mtd.conversion : null)}</td>
+                <td className={`px-3 py-2 report-number font-semibold ${REPORT_STATUS_CLS[r.formatting.mtdPmix]}`}>{pct1(r.formatting.mtdAvailable ? r.mtd.pmix : null)}</td>
+                <td className="px-3 py-2 text-right report-number text-gray-800 dark:text-gray-100" aria-label={`${r.rev.reported.provisional ? 'Provisional ' : ''}MTD Revenue through ${r.rev.reported.throughDate || 'unavailable'}`}>{displayMoney(r.rev.reported.amount)}{r.rev.reported.source === 'reported MTD' && !r.rev.reported.provisional && r.rev.reported.throughDate && <div className="report-note">{r.rev.reported.source} · through {r.rev.reported.throughDate}</div>}</td>
+                <td className={`px-3 py-2 report-number font-semibold ${REPORT_STATUS_CLS[r.formatting.revenue]}`}>{pct1(r.rev.pct)}{r.formatting.provisional && <span className="report-note">Provisional</span>}{r.formatting.stale && <span className="report-note">Stale entry</span>}</td>
+                <td className="px-3 py-2 report-number text-gray-800 dark:text-gray-100">{pct1(r.plan.progress)}</td>
+                <td className="px-3 py-2 report-number text-gray-800 dark:text-gray-100">{displayCount(r.entry?.mtd_membership_actual)}</td>
+                <td className="report-detail">{r.formatting.membershipOnTrack == null ? <span className={REPORT_STATUS_CLS.neutral}>{r.scoringResult.membershipPending ? 'Membership baseline pending' : '—'}</span> : <PaceBadge onTrack={r.formatting.membershipOnTrack} label={r.formatting.membershipOnTrack ? 'On Track' : 'Off Track'} />}</td>
+                <td className="report-detail"><BudgetRevenueNotes reportingDate={reportingDate} revenue={r.revenue} historical={r.historicalRevenue} monthlyGoal={r.target?.revenue_goal} /></td>
+                <td className="px-3 py-2 report-number text-gray-700 dark:text-tm-dark-text">{r.entry?.current_rating ?? '—'}</td>
+                <td className="px-3 py-2 report-number"><BudgetScoreDetails compact result={r.scoringResult} /></td>
+                <td className="text-center">
                   <button onClick={() => setEditingLoc(r.loc)} title="Edit this site's data"
                     className="text-gray-400 hover:text-tm-teal dark:hover:text-tm-teal transition-colors">
                     <EditIcon />

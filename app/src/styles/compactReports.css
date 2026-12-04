@@ -1,0 +1,142 @@
+/* Keep both sticky axes in the same keyboard-accessible scroll region. */
+.report-table-scroll {
+  overflow: auto;
+  max-block-size: min(45rem, 76dvh);
+  scroll-padding-block-start: 2.5rem;
+  background: var(--tm-surface, #fff);
+}
+
+.report-table-scroll:focus-visible {
+  outline: 2px solid #0891b2;
+  outline-offset: 2px;
+}
+
+.report-table {
+  inline-size: max-content;
+  max-inline-size: none;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+  font-size: .8125rem;
+  line-height: 1.22;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-table :is(th, td) {
+  padding: .25rem .5rem;
+}
+
+.report-table thead > tr > th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  vertical-align: bottom;
+  background-color: var(--report-table-head, #10233f);
+  color: var(--report-heading-text, #fff);
+  border-block-end: 1px solid var(--tm-border, #cbd5e1);
+  white-space: normal;
+  text-wrap: balance;
+  max-inline-size: 9rem;
+  overflow-wrap: anywhere;
+}
+
+:where(.report-table tbody > tr) {
+  background-color: var(--tm-surface, #fff);
+}
+
+.report-table :is(th, td)[data-report-key] {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 1px 0 var(--tm-border, #cbd5e1);
+}
+
+.report-table tbody [data-report-key] {
+  z-index: 1;
+  background-color: inherit;
+}
+
+.report-table thead [data-report-key] {
+  z-index: 3;
+}
+
+.report-table :is(.report-number, [data-report-number]) {
+  text-align: right;
+}
+
+.report-table tbody :is(.report-number, [data-report-number]) {
+  white-space: nowrap;
+}
+
+.report-table .report-note {
+  display: block;
+  max-inline-size: 22ch;
+  font-size: .6875rem;
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.report-table .report-note-inline {
+  display: inline;
+  white-space: nowrap;
+}
+
+.report-table .report-detail {
+  max-inline-size: 38ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.report-table .report-cell-details[open] {
+  min-inline-size: 16rem;
+  max-inline-size: 26rem;
+  white-space: normal;
+  text-align: left;
+  font-size: .75rem;
+}
+
+.report-table thead button {
+  min-block-size: 1.5rem;
+  text-align: inherit;
+}
+
+.report-information {
+  margin-block: .375rem;
+  font-size: .75rem;
+}
+
+.report-information > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.report-information > div {
+  margin-block-start: .25rem;
+}
+
+@media (pointer: coarse) {
+  .report-toolbar :is(button, select, input),
+  .report-table :is(button, summary),
+  .report-information > summary {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .report-table-scroll {
+    max-block-size: 68dvh;
+  }
+
+  .report-table :is(th, td)[data-report-key] {
+    max-inline-size: min(9rem, 36vw);
+  }
+}
+
+@media (min-width: 640px) and (pointer: fine) {
+  .report-toolbar :is(button, select, input).min-h-11 {
+    min-block-size: 2rem;
+  }
+}

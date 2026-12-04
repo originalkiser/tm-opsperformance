@@ -39,6 +39,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Reports
 
+- [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)

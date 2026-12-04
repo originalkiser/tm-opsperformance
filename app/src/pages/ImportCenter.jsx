@@ -19,7 +19,7 @@ export default function ImportCenter({ monthlyBudget = false } = {}) {
 
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar />
-    <main className="mx-auto max-w-screen-2xl space-y-5 p-4 sm:p-6">
+    <main className="mx-auto max-w-screen-2xl report-toolbar space-y-2 p-2 sm:p-3">
       <h1 className="text-2xl font-bold">Import Center</h1>
       {authorized ? <>
         <nav aria-label="Import Center" className="flex flex-wrap gap-2">

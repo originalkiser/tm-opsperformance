@@ -166,14 +166,14 @@ export default function OwnershipLogReport({ locations }) {
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="w-full text-xs font-brand border-collapse">
+      <div role="region" aria-label="Ownership log" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
+        <table className="report-table text-xs font-brand">
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-              <th className="px-3 py-2 text-left">Site</th>
+              <th data-report-key className="text-left">Site</th>
               <th className="px-3 py-2 text-center">Today's Status</th>
               <th className="px-3 py-2 text-center">Last Post</th>
-              <th className="px-3 py-2 text-center">Yesterday Conv %</th>
+              <th className="px-3 py-2 report-number">Yesterday<br />Conv %</th>
               <th className="px-3 py-2 text-left">Biggest Challenge</th>
               <th className="px-2 py-2" />
             </tr>
@@ -185,10 +185,10 @@ export default function OwnershipLogReport({ locations }) {
               const status = ownershipLogStatus(isToday ? entry : null, loc.timezone)
               return (
                 <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
-                  <td className="px-3 py-2 font-semibold text-tm-blue dark:text-tm-teal whitespace-nowrap">{loc.name}</td>
+                  <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>
                   <td className="px-3 py-2 text-center"><StatusBadge status={status} /></td>
                   <td className="px-3 py-2 text-center text-gray-600 dark:text-tm-dark-text">{fmtDate(entry?.log_date)}</td>
-                  <td className="px-3 py-2 text-center text-gray-600 dark:text-tm-dark-text">{entry?.yesterday_conversion_pct != null ? `${entry.yesterday_conversion_pct}%` : '—'}</td>
+                  <td className="px-3 py-2 report-number text-gray-600 dark:text-tm-dark-text">{entry?.yesterday_conversion_pct != null ? `${entry.yesterday_conversion_pct}%` : '—'}</td>
                   <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[240px] truncate" title={entry?.biggest_challenge}>{entry?.biggest_challenge || '—'}</td>
                   <td className="px-2 py-2 text-center">
                     <button onClick={() => setEditingLoc(loc)} title="Edit this site's post"

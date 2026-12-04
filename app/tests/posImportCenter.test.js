@@ -95,6 +95,7 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
   const { importTypes } = await import('../src/utils/posImportCenter.js')
   const seen = [], saved = []
   const h = locationHelpHarness('pages/PosImportCenter', {
+    ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
     coverageRows, groupImportDates, importJobReady, importTypes, supersededCommissionJobs,

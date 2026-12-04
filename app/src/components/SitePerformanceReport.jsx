@@ -1,8 +1,10 @@
+import ReportInformation from './ReportInformation'
 import useReportNetMembers from '../hooks/useReportNetMembers'
 import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
 import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { PerformanceTable } from './SiteMetricTable'
+import { fmtDateRange } from './DateSelector'
 import TmLoader from './TmLoader'
 import { budgetReportPeriod } from '../utils/budgetReportRows.js'
 import { POS_START } from '../utils/posImportStorage.js'
@@ -35,12 +37,14 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     return [id, leader && { ...leader, ...coverage, provisional: coverage.provisional || coverage.verified < site.expected }]
   }))
   return <>
-    <p className="text-xs mb-3 text-gray-500">Business dates {range.start}{range.start !== range.end && ' through ' + range.end} · {imported} of {expected} location-days imported.</p>
-    {supported ? <p className="text-xs mb-3 text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
-      : <p className="text-xs mb-3 text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
+    <p className="text-xs mb-1 text-gray-500">Business dates {fmtDateRange(range.start, range.end)} · {imported} of {expected} location-days imported.</p>
+    <ReportInformation>
+    {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
+      : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
+    <p className="text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires matching revenue and wash dates.</p>
+    </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
-    <p className="text-xs mb-3 text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires matching revenue and wash dates.</p>
     <PerformanceTable tableId="reports-sites" source={{ totals: [], notes: [], sites, sellers }}
       netMembers={net.values} locations={locations} dateRange={range} budgetRows={supported ? report.rows : undefined} />
     <details className="mt-3 text-xs">

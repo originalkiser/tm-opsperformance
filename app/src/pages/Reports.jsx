@@ -403,8 +403,8 @@ export default function Reports() {
         {/* Main content */}
         <main className="tm-reports-main flex-1 overflow-y-auto">
           {/* Sticky filter bar */}
-          <div className="tm-reports-toolbar sticky top-0 z-20 bg-tm-cream dark:bg-tm-dark-bg border-b border-gray-200 dark:border-tm-dark-border shadow-sm">
-            <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="tm-reports-toolbar report-toolbar sticky top-0 z-20 bg-tm-cream dark:bg-tm-dark-bg border-b border-gray-200 dark:border-tm-dark-border shadow-sm">
+            <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
               <div className="tm-reports-heading flex items-center gap-3">
                 <h2 className="font-brand font-bold text-tm-blue dark:text-tm-teal text-base tracking-wide">
                   {section.label}
@@ -414,7 +414,7 @@ export default function Reports() {
                 <div role="group" aria-label={section.label + ' views'} className="flex flex-wrap gap-2">
                   {sectionViews.map(view => <button key={view.id} type="button" aria-pressed={view.id === activeReport}
                     onClick={() => handleReportChange(view.id)}
-                    className="min-h-11 rounded-md border border-current px-3 text-sm font-semibold aria-pressed:bg-tm-teal aria-pressed:text-tm-navy">
+                    className="min-h-11 rounded-md border border-slate-400 px-3 text-sm font-semibold text-white aria-pressed:bg-tm-teal aria-pressed:text-tm-navy">
                     {view.label}
                   </button>)}
                 </div>
@@ -461,7 +461,7 @@ export default function Reports() {
           </div>
 
           {/* Report content */}
-          <div className="tm-reports-content px-5 py-6">
+          <div className="tm-reports-content px-3 py-2">
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {/* Network Day View */}
             {activeReport === 'network' && (
@@ -470,7 +470,7 @@ export default function Reports() {
 
             {/* Site Performance */}
             {activeReport === 'sites' && (
-              <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+              <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                 <SitePerformanceReport locations={visibleLocations} scoringLocations={budgetLocations} dateRange={dateRange}
                   canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />
               </div>
@@ -479,8 +479,8 @@ export default function Reports() {
             {/* Team Sales */}
             {activeReport === 'team' && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-4 font-brand">{rangeLabel}</p>
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
+                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{rangeLabel}</p>
                   <TeamSalesTable data={filterLogs(teamLogState?.scope === teamScope ? teamLogState.rows : [])} dataComplete={teamLogState?.scope === teamScope && teamLogState.complete} locations={visibleLocations} dateRange={dateRange} />
                 </div>
               )
@@ -489,7 +489,7 @@ export default function Reports() {
             {/* Daily Trends */}
             {activeReport === 'daily' && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <DailyTrendsSection
                     logs={trendLogs}
                     dark={dark}
@@ -505,8 +505,8 @@ export default function Reports() {
             {/* Day of Week */}
             {activeReport === 'dow' && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-4 font-brand">{rangeLabel}</p>
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
+                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{rangeLabel}</p>
                   <DayOfWeekSection
                     logs={filterLogs(logs)}
                     locations={visibleLocations}
@@ -522,7 +522,7 @@ export default function Reports() {
               snapshotLoading ? <div className="flex justify-center py-12"><TmLoader /></div> : !snapshotLocId ? (
                 <p className="text-gray-400 dark:text-tm-dark-muted text-sm py-6">Select a site above to view the snapshot.</p>
               ) : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <DailySnapshot
                     rows={snapshotRows}
                     date={snapshotDate}
@@ -539,7 +539,7 @@ export default function Reports() {
               !monthlyLocId ? (
                 <p className="text-gray-400 dark:text-tm-dark-muted text-sm py-6">Select a site above to view the monthly rollup.</p>
               ) : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <MonthlyRollup
                     locationId={monthlyLocId}
                     dateStart={dateRange.start}
@@ -555,7 +555,7 @@ export default function Reports() {
             {/* Downtime */}
             {activeReport === 'downtime' && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+                <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-2 font-brand">{rangeLabel}</p>
                   <DowntimeSection
                     logs={downtimeLogs.filter(r => visibleLocations.some(l => l.id === r.location_id))}
