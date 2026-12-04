@@ -18,14 +18,16 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Reports hierarchy
 
+Scroll inside the report table to keep column headings visible. On wide tables, scroll sideways to see more columns while the location, employee or workbook stays visible where supported. On a phone, swipe inside the table. Expand **Report Information** for calculation notes, date rules and source explanations. Coverage and data warnings appear with the results.
+
 | Sidebar section | Subviews and controls |
 |---|---|
-| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, open Score/Source details and Export. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
 | Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
 | Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Edit scores in AM Entry, with site-level entry in Site Entry. |
-| Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, Dates/filters/reporting rules disclosure, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
+| Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, **Dates and filters** and **Report Information** disclosures, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
 
 ## Administration directory
 
@@ -47,7 +49,8 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 | Product classification | When an unknown item is shown in review, select Basic, Good, Better, Best or Non-Tier and re-preview as prompted. Classification permission and sale/reactivation eligibility are separate. Previously saved rows require the explicit audited correction/reprocess flow. |
 | DRB membership coverage | Set **Business date from** and **Through** to the verified export period. Check **DRB source has been externally validated** and select **Preview again**. Review **No workbook rows for** against the expected locations. Under **DRB coverage locations**, select a location with no rows only when source evidence confirms zero transactions. Verify every selected site and date before checking the coverage confirmation and saving. |
 | Micrologic Unlimited Detailed | Upload the original workbook, including activity sections with one record. Review each activity category and any unmapped plan before saving. Only eligible new memberships can receive employee sales credit. |
-| Micrologic Sales Commissions | Verify the printed site and report period in preview. An original with zero signup units can be saved and confirms zero commission activity for its reporting period. Explicit approval is required to replace an existing report when preview requests it. |
+| Confirm Unlimited Detailed zero activity | After verifying that Micrologic had no transaction activity, open **Confirm Unlimited Detailed zero activity** in POS Reports. Select one Micrologic location and a completed business date, enter the source evidence without customer details, then select **Confirm zero activity**. The audit records the reviewer, date, time and evidence. Existing saved activity prevents confirmation. Activity saved later takes precedence while preserving the audit. An unverified date stays open until evidence is recorded. |
+| Micrologic Sales Commissions | Verify the printed site and period, category subtotals, gross signups, refunds, net signups, and the kiosk split. Employee sales credit excludes refunds, kiosk activity and unidentified products. A workbook with zero gross signups and zero refunds confirms zero commission activity. Approve any replacement explicitly when prompted. |
 | Coverage and history | Use **From**, **Through**, **Report**, and **Location** to review completed business dates, then read **Coverage**, **Dates to review**, and **Reconciliation** independently. Use **Import history** for the saved filename, business dates, timestamp, and rejection or replacement outcome. |
 | GSR comparisons and historical reprocessing | Open the existing dedicated page from POS Reports, choose matching business dates/sites, review DB/POS evidence and select a correction scope before confirming. Preserve attribution and use existing replay safeguards. |
 | Membership review and legacy reconciliation | Open the existing reconciliation workspace. Review imports, identity aliases, unresolved names and historical corrections. Authorized reviewers make approved attribution corrections separately from product tiers or new import confirmation. |
@@ -80,6 +83,10 @@ Open **AM Entry → Leadership Workspace**. Choose **Week containing** to review
 Private discussion, PTO details, coaching, review notes, damage claims and improper sales audit responses are restricted to the creator and reviewer while they retain leadership scope. The GM can read the completed shared recap and assigned actions. Keep personnel details out of recap text and shared action fields.
 
 ### Monday and Friday
+
+The **Performance and coverage snapshot** shows a row for each selected market location and a market subtotal. On Friday, the performance periods are WTD and MTD. On Monday, they are Last Week and MTD. Daily and weekly checklist tables use WTD or Last Week respectively and preserve the checklist reporting rules in effect for each period. Unscored pending weeks stay outside the expected and completed counts.
+
+Scroll inside wide tables to keep the site column visible. Open **Report Information** for metric definitions and dates. **N/A** identifies unavailable figures and an asterisk identifies partial data. Published and completed records keep their saved snapshot.
 
 - For Monday, choose **New meeting**, select a market and Monday date, then enter leadership, Marketing, HR, newsletter and operational updates. Review Last Week and MTD for the market and each site, record priorities and actions, and save or complete.
 - For Friday, choose **New briefing**, select a market and Friday date, and review WTD and MTD. Enter company and market updates, weekend revenue and membership targets, staffing, sales and equipment readiness, and expectations. **Publish briefing** freezes the briefing and records eligible GM recipients. No live call is required.

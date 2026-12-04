@@ -163,13 +163,13 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
   const TableHeader = ({ extraCols = [] }) => (
     <thead>
       <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border text-left font-brand font-semibold text-[11px] w-28">DATE</th>
+        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border text-left font-brand font-semibold text-[11px]" data-report-key>DATE</th>
         {activeEmployees.map(emp => (
-          <th key={emp} className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px] min-w-[70px]">{emp}</th>
+          <th key={emp} className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px]">{emp}</th>
         ))}
-        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px] min-w-[60px]">Total</th>
+        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px]">Total</th>
         {extraCols.map(({ label, cls = '' }) => (
-          <th key={label} className={`px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px] min-w-[70px] ${cls}`}>{label}</th>
+          <th key={label} className={`px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px] ${cls}`}>{label}</th>
         ))}
       </tr>
     </thead>
@@ -177,12 +177,12 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   const TotalRow = ({ cells, extraCells = [] }) => (
     <tr className="bg-tm-sky/20 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">
-      <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-[11px] dark:text-tm-dark-text">Total</td>
+      <td className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 report-number font-brand text-[11px] dark:text-tm-dark-text">Total</td>
       {cells.map((val, i) => (
-        <td key={i} className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-[11px] dark:text-tm-dark-text">{val}</td>
+        <td key={i} className="border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 report-number font-brand text-[11px] dark:text-tm-dark-text">{val}</td>
       ))}
       {extraCells.map(({ val, cls = '' }, i) => (
-        <td key={i} className={`border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-[11px] ${cls}`}>{val}</td>
+        <td key={i} className={`border border-gray-300 dark:border-tm-dark-border px-2 py-1.5 report-number font-brand text-[11px] ${cls}`}>{val}</td>
       ))}
     </tr>
   )
@@ -210,13 +210,13 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label={title} accent={accentClass} />
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-[11px] w-full">
+        <div role="region" aria-label={title} tabIndex={0} className="report-table-scroll">
+          <table className="report-table">
             <TableHeader />
             <tbody>
               {activeDays.map((dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
+                  <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
                     {asOfTime(dateStr) && (
                       <div className="text-[9px] text-tm-teal font-normal whitespace-nowrap">(as of {asOfTime(dateStr)})</div>
@@ -225,12 +225,12 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
                   {activeEmployees.map(emp => {
                     const val = empCellVal(dateStr, emp)
                     return (
-                      <td key={emp} className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand dark:text-tm-dark-text">
+                      <td key={emp} className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-brand dark:text-tm-dark-text">
                         {fmtNum(val)}
                       </td>
                     )
                   })}
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold font-brand dark:text-tm-dark-text">
+                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-semibold font-brand dark:text-tm-dark-text">
                     {shopCellVal(dateStr) == null ? '—' : fmtNum(shopCellVal(dateStr))}
                   </td>
                 </tr>
@@ -301,24 +301,24 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label="CONVERSION %" accent="bg-orange-600" />
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-[11px] w-full">
+        <div role="region" aria-label="Monthly conversion" tabIndex={0} className="report-table-scroll">
+          <table className="report-table">
             <TableHeader extraCols={[{ label: 'Total', cls: 'bg-orange-600' }]} />
             <tbody>
               {activeDays.map((dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
+                  <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
                     {asOfTime(dateStr) && (
                       <div className="text-[9px] text-tm-teal font-normal whitespace-nowrap">(as of {asOfTime(dateStr)})</div>
                     )}
                   </td>
                   {activeEmployees.map(emp => (
-                    <td key={emp} className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold font-brand ${convCls(empDayConv(dateStr, emp), metricThresholds)}`}>
+                    <td key={emp} className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-semibold font-brand ${convCls(empDayConv(dateStr, emp), metricThresholds)}`}>
                       {empDayConv(dateStr, emp)}
                     </td>
                   ))}
-                  <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold font-brand ${convCls(shopDayConv(dateStr), metricThresholds)}`}>
+                  <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-semibold font-brand ${convCls(shopDayConv(dateStr), metricThresholds)}`}>
                     {shopDayConv(dateStr)}
                   </td>
                 </tr>
@@ -378,24 +378,24 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label="P-MIX %" accent="bg-orange-600" />
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-[11px] w-full">
+        <div role="region" aria-label="Monthly P-Mix" tabIndex={0} className="report-table-scroll">
+          <table className="report-table">
             <TableHeader extraCols={[{ label: 'Total', cls: 'bg-orange-600' }]} />
             <tbody>
               {activeDays.map((dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
+                  <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
                     {asOfTime(dateStr) && (
                       <div className="text-[9px] text-tm-teal font-normal whitespace-nowrap">(as of {asOfTime(dateStr)})</div>
                     )}
                   </td>
                   {activeEmployees.map(emp => (
-                    <td key={emp} className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold font-brand ${pmixCls(empDayPmix(dateStr, emp), metricThresholds)}`}>
+                    <td key={emp} className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-semibold font-brand ${pmixCls(empDayPmix(dateStr, emp), metricThresholds)}`}>
                       {empDayPmix(dateStr, emp)}
                     </td>
                   ))}
-                  <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-semibold font-brand ${pmixCls(shopDayPmix(dateStr), metricThresholds)}`}>
+                  <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number font-semibold font-brand ${pmixCls(shopDayPmix(dateStr), metricThresholds)}`}>
                     {shopDayPmix(dateStr)}
                   </td>
                 </tr>

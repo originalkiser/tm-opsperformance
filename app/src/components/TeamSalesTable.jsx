@@ -1,3 +1,4 @@
+import ReportInformation from './ReportInformation'
 import { useTeamSalesIdentities } from '../hooks/useTeamSalesIdentities'
 import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { joinTeamSalesPos, summarizeTeamSalesCoverage, teamSalesPosTotals } from '../utils/teamSalesPos.js'
@@ -100,31 +101,31 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   }
 
   const TableHead = ({ cols }) => <thead><tr className="bg-tm-blue dark:bg-tm-navy text-white">
-    {cols.map(c => <th key={c.key} scope="col" aria-sort={sort.col === c.key ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'} className={`${thCls} text-left`}>
-      <button type="button" className="w-full text-left focus-visible:outline focus-visible:outline-2" onClick={() => toggleSort(c.key)}>{c.label}<span aria-hidden="true" className="ml-1 text-[10px]">{sort.col === c.key ? sort.dir === 'asc' ? '↑' : '↓' : '↕'}</span></button>
+    {cols.map(c => <th key={c.key} scope="col" data-report-key={c.key === 'name' || undefined} data-report-number={c.type !== 'text' || undefined} aria-sort={sort.col === c.key ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'} className={`${thCls} text-left`}>
+      <button type="button" className="w-full focus-visible:outline focus-visible:outline-2" onClick={() => toggleSort(c.key)}>{c.label}<span aria-hidden="true" className="ml-1 text-[10px]">{sort.col === c.key ? sort.dir === 'asc' ? '↑' : '↓' : '↕'}</span></button>
     </th>)}
   </tr></thead>
 
   const Table = ({ rows, showSite }) => {
     const cols = showSite ? COLS : COLS.filter(c => c.key !== 'site')
     const total = totals(rows).filter((_, i) => showSite || i !== 2)
-    return <div className="overflow-x-auto"><table className="w-full border-collapse text-xs">
+    return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll"><table className="report-table text-xs">
       <caption className="sr-only">Team Member Sales leaderboard, {fmtDateRange(dateRange.start, dateRange.end)}</caption>
       <TableHead cols={cols} />
       <tbody>
         {sortEmployeeRows(rows, sort).map((r, i) => <tr key={r.key} className={i % 2 === 0 ? 'bg-[#f0f9f8] dark:bg-tm-dark-row-alt' : 'bg-white dark:bg-tm-dark-surface'}>
-          <td className={`${cell} whitespace-nowrap`}>{rankLabel(r)}</td>
-          <td className={`${cell} font-medium font-brand`}>{r.name}</td>
+          <td className={`${cell} report-number`}>{rankLabel(r)}</td>
+          <th scope="row" data-report-key className={`${cell} text-left font-medium font-brand`}>{r.name}</th>
           {showSite && <td className={`${cell} text-xs`}>{r.site}</td>}
-          <td className={`${cell} text-center font-mono`}>{countLabel(r.ms)}</td>
-          <td className={`${cell} text-center`}>{posLabel(r.posSales)}{r.posIssue && <span className="block text-xs">{r.posIssue}</span>}{posMixLabel(r) && <span className="block text-xs">{posMixLabel(r)}</span>}</td>
-          <td className={`${cell} text-center`}><span className={differenceColor(r.difference)}>{differenceLabel(r.difference)}</span>{r.differenceIssue && <span className="block text-xs">{r.differenceIssue}</span>}</td>
-          <td className={`${cell} text-center font-mono`}>{countLabel(r.opp)}</td>
-          <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 text-center font-semibold ${convCls(r.conversion)}`}>{r.conversion}</td>
-          <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 text-center font-semibold ${pmixCls(r.p_mix)}`}>{r.p_mix}</td>
-          <td className={`${cell} text-center`}>{r.posOnly ? '—' : <EmployeeScoreDetails row={r} />}</td>
+          <td className={`${cell} report-number tabular-nums`}>{countLabel(r.ms)}</td>
+          <td className={`${cell} report-number`}>{posLabel(r.posSales)}{r.posIssue && <span className="report-note">{r.posIssue}</span>}{posMixLabel(r) && <span className="report-note">{posMixLabel(r)}</span>}</td>
+          <td className={`${cell} report-number`}><span className={differenceColor(r.difference)}>{differenceLabel(r.difference)}</span>{r.differenceIssue && <span className="report-note">{r.differenceIssue}</span>}</td>
+          <td className={`${cell} report-number tabular-nums`}>{countLabel(r.opp)}</td>
+          <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 report-number font-semibold ${convCls(r.conversion)}`}>{r.conversion}</td>
+          <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 report-number font-semibold ${pmixCls(r.p_mix)}`}>{r.p_mix}</td>
+          <td className={`${cell} report-number`}>{r.posOnly ? '—' : <EmployeeScoreDetails row={r} />}</td>
         </tr>)}
-        <tr className="bg-tm-sky/25 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">{total.map((v, i) => <td key={cols[i].key} className={`${cell} text-center`}>
+        <tr className="bg-tm-sky/25 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">{total.map((v, i) => <td key={cols[i].key} data-report-key={cols[i].key === 'name' || undefined} data-report-number={cols[i].type !== 'text' || undefined} className={cell}>
           {cols[i].key === 'difference' ? <span className={differenceColor(v)}>{differenceLabel(v)}</span> :
             cols[i].key === 'posSales' ? posLabel(v) : v === '' ? '—' : v}
         </td>)}</tr>
@@ -143,17 +144,19 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
         {scope.active_only && ' · Active POS users only'}
       </p>)}
     </details>}
-    <p className="text-xs mb-2">Difference = TM Ops Sales − POS Verified Sales.</p>
     {identities?.incomplete && <p role="status" className="text-xs mb-2">Some roster identities could not be verified.</p>}
-    <p className="text-xs mb-2">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules. <button className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button></p>
-    <p className="text-xs mb-2 text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
-    <p className="text-xs mb-3 text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
+    <ReportInformation>
+    <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
+    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules. <button className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button></p>
+    <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
+    <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
+    </ReportInformation>
     {performance.rows.some(r => !r.qualified) && <p role="status" className="text-xs mb-3 text-amber-800 dark:text-amber-300">Incomplete or invalid data has no score or official rank. See each unranked employee’s data issue for the reason.</p>}
     {attributionNotes.length > 0 && <details className="text-xs mb-3 text-amber-800 dark:text-amber-300">
       <summary className="cursor-pointer">Attribution notes · {attributionNotes.length} site-days</summary>
       {attributionNotes.map(day => <p key={`${day.locationId}:${day.date}`}>{day.site} · {day.date}: {day.issues.join('; ')}</p>)}
     </details>}
-    <div className="flex flex-wrap justify-end gap-2 mb-3">
+    <div className="flex flex-wrap justify-end gap-2 mb-1.5">
       <ExportMenu items={[
         { label: 'Excel (.xlsx)', run: () => exportXlsx(exportSpec) },
         { label: 'PDF', run: () => exportPdf(exportSpec) },

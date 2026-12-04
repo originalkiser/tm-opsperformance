@@ -5,13 +5,15 @@ import useBudgetReport from '../hooks/useBudgetReport'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 import { fetchChecklistCompliance, summarizeCompliance, buildComplianceRows } from '../utils/checklistCompliance.js'
+import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.js'
+import { MarketPerformance, MarketCompliance, MarketReportInformation } from './MarketSnapshotTables'
 import { meetingRanges } from './meetingModel.js'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const number = new Intl.NumberFormat('en-US')
 const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms', 'Membership sales', number], ['rpc', 'RPC', money]]
 
-function CapturePeriod({ locations, range, capture }) {
+function CapturePeriod({ locations, range, capture, market }) {
   const month = range.label === 'MTD' && range.end >= range.start
   const budgetSites = useMemo(() => locations.filter(site => site.show_budget_tracking), [locations])
   const budget = useBudgetReport(budgetSites, month ? shiftDate(range.end, 1) : null)
@@ -32,18 +34,23 @@ function CapturePeriod({ locations, range, capture }) {
         revenueDays: values.coverage.revenue.days,
       }
     }
-    const period = { ...range, warnings: [...sources.errors, ...(month && budget.error ? [budget.error] : [])], rows: [
+    const warnings = [...sources.errors, ...(month && budget.error ? [budget.error] : [])]
+    const period = { ...range, warnings, rows: market
+      ? marketPerformanceRows(sites, range, sources.logs, month && !budget.error ? budget.rows : [])
+      : [
       ...(sites.length > 1 ? [row('Market total', sites)] : []),
       ...sites.map(site => row(site.location.name, [site])),
     ] }
     capture(previous => JSON.stringify(previous) === JSON.stringify(period) ? previous : period)
-  }, [sources, locations, range, capture, month, budget.loading, budget.rows, budget.error])
+  }, [sources, locations, range, capture, month, market, budget.loading, budget.rows, budget.error])
   return null
 }
 
 export function SnapshotView({ snapshot }) {
   return <div className="space-y-3">
-    {(snapshot.periods || []).map(period => <div key={period.label} className="space-y-1">
+    {snapshot.layout === 'market-v1' && <MarketReportInformation />}
+    {(snapshot.periods || []).map(period => snapshot.layout === 'market-v1'
+      ? <MarketPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.warnings.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
       <div className="overflow-x-auto">
@@ -59,6 +66,7 @@ export function SnapshotView({ snapshot }) {
         </table>
       </div>
     </div>)}
+    {snapshot.marketCompliance?.map(table => <MarketCompliance key={table.cadence} table={table} />)}
     {snapshot.compliance?.map(item => <p key={item.cadence} className="text-sm">
       {item.cadence === 'daily' ? 'Daily checklist' : 'Weekly checklist'} compliance: {item.submitted}/{item.expected} complete periods
     </p>)}
@@ -69,15 +77,26 @@ export function SnapshotView({ snapshot }) {
 export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
   const first = ranges[0]
+  const market = kind !== 'one_on_one'
   const blank = range => range.end < range.start ? { ...range, rows: [], warnings: ['No completed business dates in this period.'] } : null
   const [firstPeriod, setFirstPeriod] = useState(() => blank(ranges[0]))
   const [secondPeriod, setSecondPeriod] = useState(() => blank(ranges[1]))
   const [compliance, setCompliance] = useState(null)
   useEffect(() => {
-    if (kind !== 'one_on_one') return
+    if (first.end < first.start) {
+      setCompliance(market ? {
+        marketCompliance: marketChecklistTables({ locations: [], submissions: [] }, locations, first),
+        complianceError: 'No completed business dates are available for checklist scoring.',
+      } : { complianceError: 'No completed business dates are available for checklist scoring.' })
+      return
+    }
     let active = true
     fetchChecklistCompliance(supabase, first).then(data => {
       if (!active) return
+      if (market) {
+        setCompliance({ marketCompliance: marketChecklistTables(data, locations, first) })
+        return
+      }
       const ids = new Set(locations.map(site => site.id))
       const scoped = { ...data, locations: data.locations.filter(site => ids.has(site.id)) }
       setCompliance({ compliance: ['daily','weekly'].map(cadence => {
@@ -85,16 +104,25 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
         const total = summarizeCompliance(rows)
         return { cadence, submitted: total.complete, expected: total.total }
       }) })
-    }).catch(() => { if (active) setCompliance({ complianceError: 'Checklist compliance could not be loaded for this snapshot.' }) })
+    }).catch(() => {
+      if (active) setCompliance({
+        ...(market ? { marketCompliance: marketChecklistTables({ locations: [], submissions: [] }, locations, first) } : {}),
+        complianceError: 'Checklist compliance could not be loaded for this snapshot.',
+      })
+    })
     return () => { active = false }
-  }, [kind, first, locations])
-  const ready = !!firstPeriod && !!secondPeriod && (kind !== 'one_on_one' || compliance)
-  const snapshot = useMemo(() => ready ? { periods: [firstPeriod, secondPeriod], ...compliance } : null,
-    [ready, firstPeriod, secondPeriod, compliance])
-  useEffect(() => { if (snapshot) onCapture(snapshot) }, [snapshot, onCapture])
+  }, [market, first, locations])
+  const snapshot = useMemo(() => ({
+    ...(market ? { layout: 'market-v1' } : {}),
+    periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
+  }), [market, firstPeriod, secondPeriod, compliance])
+  useEffect(() => {
+    if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
+  }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture])
   return <div className="space-y-2">
-    <CapturePeriod locations={locations} range={first} capture={setFirstPeriod} />
-    <CapturePeriod locations={locations} range={ranges[1]} capture={setSecondPeriod} />
-    {snapshot ? <SnapshotView snapshot={snapshot} /> : <p role="status">Loading POS, Budget Tracker and checklist coverage…</p>}
+    <CapturePeriod locations={locations} range={first} market={market} capture={setFirstPeriod} />
+    <CapturePeriod locations={locations} range={ranges[1]} market={market} capture={setSecondPeriod} />
+    {(!firstPeriod || !secondPeriod || !compliance) && <p role="status">Loading POS, Budget Tracker and checklist coverage…</p>}
+    <SnapshotView snapshot={snapshot} />
   </div>
 }

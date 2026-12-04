@@ -1,3 +1,4 @@
+import ReportInformation from '../components/ReportInformation'
 import PosProductReview from '../components/PosProductReview'
 import { posUsername, saveMembershipProductTier } from '../utils/posMembership.js'
 import { useEffect, useRef, useState } from 'react'
@@ -8,7 +9,7 @@ import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
 import { POS_START } from '../utils/posImportStorage'
 import { coverageRows, groupImportDates, importJobReady, importTypes, inspectImportWorkbook, previewImportWorkbook, saveImportWorkbook, supersededCommissionJobs } from '../utils/posImportCenter'
 
-const panel = 'min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface'
+const panel = 'min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const control = 'min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
 const button = 'min-h-11 rounded-md bg-tm-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-tm-teal dark:text-tm-navy'
 const badge = {
@@ -17,35 +18,37 @@ const badge = {
   'Missing Report': 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
   'Import Failed': 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
 }
-const dates = ranges => ranges.map(({ start, end }) => start === end ? start : `${start} to ${end}`).join(', ') || '—'
+const businessDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const shortDay = day => /^\d{4}-\d{2}-\d{2}$/.test(day) ? businessDate.format(new Date(`${day}T00:00:00Z`)) : '—'
+const dates = ranges => ranges.map(({ start, end }) => start === end ? shortDay(start) : start.slice(0, 4) === end.slice(0, 4) ? `${shortDay(start)} – ${shortDay(end)}` : `${start} – ${end}`).join(', ') || '—'
 const locationLabel = ({ site_code, name }) => !name || site_code === name || site_code.endsWith(`-${name}`)
   ? site_code : `${site_code} · ${name}`
-const formatTime = value => value ? new Date(value).toLocaleString() : '—'
+const formatTime = value => value ? new Date(value).toLocaleString(undefined, {year: '2-digit', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '—'
 const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.needsValidation ? 'Confirm DRB validation'
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
 
 function Coverage({ rows }) {
   const dateList = days => dates(groupImportDates(days))
-  return <div className="overflow-x-auto">
-    <table className="w-full text-left text-sm">
-      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
+  return <div role="region" aria-label="Import coverage" tabIndex={0} className="report-table-scroll">
+    <table className="report-table text-left text-sm">
+      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} data-report-key={label === 'Location' || undefined} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
-        <th scope="row" className="px-3 py-2 font-semibold">{locationLabel(row)}</th>
+        <th scope="row" data-report-key className="font-semibold">{locationLabel(row)}</th>
         <td className="px-3 py-2">{importTypes[row.kind]}</td>
-        <td className="min-w-40 px-3 py-2">
+        <td className="report-detail px-3 py-2">
           <span className={`inline-block rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span>
-          <div>Covered: {dateList(row.covered)}</div>
+          <span className="ml-1 text-[11px]">Covered: {dateList(row.covered)}</span>
           {!!row.zeroActivity.length && <div>Confirmed Zero Activity: {dateList(row.zeroActivity)}</div>}
           {!!row.closed.length && <div>Closed: {dateList(row.closed)}</div>}
         </td>
-        <td className="min-w-40 px-3 py-2">
+        <td className="report-detail px-3 py-2">
           {!!row.missing.length && <div>Missing Report: {dateList(row.missing)}</div>}
           {!!row.failed.length && <div>Import Failed: {dateList(row.failed)}</div>}
           {!!row.unverified.length && <div>Unverified: {dateList(row.unverified)}</div>}
           {!!row.gsrZero.length && <div>GSR zero sales: {dateList(row.gsrZero)}</div>}
           {!row.missing.length && !row.failed.length && !row.unverified.length && !row.gsrZero.length && '—'}
         </td>
-        <td className="min-w-40 px-3 py-2">{row.reconciliationStatus ? <details>
+        <td className="report-detail px-3 py-2">{row.reconciliationStatus ? <details>
           <summary className={`cursor-pointer rounded px-2 py-1 font-semibold ${badge[row.reconciliationStatus]}`}>{row.reconciliationStatus}</summary>
           <ul className="mt-1 space-y-1">{row.differences.map(item => <li key={item.start}>
             {dates([item])} · Saved {item.saved}
@@ -104,22 +107,70 @@ function Closures({ locations, closures, refresh }) {
   </details>
 }
 
+function MlaZeroActivity({ locations, confirmations, refresh }) {
+  const [site, setSite] = useState(''), [day, setDay] = useState(''), [evidence, setEvidence] = useState('')
+  const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [error, setError] = useState('')
+  const names = new Map(locations.map(location => [location.location_id, locationLabel(location)]))
+  async function confirm(event) {
+    event.preventDefault()
+    if (busy || !site || !day || !evidence.trim()) return
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      const { data, error: failure } = await supabase.rpc('pos_import_center_confirm_mla_zero', {
+        p_location: site, p_date: day, p_evidence: evidence.trim(),
+      })
+      if (failure) throw new Error(failure.message)
+      if (typeof data !== 'boolean') throw new Error('The confirmation could not be verified.')
+      setStatus(data ? 'Zero activity confirmed.' : 'Zero activity was already confirmed for this location and date.')
+      setEvidence('')
+      refresh()
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <details>
+    <summary className="cursor-pointer font-semibold">Confirm Unlimited Detailed zero activity</summary>
+    <form onSubmit={confirm} className="my-3 flex flex-wrap items-end gap-2">
+      <label className="grid gap-1 text-sm">Micrologic location<select className={control} required disabled={busy} value={site}
+        onChange={event => setSite(event.target.value)}>
+        <option value="">Choose a location</option>
+        {locations.map(location => <option key={location.location_id} value={location.location_id}>{locationLabel(location)}</option>)}
+      </select></label>
+      <label className="grid gap-1 text-sm">Business date<input type="date" className={control} required disabled={busy}
+        min={POS_START} value={day} onChange={event => setDay(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Source evidence<input className={control} required maxLength={300} disabled={busy}
+        value={evidence} onChange={event => setEvidence(event.target.value)} /></label>
+      <button className={button} disabled={busy || !site || !day || !evidence.trim()}>Confirm zero activity</button>
+    </form>
+    {status && <p role="status">{status}</p>}
+    {error && <p role="alert">{error}</p>}
+    <ul className="space-y-1 text-sm">{confirmations.map(row => <li key={row.location_id + row.day}>
+      {names.get(row.location_id) || 'Historical location'} · {row.day} · {row.evidence} · {formatTime(row.recorded_at)}
+      {row.superseded && ' · Saved activity now covers this day'}
+    </li>)}</ul>
+  </details>
+}
+
 function History({ entries, locations, page, hasMore, setPage }) {
   const names = new Map(locations.map(site => [site.id, site.site_code]))
   return <>
     {entries.length === 0 && <p className="text-sm">No imports overlap these dates.</p>}
-    {entries.length > 0 && <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-tm-navy text-white"><tr>{['Workbook', 'Report', 'Locations', 'Business dates', 'Status', 'Import results', 'Timestamp'].map(label => <th scope="col" className="px-3 py-2" key={label}>{label}</th>)}</tr></thead>
+    {entries.length > 0 && <div role="region" aria-label="Import history" tabIndex={0} className="report-table-scroll">
+      <table className="report-table text-left">
+        <thead className="bg-tm-navy text-white"><tr>{['Workbook', 'Report', 'Locations', 'Business dates', 'Status', 'Import results', 'Timestamp'].map(label => <th scope="col" data-report-key={label === 'Workbook' || undefined} className="px-3 py-2" key={label}>{label}</th>)}</tr></thead>
         <tbody>{entries.map(entry => <tr key={entry.id} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
-          <th scope="row" className="max-w-56 break-all px-3 py-2 font-semibold">{entry.file_name || 'Filename unavailable for legacy import'}{entry.results.source === 'DRB automation' &&
+          <th scope="row" data-report-key className="font-semibold">{entry.file_name || 'Filename unavailable for legacy import'}{entry.results.source === 'DRB automation' &&
             <span className="block text-xs font-normal">DRB automation</span>}</th>
           <td className="px-3 py-2">{importTypes[entry.kind]}</td>
           <td className="px-3 py-2">{entry.locations.map(id => names.get(id) || 'Historical location').join(', ')}</td>
-          <td className="min-w-32 px-3 py-2">{dates([{ start: entry.starts, end: entry.ends }])}</td>
+          <td className="whitespace-nowrap">{dates([{ start: entry.starts, end: entry.ends }])}</td>
           <td className="px-3 py-2">{entry.state}</td>
           <td className="px-3 py-2">{entry.state === 'Import Failed' ? 'Import rejected' : Object.entries(entry.results).filter(([key]) => key !== 'source').map(([key, value]) => `${key}: ${typeof value === 'boolean' ? value ? 'Yes' : 'No' : value}`).join(' · ')}</td>
-          <td className="min-w-32 px-3 py-2">{formatTime(entry.attempted_at)}</td>
+          <td className="whitespace-nowrap">{formatTime(entry.attempted_at)}</td>
         </tr>)}</tbody>
       </table>
     </div>}
@@ -285,13 +336,13 @@ export default function PosImportCenter() {
   if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
   const coverage = data ? coverageRows(data, start, end).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
-  return <section aria-label="POS Reports" className="space-y-5">
+  return <section aria-label="POS Reports" className="report-toolbar space-y-3">
     <header className="space-y-2">
       <p className="text-sm">Upload daily financial reports and membership workbooks together.</p>
     </header>
     <section className={panel} aria-labelledby="pos-upload-heading">
       <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
-      <div className="rounded-lg border border-dashed border-tm-blue p-4 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
+      <div className="rounded-lg border border-dashed border-tm-blue p-3 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
         <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
           <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
         </label>
@@ -303,23 +354,25 @@ export default function PosImportCenter() {
           <button type="button" className={control} disabled={busy} onClick={() => setJobs([])}>Clear batch</button>
         </div>
       </>}
-      <div className="flex flex-wrap gap-4 text-sm">
+      <div className="flex flex-wrap gap-2 text-sm">
         <Link className="underline" to="/daily-pos-import">GSR comparisons and historical reprocessing</Link>
         <Link className="underline" to="/sales-reconciliation">Membership review and legacy reconciliation</Link>
       </div>
     </section>
     <section className={panel} aria-labelledby="pos-coverage-heading">
       <h2 id="pos-coverage-heading" className="text-lg font-bold">Import coverage</h2>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-sm">From<input className={control} type="date" min={POS_START} value={start} onChange={e => { setStart(e.target.value); setPage(0) }} /></label>
         <label className="grid gap-1 text-sm">Through<input className={control} type="date" min={start} value={end} onChange={e => { setEnd(e.target.value); setPage(0) }} /></label>
         <label className="grid gap-1 text-sm">Report<select className={control} value={type} onChange={e => setType(e.target.value)}><option value="">All eligible reports</option>{Object.entries(importTypes).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label>
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <p className="text-sm">Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Reconciliation compares saved counts with GSR separately.</p>
+      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Reconciliation compares saved counts with GSR separately.</p></ReportInformation>
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
+      {data?.reviewer && <MlaZeroActivity locations={data.coverage.filter(row => row.kind === 'mla-activity')
+        .sort((a, b) => a.site_code.localeCompare(b.site_code))} confirmations={data.mla_zero || []} refresh={() => refresh(n => n + 1)} />}
       {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
       {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
         : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}

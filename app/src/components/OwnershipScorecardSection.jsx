@@ -22,7 +22,6 @@ const CATEGORIES = [
 ]
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, c.lines.join(' ')]))
 const MAX_TOTAL = CATEGORIES.length * 10 // 100 — each category is out of 10
-const COL_W = 'w-20' // fits "Dependability" at this font size in 2 lines
 
 const todayStr = () => {
   const d = new Date()
@@ -248,19 +247,19 @@ export default function OwnershipScorecardSection({ locations, canManage, profil
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-            <table className="w-full text-xs font-brand border-collapse table-fixed">
+          <div role="region" aria-label="Ownership scorecard" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
+            <table className="report-table text-xs font-brand">
               <thead>
                 <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-                  <th className="px-3 py-2 text-left w-28">Site</th>
-                  <th className="px-3 py-2 text-left w-24">Manager</th>
+                  <th data-report-key className="text-left">Site</th>
+                  <th className="text-left">Manager</th>
                   {CATEGORIES.map(c => (
-                    <th key={c.key} className={`px-1 py-2 text-center align-bottom leading-tight ${COL_W}`}>
+                    <th key={c.key} className="report-number">
                       {c.lines.map(line => <div key={line}>{line}</div>)}
                     </th>
                   ))}
-                  <th className="px-3 py-2 text-center w-16">Overall</th>
-                  {canManage && <th className="px-2 py-2 w-12" />}
+                  <th className="px-3 py-2 report-number">Overall</th>
+                  {canManage && <th className="px-2 py-2" />}
                 </tr>
               </thead>
               <tbody>
@@ -268,14 +267,14 @@ export default function OwnershipScorecardSection({ locations, canManage, profil
                   const existing = entries.find(e => e.location_id === loc.id)
                   return (
                     <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
-                      <td className="px-3 py-2 font-semibold text-tm-blue dark:text-tm-teal truncate">{loc.name}</td>
-                      <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text truncate">{existing?.manager_name || '—'}</td>
+                      <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>
+                      <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text report-detail">{existing?.manager_name || '—'}</td>
                       {CATEGORIES.map(c => (
-                        <td key={c.key} className="px-1 py-2 text-center text-gray-600 dark:text-tm-dark-text">{existing?.[c.key] ?? '—'}</td>
+                        <td key={c.key} className="px-1 py-2 report-number text-gray-600 dark:text-tm-dark-text">{existing?.[c.key] ?? '—'}</td>
                       ))}
-                      <td className="px-3 py-2 text-center font-bold text-tm-blue dark:text-tm-teal">{pctLabel(existing)}</td>
+                      <td className="px-3 py-2 report-number font-bold text-tm-blue dark:text-tm-teal">{pctLabel(existing)}</td>
                       {canManage && (
-                        <td className="px-2 py-2 text-center whitespace-nowrap">
+                        <td className="px-2 py-2 report-number whitespace-nowrap">
                           <button onClick={() => setEditingLoc(loc)}
                             className="text-[10px] font-semibold text-tm-teal hover:text-tm-blue dark:hover:text-white transition-colors uppercase tracking-wide">
                             {existing ? 'Edit' : 'Score'}

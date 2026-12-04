@@ -31,17 +31,17 @@
     display: flex;
   }
 
-  .tm-performance .tm-performance-scroll {
+  .tm-performance-cards .tm-performance-scroll {
     overflow: visible;
     border: 0;
   }
 
-  .tm-performance .tm-performance-table {
+  .tm-performance-cards .tm-performance-table {
     display: block;
     min-width: 0;
   }
 
-  .tm-performance-table thead {
+  .tm-performance-cards .tm-performance-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -50,16 +50,16 @@
     white-space: nowrap;
   }
 
-  .tm-performance-table thead button {
+  .tm-performance-cards .tm-performance-table thead button {
     visibility: hidden;
   }
 
-  .tm-performance-table tbody {
+  .tm-performance-cards .tm-performance-table tbody {
     display: grid;
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
 
-  .tm-performance-table tbody tr {
+  .tm-performance-cards .tm-performance-table tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     overflow: hidden;
@@ -67,24 +67,26 @@
     border-radius: 0.75rem;
   }
 
-  .tm-performance-table tbody td {
+  .tm-performance-cards .tm-performance-table tbody td {
     min-width: 0;
     border-width: 0 0 1px;
     overflow-wrap: anywhere;
   }
 
-  .tm-performance-table tbody td:not([data-column]),
-  .tm-performance-table tbody td[data-column='name'] {
+  .tm-performance-cards .tm-performance-table tbody td:not([data-column]),
+  .tm-performance-cards .tm-performance-table tbody td[data-column='name'] {
     grid-column: 1 / -1;
     position: static;
     background: var(--tm-surface);
+    max-inline-size: none;
+    box-shadow: none;
   }
 
-  .tm-performance-table tbody td[data-column]:not([data-column='name']) {
+  .tm-performance-cards .tm-performance-table tbody td[data-column]:not([data-column='name']) {
     text-align: left;
   }
 
-  .tm-performance-table tbody td[data-column]:not([data-column='name'])::before {
+  .tm-performance-cards .tm-performance-table tbody td[data-column]:not([data-column='name'])::before {
     content: attr(data-label) / '';
     display: block;
     color: var(--tm-muted);

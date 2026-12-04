@@ -19,6 +19,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Am Entry
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
+- [Friday market performance and checklist compliance desktop](leadership/friday-market-performance-desktop.jpg)
 - [Leadership accountability desktop](leadership/accountability-desktop.jpg)
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
 
@@ -39,6 +40,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Reports
 
+- [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)

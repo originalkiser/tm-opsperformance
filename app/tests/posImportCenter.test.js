@@ -95,6 +95,7 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
   const { importTypes } = await import('../src/utils/posImportCenter.js')
   const seen = [], saved = []
   const h = locationHelpHarness('pages/PosImportCenter', {
+    ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
     coverageRows, groupImportDates, importJobReady, importTypes, supersededCommissionJobs,
@@ -218,4 +219,25 @@ test('Dunedin and Cape Girardeau zero-unit commissions keep the printed period a
     assert.equal(received.status, 'Confirmed Zero Activity')
     assert.equal(received.reconciliationStatus, gsr ? 'Needs Reconciliation' : null)
   }
+})
+
+test('Unlimited Detailed confirmation applies only to its exact site and day', () => {
+  const jackson = '1532', cape = '1531', day = '2026-11-29'
+  const now = new Date('2026-12-04T12:00:00Z')
+  const activity = location_id => ({ location_id, kind: 'mla-activity', timezone: 'America/Chicago', ranges: [] })
+  const report = {
+    coverage: [activity(jackson), activity(cape), { ...activity(cape), kind: 'mla-commissions' }],
+    mla_zero: [{ location_id: cape, day, superseded: false }],
+    gsr_sales: [{ location_id: cape, day, sales: 1 }],
+  }
+  const [unverified, confirmed, commissions] = coverageRows(report, day, day, now)
+  assert.equal(unverified.status, 'Unverified')
+  assert.equal(confirmed.status, 'Confirmed Zero Activity')
+  assert.equal(confirmed.reconciliationStatus, 'Needs Reconciliation')
+  assert.equal(commissions.status, 'Missing Report')
+  const [offset] = coverageRows({
+    coverage: [{ ...activity(cape), kind: 'mla-commissions', ranges: [{ start: day, end: day }] }],
+    commission_periods: [{ location_id: cape, starts: day, ends: day, units: 0, gross: 1, refunds: 1 }],
+  }, day, day, now)
+  assert.equal(offset.status, 'Current')
 })

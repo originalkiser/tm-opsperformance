@@ -97,7 +97,7 @@ export default function DailyTrendsSection({ logs, dark, locations, selected, on
   return (
     <div>
       <BudgetSourceNote source={source} daily />
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <span className="text-sm text-gray-500 dark:text-tm-dark-muted">{shopsLabel}</span>
         <div className="flex items-center gap-2">
           {locations.length > 1 && (
@@ -119,7 +119,7 @@ export default function DailyTrendsSection({ logs, dark, locations, selected, on
       {!chartData.length ? (
         <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-4">No data for this period.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
           <MiniChart title="Daily Memberships Sold" data={chartData} dataKey="ms"         color={TEAL}      dark={dark} />
           <MiniChart title="Daily Conversion %"     data={chartData} dataKey="conversion" color={ORANGE}    dark={dark} type="line" isPct colorFn={convColorFn} />
           <MiniChart title="Daily Google Reviews"   data={chartData} dataKey="gr"         color={navyColor} dark={dark} />

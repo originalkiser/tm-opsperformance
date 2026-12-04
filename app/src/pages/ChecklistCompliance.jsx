@@ -1,3 +1,5 @@
+import ReportInformation from '../components/ReportInformation'
+import { fmtDateRange } from '../components/DateSelector'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import NavBar from '../components/NavBar'
@@ -88,24 +90,24 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active checklist account is required to view completion reporting.</p></div>
   return <div className="min-h-screen bg-tm-cream text-slate-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
     {!embedded && <NavBar />}
-    <Content className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
+    <Content className="mx-auto max-w-7xl space-y-2 p-2 sm:p-3">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">Checklist Compliance</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · Daily and weekly compliance</p></div>
-        <Link to="/checklists" className="rounded-md border border-tm-blue px-4 py-3 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>
+        <Link to="/checklists" className="rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>
       </header>
-      <p className="text-xs text-slate-600 dark:text-tm-dark-muted">Earlier periods retain their original rules.</p>
-      <section aria-label="Report filters" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
+
+      <section aria-label="Report filters" className="report-toolbar space-y-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-tm-dark-border dark:bg-tm-dark-card">
         <div className="flex flex-wrap justify-between gap-3">
           <div className="flex gap-2" role="group" aria-label="Reporting period">
-            {['daily', 'weekly'].map(value => <button key={value} aria-pressed={cadence === value} onClick={() => setCadence(value)} className={`min-h-11 rounded-md px-5 font-semibold ${cadence === value ? 'bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'border border-slate-300 dark:border-tm-dark-border'}`}>{value === 'daily' ? 'Daily' : 'Weekly'}</button>)}
+            {['daily', 'weekly'].map(value => <button key={value} aria-pressed={cadence === value} onClick={() => setCadence(value)} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${cadence === value ? 'bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'border border-slate-300 dark:border-tm-dark-border'}`}>{value === 'daily' ? 'Daily' : 'Weekly'}</button>)}
           </div>
           <div className="flex gap-2" role="group" aria-label="Date shortcuts">
-            {[['lw', 'LW', 'Last week'], ['wtd', 'WTD', 'Week to date'], ['mtd', 'MTD', 'Month to date']].map(([value, label, title]) => <button key={value} title={title} aria-label={`${label} · ${title}`} aria-pressed={shortcut === value} onClick={() => setShortcut(value)} className={`min-h-11 rounded-md border px-5 font-bold ${shortcut === value ? 'border-tm-blue bg-tm-blue text-white dark:border-tm-teal dark:bg-tm-teal dark:text-tm-navy' : 'border-slate-300 dark:border-tm-dark-border'}`}>{label}</button>)}
+            {[['lw', 'LW', 'Last week'], ['wtd', 'WTD', 'Week to date'], ['mtd', 'MTD', 'Month to date']].map(([value, label, title]) => <button key={value} title={title} aria-label={`${label} · ${title}`} aria-pressed={shortcut === value} onClick={() => setShortcut(value)} className={`min-h-11 rounded-md border px-3 text-sm font-bold ${shortcut === value ? 'border-tm-blue bg-tm-blue text-white dark:border-tm-teal dark:bg-tm-teal dark:text-tm-navy' : 'border-slate-300 dark:border-tm-dark-border'}`}>{label}</button>)}
           </div>
         </div>
-        <p className="text-sm font-medium">{shortcut ? { lw: 'Last complete week', wtd: 'Week to date', mtd: 'Month to date' }[shortcut] : 'Manual dates'} · {range ? `${range.start} – ${range.end}` : 'Choose dates'}<span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">Site-local dates{cadence === 'weekly' ? ' · Whole intersecting reporting weeks' : ''}</span></p>
+        <p className="text-sm font-medium">{shortcut ? { lw: 'Last complete week', wtd: 'Week to date', mtd: 'Month to date' }[shortcut] : 'Manual dates'} · {range ? `${fmtDateRange(range.start, range.end)}` : 'Choose dates'}<span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">Site-local dates{cadence === 'weekly' ? ' · Whole intersecting reporting weeks' : ''}</span></p>
         <details className="rounded-md border border-slate-200 p-3 dark:border-tm-dark-border">
-          <summary className="cursor-pointer text-sm font-semibold">Dates, filters and reporting rules</summary>
+          <summary className="cursor-pointer text-sm font-semibold">Dates and filters</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {cadence === 'daily' ? <>
             <label className="text-sm font-medium">Start date<input className={control} aria-label="Start date" type="date" value={shortcut ? range?.start || start : start} onChange={event => { setEnd(range?.end || end); setShortcut(null); setStart(event.target.value) }} /></label>
@@ -115,9 +117,11 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
           <label className="text-sm font-medium">Location<select className={control} aria-label="Location" value={site} onChange={event => setSite(event.target.value)}><option value="">All locations</option>{sites.map(location => <option key={location.id} value={location.id}>{location.site_code} · {location.name}</option>)}</select></label>
           <label className="text-sm font-medium">Show<select className={control} aria-label="Completion status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option><option value="complete">100% complete</option><option value="incomplete">0% complete</option><option value="pending">Pending periods</option><option value="missing">Missing checklists</option><option value="progress">In progress</option>{cadence === 'weekly' && <><option value="overdue">Overdue</option><option value="late">Completed Late</option></>}</select></label>
         </div>
-        <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Each site-day is 100% only when Opening, Mid-Day and Closing are submitted; otherwise 0%.' : 'New-policy weeks are 100% only when both weekly checklists were submitted on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Whole reporting weeks intersecting those dates are included. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. New weeks run Tuesday through Monday beginning December 8, 2026. Earlier reporting periods keep their original dates. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
-        <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The filter applies to expanded details and CSV. Future periods are excluded. Reporting uses today’s eligible locations; historical openings and closures are not inferred.</p>
         </details>
+        <ReportInformation>
+        <p className="text-xs text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Each site-day is 100% only when Opening, Mid-Day and Closing are submitted; otherwise 0%.' : 'New-policy weeks are 100% only when both weekly checklists were submitted on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Whole reporting weeks intersecting those dates are included. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. New weeks run Tuesday through Monday beginning December 8, 2026. Earlier reporting periods keep their original dates. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
+        <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The filter applies to expanded details and CSV. Future periods are excluded. Reporting uses today’s eligible locations; historical openings and closures are not inferred.</p>
+        </ReportInformation>
         <div className="flex flex-wrap items-center gap-3">
           <button className="min-h-11 rounded-md bg-tm-blue px-4 font-semibold text-white disabled:opacity-50" disabled={loading || !range} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Loading…' : 'Refresh'}</button>
           <button className="min-h-11 rounded-md border border-slate-300 px-4 font-semibold disabled:opacity-50 dark:border-tm-dark-border" disabled={!data || !rows.length} onClick={() => downloadComplianceCsv(rows, cadence, range, data.generated_at)}>Export detailed rows (CSV)</button>
@@ -141,7 +145,7 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
       {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
       {loading && <p role="status">Loading checklist completion…</p>}
       {data && <>
-        <section aria-label="Completion summary" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-tm-dark-border dark:bg-tm-dark-card">
+        <section aria-label="Completion summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-tm-dark-border dark:bg-tm-dark-card">
           <p><strong className="text-xl">{summary.percent === null ? 'N/A' : `${summary.percent}%`}</strong> <span className="text-sm">overall · {summary.complete} / {summary.total} compliant {units}</span></p>
           <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{groups.length} locations · {pending} pending periods{summary.completedLate ? ` · ${summary.completedLate} checklists Completed Late` : ''}</p>
         </section>
@@ -152,19 +156,19 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
             <button disabled={!Object.values(expanded).some(Boolean)} onClick={() => setExpanded({})} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Collapse All</button>
           </div>
         </div>
-        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No checklist periods match these filters.</p> : <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
-          <table className="w-full table-fixed text-left text-sm" aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
-            <thead className="bg-tm-navy text-white"><tr><th scope="col" className="w-1/2 px-3 py-3 sm:px-4">Location</th><th scope="col" className="w-1/4 px-2 py-3 text-right">Compliance</th><th scope="col" className="w-1/4 px-3 py-3 text-right sm:px-4">Compliant / eligible</th></tr></thead>
+        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No checklist periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
+          <table className="report-table text-left" aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
+            <thead className="bg-tm-navy text-white"><tr><th scope="col" data-report-key>Location</th><th scope="col" className="report-number">Compliance</th><th scope="col" className="report-number">Compliant /<br /> eligible</th></tr></thead>
             <tbody>{groups.map(group => <Fragment key={group.site.id}>
               <tr className="border-t border-slate-200 dark:border-tm-dark-border" data-location-summary={group.site.id}>
-                <th scope="row" className="px-3 py-2 sm:px-4">
-                  <button aria-expanded={!!expanded[group.site.id]} aria-controls={`periods-${group.site.id}`} onClick={() => setExpanded(value => ({ ...value, [group.site.id]: !value[group.site.id] }))} className="flex min-h-11 w-full items-start gap-2 py-1 text-left">
+                <th scope="row" data-report-key>
+                  <button aria-expanded={!!expanded[group.site.id]} aria-controls={`periods-${group.site.id}`} onClick={() => setExpanded(value => ({ ...value, [group.site.id]: !value[group.site.id] }))} className="flex w-full items-start gap-1.5 text-left">
                     <span aria-hidden="true" className="mt-0.5">{expanded[group.site.id] ? '▾' : '▸'}</span>
-                    <span className="min-w-0 break-words"><span className="block font-bold">{group.site.site_code} · {group.site.name}</span>{shortcut && (() => { const r = complianceShortcutRange(shortcut, group.site.local_today); return r.start !== range.start || r.end !== range.end ? <span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">{r.start} – {r.end}</span> : null })()}{(group.pending > 0 || group.late > 0) && <span className="block text-xs font-normal">{[group.pending ? `${group.pending} Pending` : '', group.late ? `${group.late} Completed Late` : ''].filter(Boolean).join(' · ')}</span>}</span>
+                    <span className="min-w-0 break-words"><span className="font-bold">{group.site.site_code} · {group.site.name}</span>{shortcut && (() => { const r = complianceShortcutRange(shortcut, group.site.local_today); return r.start !== range.start || r.end !== range.end ? <span className="block text-xs font-normal text-slate-500 dark:text-tm-dark-muted">{fmtDateRange(r.start, r.end)}</span> : null })()}{(group.pending > 0 || group.late > 0) && <span className="ml-1 text-[11px] font-normal">· {[group.pending ? `${group.pending} Pending` : '', group.late ? `${group.late} Completed Late` : ''].filter(Boolean).join(' · ')}</span>}</span>
                   </button>
                 </th>
-                <td className="px-2 py-2 text-right text-lg font-bold sm:text-xl">{group.summary.percent === null ? 'N/A' : `${group.summary.percent}%`}</td>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums sm:px-4">{group.summary.complete} / {group.summary.total}</td>
+                <td className="report-number font-bold">{group.summary.percent === null ? 'N/A' : `${group.summary.percent}%`}</td>
+                <td className="report-number font-semibold">{group.summary.complete} / {group.summary.total}</td>
               </tr>
               {expanded[group.site.id] && <tr id={`periods-${group.site.id}`}><td colSpan={3} className="bg-slate-50 p-3 dark:bg-tm-dark-surface sm:p-4">
                 <section aria-label={`${group.site.site_code} reporting periods`} className="space-y-2">

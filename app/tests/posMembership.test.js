@@ -180,3 +180,30 @@ test('DRB three-month mappings are retained and unknown products keep activity w
  assert.deepEqual(reviewed.parsed.events.map(event=>[event.tier,event.activity,event.eligible]),
   [['best','new',true],[null,'regular',false]])
 })
+
+test('commission signups preserve gross, refunds, and signed subtotals', () => {
+  const rows = [
+    ['TRADEMARKCW'], ['Sales Commissions'], ['Nov 01, 2026 – Nov 27, 2026 · TCWBR'],
+    ['Generated Nov 28, 2026 · Type: Summary w. Details · All Goods/Services · Active users only · Pays: All'],
+    ['Name', 'Qty (#)', '$ Sales (Total)', '$ Comm (Total)'],
+    ['User: KIOSK1'], ['Category: UNLIMITED SIGNUP'], ['', 1], ['Basic Wash Unlimited Sign Up', 8],
+    ['Category Total — UNLIMITED SIGNUP', 9],
+    ['User: KIOSK2'], ['Category: UNLIMITED SIGNUP'], ['Better Wash Unlimited Sign Up', 10],
+    ['-- refund: better wash unlimited sign up', '(1)'], ['Category Total — UNLIMITED SIGNUP', 9],
+    ['User: fixture'], ['Category: UNLIMITED SIGNUP'], ['Best Wash Unlimited Sign Up', 52],
+    ['Category Total — UNLIMITED SIGNUP', 52], ['GRAND TOTALS: fixture', 70, '$0.00', '$0.00'],
+  ]
+  const parse = input => parseMembershipSheet(input, '2026-11-01', '2026-11-27').commissions
+  const { site, details } = parse(rows)
+  assert.equal(site, '1528')
+  assert.deepEqual(details.map(row => [row.username, row.product, row.quantity, row.refund_quantity ?? 0]), [
+    ['kiosk1', '', 1, 0], ['kiosk1', 'Basic Wash Unlimited Sign Up', 8, 0],
+    ['kiosk2', 'Better Wash Unlimited Sign Up', 10, 1], ['fixture', 'Best Wash Unlimited Sign Up', 52, 0],
+  ])
+  assert.throws(() => parse(rows.map((row, index) => index === 14 ? [row[0], 10] : row)), /subtotal/)
+  const refundOnly = rows.filter((_, index) => index !== 12).map(row =>
+    row[0] === 'Category Total — UNLIMITED SIGNUP' && row === rows[14] ? [row[0], '(1)'] : row)
+  assert.deepEqual(parse(refundOnly).details[2], {
+    username: 'kiosk2', product: 'better wash unlimited sign up', quantity: 0, refund_quantity: 1,
+  })
+})

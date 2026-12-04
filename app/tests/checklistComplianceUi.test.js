@@ -14,6 +14,7 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     constructor(...args) { super(...(args.length ? args : [now])) }
   }
   const h = locationHelpHarness('pages/ChecklistCompliance', {
+    ReportInformation: ({ children }) => children, fmtDateRange: (start, end) => `${start} – ${end}`,
     ...compliance, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
     fetchChecklistCompliance: async (_client, range) => { calls.push(range); if (slow) return new Promise((resolve, reject) => pending.push({ resolve, reject })); if (fail) throw new Error('Report unavailable'); return payload || snapshot() },
     downloadComplianceCsv: (...args) => exports.push(args),

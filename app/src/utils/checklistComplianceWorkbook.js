@@ -1,4 +1,4 @@
-import { compliancePeriodLabel, complianceStatusLabels, complianceTemplates, summarizeCompliance } from './checklistCompliance.js'
+import { compliancePeriodLabel, complianceStatusLabels, complianceTemplates, checklistComplianceTotals } from './checklistCompliance.js'
 
 const navy = 'FF17344D'
 const pale = 'FFE8F2F5'
@@ -13,10 +13,8 @@ const periodText = ({ start, end }) => `${start} to ${end}`
 const credited = cell => ['submitted', 'submitted_on_time'].includes(cell.displayStatus || cell.status)
 
 function totals(rows, templates) {
-  rows = rows.filter(row => row.score !== null)
-  const { total, complete, incomplete, missing } = summarizeCompliance(rows)
-  const counts = templates.map(({ key }) => rows.filter(row => row.cells.some(cell => cell.key === key && credited(cell))).length)
-  return { total, complete, incomplete, missing, counts, percent: ratio(complete, total) }
+  const values = checklistComplianceTotals(rows, templates)
+  return { ...values, percent: values.percent ?? 'N/A' }
 }
 
 function band(sheet, index, text, background, size = 11) {

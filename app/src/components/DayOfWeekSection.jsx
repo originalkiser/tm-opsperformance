@@ -320,17 +320,17 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
       </div>
 
       {/* Drill-down table */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
+      <div role="region" aria-label="Day of week results" tabIndex={0} className="report-table-scroll">
+        <table className="report-table text-xs">
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white text-left">
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide">Day</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Total Washes</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Memberships</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Google</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">Conversion</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">P-Mix</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center"># Days</th>
+              <th data-report-key className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide">Day</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Total Washes</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Memberships</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Google</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">Conversion</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">P-Mix</th>
+              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number"># Days</th>
             </tr>
           </thead>
           <tbody>
@@ -347,7 +347,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
                   onClick={() => setExpandedDow(isExpanded ? null : dow)}
                   className={`cursor-pointer transition-colors ${i % 2 === 0 ? 'bg-[#f0f9f8] dark:bg-tm-dark-row-alt' : 'bg-white dark:bg-tm-dark-surface'} hover:bg-tm-sky/20 dark:hover:bg-tm-teal/10`}
                 >
-                  <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2">
+                  <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-3 py-2">
                     <div className="flex items-center gap-2">
                       <span className="text-gray-400 dark:text-tm-dark-muted"><ChevronIcon open={isExpanded} /></span>
                       <span className="font-brand font-semibold dark:text-tm-dark-text">{DOW_FULL[dow]}</span>
@@ -468,15 +468,15 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
         </div>
 
         {/* Hourly table — all days combined */}
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
+        <div role="region" aria-label="Day of week detail" tabIndex={0} className="report-table-scroll">
+          <table className="report-table">
             <thead>
               <tr className="bg-tm-blue dark:bg-tm-navy text-white text-left">
                 <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide">Hour</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Total Washes</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Redemptions</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Opportunities</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide text-center">{prefix} Sales</th>
+                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Total Washes</th>
+                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Redemptions</th>
+                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Opportunities</th>
+                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Sales</th>
               </tr>
             </thead>
             <tbody>

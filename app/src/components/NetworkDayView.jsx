@@ -105,13 +105,15 @@ function HourlyTable({ rows, thresholds, formula }) {
   ]
 
   return (
-    <div className="overflow-x-auto">
-      <table className="border-collapse text-xs w-full min-w-[900px]">
+    <div role="region" aria-label="Network day results" tabIndex={0} className="report-table-scroll">
+      <table className="report-table text-xs">
         <thead>
           <tr className="bg-tm-blue dark:bg-tm-navy text-white">
             {COLS.map(c => (
               <th
                 key={c.key}
+                data-report-key={c.key === 'time_slot' || undefined}
+                data-report-number={!['time_slot', 'employee_name'].includes(c.key) || undefined}
                 className="px-2 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold whitespace-pre-line leading-tight text-center"
               >
                 {c.label}
@@ -140,7 +142,7 @@ function HourlyTable({ rows, thresholds, formula }) {
               : 'bg-white dark:bg-tm-dark-surface'
 
             const cell = (val, computed = false) => (
-              <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-mono text-xs dark:text-tm-dark-text
+              <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number tabular-nums text-xs dark:text-tm-dark-text
                 ${computed ? 'bg-tm-sky/30 dark:bg-tm-teal/10' : ''}`}>
                 {val}
               </td>
@@ -148,7 +150,7 @@ function HourlyTable({ rows, thresholds, formula }) {
 
             return (
               <tr key={row.id} className={bg}>
-                <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-xs text-gray-600 dark:text-tm-dark-muted font-medium">
+                <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-brand text-xs text-gray-600 dark:text-tm-dark-muted font-medium">
                   {TIME_SLOT_LABELS[row.time_slot] ?? row.time_slot}
                 </td>
                 <td className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-brand text-xs dark:text-tm-dark-text">
@@ -163,8 +165,8 @@ function HourlyTable({ rows, thresholds, formula }) {
                 {cell(runningNets.get(row) ?? (row.net_members == null ? '' : Number(row.net_members) || ''))}
                 {cell(ms  > 0 ? ms   : '', true)}
                 {cell(opp > 0 ? opp  : '', true)}
-                <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-mono text-xs font-semibold ${pmix ? pmixCls(pmix, thresholds) : 'bg-tm-sky/30 dark:bg-tm-teal/10 dark:text-tm-dark-text'}`}>{pmix}</td>
-                <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-center font-mono text-xs font-semibold ${conv ? convCls(conv, thresholds) : 'bg-tm-sky/30 dark:bg-tm-teal/10 dark:text-tm-dark-text'}`}>{conv}</td>
+                <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number tabular-nums text-xs font-semibold ${pmix ? pmixCls(pmix, thresholds) : 'bg-tm-sky/30 dark:bg-tm-teal/10 dark:text-tm-dark-text'}`}>{pmix}</td>
+                <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number tabular-nums text-xs font-semibold ${conv ? convCls(conv, thresholds) : 'bg-tm-sky/30 dark:bg-tm-teal/10 dark:text-tm-dark-text'}`}>{conv}</td>
               </tr>
             )
           })}
