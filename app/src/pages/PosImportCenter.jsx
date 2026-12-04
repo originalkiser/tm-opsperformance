@@ -104,6 +104,54 @@ function Closures({ locations, closures, refresh }) {
   </details>
 }
 
+function MlaZeroActivity({ locations, confirmations, refresh }) {
+  const [site, setSite] = useState(''), [day, setDay] = useState(''), [evidence, setEvidence] = useState('')
+  const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [error, setError] = useState('')
+  const names = new Map(locations.map(location => [location.location_id, locationLabel(location)]))
+  async function confirm(event) {
+    event.preventDefault()
+    if (busy || !site || !day || !evidence.trim()) return
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      const { data, error: failure } = await supabase.rpc('pos_import_center_confirm_mla_zero', {
+        p_location: site, p_date: day, p_evidence: evidence.trim(),
+      })
+      if (failure) throw new Error(failure.message)
+      if (typeof data !== 'boolean') throw new Error('The confirmation could not be verified.')
+      setStatus(data ? 'Zero activity confirmed.' : 'Zero activity was already confirmed for this location and date.')
+      setEvidence('')
+      refresh()
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <details>
+    <summary className="cursor-pointer font-semibold">Confirm Unlimited Detailed zero activity</summary>
+    <form onSubmit={confirm} className="my-3 flex flex-wrap items-end gap-2">
+      <label className="grid gap-1 text-sm">Micrologic location<select className={control} required disabled={busy} value={site}
+        onChange={event => setSite(event.target.value)}>
+        <option value="">Choose a location</option>
+        {locations.map(location => <option key={location.location_id} value={location.location_id}>{locationLabel(location)}</option>)}
+      </select></label>
+      <label className="grid gap-1 text-sm">Business date<input type="date" className={control} required disabled={busy}
+        min={POS_START} value={day} onChange={event => setDay(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Source evidence<input className={control} required maxLength={300} disabled={busy}
+        value={evidence} onChange={event => setEvidence(event.target.value)} /></label>
+      <button className={button} disabled={busy || !site || !day || !evidence.trim()}>Confirm zero activity</button>
+    </form>
+    {status && <p role="status">{status}</p>}
+    {error && <p role="alert">{error}</p>}
+    <ul className="space-y-1 text-sm">{confirmations.map(row => <li key={row.location_id + row.day}>
+      {names.get(row.location_id) || 'Historical location'} · {row.day} · {row.evidence} · {formatTime(row.recorded_at)}
+      {row.superseded && ' · Saved activity now covers this day'}
+    </li>)}</ul>
+  </details>
+}
+
 function History({ entries, locations, page, hasMore, setPage }) {
   const names = new Map(locations.map(site => [site.id, site.site_code]))
   return <>
@@ -320,6 +368,8 @@ export default function PosImportCenter() {
       <p className="text-sm">Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Reconciliation compares saved counts with GSR separately.</p>
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
+      {data?.reviewer && <MlaZeroActivity locations={data.coverage.filter(row => row.kind === 'mla-activity')
+        .sort((a, b) => a.site_code.localeCompare(b.site_code))} confirmations={data.mla_zero || []} refresh={() => refresh(n => n + 1)} />}
       {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
       {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
         : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}
