@@ -57,6 +57,37 @@ const micRow=(day,site,ticket,product,customer='Private fixture')=>[day,'Private
 const micro=(...sections)=>[['ORG'],['Unlimited Detailed Report'],...sections.flatMap(([name,...rows])=>[[name+' — '+rows.length+' records'],micHeader,...rows])]
 const november=rows=>parseMembershipSheet(rows,'2026-11-01','2026-11-25')
 
+test('Unlimited Detailed recognizes singular and plural headings for every activity', () => {
+ const eventSections = [['New Signups','new',true], ['Reactivations','regular',false], ['Grace Reactivations','grace',false]]
+ const snapshotSections = [['Cancellations','cancel'], ['Declines','decline']]
+ const day = '2026-12-03'
+ for (const [count, noun] of [[1,'record'], [2,'records']]) {
+  const sheet = [['ORG'], ['Unlimited Detailed Report']]
+  for (const [name, activity] of eventSections) {
+   sheet.push([`${name} — ${count} ${noun}`], micHeader)
+   for (let i=0; i<count; i++) sheet.push(micRow(day,'TCWFM',`fixture-${activity}-${i}`,'Best Wash Unlimited'))
+  }
+  for (const [name] of snapshotSections) {
+   sheet.push([`${name} — ${count} ${noun}`], ['Date','Store Number','Plan Type'])
+   for (let i=0; i<count; i++) sheet.push([day,'TCWWR','Best Wash Unlimited'])
+  }
+  const result = parseMembershipSheet(sheet,day,day)
+  assert.deepEqual(result.events.map(({ activity, eligible }) => [activity, eligible]),
+   eventSections.flatMap(([,activity,eligible]) => Array.from({ length:count }, () => [activity,eligible])))
+  assert.deepEqual(result.snapshots.map(({ site, activity, count }) => [site,activity,count]),
+   snapshotSections.map(([,activity]) => ['1529',activity,count]))
+ }
+})
+
+test('Beaches USA Charge Acct stays ineligible with an employee greeter and no approved tier', async () => {
+ const charge = 'Beaches USA Charge Acct'
+ const parsed = november(micro(['New Signups',micRow('2026-11-03','TCWWR','fixture-charge',charge)]))
+ assert.deepEqual(parsed.events.map(({ activity, tier, eligible }) => [activity,tier,eligible]), [['new',null,false]])
+ const review = await classifyMembershipProducts({ rpc: async () => ({ data:{} }) },parsed)
+ assert.equal(review.parsed.events[0].eligible,false)
+ assert.deepEqual(review.unknownProducts,[{product:charge,quantities:{new:1}}])
+})
+
 test('identical Micrologic new and grace lines count once as grace regardless of section order',()=>{
  const same=micRow('Nov 09, 2026','TCWWR','A47169','Basic Wash Unlimited')
  for(const sections of [[['New Signups',same],['Grace Reactivations',same]],[['Grace Reactivations',same],['New Signups',same]]]){
