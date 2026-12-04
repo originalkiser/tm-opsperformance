@@ -149,7 +149,7 @@ export function parseMembershipSheet(rows, start, end) {
   if(rows[1]?.[0]!=='Unlimited Detailed Report')throw new Error('Unsupported membership workbook.')
   let activity,header
   for(const [index,row] of rows.entries()){
-    const section=/^(.*?) — \d+ records$/.exec(clean(row[0]))
+    const section=/^(.*?) — \d+ records?$/.exec(clean(row[0]))
     if(section){activity=sections[section[1]];header=null;continue}
     if(!activity)continue
     if(row[0]==='Date'){
