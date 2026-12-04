@@ -5,3 +5,7 @@
 - Push development commits only to the remote feature branch with the same name. Specify the remote and destination branch explicitly when pushing, then verify that the local branch tracks that remote feature branch. Never push development commits directly to `main` or force-push `main`.
 - Open a pull request targeting `main`. Require PR review and explicit user authorization to merge before allowing a production deployment through the existing integration.
 - Never request Cloudflare credentials, tokens, or account access.
+
+## Living user documentation
+
+For every TM Ops feature PR, update the affected Administrator and Store Manager source materials under `documentation/tm-ops-user-guides/` alongside the application code. Follow the [documentation and release standards](documentation/tm-ops-user-guides/release-standards.md).

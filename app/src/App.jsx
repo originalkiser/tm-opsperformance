@@ -17,9 +17,11 @@ import ImportCenter from './pages/ImportCenter'
 import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
 import AmEntry from './pages/AmEntry'
+import LeadershipWorkspace from './pages/LeadershipWorkspace'
 import ManagerChecklists from './pages/ManagerChecklists'
 import ChecklistCompliance from './pages/ChecklistCompliance'
 import Resources from './pages/Resources'
+import HelpTraining from './pages/HelpTraining'
 import GuestChecklists from './pages/GuestChecklists'
 import UpdateBanner from './components/UpdateBanner'
 import DailyLogSaveNotice from './components/DailyLogSaveNotice'
@@ -97,6 +99,7 @@ function AccountApp() {
               path="/am-entry"
               element={<ProtectedRoute><ManagerRoute><AmEntry /></ManagerRoute></ProtectedRoute>}
             />
+            <Route path="/am-entry/leadership" element={<ProtectedRoute><LeadershipWorkspace /></ProtectedRoute>} />
             <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/monthly-budget" element={<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget /></ManagerRoute></ProtectedRoute>} />
@@ -106,6 +109,7 @@ function AccountApp() {
               element={<ProtectedRoute auditReturn={audit.path}><ManagerChecklists key={audit.key} audit={audit} /></ProtectedRoute>} />)}
             <Route path="/checklist-compliance" element={<ProtectedRoute><ChecklistCompliance /></ProtectedRoute>} />
             <Route path="/resources" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
+            <Route path="/resources/help" element={<ProtectedRoute><HelpTraining /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></ViewPages>
 

@@ -1,0 +1,223 @@
+[
+  {
+    "title": "Enter and review a daily log",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Site Entry and choose Daily Entry.",
+      "Set the day and confirm the location. Open Daily Log.",
+      "Select an employee for the hour and enter the running counts from your source. Enter plans lost, including an explicit zero when confirmed.",
+      "Review any validation or unsaved-change warning. Save, then use Snapshot to confirm the day's totals."
+    ],
+    "image": "store-manager/site-entry/daily-entry-mobile.jpg",
+    "alt": "Store Manager Daily Entry on a phone showing the site sidebar, date controls and Daily Log.",
+    "notes": [
+      {
+        "x": 17,
+        "y": 14,
+        "label": "Daily Entry in the Site Entry sidebar"
+      },
+      {
+        "x": 46,
+        "y": 39,
+        "label": "Day selector for the saved log"
+      },
+      {
+        "x": 22,
+        "y": 61,
+        "label": "Daily Log tab with Snapshot and Rollup beside it"
+      }
+    ]
+  },
+  {
+    "title": "Complete an assigned checklist",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Site Entry, then Manager Checklists.",
+      "Choose your assigned location and the applicable daily or weekly period.",
+      "Open or resume the checklist. Answer the applicable items and add any required explanation, photo evidence or signature.",
+      "Save a draft if you need to finish later. Submit the completed checklist and use View Checklist Compliance to review its status."
+    ],
+    "image": "store-manager/site-entry/manager-checklists-mobile.jpg",
+    "alt": "Manager Checklists on a phone.",
+    "notes": [
+      {
+        "x": 12,
+        "y": 25,
+        "label": "Manager Checklists workspace"
+      }
+    ]
+  },
+  {
+    "title": "Prepare a weekly labor schedule",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Site Entry, then Weekly Labor Planner.",
+      "Choose the site and week, then verify the approved cap and roster.",
+      "Open Staffing settings to review the inputs, then generate a schedule when available.",
+      "Review coverage and hours. Save draft, reload draft or print the schedule as needed."
+    ],
+    "image": "store-manager/site-entry/weekly-labor-planner-desktop.jpg",
+    "alt": "The Weekly Labor Planner with scheduling inputs.",
+    "notes": [
+      {
+        "x": 21,
+        "y": 12,
+        "label": "Weekly Labor Planner heading and site/week controls"
+      }
+    ]
+  },
+  {
+    "title": "Find a document or guide",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Resources to browse folders or search by document title, category or manufacturer.",
+      "Choose Open / Download PDF when you find the document.",
+      "For training, open User Guides. Search by feature, task, button, field or metric, or open a heading from Contents.",
+      "Choose Download searchable PDF for an offline or printable copy."
+    ],
+    "image": "store-manager/resources/resource-library-desktop.jpg",
+    "alt": "The Store Manager Resource Center before the Help & Training entry was added.",
+    "notes": [
+      {
+        "x": 14,
+        "y": 14,
+        "label": "Resources opens the document library"
+      }
+    ]
+  },
+  {
+    "title": "Review Site Performance",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Reports and select Site Performance.",
+      "Choose the business dates and select the relevant markets and shops.",
+      "Inspect source and coverage notes before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.",
+      "Open Export and choose the available output for your review."
+    ],
+    "image": "admin/reports/site-performance-desktop.jpg",
+    "alt": "Administrator Site Performance with Reports sidebar, filters and source coverage notes.",
+    "notes": [
+      {
+        "x": 10,
+        "y": 29,
+        "label": "Site Performance in the Reports sidebar"
+      },
+      {
+        "x": 33,
+        "y": 55,
+        "label": "Columns & filters"
+      },
+      {
+        "x": 85,
+        "y": 18,
+        "label": "Market selector in the report toolbar"
+      }
+    ]
+  },
+  {
+    "title": "Review and import POS reports",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Import Center and choose POS Reports.",
+      "Review detected sites, file types and business dates. Confirm explicitly verified DRB site-days and use the printed period for Micrologic commissions.",
+      "Save eligible workbooks. Review missing dates under Coverage and count differences under Reconciliation.",
+      "Use Import history to check prior saves, rejections and replacements. On a phone, swipe the coverage table to see the remaining columns."
+    ],
+    "image": "admin/import-center/pos-reports-desktop.jpg",
+    "alt": "POS Reports inside Import Center.",
+    "notes": [
+      {
+        "x": 10,
+        "y": 45,
+        "label": "Coverage filters use completed local business dates"
+      },
+      {
+        "x": 86,
+        "y": 68,
+        "label": "Reconciliation appears separately from Coverage"
+      }
+    ]
+  },
+  {
+    "title": "Import Monthly Budget & Goals",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Import Center and choose Monthly Budget & Goals.",
+      "Select Import Monthly Budget and choose the finance workbook.",
+      "Review the month, matched locations and proposed targets. Resolve opening balances or explicitly approve replacements if authorized.",
+      "Approve the preview and confirm the import. Review Recent edits for the saved audit information."
+    ],
+    "image": "admin/import-center/budget-workbook-dialog-desktop.jpg",
+    "alt": "Monthly Budget workbook dialog in the Import Center.",
+    "notes": [
+      {
+        "x": 24,
+        "y": 44,
+        "label": "Monthly Budget workbook dialog with the Excel file chooser"
+      }
+    ]
+  },
+  {
+    "title": "Review leadership accountability",
+    "roles": [
+      "admin"
+    ],
+    "image": "leadership/accountability-desktop.jpg",
+    "alt": "Leadership Workspace showing weekly accountability and required GM meetings.",
+    "steps": [
+      "Open AM Entry, then Leadership Workspace.",
+      "Choose Week containing and review Accountability.",
+      "Open Weekly GM 1:1, Monday Market Recap or Friday Weekend Push to review the associated records."
+    ],
+    "notes": [
+      {
+        "x": 15,
+        "y": 27,
+        "label": "Choose the reporting week"
+      },
+      {
+        "x": 18,
+        "y": 40,
+        "label": "Weekly accountability totals"
+      }
+    ]
+  },
+  {
+    "title": "Acknowledge a leadership briefing",
+    "roles": [
+      "store"
+    ],
+    "image": "store-manager/site-entry/leadership-briefings-mobile.jpg",
+    "alt": "Site Entry leadership briefings showing a shared Friday briefing on mobile.",
+    "steps": [
+      "Open Site Entry, then Leadership Briefings.",
+      "Choose the week, review Friday Weekend Push and select Acknowledge briefing.",
+      "Check My commitments for assignments and due dates."
+    ],
+    "notes": [
+      {
+        "x": 23,
+        "y": 52,
+        "label": "Acknowledge after reviewing the briefing"
+      }
+    ]
+  }
+]

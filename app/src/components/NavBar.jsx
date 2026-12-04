@@ -37,11 +37,11 @@ export default function NavBar() {
   const item = 'tm-nav-item inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold'
   const primary = [
     { path: '/insights', label: 'Dashboard' },
-    { path: '/', label: 'Site Entry', children: ['/employees', '/weekly-labor-planner', '/checklists'] },
-    ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources' }] : []),
+    { path: '/', label: 'Site Entry', children: ['/employees', '/weekly-labor-planner', '/checklists', ...(!isManager ? ['/am-entry/leadership'] : [])] },
+    ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
     ...(isManager ? [
       { path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance'] },
-      { path: '/am-entry', label: 'AM Entry' },
+      { path: '/am-entry', label: 'AM Entry', children: ['/am-entry/leadership'] },
     ] : []),
     ...(isManager && profile.is_active === true && !profile.deleted_at ? [
       { path: '/pos-import-center', label: 'Import Center', children: ['/import-center/monthly-budget', '/daily-pos-import', '/sales-reconciliation'] },

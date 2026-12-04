@@ -8,6 +8,8 @@ import * as membership from '../src/utils/dailyMemberships.js'
 import { shopTotals } from '../src/utils/logMath.js'
 import { fmtNum } from '../src/utils/format.js'
 const Input = () => null
+const netTotalCell = h => React.Children.toArray(h.find(n => n.type === 'tr' && n.props.className?.includes('border-t-2')).props.children)
+  .find(cell => cell.key?.endsWith('$net_members'))
 function openLog(canEdit = true, role = 'store', db = [{ id: 'old', location_id: 'a', log_date: '2026-10-20', time_slot: '08:00:00', split_index: 0, basic: 4, net_members: 6, net_members_legacy: true }], opportunitiesFormula = 'detailed', view = 'table') {
   const writes = []; let live
   const supabase = { from(table) { let body, action, filters=[]; const q = {
@@ -66,7 +68,7 @@ test('hourly table hides the loss-only anchor and empty hours, preserving runnin
   const expected=formula==='simple'?-6:-5
   assert.equal(hourly()[1],expected)
   assert.equal(hourly().at(-1),'')
-  const total=()=>React.Children.toArray(h.find(n=>n.type==='tr' && n.props.className?.includes('border-t-2')).props.children)[formula==='simple'?9:10].props.children
+  const total=()=>netTotalCell(h).props.children
   assert.equal(total(),String(expected))
   assert.equal(h.input().props.disabled,false)
   await h.input().props.onChange('12');await h.flush()
@@ -76,9 +78,9 @@ test('hourly table hides the loss-only anchor and empty hours, preserving runnin
   assert.equal(db[1].basic,2);assert.equal(db[1].reactivations,1)
   if (formula==='detailed') {
    const row=()=>h.all(n=>n.type==='tr')[2]
-   const opportunities=()=>React.Children.toArray(row().props.children)[12].props.children
+   const opportunities=()=>React.Children.toArray(row().props.children).at(-3).props.children
    assert.equal(opportunities(),12)
-   h.find(n=>n.type==='input' && n.props['data-row']===1 && n.props['data-col']===7).props.onChange({target:{value:'3'}})
+   h.find(n=>n.type==='input' && n.props.id==='daily-log-table-1-reactivations').props.onChange({target:{value:'3'}})
    await h.flush()
    assert.equal(hourly()[1],expected-2)
    assert.equal(total(),String(expected-2))
@@ -89,17 +91,17 @@ test('hourly table hides the loss-only anchor and empty hours, preserving runnin
 
 test('Net Members colors follow loss edits through negative, zero and positive; unknown stays neutral', async () => {
  const h=openLog(true,'store',[{id:'historic',time_slot:'08:00:00',split_index:0,basic:4,total_washes:10,member_washes:2,net_members:6,net_members_legacy:true}]);h.render();await h.flush()
- const total=()=>React.Children.toArray(h.find(n=>n.type==='tr' && n.props.className?.includes('border-t-2')).props.children)[10]
+ const total=()=>netTotalCell(h)
  // Historical net of six remains positive before an explicit loss is reported.
  assert.match(total().props.className,/bg-green-100/)
  for (const [loss,color] of [['9','red'],['4','yellow'],['0','green']]) {
   await h.input().props.onChange(loss);await h.flush()
   assert.match(total().props.className,new RegExp('bg-'+color+'-100'))
-  const firstNet=h.all(n=>n.type==='td').find(n=>React.Children.toArray(n.props.children).some(c=>c?.props?.['data-row']===0 && c?.props?.['data-col']===8))
+  const firstNet=h.all(n=>n.type==='td').find(n=>React.Children.toArray(n.props.children).some(c=>c?.props?.id==='daily-log-table-0-net_members'))
   assert.match(firstNet.props.className,new RegExp('bg-'+color+'-100'))
  }
  const unknown=openLog(true,'store',[{id:'unknown',time_slot:'08:00:00',split_index:0,basic:4,net_members:0}]);unknown.render();await unknown.flush()
- const cell=React.Children.toArray(unknown.find(n=>n.type==='tr' && n.props.className?.includes('border-t-2')).props.children)[10]
+ const cell=netTotalCell(unknown)
  assert.doesNotMatch(cell.props.className,/bg-(red|yellow|green)/)
  assert.equal(netMemberStyle(''),null)
  assert.equal(netMemberStyle(null),null)
@@ -107,7 +109,7 @@ test('Net Members colors follow loss edits through negative, zero and positive; 
 
 for (const view of ['table', 'card']) {
  for (const formula of ['simple', 'detailed']) {
-  test(`${view}/${formula}: empty hours stay neutral; recorded zero, negative and positive values keep colors`, async () => {
+  test(`${view}/${formula}: empty hours stay neutral and saved zero placeholders carry the observed balance`, async () => {
    const db = [
     {id:'loss',time_slot:'08:00:00',plans_lost_today:5,basic:0,reactivations:0},
     {id:'negative',time_slot:'09:00:00',employee_name:'Alex',basic:2,total_washes:20,member_washes:10},
@@ -132,7 +134,7 @@ for (const view of ['table', 'card']) {
    for(const hour of [8,13,20]) {
     const net=await netAt(hour);assert.equal(net.value,'');assert.doesNotMatch(net.color,/bg-(red|yellow|green)-100/)
    }
-   for(const [hour,value,color] of [[9,-3,'red'],[10,0,'yellow'],[11,formula==='simple'?1:3,'green'],[12,-5,'red']]) {
+   for(const [hour,value,color] of [[9,-3,'red'],[10,0,'yellow'],[11,formula==='simple'?1:3,'green'],[12,formula==='simple'?1:3,'green']]) {
     const net=await netAt(hour);assert.equal(net.value,value);assert.match(net.color,new RegExp(`bg-${color}-100`))
    }
    assert.deepEqual(db,before)

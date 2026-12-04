@@ -44,7 +44,9 @@ test('reactivations-only changes carry reported sales; split snapshots are order
  assert.equal(dailyNetMembers(shuffled),1)
  assert.equal(dailyNetMembers(shuffled,'simple'),-3)
  rows[3].basic=0;rows[3].reactivations=0
- assert.equal(dailyNetMembers(rows),-8, 'explicit zero corrections are not replaced with earlier positive snapshots')
+ assert.equal(dailyNetMembers(rows),0, 'zero placeholders retain the previous positive cumulative observations')
+ rows[2].basic=0;rows[2].reactivations=0;rows[1].basic=0;rows[1].reactivations=0
+ assert.equal(dailyNetMembers(rows),-8, 'correcting the earlier reported checkpoints can establish a true zero balance before losses')
 })
 test('historical manual values remain unchanged until losses explicitly reported', () => {
  const rows=day(null);rows[1].net_members=-4;rows[1].net_members_legacy=true

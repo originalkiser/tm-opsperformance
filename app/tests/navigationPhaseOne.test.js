@@ -63,6 +63,7 @@ test('the Site Entry sidebar orders staff links and renders the current section 
     ['Employees', '/employees'],
     ['Weekly Labor Planner', '/weekly-labor-planner'],
     ['Manager Checklists', '/checklists'],
+    ['Leadership Briefings', '/am-entry/leadership'],
   ])
   assert.ok(h.all(node => node.type === NavLink).every(node => node.props.end))
   assert.equal(h.all(node => node.type === Outlet).length, 1)

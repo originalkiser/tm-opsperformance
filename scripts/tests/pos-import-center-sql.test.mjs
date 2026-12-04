@@ -264,5 +264,53 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     const frozen = (await db.query(`select r.source->>'tier' tier,r.attribution from membership_private.revisions r
       join membership_private.events e on e.id=r.event_id where e.ticket='JACK1'`)).rows
     assert.deepEqual(frozen,[{tier:null,attribution:'no-credit'}])
+    await db.exec(`alter table public.locations add column market text;
+      create function configuration_private.is_super_admin(uuid) returns boolean language sql stable as $$select false$$;`)
+    await db.exec(await migration('20261203232239_leadership_workspace.sql'))
+    await db.exec(await migration('20261204120000_pos_report_receipts.sql'))
+    assert.equal((await db.query('select count(*)::int n from leadership_private.entries')).rows[0].n, 0)
+    const saveDrb = (request, sites) => db.query('select public.pos_import_center_save_drb($1,$2,$3) j',
+      ['attested.xlsx', JSON.stringify(request), sites]).then(r => r.rows[0].j)
+    const received = { ...sales, end: '2026-11-25', sha: '9'.repeat(64), events: [{
+      ...drbEvent, ticket: '12348', activity: 'regular', identifier: '6789', legalName: null,
+    }] }
+    await login(otherAdmin)
+    assert.deepEqual((await read()).drb_receipts, [])
+    await assert.rejects(saveDrb(received, ['1518']), { code: '42501' })
+    await login(admin)
+    assert.deepEqual((await read()).drb_receipts, [])
+    await assert.rejects(saveDrb(received, ['1516']), { code: '22023' })
+    await assert.rejects(saveDrb(received, ['1518','1518']), { code: '22023' })
+    await assert.rejects(saveDrb(received, ['1518','1512']), { code: '22023' })
+    const stale = { ...received, sha: '8'.repeat(64), events: [{ ...received.events[0], expectedRevision: 9 }] }
+    assert.equal((await saveDrb(stale, ['1518'])).status, 'Import Failed')
+    assert.deepEqual((await read()).drb_receipts, [])
+    assert.deepEqual(await saveDrb(received, ['1518']), {
+      status: 'Saved', conflict: false, results: { transactions: 1, 'site-days confirmed': 3 },
+    })
+    assert.equal((await saveDrb(received, ['1518','1516'])).status, 'Already imported')
+    const afterReceipt = await read()
+    assert.deepEqual(afterReceipt.drb_receipts.map(row => [row.location_id, row.day, row.source_rows]), [
+      [drb, day, 0], [drb, '2026-11-24', 0], [drb, '2026-11-25', 1],
+    ])
+    assert.deepEqual(afterReceipt.drb_sales, [{ location_id: drb, day: '2026-11-25', saved: 2 }])
+    assert.ok(afterReceipt.history.some(row => row.file_name === 'attested.xlsx' && row.state === 'Saved'))
+    await assert.rejects(db.query('select * from pos_import_private.drb_report_receipts'), { code: '42501' })
+
+    const zeroDrb = { ...received, start: '2026-11-27', end: '2026-11-27', sha: 'a1'.repeat(32), events: [] }
+    assert.equal((await saveDrb(zeroDrb, ['1516'])).status, 'Saved')
+    const zeroCommission = { ...commission, start: '2026-11-27', end: '2026-11-27', sha: 'a0'.repeat(32), details: [] }
+    assert.deepEqual(await save('mla-commissions', 'zero-units.xlsx', zeroCommission), {
+      status: 'Saved', conflict: false, results: { 'signup units': 0, credited: 0, 'superseded prior report': false },
+    })
+    const zeroReport = (await db.query("select public.pos_import_center_coverage_report('2026-11-27','2026-11-27') j")).rows[0].j
+    assert.equal(zeroReport.commission_periods[0].units, 0)
+    assert.deepEqual(zeroReport.drb_receipts.map(row => [row.day, row.source_rows]), [['2026-11-27', 0]])
+    assert.deepEqual(zeroReport.drb_sales, [])
+    assert.deepEqual(zeroReport.coverage.find(row => row.kind === 'mla-commissions' && row.location_id === mla).ranges,
+      [{ start: '2026-11-27', end: '2026-11-27' }])
+    await db.exec('reset role')
+    assert.equal((await db.query(`select count(*)::int n from membership_private.commission_signups d
+      join membership_private.commission_reports r on r.id=d.report_id where r.sha=$1`, [zeroCommission.sha])).rows[0].n, 0)
   } finally { await db.close() }
 })

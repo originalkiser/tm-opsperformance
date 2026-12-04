@@ -16,6 +16,7 @@ const drbSites = new Map([
   '1520-Cleveland', '1521-Port Arthur', '1522-Groves', '1524-Beaumont', '1525-Breaux Bridge',
   '1526-Mansura', '1527-Carencro', '1530-Batesville',
 ].map(name => [norm(name), name.slice(0, 4)]))
+export const drbLocationCodes = new Set(drbSites.values())
 const drbIgnored = new Set(['magztx query server', 'magztx rep hub', 'old -1509-mesquite', 'old 1510-mckinney', '1509-mesquite'])
 
 function cents(value, allowPrecisionArtifact = false) {
