@@ -13,8 +13,8 @@ const control = 'min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm d
 const button = 'min-h-11 rounded-md bg-tm-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-tm-teal dark:text-tm-navy'
 const badge = {
   Current: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-  Behind: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200',
-  Missing: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
+  'Needs Reconciliation': 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200',
+  'Missing Report': 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
   'Import Failed': 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
 }
 const dates = ranges => ranges.map(({ start, end }) => start === end ? start : `${start} to ${end}`).join(', ') || '—'
@@ -25,20 +25,34 @@ const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.ne
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
 
 function Coverage({ rows }) {
+  const dateList = days => dates(groupImportDates(days))
   return <div className="overflow-x-auto">
     <table className="w-full text-left text-sm">
-      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Status', 'Latest business date', 'Imported dates', 'Missing dates', 'Unverified dates', 'GSR zero sales', 'Closed dates', 'Last successful import'].map(label => <th className="px-3 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
+      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
         <th scope="row" className="px-3 py-2 font-semibold">{locationLabel(row)}</th>
         <td className="px-3 py-2">{importTypes[row.kind]}</td>
-        <td className="px-3 py-2"><span className={`inline-block whitespace-nowrap rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span></td>
-        <td className="whitespace-nowrap px-3 py-2 tabular-nums">{row.latest || '—'}</td>
-        <td className="min-w-32 px-3 py-2">{dates(row.ranges)}</td>
-        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.missing))}</td>
-        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.unverified))}</td>
-        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.zeroSales))}</td>
-        <td className="min-w-32 px-3 py-2">{dates(groupImportDates(row.closed))}</td>
-        <td className="min-w-32 px-3 py-2">{formatTime(row.last_import)}</td>
+        <td className="min-w-40 px-3 py-2">
+          <span className={`inline-block rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span>
+          <div>Covered: {dateList(row.covered)}</div>
+          {!!row.zeroActivity.length && <div>Confirmed Zero Activity: {dateList(row.zeroActivity)}</div>}
+          {!!row.closed.length && <div>Closed: {dateList(row.closed)}</div>}
+        </td>
+        <td className="min-w-40 px-3 py-2">
+          {!!row.missing.length && <div>Missing Report: {dateList(row.missing)}</div>}
+          {!!row.failed.length && <div>Import Failed: {dateList(row.failed)}</div>}
+          {!!row.unverified.length && <div>Unverified: {dateList(row.unverified)}</div>}
+          {!!row.gsrZero.length && <div>GSR zero sales: {dateList(row.gsrZero)}</div>}
+          {!row.missing.length && !row.failed.length && !row.unverified.length && !row.gsrZero.length && '—'}
+        </td>
+        <td className="min-w-40 px-3 py-2">{row.reconciliationStatus ? <details>
+          <summary className={`cursor-pointer rounded px-2 py-1 font-semibold ${badge[row.reconciliationStatus]}`}>{row.reconciliationStatus}</summary>
+          <ul className="mt-1 space-y-1">{row.differences.map(item => <li key={item.start}>
+            {dates([item])} · Saved {item.saved}
+            {Number.isInteger(item.expected) && `, GSR ${item.expected}`}
+            {Number.isInteger(item.receiptRows) && `, receipt ${item.receiptRows}`}
+          </li>)}</ul>
+        </details> : '—'}</td>
       </tr>)}</tbody>
     </table>
   </div>
@@ -116,13 +130,34 @@ function History({ entries, locations, page, hasMore, setPage }) {
   </>
 }
 
+function DrbCoverageScope({ job, disabled, update }) {
+  const { preview } = job
+  const selected = job.selectedSites ?? preview.sites
+  const omitted = preview.availableSites.filter(code => !preview.sites.includes(code))
+  const selectedOmitted = omitted.filter(code => selected.includes(code))
+  return <fieldset disabled={disabled} className="space-y-2">
+    <legend className="font-semibold">DRB coverage locations</legend>
+    {!!omitted.length && <p>No workbook rows for: {omitted.join(', ')}</p>}
+    <div className="flex flex-wrap gap-3">{preview.availableSites.map(code => <label key={code} className="flex items-center gap-1">
+      <input type="checkbox" checked={selected.includes(code)} disabled={preview.sites.includes(code)} onChange={event =>
+        update({ selectedSites: event.target.checked ? [...selected, code] : selected.filter(site => site !== code), confirmCoverage: false })} />
+      {code}
+    </label>)}</div>
+    {!!selectedOmitted.length && <p role="status">Confirm zero activity for these selected locations only with source evidence: {selectedOmitted.join(', ')}.</p>}
+    <label className="block"><input type="checkbox" checked={!!job.confirmCoverage} onChange={event => update({ confirmCoverage: event.target.checked })} /> I verified the selected locations and every business date in the range, including dates with zero source rows.</label>
+  </fieldset>
+}
+
 function WorkbookReview({ job, disabled, retry, update, superseded, classify }) {
   const { preview } = job
+  const drb = preview?.kind === 'drb-membership'
+  const hasDates = preview?.needsScope || drb
+  const canPreview = (job.start ?? preview?.start) && (job.end ?? preview?.end)
   return <li className="space-y-2 rounded-lg border border-slate-200 p-3 text-sm dark:border-tm-dark-border">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <strong className="break-all">{job.file.name}</strong><span role="status" className="font-semibold">{job.status}</span>
     </div>
-    {preview && <p>{importTypes[preview.kind]}{preview.start && ` · ${dates([{ start: preview.start, end: preview.end }])}`}{!!preview.count && ` · ${preview.count} source records or units`}</p>}
+    {preview && <p>{importTypes[preview.kind]}{preview.start && ` · ${dates([{ start: preview.start, end: preview.end }])}`}{Number.isInteger(preview.count) && ` · ${preview.count} source records or units`}</p>}
     {!!preview?.sites?.length && <p>{preview.sites.join(', ')}</p>}
     {job.error && <p className="text-red-700 dark:text-red-300" role="alert">{job.error}</p>}
     {preview?.blocked && <p role="status">{preview.blocked}</p>}
@@ -134,14 +169,15 @@ function WorkbookReview({ job, disabled, retry, update, superseded, classify }) 
       <ul className="mt-2 max-h-56 space-y-1 overflow-auto">{preview.changes.map((detail, index) => <li key={index}>{detail}</li>)}</ul>
     </details>}
     {job.results && <p>{Object.entries(job.results).map(([key, value]) => `${key}: ${value}`).join(' · ')}</p>}
-    {preview?.needsScope && <div className="flex flex-wrap gap-2">
-      <label>Business date from <input className={control} type="date" disabled={disabled} value={job.start || ''} onChange={e => update({ start: e.target.value })} /></label>
-      <label>Through <input className={control} type="date" disabled={disabled} value={job.end || ''} onChange={e => update({ end: e.target.value })} /></label>
+    {hasDates && <div className="flex flex-wrap gap-2">
+      <label>Business date from <input className={control} type="date" disabled={disabled} value={job.start ?? preview?.start ?? ''} onChange={e => update({ start: e.target.value, confirmCoverage: false, status: 'Scope changed' })} /></label>
+      <label>Through <input className={control} type="date" disabled={disabled} value={job.end ?? preview?.end ?? ''} onChange={e => update({ end: e.target.value, confirmCoverage: false, status: 'Scope changed' })} /></label>
     </div>}
     {preview?.needsValidation && <label className="block"><input type="checkbox" disabled={disabled} checked={!!job.externallyValidated} onChange={e => update({ externallyValidated: e.target.checked })} /> DRB source has been externally validated</label>}
+    {drb && job.status === 'Reviewed' && <DrbCoverageScope job={job} disabled={disabled} update={update} />}
     {job.status === 'Reviewed' && preview?.correction && <label className="grid gap-1">Correction reason <input disabled={disabled} maxLength={500} className={control} value={job.reason || ''} onChange={e => update({ reason: e.target.value })} /></label>}
     {job.status === 'Reviewed' && preview?.replacement && <label className="block"><input disabled={disabled} type="checkbox" checked={!!job.approveReplacement} onChange={e => update({ approveReplacement: e.target.checked })} /> Approve replacing the previous commission report for this reporting scope</label>}
-    {(preview?.needsScope || preview?.needsValidation || job.status === 'Import Failed') && <button type="button" className={control} disabled={disabled || preview?.needsValidation && !job.externallyValidated || preview?.needsScope && (!job.start || !job.end)} onClick={retry}>Preview again</button>}
+    {(preview?.needsScope || preview?.needsValidation || job.status === 'Import Failed' || job.status === 'Scope changed') && <button type="button" className={control} disabled={disabled || preview?.needsValidation && !job.externallyValidated || hasDates && !canPreview} onClick={retry}>Preview again</button>}
   </li>
 }
 
@@ -178,7 +214,7 @@ export default function PosImportCenter() {
   }
 
   async function preview(job, seen) {
-    update(job.id, { status: 'Reviewing', error: '', reason: '', approveReplacement: false })
+    update(job.id, { status: 'Reviewing', error: '', reason: '', approveReplacement: false, confirmCoverage: false })
     try {
       const inspected = await inspectImportWorkbook(job.file)
       if (seen?.has(inspected.sha)) {
@@ -281,7 +317,7 @@ export default function PosImportCenter() {
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <p className="text-sm">Missing dates are through the last completed local business day. Confirmed closures are excluded. GSR zero sales removes the sales expectation, but dates without saved Unlimited Detailed activity remain unverified. Commission reports cover their declared date range.</p>
+      <p className="text-sm">Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Reconciliation compares saved counts with GSR separately.</p>
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
       {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}

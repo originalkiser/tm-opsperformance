@@ -42,7 +42,7 @@ test('active Admin/Store navigation and page access only; no Admin management fo
   const nav=locationHelpHarness('components/NavBar',{useAuth:()=>({profile,signOut(){}}),useNavigate:()=>()=>{},useLocation:()=>({pathname:'/resources'}),useDarkModeCtx:()=>[false,()=>{}],useChecklistAccess:()=>false,resourceAccess,Link:()=>null,tmLogo:'',SettingsModal:()=>null,TargetsBell:()=>null,HelpPanel:()=>null})
   assert.equal(!!nav.find(n=>n.props?.to==='/resources'),allowed);nav.unmount()
   const client={from(table){return {select(){return this},order:async()=>({data:table==='resource_catalog'?catalog:[row]})}}}
-  const page=locationHelpHarness('pages/Resources',{
+  const page=locationHelpHarness('pages/Resources',{Link:()=>null,
    ...folderHelpers,ResourceCatalogEditor:()=>null,useAuth:()=>({user:{id},profile}),resourceAccess,RESOURCE_CATEGORIES,filterResources,supabase:client,NavBar:()=>null,ResourceViewer:()=>null,
   });await page.flush()
   assert.equal(!!page.find(n=>n.type==='input'&&n.props.multiple),allowed&&role==='admin')
@@ -119,7 +119,7 @@ test('installed TUS SDK resumes HEAD offset and PATCHes remaining bytes using fr
 })
 test('multiple-file Admin upload validates all files first and publishes each successful PDF once',async()=>{
  const calls=[],profile={role:'admin',is_active:true,deleted_at:null},files=[pdf(),pdf('%PDF-another','second.pdf')]
- const h=locationHelpHarness('pages/Resources',{
+ const h=locationHelpHarness('pages/Resources',{Link:()=>null,
   ...folderHelpers,ResourceCatalogEditor:()=>null,useAuth:()=>({user:{id},profile}),resourceAccess,RESOURCE_CATEGORIES,filterResources,validateResourceMetadata,validatePdf,
   supabase:{from(table){return {select(){return this},order:async()=>({data:table==='resource_catalog'?catalog:[]})}}},supabasePublicKey:'fictional-key',NavBar:()=>null,ResourceViewer:()=>null,AbortController,
   resourceAction:async(client,action,record,data)=>{calls.push(action);return action==='prepare'?{...row,pending_upload:{...data,path:row.object_path}}:{...row,cleanup_path:null}},uploadResource:async()=>{calls.push('upload')},

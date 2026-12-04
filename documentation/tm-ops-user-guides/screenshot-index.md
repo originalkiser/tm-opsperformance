@@ -1,0 +1,94 @@
+# Screenshot catalog
+
+[Contents](README.md)
+
+The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
+
+
+## Administrator
+
+### Account
+
+- [Menu desktop](admin/account/menu-desktop.jpg)
+- [Settings desktop](admin/account/settings-desktop.jpg)
+
+### Administration
+
+- [Directory desktop](admin/administration/directory-desktop.jpg)
+
+### Am Entry
+
+- [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
+- [Leadership accountability desktop](leadership/accountability-desktop.jpg)
+- [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
+
+### Dashboard
+
+- [Dashboard desktop](admin/dashboard/dashboard-desktop.jpg)
+
+### Import Center
+
+- [Budget workbook dialog desktop](admin/import-center/budget-workbook-dialog-desktop.jpg)
+- [Budget workbook dialog mobile](admin/import-center/budget-workbook-dialog-mobile.jpg)
+- [Gsr review desktop](admin/import-center/gsr-review-desktop.jpg)
+- [Membership reconciliation desktop](admin/import-center/membership-reconciliation-desktop.jpg)
+- [Monthly budget goals desktop](admin/import-center/monthly-budget-goals-desktop.jpg)
+- [Monthly budget goals mobile](admin/import-center/monthly-budget-goals-mobile.jpg)
+- [Pos reports desktop](admin/import-center/pos-reports-desktop.jpg)
+- [Pos reports mobile](admin/import-center/pos-reports-mobile.jpg)
+
+### Reports
+
+- [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)
+- [Downtime desktop](admin/reports/downtime-desktop.jpg)
+- [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)
+- [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
+- [Reports mobile](admin/reports/reports-mobile.jpg)
+- [Site performance desktop](admin/reports/site-performance-desktop.jpg)
+- [Team performance desktop](admin/reports/team-performance-desktop.jpg)
+
+### Resources
+
+- [Resource library desktop](admin/resources/resource-library-desktop.jpg)
+
+### Site Entry
+
+- [Daily entry desktop](admin/site-entry/daily-entry-desktop.jpg)
+- [Employees desktop](admin/site-entry/employees-desktop.jpg)
+- [Manager checklists desktop](admin/site-entry/manager-checklists-desktop.jpg)
+- [Monthly site assessment desktop](admin/site-entry/monthly-site-assessment-desktop.jpg)
+- [Quarterly safety audit desktop](admin/site-entry/quarterly-safety-audit-desktop.jpg)
+- [Weekly labor planner desktop](admin/site-entry/weekly-labor-planner-desktop.jpg)
+
+## Store Manager
+
+[Leadership Briefings mobile](store-manager/site-entry/leadership-briefings-mobile.jpg)
+
+### Account
+
+- [Menu desktop](store-manager/account/menu-desktop.jpg)
+- [Settings desktop](store-manager/account/settings-desktop.jpg)
+
+### Dashboard
+
+- [Dashboard desktop](store-manager/dashboard/dashboard-desktop.jpg)
+- [Dashboard mobile](store-manager/dashboard/dashboard-mobile.jpg)
+
+### Resources
+
+- [Resource library desktop](store-manager/resources/resource-library-desktop.jpg)
+
+### Site Entry
+
+- [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
+- [Checklist compliance desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
+- [Daily entry desktop](store-manager/site-entry/daily-entry-desktop.jpg)
+- [Daily entry mobile](store-manager/site-entry/daily-entry-mobile.jpg)
+- [Employees desktop](store-manager/site-entry/employees-desktop.jpg)
+- [Manager checklists desktop](store-manager/site-entry/manager-checklists-desktop.jpg)
+- [Manager checklists mobile](store-manager/site-entry/manager-checklists-mobile.jpg)
+- [Ownership log desktop](store-manager/site-entry/ownership-log-desktop.jpg)
+- [Rollup desktop](store-manager/site-entry/rollup-desktop.jpg)
+- [Snapshot desktop](store-manager/site-entry/snapshot-desktop.jpg)
+- [Weekly labor planner desktop](store-manager/site-entry/weekly-labor-planner-desktop.jpg)
+- [Weekly labor planner mobile](store-manager/site-entry/weekly-labor-planner-mobile.jpg)

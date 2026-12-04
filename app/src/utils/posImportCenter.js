@@ -1,7 +1,7 @@
 import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
-import { parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
+import { drbLocationCodes, parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
-import { commitPosWorkbook, fileDigest, preparePosWorkbook } from './posImportStorage.js'
+import { commitPosWorkbook, fileDigest, POS_START, preparePosWorkbook } from './posImportStorage.js'
 import { classifyMembershipProducts, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
@@ -48,8 +48,14 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
     }
   }
   const { kind, start: sourceStart, end: sourceEnd } = inspected.scope
-  const start = options.start || sourceStart, end = options.end || sourceEnd
+  const commission = kind === 'mla-commissions'
+  const start = commission ? sourceStart : options.start || sourceStart
+  const end = commission ? sourceEnd : options.end || sourceEnd
+  if (commission && (!start || !end)) throw new Error('The commission workbook must print a valid reporting period.')
   if (!start || !end || start > end) return { kind, needsScope: true }
+  if (kind === 'drb-membership' && (start < POS_START || end > shiftDate(start, 92))) {
+    return { kind, start, end, needsScope: true, blocked: 'Choose up to 93 days starting November 1, 2026 or later.' }
+  }
   const parsed = parseMembershipSheet(inspected.rows, start, end)
   if (parsed.comparison) return { kind, start, end, blocked: parsed.comparison.reason }
   if (kind === 'mla-commissions') {
@@ -67,14 +73,20 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
   const classified = await classifyMembershipProducts(client, parsed)
   const { events, snapshots, system, outside, overlaps } = classified.parsed
   const sites = [...new Set([...events, ...snapshots].map(row => row.site))].sort()
-  if (!events.length && !snapshots.length) return { kind, start, end, blocked: 'No membership activity or snapshots in this scope.' }
+  const drb = kind === 'drb-membership'
+  const availableSites = drb ? locations.filter(location => location.exclude_from_reporting !== true)
+    .map(location => location.site_code?.split('-')[0]).filter(code => drbLocationCodes.has(code)).sort() : []
+  if (drb && sites.some(code => !availableSites.includes(code))) {
+    return { kind, start, end, blocked: 'The workbook contains a location outside the eligible DRB locations.' }
+  }
+  if (!drb && !events.length && !snapshots.length) return { kind, start, end, blocked: 'No membership activity or snapshots in this scope.' }
   const request = { start, end, sha: inspected.sha, system, events, snapshots, externallyValidated: kind === 'drb-membership' }
   const review = await rpc(client, 'pos_membership_import', { p_action: 'preview', p_payload: request })
   const revisions = new Map(review.rows.map(row => [membershipEventKey(system, row), row.expectedRevision]))
   const correction = review.rows.some(row => ['correction', 'attribution'].includes(row.action)) || review.snapshots.some(row => row.correction)
   const recorded = !correction && await rpc(client, 'pos_import_center_seen', { p_kind: kind, p_sha: inspected.sha, p_start: start, p_end: end })
   return {
-    kind, start, end, sites, count: events.length + snapshots.length, correction,
+    kind, start, end, sites, availableSites, count: events.length + snapshots.length, correction,
     system, unknownProducts: classified.unknownProducts,
     repeat: recorded,
     request: { ...request, events: events.map(row => ({ ...row, expectedRevision: revisions.get(membershipEventKey(system, row)) })),
@@ -91,9 +103,21 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
   }
 }
 
+function selectedDrbSites(job) {
+  return job.selectedSites ?? job.preview.sites
+}
+
 export function importJobReady(job) {
   const preview = job.preview
-  return job.status === 'Reviewed' && !!preview?.count && !preview.repeat && !preview.blocked
+  if (job.status !== 'Reviewed' || !preview || preview.repeat || preview.blocked) return false
+  let validScope = preview.kind === 'mla-commissions' || preview.count > 0
+  if (preview.kind === 'drb-membership') {
+    const selected = selectedDrbSites(job)
+    validScope = job.confirmCoverage === true && selected.length > 0
+      && selected.every(code => preview.availableSites.includes(code))
+      && preview.sites.every(code => selected.includes(code))
+  }
+  return validScope
     && (!preview.correction || !!job.reason?.trim()) && (!preview.replacement || job.approveReplacement === true)
 }
 
@@ -108,7 +132,10 @@ export async function saveImportWorkbook(client, job) {
   if (!importJobReady(job)) throw new Error('Finish this workbook’s review before saving.')
   const { kind, workbook, request } = job.preview
   async function save(p_payload) {
-    const outcome = await rpc(client, 'pos_import_center_save', { p_kind: kind, p_file_name: job.file.name, p_payload })
+    const args = { p_file_name: job.file.name, p_payload }
+    const outcome = kind === 'drb-membership'
+      ? await rpc(client, 'pos_import_center_save_drb', { ...args, p_sites: selectedDrbSites(job) })
+      : await rpc(client, 'pos_import_center_save', { ...args, p_kind: kind })
     if (outcome.status === 'Import Failed') throw new Error(outcome.conflict ? 'Saved records changed. Preview this workbook again.' : 'The import was rejected. Open the source workflow to review the workbook.')
     return outcome
   }
@@ -127,46 +154,77 @@ export function coverageRows(report, start, end, now = new Date()) {
   const key = (location, day) => `${location}:${day}`
   const closures = new Set((report.closures || []).map(row => key(row.location_id, row.day)))
   const gsrSales = new Map((report.gsr_sales || []).map(row => [key(row.location_id, row.day), row.sales]))
-  const drbNewSales = new Set((report.new_sales || []).map(row => key(row.location_id, row.day)))
+  const drbSales = new Map((report.drb_sales || []).map(row => [key(row.location_id, row.day), row]))
+  const drbReceipts = new Map((report.drb_receipts || []).map(row => [key(row.location_id, row.day), row]))
   return report.coverage.map(row => {
+    const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], closed = [], failed = []
+    const differences = []
+    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, closed, failed, differences }
     let through
     try {
       if (!row.timezone) throw new Error('Missing timezone')
       through = lastCompletedBusinessDate(row.timezone, now)
     } catch {
-      return { ...row, missing: [], unverified: [], zeroSales: [], closed: [], status: 'Time zone unavailable' }
+      return { ...detail, status: 'Time zone unavailable' }
     }
     const stop = end < through ? end : through
-    const missing = [], unverified = [], zeroSales = [], closed = []
-    let observed = false, openDays = 0
+    const periods = row.kind === 'mla-commissions'
+      ? (report.commission_periods || []).filter(period => period.location_id === row.location_id) : []
     for (let day = start; day <= stop; day = shiftDate(day, 1)) {
       const siteDay = key(row.location_id, day)
       if (closures.has(key(null, day)) || closures.has(siteDay)) {
         closed.push(day)
         continue
       }
-      openDays++
-      const imported = inRanges(day, row.ranges)
-      const expectedSales = gsrSales.get(siteDay)
-      if (row.kind !== 'gsr' && expectedSales === 0) zeroSales.push(day)
+      const expected = gsrSales.get(siteDay)
+      const receipt = row.kind === 'drb-membership' && drbReceipts.get(siteDay)
+      const period = periods.find(item => day >= item.starts && day <= item.ends)
+      const imported = receipt || inRanges(day, row.ranges)
+      if (row.kind !== 'gsr' && expected === 0) gsrZero.push(day)
+      if (imported) {
+        covered.push(day)
+        if (receipt?.source_rows === 0 || period?.units === 0) zeroActivity.push(day)
+      } else if ((report.failures || []).some(failure => failure.kind === row.kind
+        && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end)) {
+        failed.push(day)
+      } else if (row.kind === 'gsr' || row.kind === 'mla-commissions' && expected !== 0
+        || row.kind === 'drb-membership' && expected > 0
+          && day >= (report.drb_tracked_from || {})[row.location_id]) {
+        missing.push(day)
+      } else {
+        unverified.push(day)
+      }
       if (row.kind === 'drb-membership') {
-        if (drbNewSales.has(siteDay) || expectedSales === 0) {
-          observed ||= imported
-        } else if (expectedSales > 0) missing.push(day)
-        else unverified.push(day)
-      } else if (imported) observed = true
-      else if (row.kind === 'mla-activity') unverified.push(day)
-      else if (row.kind === 'gsr' || expectedSales !== 0) missing.push(day)
+        const saved = drbSales.get(siteDay)?.saved ?? 0
+        const gsrDiffers = Number.isInteger(expected) && saved !== expected
+        const receiptDiffers = receipt && receipt.source_rows !== saved
+        if (gsrDiffers || receiptDiffers) {
+          differences.push({ start: day, end: day, expected, saved,
+            ...(receiptDiffers ? { receiptRows: receipt.source_rows } : {}) })
+        }
+      }
     }
-    const failed = [...missing, ...unverified].some(day => report.failures.some(failure =>
-      failure.kind === row.kind && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end))
+
+    for (const period of periods) {
+      if (period.starts < start || period.ends > stop) continue
+      let expected = 0
+      for (let day = period.starts; day <= period.ends; day = shiftDate(day, 1)) {
+        const count = gsrSales.get(key(row.location_id, day))
+        expected += count ?? (closures.has(key(null, day)) || closures.has(key(row.location_id, day)) ? 0 : NaN)
+      }
+      if (Number.isInteger(expected) && expected !== period.units) {
+        differences.push({ start: period.starts, end: period.ends, expected, saved: period.units })
+      }
+    }
+
     let status = 'Current'
     if (stop < start) status = 'Not due'
-    else if (openDays === 0) status = 'Closed'
-    else if (failed) status = 'Import Failed'
-    else if (missing.length) status = row.latest || observed ? 'Behind' : 'Missing'
+    else if (failed.length) status = 'Import Failed'
+    else if (missing.length) status = 'Missing Report'
     else if (unverified.length) status = 'Unverified'
-    return { ...row, missing, unverified, zeroSales, closed, status }
+    else if (!covered.length) status = 'Closed'
+    else if (zeroActivity.length === covered.length) status = 'Confirmed Zero Activity'
+    return { ...detail, status, reconciliationStatus: differences.length ? 'Needs Reconciliation' : null }
   })
 }
 

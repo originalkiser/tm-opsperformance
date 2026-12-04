@@ -1,0 +1,10 @@
+{
+  "version": "1.2",
+  "applicationRelease": "Consolidated TM Ops release",
+  "applicationCommit": null,
+  "whatsNew": [
+    "Resources now includes searchable Administrator and Store Manager guides, annotated walkthroughs, and printable PDFs.",
+    "Leadership Workspace adds weekly GM meetings, market recaps, weekend briefings, and action accountability. Assigned Store Managers can acknowledge briefings and complete commitments.",
+    "Import Center shows report coverage separately from reconciliation and accepts verified zero-activity reports."
+  ]
+}

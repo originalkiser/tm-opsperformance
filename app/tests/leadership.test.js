@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { agenda, leadershipAccountability, leadershipWeek, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
+
+test('the weekly agenda retains every numbered section and three meeting standards', () => {
+  assert.deepEqual(agenda.map(([title]) => title), [
+    '1. Scheduling & Performance', '2. Compliance', '3. Current Challenges & Support', '4. Staffing & Coaching',
+    '5. Ownership Log & Site Goals', '6. Reviews & Cancellations', '7. Damage Claims', '8. Improper Sales Audit',
+  ])
+  assert.equal(meetingStandards.length,3)
+})
+
+test('market reporting uses only business dates closed in every selected location', () => {
+  const locations = [{timezone:'America/Chicago'},{timezone:'America/Los_Angeles'}]
+  const now = new Date('2026-12-03T07:00:00Z')
+  assert.equal(leadershipWeek('2026-12-06'),'2026-11-30')
+  assert.deepEqual(meetingRanges('friday','2026-12-04',locations,now), [
+    {label:'WTD',start:'2026-11-30',end:'2026-12-01'},
+    {label:'MTD',start:'2026-12-01',end:'2026-12-01'},
+  ])
+  assert.deepEqual(meetingRanges('monday','2026-12-07',locations,new Date('2026-12-07T15:00:00Z'))[0],
+    {label:'Last Week',start:'2026-11-30',end:'2026-12-06'})
+})
+
+test('recap includes explicit commitments and omits private form responses', () => {
+  const text = recapEmail({meeting_date:'2026-12-03',body:{summary:'Agreed priorities',support:'Site visit'},
+    coaching:{notes:'Confidential marker'}}, {gm:'GM',site:'Site',reviewer:'Reviewer'},
+  [{action:'Schedule interview',owner:'GM',target:'Two candidates',due_date:'2026-12-06'}])
+  assert.match(text,/Site visit/)
+  assert.match(text,/Two candidates/)
+  assert.doesNotMatch(text,/Confidential marker/)
+})
+
+test('accountability counts finalized occurrences and individual recipients once', () => {
+  const sites = [{id:'north'},{id:'south'}]
+  const entries = [
+    {kind:'one_on_one',site_ids:['north'],location_id:'north',status:'complete'},
+    {kind:'one_on_one',site_ids:['south'],location_id:'south',status:'draft'},
+    {kind:'monday',site_ids:['north','south'],market:'Market',status:'complete'},
+    {kind:'friday',site_ids:['north','south'],market:'Market',status:'published',recipients:[
+      {location_id:'north',acknowledged_at:'2026-12-04'}, {location_id:'south'},
+    ]},
+  ]
+  const counts = leadershipAccountability({sites,markets:['Market'],entries,assignments:[]})
+  assert.deepEqual([counts.oneOnOnes,counts.monday,counts.friday,counts.acknowledgments,counts.recipients],[1,1,1,1,2])
+})
+
+test('carry-forward uses outstanding commitments in the same location or market', () => {
+  const actions = [{id:'open',site_ids:['north'],market:'Market',meeting_date:'2026-11-30'},
+    {id:'completed',site_ids:['north'],meeting_date:'2026-11-29',completed_at:'2026-12-01'},
+    {id:'other',site_ids:['south'],market:'Elsewhere',meeting_date:'2026-12-01'},
+    {id:'future',site_ids:['north'],market:'Market',meeting_date:'2026-12-20'}]
+  const entry = {kind:'one_on_one',location_id:'north',meeting_date:'2026-12-03'}
+  assert.deepEqual(openActionsForMeeting(actions,entry).map(action=>action.id),['open'])
+  assert.deepEqual(openActionsForMeeting(actions,{...entry,kind:'friday',market:'Market'}).map(action=>action.id),['open'])
+})

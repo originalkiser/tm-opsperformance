@@ -12,12 +12,13 @@ const documents=[{id:'d1',category:'Equipment Manuals',brand:'brand-key',title:'
  {id:'d2',category:'Employee Handbook',brand:'',title:'Employee reference',object_path:'d2/file.pdf'}]
 const text=node=>typeof node==='string'?node:Array.isArray(node)?node.map(text).join(''):node?.props?text(node.props.children):''
 const editor=()=>null
+const link=()=>null
 function page(role='admin') {
  return locationHelpHarness('pages/Resources',{
   ...folders,resourceAccess,filterResources,validateResourceMetadata,ResourceCatalogEditor:editor,
   useAuth:()=>({user:{id:'fictional'},profile:{role,is_active:true,deleted_at:null}}),
   supabase:{from(table){return {select(){return this},order:async()=>({data:table==='resource_catalog'?catalog:documents})}}},
-  NavBar:()=>null,ResourceViewer:()=>null,
+  NavBar:()=>null,ResourceViewer:()=>null,Link:link,
  })
 }
 const folder=(h,name)=>h.find(n=>n.type==='button'&&text(n)===name+' →')
@@ -26,6 +27,7 @@ test('Admin and Store see folders first, manufacturer drill-down, breadcrumbs an
  for(const role of ['admin','store']){
   const h=page(role);await h.flush()
   assert.deepEqual(h.all(n=>n.type==='button'&&text(n).endsWith(' →')).map(text),['Handbooks →','Equipment →'])
+  assert.ok(h.find(n=>n.type===link && n.props.to==='/resources/help' && text(n)==='User Guides'))
   assert.equal(button(h,'Open / Download PDF'),undefined)
   assert.equal(!!h.find(n=>n.type===editor),role==='admin')
   folder(h,'Equipment').props.onClick();await h.flush()
