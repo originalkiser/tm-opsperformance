@@ -104,26 +104,26 @@
     ],
     "steps": [
       "Open Reports and select Site Performance.",
-      "Choose the business dates and select the relevant markets and shops.",
+      "Open Report Information or Source details before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.",
       "Inspect source and coverage notes before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.",
       "Open Export and choose the available output for your review."
     ],
     "image": "admin/reports/site-performance-desktop.jpg",
-    "alt": "Administrator Site Performance with Reports sidebar, filters and source coverage notes.",
+    "alt": "Administrator Site Performance with compact table, pinned location column, report information and filters.",
     "notes": [
       {
-        "x": 10,
-        "y": 29,
+        "x": 9,
+        "y": 13,
         "label": "Site Performance in the Reports sidebar"
       },
       {
-        "x": 33,
-        "y": 55,
+        "x": 19,
+        "y": 26,
         "label": "Columns & filters"
       },
       {
-        "x": 85,
-        "y": 18,
+        "x": 71,
+        "y": 8,
         "label": "Market selector in the report toolbar"
       }
     ]
@@ -143,13 +143,13 @@
     "alt": "POS Reports inside Import Center.",
     "notes": [
       {
-        "x": 10,
-        "y": 45,
+        "x": 5,
+        "y": 47,
         "label": "Coverage filters use completed local business dates"
       },
       {
-        "x": 86,
-        "y": 68,
+        "x": 51,
+        "y": 59,
         "label": "Reconciliation appears separately from Coverage"
       }
     ]
@@ -219,5 +219,20 @@
         "label": "Acknowledge after reviewing the briefing"
       }
     ]
+  },
+  {
+    "title": "Review market meeting performance and compliance",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "image": "leadership/friday-market-performance-desktop.jpg",
+    "alt": "Friday briefing snapshot with WTD and MTD performance tables, market subtotal, and daily and weekly compliance summaries.",
+    "steps": [
+      "Administrators select a market in Friday Weekend Push or Monday Market Recap. An assigned Store Manager can view the snapshot in a published Friday briefing.",
+      "Review each location and the market subtotal. Scroll sideways for additional metrics. Open Report Information to review data limits.",
+      "Review daily and weekly checklist compliance for WTD on Friday or Last Week on Monday. Unscored pending weeks are excluded."
+    ],
+    "notes": []
   }
 ]

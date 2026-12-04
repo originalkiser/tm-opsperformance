@@ -1,10 +1,10 @@
 {
-  "version": "1.2",
-  "applicationRelease": "Consolidated TM Ops release",
+  "version": "1.3",
+  "applicationRelease": "Consolidated Market Meeting release",
   "applicationCommit": null,
   "whatsNew": [
-    "Resources now includes searchable Administrator and Store Manager guides, annotated walkthroughs, and printable PDFs.",
-    "Leadership Workspace adds weekly GM meetings, market recaps, weekend briefings, and action accountability. Assigned Store Managers can acknowledge briefings and complete commitments.",
-    "Import Center shows report coverage separately from reconciliation and accepts verified zero-activity reports."
+    "Friday Weekend Push and Monday Market Recap show location-level market performance, daily and weekly checklist compliance, and market totals in the meeting workspace.",
+    "Reporting tables are more compact, with pinned headers and location columns where practical. Open Report Information for definitions and source notes.",
+    "Micrologic Sales Commissions keeps gross signups and refunds separate. Authorized Admin reviewers can confirm a verified Unlimited Detailed zero-activity site-day."
   ]
 }

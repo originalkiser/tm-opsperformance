@@ -123,7 +123,7 @@ export function buildSitePerformance({ locations, range, records, goals, entries
       : sum([...logDays.values()].filter(log => logFields.get(location.id + ':' + log.log_date)?.has('google_reviews'))
         .map(log => count(log.google_reviews)).filter(value => value != null))
     return { ...site, parts, reviews, reviewThrough: latestEntry?.[0],
-      members: count(balance?.[1].mtd_membership_actual), rating: rating?.[1].current_rating ?? null }
+      members: count(balance?.[1].mtd_membership_actual), membersThrough: balance?.[0], rating: rating?.[1].current_rating ?? null }
   })
 }
 

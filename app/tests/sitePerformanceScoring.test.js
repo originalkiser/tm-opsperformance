@@ -26,8 +26,9 @@ function compile(name, globals, exportName = 'default') {
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   return exportName === '*' ? mod.exports : mod.exports[exportName]
 }
+const ReportInformation = compile('ReportInformation', {})
 const details = compile('BudgetScoreDetails', { SCORE_LABELS, SCORE_WEIGHTS }, '*')
-const SourceNote = compile('BudgetSourceNote', {})
+const SourceNote = compile('BudgetSourceNote', { ReportInformation })
 const Table = compile('SiteMetricTable', { summarizeSitePerformance, ...kpiTableBindings(), ...helpers, ...colors, ...display, pct1, fmtNum, BudgetScoreDetails: details.default, formatBudgetScore: details.formatBudgetScore, BudgetSourceNote: SourceNote, ExportMenu: Placeholder, fmtDateRange: () => 'October' }, 'PerformanceTable')
 function fixture() {
   const ids = ['a', 'b', 'c', 'd']
@@ -43,6 +44,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
   const rows = buildBudgetReportRows(data, period.reportingDate)
   let sitePool, budgetPool, siteSource
   const Budget = compile('BudgetTrackingReport', {
+    ReportInformation,
     useAuth: () => ({ profile: { role: 'area_manager' } }), budgetReportPeriod,
     useBudgetReport(pool, day) { budgetPool = { pool, day }; return { rows, loading: false, error: '', refresh() {} } },
     displayMoney: display.displayMoney, displayCount: display.displayCount, pct1,
@@ -50,6 +52,8 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
   const Site = compile('SitePerformanceReport', {
+    ReportInformation,
+    fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
     budgetReportPeriod,
     POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
@@ -67,7 +71,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     get source() { return siteSource },
   }
 }
-const rowsOf = html => [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(c => c[1])).filter(r => r.length)
+const rowsOf = html => [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m => [...m[1].matchAll(/<t(?:d|h scope="row")[^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c => c[1])).filter(r => r.length)
 const plain = s => s.replace(/<[^>]*>/g, '')
 function assertParity(result) {
   const budget = rowsOf(result.budget), site = rowsOf(result.site)

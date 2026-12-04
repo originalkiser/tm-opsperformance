@@ -312,5 +312,60 @@ test('POS center reuses native commits and isolates rejected files, retries and 
     await db.exec('reset role')
     assert.equal((await db.query(`select count(*)::int n from membership_private.commission_signups d
       join membership_private.commission_reports r on r.id=d.report_id where r.sha=$1`, [zeroCommission.sha])).rows[0].n, 0)
+
+    await db.exec(await migration('20261204184000_micrologic_import_exceptions.sql'))
+    const confirmZero = (site, date, reason) => db.query(
+      'select public.pos_import_center_confirm_mla_zero($1,$2,$3) confirmed', [site, date, reason],
+    ).then(result => result.rows[0].confirmed)
+    for (const id of [store, otherAdmin]) {
+      await login(id)
+      await assert.rejects(confirmZero(mla, day, 'Checked source'), { code: '42501' })
+    }
+    await login(admin)
+    await assert.rejects(confirmZero(drb, day, 'Checked source'), { code: '22023' })
+    await assert.rejects(confirmZero(mla, '2099-01-01', 'Checked source'), { code: '22023' })
+    await assert.rejects(confirmZero(mla, day, '   '), { code: '22023' })
+    await assert.rejects(confirmZero(mla, day, 'Checked source'), /Saved Unlimited Detailed activity/)
+    const zeroDay = '2026-11-26'
+    assert.equal(await confirmZero(mla, zeroDay, 'Checked source'), true)
+    assert.equal(await confirmZero(mla, zeroDay, 'Changed evidence'), false)
+    assert.deepEqual((await read()).mla_zero.map(row => [row.location_id, row.day, row.evidence, row.superseded]),
+      [[mla, zeroDay, 'Checked source', false]])
+    await assert.rejects(db.query('select * from pos_import_private.mla_zero_activity'), { code: '42501' })
+    assert.equal((await save('mla-commissions', 'retry.xlsx', zeroCommission)).status, 'Already imported')
+
+    const laterActivity = { ...activity, sha: 'a4'.repeat(32), start: zeroDay, end: zeroDay,
+      events: [{ ...resolved, date: zeroDay, ticket: 'AFTER-ZERO' }] }
+    assert.equal((await save('mla-activity', 'later-activity.xlsx', laterActivity)).status, 'Saved')
+    assert.equal((await read()).mla_zero[0].superseded, true)
+
+    const signed = { ...commission, site: '1532', start: '2026-11-28', end: '2026-11-29', sha: 'a2'.repeat(32), details: [
+      { username: 'kiosk1', product: '', quantity: 1 },
+      { username: 'kiosk2', product: 'Better Wash Unlimited Sign Up', quantity: 18, refund_quantity: 1 },
+      { username: 'employee', product: 'Best Wash Unlimited Sign Up', quantity: 51 },
+      { username: 'employee', product: '', quantity: 1 },
+    ] }
+    const signedPreview = (await db.query("select public.pos_membership_commissions('preview',$1) j",
+      [JSON.stringify(signed)])).rows[0].j
+    assert.equal(signedPreview.users.reduce((sum, row) => sum + row.gross, 0), 71)
+    assert.equal(signedPreview.users.reduce((sum, row) => sum + row.refunds, 0), 1)
+    assert.equal(signedPreview.users.reduce((sum, row) => sum + row.reported, 0), 70)
+    assert.equal(signedPreview.users.filter(row => row.username.startsWith('kiosk')).reduce((sum, row) => sum + row.reported, 0), 18)
+    assert.deepEqual(signedPreview.users.map(row => [row.username, row.eligible, row.credited, row.unknown_product]),
+      [['employee', 51, 51, 1], ['kiosk1', 0, 0, 0], ['kiosk2', 0, 0, 0]])
+    const refundOnly = { ...signed, sha: 'a5'.repeat(32), details: [
+      { username: 'employee', product: 'Best Wash Unlimited Sign Up', quantity: 0, refund_quantity: 1 },
+    ] }
+    const refundPreview = (await db.query("select public.pos_membership_commissions('preview',$1) j",
+      [JSON.stringify(refundOnly)])).rows[0].j
+    assert.deepEqual(refundPreview.users.map(row => [row.reported, row.eligible, row.credited]), [[-1, 0, 0]])
+    assert.equal((await save('mla-commissions', 'signed.xlsx', signed)).status, 'Saved')
+    assert.equal((await save('mla-commissions', 'signed.xlsx', signed)).status, 'Already imported')
+    await db.exec('reset role')
+    assert.deepEqual((await db.query(`select sum(d.quantity)::int gross, sum(d.refund_quantity)::int refunds
+      from membership_private.commission_signups d join membership_private.commission_reports r on r.id=d.report_id
+      where r.sha=$1`, [signed.sha])).rows, [{ gross: 71, refunds: 1 }])
+    assert.deepEqual((await db.query('select actor,evidence from pos_import_private.mla_zero_activity')).rows,
+      [{ actor: admin, evidence: 'Checked source' }])
   } finally { await db.close() }
 })

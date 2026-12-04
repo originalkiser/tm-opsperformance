@@ -303,10 +303,10 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto flex-1 p-5 space-y-4 text-sm font-brand">
+        <div className="overflow-y-auto flex-1 p-5 space-y-2 text-sm font-brand">
 
           {mode === 'delete' ? (
-            <div className="space-y-4">
+            <div className="space-y-2">
               <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 text-xs text-red-700 dark:text-red-300 space-y-1 leading-relaxed">
                 <p className="font-bold text-sm mb-2">⚠ This action cannot be undone</p>
                 <p>Deleting this downtime will:</p>
@@ -429,7 +429,7 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
 
           ) : (
             /* View mode */
-            <div className="space-y-4">
+            <div className="space-y-2">
               <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 <Detail label="Scope">     <ScopeTag scope={record.scope} /></Detail>
                 <Detail label="Type">      <TypeTag  type={record.downtime_type} /></Detail>
@@ -613,7 +613,7 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
     else { setSortCol(col); setSortDir('desc') }
   }
 
-  const SortIcon = ({ col }) => sortCol !== col ? null : <span className="ml-1 opacity-60">{sortDir === 'asc' ? '▲' : '▼'}</span>
+  const SortIcon = ({ col }) => sortCol !== col ? null : <span aria-hidden="true" className="ml-1 opacity-60">{sortDir === 'asc' ? '▲' : '▼'}</span>
 
   const gridColor = dark ? '#2a3448' : '#e5e7eb'
   const axisColor = dark ? '#8899bb' : '#6b7280'
@@ -671,14 +671,14 @@ If it was already entered there by hand, this will create a duplicate.`)) return
     const start = row.started_at ? new Date(row.started_at) : null
     const end   = row.ended_at   ? new Date(row.ended_at)   : null
     switch (key) {
-      case 'date':       return start ? fmtDate(row.started_at)     : '—'
+      case 'date':       return start ? start.toLocaleDateString()     : '—'
       case 'location':   return locMap[row.location_id]             || '—'
       case 'scope':      return <ScopeTag scope={row.scope} />
       case 'type':       return <TypeTag  type={row.downtime_type} />
       case 'reason':     return <span className="truncate max-w-[120px] block" title={row.reason}>{row.reason || '—'}</span>
       case 'details':    return <span className="truncate max-w-[140px] block" title={row.details}>{row.details || '—'}</span>
-      case 'started':    return start ? <><div>{fmtDate(row.started_at)}</div><div className="text-[10px] text-gray-400 dark:text-tm-dark-muted">{fmtTime(row.started_at)}</div></> : '—'
-      case 'ended':      return end   ? <><div>{fmtDate(row.ended_at)}</div><div className="text-[10px] text-gray-400 dark:text-tm-dark-muted">{fmtTime(row.ended_at)}</div></>   : '—'
+      case 'started':    return start ? <><time dateTime={row.started_at} className="whitespace-nowrap">{start.toLocaleDateString()} {fmtTime(row.started_at)}</time></> : '—'
+      case 'ended':      return end   ? <><time dateTime={row.ended_at} className="whitespace-nowrap">{end.toLocaleDateString()} {fmtTime(row.ended_at)}</time></>   : '—'
       case 'duration':   return row.status === 'active' ? <span className="text-red-500 font-semibold animate-pulse text-[10px]">Active</span> : (start && end ? fmtDuration(durationMsFor(row)) : '—')
       case 'status':     return <StatusBadge status={row.status} />
       case 'jotform':    return <JotformCell row={row} canResend={isAdmin} busy={resendingIds.has(row.id)} onResend={() => handleResend(row)} />
@@ -739,11 +739,11 @@ If it was already entered there by hand, this will create a duplicate.`)) return
 
       {/* Chart */}
       {chartData.length > 0 && (
-        <div className="bg-gray-50 dark:bg-tm-dark-card rounded-xl border border-gray-100 dark:border-tm-dark-border px-4 py-4">
-          <div className="text-xs font-brand font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-3">
+        <div className="bg-gray-50 dark:bg-tm-dark-card rounded-xl border border-gray-100 dark:border-tm-dark-border px-3 py-2">
+          <div className="text-xs font-brand font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">
             {metric === 'count' ? 'Event Count' : 'Total Duration (min)'} by {groupBy.charAt(0).toUpperCase() + groupBy.slice(1)}
           </div>
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={145}>
             <BarChart data={chartData} barCategoryGap="30%">
               <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: axisColor, fontFamily: 'inherit' }} axisLine={false} tickLine={false} />
@@ -806,17 +806,20 @@ If it was already entered there by hand, this will create a duplicate.`)) return
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="w-full text-xs font-brand border-collapse" style={{ minWidth: `${visibleCols.length * 120}px` }}>
+      <div role="region" aria-label="Downtime events" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
+        <table className="report-table text-xs font-brand">
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
               {visibleCols.map(col => (
                 <th
                   key={col.key}
-                  onClick={() => sortBy(col.key)}
+                  scope="col"
+                  data-report-key={col.key === 'location' || undefined}
+                  data-report-number={col.key === 'duration' || undefined}
+                  aria-sort={sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   className="px-3 py-2 text-left font-semibold tracking-wide whitespace-nowrap select-none cursor-pointer hover:text-tm-teal"
                 >
-                  {col.label}<SortIcon col={col.key} />
+                  <button type="button" className="w-full" onClick={() => sortBy(col.key)}>{col.label}<SortIcon col={col.key} /></button>
                 </th>
               ))}
             </tr>
@@ -829,7 +832,9 @@ If it was already entered there by hand, this will create a duplicate.`)) return
                 className={`border-t border-gray-100 dark:border-tm-dark-border cursor-pointer transition-colors hover:bg-tm-sky/10 dark:hover:bg-tm-teal/5 ${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}`}
               >
                 {visibleCols.map(col => (
-                  <td key={col.key} className="px-3 py-2 text-gray-700 dark:text-tm-dark-text align-top">
+                  <td key={col.key} data-report-key={col.key === 'location' || undefined}
+                    data-report-number={col.key === 'duration' || undefined}
+                    className="report-detail text-gray-700 dark:text-tm-dark-text align-top">
                     {getCellVal(row, col.key)}
                   </td>
                 ))}
@@ -856,8 +861,8 @@ If it was already entered there by hand, this will create a duplicate.`)) return
           </button>
 
           {showDeleted && (
-            <div className="mt-2 rounded-xl border border-dashed border-red-200 dark:border-red-900 overflow-hidden">
-              <table className="w-full text-xs font-brand border-collapse min-w-[600px]">
+            <div role="region" aria-label="Deleted downtime events" tabIndex={0} className="report-table-scroll mt-2 rounded-xl border border-dashed border-red-200 dark:border-red-900">
+              <table className="report-table font-brand">
                 <thead>
                   <tr className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400">
                     <th className="px-3 py-2 text-left font-semibold">Location</th>

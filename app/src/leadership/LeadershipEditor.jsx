@@ -84,8 +84,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const leaders = data.people.filter(person => person.role === 'admin' && (!siteIds.size || [...siteIds].every(id => person.site_ids.includes(id))))
   const people = [...managers, ...leaders]
   const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
-  const scopeKey = [draft.kind, draft.meeting_date, ...siteIds].join(':')
-  const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date ? entry.snapshot : null
+  const scopeKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
+  const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date && draft.market === entry.market && draft.location_id === entry.location_id ? entry.snapshot : null
   const carry = openActionsForMeeting(data.actions, draft).filter(action => action.entry_id !== draft.id)
   const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
   const recap = gmMeeting ? recapEmail(draft, {

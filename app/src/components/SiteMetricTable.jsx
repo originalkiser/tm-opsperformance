@@ -192,7 +192,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={title}
       className={`${cls} text-center dark:text-tm-dark-text`}>
       {selectedValue(row, c)}{c.key === 'gr' && row.site?.reviewThrough &&
-        <span className="block text-[10px] font-normal">MTD through {row.site.reviewThrough}</span>}
+        <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
       {row[c.key] != null && (partial || fallback) &&
         <span tabIndex={0} title={title} aria-label={title}>{partial && ' *'}{fallback && ' †'}</span>}
     </td>
@@ -201,7 +201,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const cell = (r, c) => {
     const { key, label } = c
     const cls = 'border border-gray-200 dark:border-tm-dark-border px-3 py-2.5'
-    if (key === 'name') return <td role="cell" key={key} data-column={key} data-label={label} className={`${cls} sticky left-0 z-10 bg-inherit min-w-[180px] font-medium font-brand dark:text-tm-dark-text`}>{r.name}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
+    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
       {!daily && r.missing && <div className="text-xs font-normal text-[var(--tm-muted)]">MTD unavailable</div>}
       {dashboard && !daily && !r.missing && r.provisional && <div className="text-xs font-normal text-[var(--tm-muted)]">Provisional data</div>}
     </td>
@@ -209,7 +209,9 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (key === 'tw') return <td role="cell" key={key} data-column={key} data-label={label} className={cls}>{r.missing ? '—' : <MiniBar value={r.tw} max={maxWashes} />}</td>
     if (key === 'nm') return <td role="cell" key={key} data-column={key} data-label={label} title={r.netStatus?.message} className={`${cls} text-center font-semibold ${netMembersCls(r.nm)}`}>
       {r.nm === null ? '—' : r.nm.toLocaleString('en-US')}
-      {r.netStatus?.through && <div className="text-xs font-normal max-w-[180px]">Last entry: {new Date(`${r.netStatus.through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</div>}
+      {r.netStatus?.through && (consolidated
+        ? <span className="report-note report-note-inline"> · <time dateTime={r.netStatus.through}>{r.netStatus.through.slice(5)}</time></span>
+        : <div className="report-note">Last entry: {new Date(`${r.netStatus.through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</div>)}
     </td>
     if (key === 'p_mix' || key === 'conversion') {
       const color = r.budget ? REPORT_STATUS_CLS[r.budget.formatting[key === 'p_mix' ? 'mtdPmix' : 'mtdConversion']]
@@ -217,10 +219,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       return <td role="cell" key={key} data-column={key} data-label={label} className={`${cls} text-center font-semibold ${color}`}>{r.missing ? '—' : r[key]}</td>
     }
     if (c.budget) return <td role="cell" key={key} data-column={key} data-label={label} className={`${cls} text-center dark:text-tm-dark-text`}>
-      {key === 'score' ? <BudgetScoreDetails result={r.budget?.scoringResult} /> : budgetCell(r, key)}
-      {key === 'revenue' && r.budget?.rev.reported.source === 'reported MTD' && !r.budget.rev.reported.provisional && r.budget.rev.reported.throughDate && <div className="text-[10px] font-normal">{r.budget.rev.reported.source} · through {r.budget.rev.reported.throughDate}</div>}
-      {!consolidated && key === 'revenuePct' && r.budget?.formatting.provisional && <span className="block text-[10px] font-normal">Provisional</span>}
-      {!consolidated && key === 'revenuePct' && r.budget?.formatting.stale && <span className="block text-[10px] font-normal">Stale entry</span>}
+      {key === 'score' ? <BudgetScoreDetails compact={consolidated} result={r.budget?.scoringResult} /> : budgetCell(r, key)}
+      {key === 'revenue' && r.budget?.rev.reported.source === 'reported MTD' && !r.budget.rev.reported.provisional && r.budget.rev.reported.throughDate && <div className="report-note">{r.budget.rev.reported.source} · through {r.budget.rev.reported.throughDate}</div>}
+      {!consolidated && key === 'revenuePct' && r.budget?.formatting.provisional && <span className="report-note">Provisional</span>}
+      {!consolidated && key === 'revenuePct' && r.budget?.formatting.stale && <span className="report-note">Stale entry</span>}
     </td>
     return <td role="cell" key={key} data-column={key} data-label={label} className={`${cls} text-center dark:text-tm-dark-text`}>{r.missing || r[key] == null ? '—' : (fmtNum(r[key]) || '0')}</td>
   }
@@ -228,7 +230,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     {columns.map(c => {
       const key = c.key
       const cls = 'border border-gray-300 dark:border-tm-dark-border px-3 py-2'
-      if (key === 'name') return <td role="cell" key={key} data-column={key} data-label={c.label} className={`${cls} sticky left-0 z-10 bg-tm-cream dark:bg-tm-dark-surface font-brand dark:text-tm-dark-text`}>{label}</td>
+      if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={c.label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-tm-cream dark:bg-tm-dark-surface'} font-brand dark:text-tm-dark-text`}>{label}</td>
       if (key === 'nm') return <td role="cell" key={key} data-column={key} data-label={c.label} title={summary.netIncomplete ? 'Provisional Net Members subtotal' : 'Net Members total'} className={`${cls} text-center ${netMembersCls(summary.netTotal)}`}>{summary.netTotal === null ? '—' : summary.netTotal.toLocaleString('en-US')}</td>
       if (isSelectedMetric(c)) return selectedCell(summary, c, cls)
       if (key === 'p_mix' || key === 'conversion') return <td role="cell" key={key} data-column={key} data-label={c.label} className={`${cls} text-center ${summary.incomplete ? 'text-gray-600 dark:text-gray-300' : key === 'p_mix' ? pmixTotalsCls(summary.p_mix) : convTotalsCls(summary.conversion)}`}>{summary[key]}</td>
@@ -237,7 +239,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   </tr>
 
   return (
-    <div className="tm-performance min-w-0">
+    <div className={`tm-performance min-w-0 ${consolidated ? '' : 'tm-performance-cards'}`}>
       {dashboard && <div className="mb-4">
         <p className="mb-2 text-xs font-semibold text-[var(--tm-muted)]">{fullLabel} · {fmtDateRange(dateRange.start, dateRange.end)}</p>
         <dl className="tm-kpi-summary grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -257,8 +259,9 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       {showNet && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
       {netIncomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
       <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} unsaved={preferences.unsaved} />
-      <p role="status" className="text-xs mb-2 dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} locations. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
-      <div className="mb-3 flex flex-wrap items-end justify-end gap-2">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} locations. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
+      <div className="ml-auto flex flex-wrap items-end gap-2">
         <div className="tm-performance-mobile-sort mr-auto flex flex-wrap items-end gap-2">
           <label className="grid min-w-0 gap-1 text-xs font-semibold">
             Sort by
@@ -280,13 +283,14 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
           { label: 'CSV — visible filtered table', run: () => exportCsv(visibleExport) },
         ]} />
       </div>
-      <div role="region" aria-label={`${title} scrollable table`} tabIndex={0} className="tm-performance-scroll overflow-x-auto rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal">
-        <table role="table" aria-label={title} className={`tm-performance-table w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}>
+      </div>
+      <div role="region" aria-label={`${title} scrollable table`} tabIndex={0} className={`tm-performance-scroll ${consolidated ? 'report-table-scroll' : 'overflow-x-auto'} rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`}>
+        <table role="table" aria-label={title} className={`tm-performance-table ${consolidated ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
           <thead role="rowgroup">
             <tr role="row" className="bg-tm-blue dark:bg-tm-navy text-white">
               {columns.map(c => (
-                <th role="columnheader" key={c.key} data-column={c.key} scope="col" title={c.description} aria-label={c.label} aria-sort={sortColumn.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`${thCls} ${c.align === 'left' ? 'text-left' : 'text-center'} ${c.key === 'name' ? 'sticky left-0 z-20 bg-tm-blue dark:bg-tm-navy' : ''}`}>
-                  <button type="button" className="w-full min-h-[40px] text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal" onClick={() => toggleSort(c.key)}>{c.label}<SortIcon active={sortColumn.key === c.key} dir={sort.dir} /></button>
+                <th role="columnheader" key={c.key} data-column={c.key} data-report-key={c.key === 'name' || undefined} scope="col" title={c.description} aria-label={c.label} aria-sort={sortColumn.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`${thCls} ${c.align === 'left' ? 'text-left' : 'text-center'} ${!consolidated && c.key === 'name' ? 'sticky left-0 z-20 bg-tm-blue dark:bg-tm-navy' : ''}`}>
+                  <button type="button" className={`w-full ${consolidated ? '' : 'min-h-[40px]'} text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`} onClick={() => toggleSort(c.key)}>{c.label}<SortIcon active={sortColumn.key === c.key} dir={sort.dir} /></button>
                 </th>
               ))}
             </tr>

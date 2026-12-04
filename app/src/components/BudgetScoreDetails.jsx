@@ -2,14 +2,17 @@ import { SCORE_LABELS, SCORE_WEIGHTS } from '../utils/budgetScoring'
 
 export const formatBudgetScore = result => result && Number.isFinite(result.score) ? result.score.toFixed(1) : '—'
 
-export default function BudgetScoreDetails({ result }) {
+export default function BudgetScoreDetails({ result, compact = false }) {
   if (!result) return <span>—</span>
   return <div className="text-gray-800 dark:text-gray-100">
-    <div className="font-bold text-tm-blue dark:text-tm-teal">{formatBudgetScore(result)}</div>
-    {result.issues.length > 0 && <div className="text-[10px] font-normal text-amber-800 dark:text-amber-300">{result.membershipPending ? 'Membership baseline pending · growth category unavailable' : 'Incomplete reporting · unavailable categories receive 0 points'}</div>}
-    <div className="text-[10px] font-normal">Last entry: {result.lastEntryDate || 'None this month'}</div>
-    <details className="mt-1 text-[10px] font-normal text-left">
-      <summary className="cursor-pointer">Score details · {result.completeness.scoredCategories}/7 categories supported</summary>
+    {!compact && <div className="font-bold text-tm-blue dark:text-tm-teal">{formatBudgetScore(result)}</div>}
+    {!compact && result.issues.length > 0 && <div className="text-[10px] font-normal text-amber-800 dark:text-amber-300">{result.membershipPending ? 'Membership baseline pending · growth category unavailable' : 'Incomplete reporting · unavailable categories receive 0 points'}</div>}
+    {!compact && <div className="text-[10px] font-normal">Last entry: {result.lastEntryDate || 'None this month'}</div>}
+    <details className={compact ? 'report-cell-details' : 'mt-1 text-[10px] font-normal text-left'}>
+      <summary className="cursor-pointer" aria-label={compact ? `Score details, ${formatBudgetScore(result)}, ${result.completeness.scoredCategories} of 7 categories supported` : undefined}>
+        {compact ? <strong>{formatBudgetScore(result)}</strong> : `Score details · ${result.completeness.scoredCategories}/7 categories supported`}
+      </summary>
+      {compact && <p>Last entry: {result.lastEntryDate || 'None this month'} · {result.completeness.scoredCategories}/7 categories supported</p>}
       <p>Official score: {formatBudgetScore(result)} / 100 · Rank: {result.rank ?? '—'}. No reweighting for missing categories.</p>
       <p>Business cutoff: {result.businessDate}. Reporting entry: {result.reportingDate}.</p>
       <p>Reporting completeness: entry {result.completeness.entryPresent ? result.completeness.dailyEntryComplete ? 'complete' : 'incomplete' : 'missing'}, MTD counts {result.completeness.mtdCountsValid ? 'valid' : 'missing/invalid'}, revenue {result.completeness.revenueComplete ? 'complete' : 'incomplete'}.</p>
@@ -26,5 +29,8 @@ export default function BudgetScoreDetails({ result }) {
       {result.completeness.incompleteReportingDates?.length > 0 && <p>Incomplete/ambiguous reporting dates: {result.completeness.incompleteReportingDates.join(', ')}.</p>}
       {result.completeness.missingEntryFields?.length > 0 && <p>Missing entry fields: {result.completeness.missingEntryFields.join(', ')}.</p>}
     </details>
+    {compact && result.issues.length > 0 && <div className="text-[10px] font-normal text-amber-800 dark:text-amber-300">
+      {result.membershipPending ? 'Baseline pending' : 'Incomplete reporting'}
+    </div>}
   </div>
 }

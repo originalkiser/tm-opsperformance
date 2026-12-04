@@ -59,7 +59,13 @@ function parseCommissionDetails(rows, start, end) {
   if (headerIndex < 0) throw new Error('The commission details quantity column is missing.')
   const qtyColumn = rows[headerIndex].indexOf('Qty (#)')
   let username, category, signupTotal = 0, grand = false
-  const details = []
+  const details = new Map()
+  const signedQuantity = value => {
+    const raw = clean(value)
+    const accounting = /^\(([1-9]\d{0,5})\)$/.exec(raw)
+    if (accounting) return -Number(accounting[1])
+    return /^(?:0|-?[1-9]\d{0,5})$/.test(raw) ? Number(raw) : null
+  }
   for (const row of rows.slice(headerIndex + 1)) {
     const label = clean(row[0])
     if (label.startsWith('User:')) {
@@ -70,7 +76,7 @@ function parseCommissionDetails(rows, start, end) {
       category = clean(label.slice(9)).toUpperCase(); signupTotal = 0
     } else if (label.startsWith('Category Total')) {
       if (category === 'UNLIMITED SIGNUP' &&
-          (!label.toUpperCase().endsWith('UNLIMITED SIGNUP') || !clean(row[qtyColumn]) || Number(row[qtyColumn]) !== signupTotal)) {
+          (!label.toUpperCase().endsWith('UNLIMITED SIGNUP') || signedQuantity(row[qtyColumn]) !== signupTotal)) {
         throw new Error('Commission signup details do not match their category subtotal.')
       }
       category = null
@@ -79,14 +85,25 @@ function parseCommissionDetails(rows, start, end) {
       if (/^GRAND TOTALS:/i.test(label)) grand = true
       username = null
     } else if (category === 'UNLIMITED SIGNUP' && (label || clean(row[qtyColumn]))) {
-      const quantity = Number(row[qtyColumn])
-      if (!username || !/^[0-9]+$/.test(clean(row[qtyColumn])) || !Number.isSafeInteger(quantity) || quantity < 1)
+      const quantity = signedQuantity(row[qtyColumn])
+      const refundLabel = /^--\s*refund:\s*/i
+      if (!username || !quantity || (quantity > 0 && refundLabel.test(label)))
         throw new Error('Commission signup detail has an invalid user or quantity.')
-      details.push({ username, product: label, quantity }); signupTotal += quantity
+      const product = label.replace(refundLabel, '')
+      const key = JSON.stringify([username, posUsername(product)])
+      const item = details.get(key) ?? { username, product, quantity: 0 }
+      if (quantity > 0) {
+        if (!item.quantity) item.product = product
+        item.quantity += quantity
+      } else {
+        item.refund_quantity = (item.refund_quantity || 0) - quantity
+      }
+      details.set(key, item)
+      signupTotal += quantity
     }
   }
   if (category === 'UNLIMITED SIGNUP' || !grand) throw new Error('The commission report is incomplete.')
-  return { site, activeOnly: /·\s*Active users only\s*·/i.test(clean(rows[3]?.[0])), details }
+  return { site, activeOnly: /·\s*Active users only\s*·/i.test(clean(rows[3]?.[0])), details: [...details.values()] }
 }
 
 export function parseMembershipSheet(rows, start, end) {

@@ -117,6 +117,16 @@ export function summarizeCompliance(rows) {
   }
 }
 
+// The on-screen meeting table and Excel summary use identical eligibility
+// and per-template credit, including completion-only historical weeks.
+export function checklistComplianceTotals(rows, templates) {
+  const eligible = rows.filter(row => row.score !== null)
+  const { total, complete, incomplete, missing } = summarizeCompliance(eligible)
+  const counts = templates.map(({ key }) => eligible.filter(row => row.cells.some(cell =>
+    cell.key === key && ['submitted', 'submitted_on_time'].includes(cell.displayStatus || cell.status))).length)
+  return { total, complete, incomplete, missing, counts, percent: total ? complete / total : null }
+}
+
 function csvCell(value) {
   const text = String(value ?? '')
   // Protect spreadsheet users from formula injection through location names/codes.

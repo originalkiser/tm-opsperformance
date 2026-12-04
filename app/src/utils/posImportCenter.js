@@ -2,7 +2,7 @@ import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
 import { drbLocationCodes, parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { commitPosWorkbook, fileDigest, POS_START, preparePosWorkbook } from './posImportStorage.js'
-import { classifyMembershipProducts, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
+import { classifyMembershipProducts, kioskUsername, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
   gsr: 'Daily GSR',
@@ -61,11 +61,17 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
   if (kind === 'mla-commissions') {
     const request = { ...parsed.commissions, sha: inspected.sha, start, end }
     const review = await rpc(client, 'pos_membership_commissions', { p_action: 'preview', p_payload: request })
-    const total = key => review.users.reduce((sum, user) => sum + user[key], 0)
+    const total = key => review.users.reduce((sum, user) => sum + (user[key] ?? 0), 0)
+    const gross = request.details.reduce((sum, row) => sum + row.quantity, 0)
+    const refunds = request.details.reduce((sum, row) => sum + (row.refund_quantity ?? 0), 0)
+    const net = gross - refunds
+    const netKiosk = review.users.filter(user => kioskUsername(user.username))
+      .reduce((sum, user) => sum + user.reported, 0)
     return {
       kind, start, end, sites: [request.site], request: { ...request, expectedReport: review.replaces },
       repeat: review.repeat, replacement: !review.repeat && !!review.replaces, count: total('reported'),
-      notes: [`${total('credited')} credited employee sales · ${total('eligible') - total('credited')} unresolved eligible units · ${total('unknown_product')} unverified product units`,
+      notes: [`${gross} gross signups · ${refunds} refunds · ${net} net signups · ${netKiosk} net kiosk · ${net - netKiosk} net non-kiosk`,
+        `${total('credited')} credited employee sales · ${total('eligible') - total('credited')} unresolved eligible units · ${total('unknown_product')} unverified product units`,
         ...(request.activeOnly ? ['Source limited to active users.'] : [])],
     }
   }
@@ -156,6 +162,7 @@ export function coverageRows(report, start, end, now = new Date()) {
   const gsrSales = new Map((report.gsr_sales || []).map(row => [key(row.location_id, row.day), row.sales]))
   const drbSales = new Map((report.drb_sales || []).map(row => [key(row.location_id, row.day), row]))
   const drbReceipts = new Map((report.drb_receipts || []).map(row => [key(row.location_id, row.day), row]))
+  const mlaZero = new Set((report.mla_zero || []).filter(row => !row.superseded).map(row => key(row.location_id, row.day)))
   return report.coverage.map(row => {
     const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], closed = [], failed = []
     const differences = []
@@ -179,11 +186,13 @@ export function coverageRows(report, start, end, now = new Date()) {
       const expected = gsrSales.get(siteDay)
       const receipt = row.kind === 'drb-membership' && drbReceipts.get(siteDay)
       const period = periods.find(item => day >= item.starts && day <= item.ends)
-      const imported = receipt || inRanges(day, row.ranges)
+      const attestedZero = row.kind === 'mla-activity' && mlaZero.has(siteDay)
+      const imported = receipt || attestedZero || inRanges(day, row.ranges)
       if (row.kind !== 'gsr' && expected === 0) gsrZero.push(day)
       if (imported) {
         covered.push(day)
-        if (receipt?.source_rows === 0 || period?.units === 0) zeroActivity.push(day)
+        if (receipt?.source_rows === 0 || attestedZero ||
+          period?.units === 0 && (period.gross ?? 0) === 0 && (period.refunds ?? 0) === 0) zeroActivity.push(day)
       } else if ((report.failures || []).some(failure => failure.kind === row.kind
         && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end)) {
         failed.push(day)
@@ -194,6 +203,7 @@ export function coverageRows(report, start, end, now = new Date()) {
       } else {
         unverified.push(day)
       }
+      if (attestedZero && expected > 0) differences.push({ start: day, end: day, expected, saved: 0 })
       if (row.kind === 'drb-membership') {
         const saved = drbSales.get(siteDay)?.saved ?? 0
         const gsrDiffers = Number.isInteger(expected) && saved !== expected
