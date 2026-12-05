@@ -331,10 +331,35 @@ test('DRB government and police washes count once in total washes and never ente
     const [mapped] = matchPosLocations([row], [{ id:'site', site_code:'1518' }])
     const client = { from() { return { select() { return this }, eq() { return this },
       async in() { return { data: [{ location_id:'site', entry_date:'2026-11-24',
-        yesterday_washes:62+government+police, yesterday_basic:0, yesterday_good:0, yesterday_better:0, yesterday_best:2 }] } },
+        yesterday_washes:62+government+police, yesterday_redemptions:54, yesterday_basic:0, yesterday_good:0, yesterday_better:0, yesterday_best:2 }] } },
     } } }
     const [compared] = await readPosComparisons(client, [mapped])
-    assert.equal(compared.manager.conversion, 2 / (62 + government + police))
+    assert.equal(compared.manager.conversion, 2 / (62 + government + police - 54))
+  }
+})
+
+test('DRB manager preview uses Simple Reporting and retains unavailable conversion', async () => {
+  const [parsed] = parseDailyDrb(drb)
+  const [row] = matchPosLocations([parsed], [{ id: 'site', site_code: '1518' }])
+  for (const [washes, redemptions, best, expectedOpportunities, expectedConversion] of [
+    [92, 69, 2, 23, 2 / 23],
+    [92, 0, 2, 92, 2 / 92],
+    [92, 69, 0, 23, 0],
+    [92, 69, null, 23, null],
+    [92, 92, 2, 0, null],
+    [92, 93, 2, 0, null],
+    [92, null, 2, null, null],
+    [null, 69, 2, null, null],
+  ]) {
+    const client = { from() { return { select() { return this }, eq() { return this },
+      async in() { return { data: [{ location_id: 'site', entry_date: '2026-11-24',
+        yesterday_washes: washes, yesterday_redemptions: redemptions, yesterday_wash_overrides: 2,
+        yesterday_basic: 0, yesterday_good: 0, yesterday_better: 0, yesterday_best: best }] } },
+    } } }
+    const [compared] = await readPosComparisons(client, [row])
+    assert.equal(compared.manager.opportunities, expectedOpportunities)
+    assert.equal(compared.manager.conversion, expectedConversion)
+    assert.equal(compared.metrics, row.metrics)
   }
 })
 
