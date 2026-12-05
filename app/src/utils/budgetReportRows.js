@@ -3,6 +3,7 @@ import { scoreBudgetLocations } from './budgetScoring.js'
 import { reportedRevenuePace } from './budgetRevenueReporting.js'
 import { yesterdayMetrics, mtdMetrics, membershipStatus, membershipPace, toDateStr } from './budgetMath.js'
 import { reportCash, reportMetricFormatting } from './budgetReportFormatting.js'
+import { commonReportingToday, completedCutoff } from './budgetPerformanceSource.js'
 import { revenueDisplayPlan } from './budgetDisplay.js'
 
 // Report filters are business dates. Budget entries are keyed by the following morning.
@@ -15,6 +16,11 @@ export function budgetReportPeriod(range, today = toDateStr(new Date())) {
   const supported = reportingDate <= today && budgetMonthStart(reportingDate) === month
     && (!range || (range.start === month && !['custom', 'today', 'yesterday'].includes(range.preset)))
   return { reportingDate, businessDate, supported }
+}
+
+export function completedBudgetReportPeriod(range, locations, now = new Date()) {
+  const today = commonReportingToday(locations, now)
+  return budgetReportPeriod(range ? { ...range, end: completedCutoff(range, today) } : null, today)
 }
 
 export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals }, reportingDate) {

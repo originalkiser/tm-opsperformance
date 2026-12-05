@@ -9,6 +9,7 @@ const posMoney = { revenue: 'total', retailRevenue: 'retail', memberRevenue: 'me
 const ratios = { p_mix: 'soldMix', conversion: 'conversion', retailMix: 'retailMix', redeemMix: 'redeemMix' }
 const metrics = [...Object.keys(posCounts), ...Object.keys(posMoney), ...Object.keys(ratios)]
 const money = new Set(Object.keys(posMoney))
+const budgetMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion', 'revenue'])
 const count = value => validCount(value) ? Number(value) : null
 const sum = values => values.length ? values.reduce((a, b) => a + b, 0) : null
 
@@ -42,9 +43,9 @@ const usable = value => Array.isArray(value)
   ? value.every(Number.isSafeInteger) && (value[1] > 0 || value[0] === 0)
   : Number.isSafeInteger(value)
 
-// Select one input per metric and location-day. A cumulative fallback may
-// replace a whole prefix only when it cannot overlap a supported POS input.
-export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows }) {
+// Reports → Site Performance can opt into Budget Tracker for shared metrics.
+// Other consumers retain the existing POS-first source selection.
+export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode }) {
   const current = new Map()
   for (const record of records) {
     const key = record.location_id + ':' + record.business_date
@@ -66,6 +67,8 @@ export function buildSitePerformance({ locations, range, records, goals, entries
   return pos.rows.map(site => {
     const location = site.location
     const budget = budgetRows.find(row => row.loc.id === location.id)
+    const usesBudget = budgetMode && location.show_budget_tracking && !location.exclude_from_reporting
+    const usesBudgetMtd = usesBudget && budgetMode === 'mtd'
     const days = new Map(site.records.map(record => [record.business_date, posValues(record)]))
     const logDays = new Map(daily.filter(row => row.location_id === location.id).map(row => [row.log_date, row]))
     const entryDays = new Map()
@@ -81,6 +84,10 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const parts = Object.fromEntries(metrics.map(key => [key, []]))
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
       const through = key === 'revenue' ? revenueThrough : activityThrough
+      if (usesBudget && budgetMetrics.has(key)) {
+        // Use the reported checkpoint once, even on the first day of a month.
+        return [key, usesBudgetMtd && usable(snapshot[key]) && through >= range.start && through <= range.end ? through : null]
+      }
       // A first-day MTD entry can disagree with the explicitly dated daily
       // fields. Use daily inputs for single-day and custom reports.
       const eligible = range.preset !== 'custom' && usable(snapshot[key]) && through > range.start && through <= range.end &&
@@ -108,6 +115,10 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         const through = cumulativeThrough[key]
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
+        } else if (usesBudget && budgetMetrics.has(key)) {
+          if (!usesBudgetMtd && usable(manual[key])) {
+            parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })
+          }
         } else {
           const [value, source] = usable(imported[key]) ? [imported[key], 'POS']
             : usable(manual[key]) ? [manual[key], 'Budget Tracker'] : [log[key], 'Daily Log']
@@ -122,8 +133,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const reviews = latestEntry ? count(latestEntry[1].current_reviews)
       : sum([...logDays.values()].filter(log => logFields.get(location.id + ':' + log.log_date)?.has('google_reviews'))
         .map(log => count(log.google_reviews)).filter(value => value != null))
+    const memberEntry = usesBudgetMtd ? budget?.entry : balance?.[1]
+    const ratingEntry = usesBudgetMtd ? budget?.entry : rating?.[1]
     return { ...site, parts, reviews, reviewThrough: latestEntry?.[0],
-      members: count(balance?.[1].mtd_membership_actual), membersThrough: balance?.[0], rating: rating?.[1].current_rating ?? null }
+      members: count(memberEntry?.mtd_membership_actual), membersThrough: usesBudgetMtd ? activityThrough : balance?.[0],
+      rating: ratingEntry?.current_rating === '' ? null : ratingEntry?.current_rating ?? null }
   })
 }
 
