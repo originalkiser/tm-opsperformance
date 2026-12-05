@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 import { fetchChecklistCompliance } from '../utils/checklistCompliance.js'
 import { complianceDateRange, dashboardComplianceRows } from '../utils/dashboardCompliance.js'
 
@@ -64,22 +65,29 @@ export default function DashboardCompliance({ locations }) {
     {!sites.length ? <p className="mt-2 text-sm">No reporting locations in this selection.</p>
       : !range || current?.error ? <p role="alert" className="mt-2 text-sm">Compliance unavailable. Verify site time zones, saved records, and the closure calendar.</p>
         : !current ? <p role="status" className="mt-2 text-sm">Loading compliance…</p>
-          : <ul className="mt-3 divide-y divide-slate-200 dark:divide-tm-dark-border">
-            {rows.map(row => <li key={row.site.id}>
-              <details className="py-2">
-                <summary className="cursor-pointer text-sm">
-                  <span className="font-semibold">{row.site.name}</span>
-                  <span className="ml-2 text-xs text-[var(--tm-muted)]">{row.date}</span>
-                  <span className="float-right font-semibold tabular-nums">{row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.tasks.length}`}</span>
-                  {!row.closed && row.tasks.some(task => task.status === 'overdue') && <span className="ml-2 text-xs font-semibold text-rose-700 dark:text-rose-300">Overdue</span>}
-                </summary>
-                {!!row.tasks.length && <ul className="mt-2 grid gap-x-4 gap-y-1 pl-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                  {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
-                    <span>{task.label}</span><span className={`rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{statusLabels[task.status]}</span>
-                  </li>)}
-                </ul>}
-              </details>
-            </li>)}
-          </ul>}
+          : <DashboardSiteGrid>
+            {rows.map(row => {
+              const overdue = row.tasks.some(task => task.status === 'overdue')
+              const status = overdue ? 'overdue' : row.completed === row.tasks.length ? 'complete' : 'pending'
+              const count = row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.tasks.length}`
+              return <DashboardSiteCard key={row.site.id} name={row.site.name} flagged={overdue}>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+                  <span className="text-gray-400 dark:text-tm-dark-muted">{row.date}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold tabular-nums text-gray-600 dark:text-tm-dark-text">{count}</span>
+                    {!!row.tasks.length && <span className={`rounded px-2 py-0.5 font-semibold ${statusStyles[status]}`}>{statusLabels[status]}</span>}
+                  </div>
+                </div>
+                {!!row.tasks.length && <details className="text-xs">
+                  <summary className="cursor-pointer text-gray-600 dark:text-tm-dark-text">Checklist details</summary>
+                  <ul className="mt-2 space-y-1">
+                    {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
+                      <span>{task.label}</span><span className={`shrink-0 rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{statusLabels[task.status]}</span>
+                    </li>)}
+                  </ul>
+                </details>}
+              </DashboardSiteCard>
+            })}
+          </DashboardSiteGrid>}
   </section>
 }

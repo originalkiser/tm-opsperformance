@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import TmLoader from './TmLoader'
+import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 import { isCurrentlyOpen } from '../utils/operatingHours'
 import { yesterdayMetrics, mtdMetrics, pct1, toDateStr } from '../utils/budgetMath'
 import { isDayComplete } from '../utils/budgetDailyFields'
@@ -192,18 +193,9 @@ export default function AreaManagerOverview({ locations }) {
           ) : !locations.length ? (
             <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-8 text-center">No sites to show.</div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
+            <DashboardSiteGrid>
               {rows.map(r => (
-                <div
-                  key={r.loc.id}
-                  className={`rounded-xl border p-4 ${
-                    r.flagged
-                      ? 'border-red-300 dark:border-red-800 bg-red-50/40 dark:bg-red-900/10'
-                      : 'border-gray-100 dark:border-tm-dark-border bg-white dark:bg-tm-dark-surface'
-                  }`}
-                >
-                  <div className="font-brand font-bold text-sm text-tm-blue dark:text-tm-teal mb-2">{r.loc.name}</div>
-
+                <DashboardSiteCard key={r.loc.id} name={r.loc.name} flagged={r.flagged}>
                   {/* Hourly update freshness */}
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="text-gray-400 dark:text-tm-dark-muted">Last update</span>
@@ -241,9 +233,9 @@ export default function AreaManagerOverview({ locations }) {
                   {!r.budget && !r.ownership && (
                     <div className="text-[10px] text-gray-300 dark:text-tm-dark-muted italic mt-1">Budget Tracking / Ownership Tools not enabled for this site</div>
                   )}
-                </div>
+                </DashboardSiteCard>
               ))}
-            </div>
+            </DashboardSiteGrid>
           )}
         </div>
       )}
