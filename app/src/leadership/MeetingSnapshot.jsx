@@ -48,9 +48,9 @@ function CapturePeriod({ locations, range, capture, market }) {
 
 export function SnapshotView({ snapshot }) {
   return <div className="space-y-3">
-    {snapshot.layout === 'market-v1' && <MarketReportInformation />}
-    {(snapshot.periods || []).map(period => snapshot.layout === 'market-v1'
-      ? <MarketPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
+    {snapshot.layout === 'market-v2' && <MarketReportInformation />}
+    {(snapshot.periods || []).map(period => ['market-v1', 'market-v2'].includes(snapshot.layout)
+      ? <MarketPerformance key={period.label} period={period} legacy={snapshot.layout === 'market-v1'} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.warnings.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
       <div className="overflow-x-auto">
@@ -113,7 +113,7 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
     return () => { active = false }
   }, [market, first, locations])
   const snapshot = useMemo(() => ({
-    ...(market ? { layout: 'market-v1' } : {}),
+    ...(market ? { layout: 'market-v2' } : {}),
     periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
   }), [market, firstPeriod, secondPeriod, compliance])
   useEffect(() => {

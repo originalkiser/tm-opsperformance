@@ -1,3 +1,4 @@
+import { completedReportRange } from '../utils/completedReportRange.js'
 import '../styles/reportsColors.css'
 import { fetchEmployeeLogs } from '../utils/employeePerformance.js'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -266,7 +267,10 @@ export default function Reports() {
     ? marketLocations
     : marketLocations.filter(l => selectedShops.includes(l.id))
 
-  const teamScope = `${locations.map(l => l.id).sort().join(',')}:${dateRange.start}:${dateRange.end}`
+  const historicalRanges = ['team', 'daily', 'dow']
+  const performanceRange = completedReportRange(dateRange, locations)
+  const noCompletedPerformance = performanceRange.end < performanceRange.start
+  const teamScope = `${locations.map(l => l.id).sort().join(',')}:${performanceRange.start}:${performanceRange.end}`
 
   // Fetch bulk log data for reports that need a date range
   useEffect(() => {
@@ -275,8 +279,8 @@ export default function Reports() {
     if (!locations.length) return
     if (activeReport === 'sites') return
     if (activeReport === 'downtime') fetchDowntimeLogs()
-    else fetchLogs()
-  }, [locations, dateRange, activeReport])
+    else if (!noCompletedPerformance) fetchLogs()
+  }, [locations, dateRange, performanceRange.end, activeReport])
 
   const fetchLogs = async () => {
     setLoading(true)
@@ -285,7 +289,7 @@ export default function Reports() {
       const request = ++teamRequest.current
       setTeamLogState(null)
       try {
-        const rows = await fetchEmployeeLogs(supabaseClient, locIds, dateRange)
+        const rows = await fetchEmployeeLogs(supabaseClient, locIds, performanceRange)
         if (request === teamRequest.current) setTeamLogState({ scope: teamScope, rows, complete: true })
       } catch {
         if (request === teamRequest.current) setTeamLogState({ scope: teamScope, rows: [], complete: false })
@@ -299,8 +303,8 @@ export default function Reports() {
         .from('daily_logs')
         .select('*')
         .in('location_id', locIds)
-        .gte('log_date', dateRange.start)
-        .lte('log_date', dateRange.end)
+        .gte('log_date', performanceRange.start)
+        .lte('log_date', performanceRange.end)
         .order('id')
         .range(from, from + PAGE - 1)
       if (data?.length) all.push(...data)
@@ -351,7 +355,9 @@ export default function Reports() {
   // Monthly rollup loc
   const monthlyLoc = locations.find(l => l.id === monthlyLocId)
 
+  const monthlyRange = completedReportRange(dateRange, monthlyLoc ? [monthlyLoc] : [])
   const rangeLabel = fmtDateRange(dateRange.start, dateRange.end)
+  const performanceLabel = fmtDateRange(performanceRange.start, performanceRange.end)
 
   return (
     <div data-report={report.id} className="tm-reports-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg transition-colors flex flex-col">
@@ -476,18 +482,21 @@ export default function Reports() {
               </div>
             )}
 
+            {historicalRanges.includes(activeReport) && noCompletedPerformance &&
+              <p role="status">No completed business dates in this period.</p>}
+
             {/* Team Sales */}
-            {activeReport === 'team' && (
+            {activeReport === 'team' && !noCompletedPerformance && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
                 <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{rangeLabel}</p>
-                  <TeamSalesTable data={filterLogs(teamLogState?.scope === teamScope ? teamLogState.rows : [])} dataComplete={teamLogState?.scope === teamScope && teamLogState.complete} locations={visibleLocations} dateRange={dateRange} />
+                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{performanceLabel}</p>
+                  <TeamSalesTable data={filterLogs(teamLogState?.scope === teamScope ? teamLogState.rows : [])} dataComplete={teamLogState?.scope === teamScope && teamLogState.complete} locations={visibleLocations} dateRange={performanceRange} />
                 </div>
               )
             )}
 
             {/* Daily Trends */}
-            {activeReport === 'daily' && (
+            {activeReport === 'daily' && !noCompletedPerformance && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
                 <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <DailyTrendsSection
@@ -496,22 +505,22 @@ export default function Reports() {
                     locations={visibleLocations}
                     selected={trendLocIds}
                     onSelectedChange={setTrendLocIds}
-                    dateRange={dateRange}
+                    dateRange={performanceRange}
                   />
                 </div>
               )
             )}
 
             {/* Day of Week */}
-            {activeReport === 'dow' && (
+            {activeReport === 'dow' && !noCompletedPerformance && (
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
                 <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{rangeLabel}</p>
+                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{performanceLabel}</p>
                   <DayOfWeekSection
                     logs={filterLogs(logs)}
                     locations={visibleLocations}
                     dark={dark}
-                    dateRange={dateRange}
+                    dateRange={performanceRange}
                   />
                 </div>
               )
@@ -538,12 +547,14 @@ export default function Reports() {
             {activeReport === 'monthly' && (
               !monthlyLocId ? (
                 <p className="text-gray-400 dark:text-tm-dark-muted text-sm py-6">Select a site above to view the monthly rollup.</p>
+              ) : monthlyRange.end < monthlyRange.start ? (
+                <p role="status">No completed business dates in this period.</p>
               ) : (
                 <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <MonthlyRollup
                     locationId={monthlyLocId}
-                    dateStart={dateRange.start}
-                    dateEnd={dateRange.end}
+                    dateStart={monthlyRange.start}
+                    dateEnd={monthlyRange.end}
                     opportunitiesFormula={monthlyLoc?.opportunities_formula}
                     metricThresholds={monthlyLoc?.metric_thresholds}
                     budgetLocation={monthlyLoc}

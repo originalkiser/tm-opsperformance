@@ -1,3 +1,4 @@
+import { completedReportRange } from '../utils/completedReportRange.js'
 import ReportInformation from './ReportInformation'
 import useBudgetLabels from '../hooks/useBudgetLabels'
 import { budgetFieldWording, budgetDisplayFields } from '../utils/budgetLabels'
@@ -144,7 +145,7 @@ function EditModal({ location, onClose }) {
 
 export default function BudgetTrackingReport({ locations, dateRange }) {
   const { profile } = useAuth()
-  const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
+  const { reportingDate, businessDate, supported } = budgetReportPeriod(completedReportRange(dateRange, locations))
   const { rows, loading, goalError: reportGoalError, error: reportError, refresh: fetchAll } = useBudgetReport(locations, supported ? reportingDate : null)
   const [editingLoc, setEditingLoc] = useState(null)
 
@@ -156,7 +157,7 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
   return (
     <div>
       {reportGoalError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{reportGoalError}</p>}
-      <ReportInformation><p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use all accessible eligible Budget sites.</p></ReportInformation>
+      <ReportInformation><p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use Budget Tracker inputs for all accessible eligible sites. POS metrics are shown separately in Site Performance.</p></ReportInformation>
       <div role="region" aria-label="Budget tracking" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
         <table className="report-table text-xs font-brand">
           <thead>

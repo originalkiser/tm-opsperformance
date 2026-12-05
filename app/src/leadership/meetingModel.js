@@ -1,4 +1,5 @@
-import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue.js'
+import { completedReportRange } from '../utils/completedReportRange.js'
+import { shiftDate } from '../utils/budgetRevenue.js'
 
 export const meetingTypes = {
   one_on_one: 'Weekly GM 1:1',
@@ -74,10 +75,7 @@ export function leadershipWeek(date) {
 }
 
 export function meetingRanges(kind, date, locations, now = new Date()) {
-  const lastComplete = locations.reduce((earliest, location) => {
-    const closed = lastCompletedBusinessDate(location.timezone, now)
-    return closed < earliest ? closed : earliest
-  }, shiftDate(date, -1))
+  const lastComplete = completedReportRange({ end: shiftDate(date, -1) }, locations, now).end
   const monday = leadershipWeek(date)
   const primary = kind === 'friday'
     ? { label: 'WTD', start: monday, end: lastComplete }

@@ -1,3 +1,4 @@
+import { completedReportRange } from '../utils/completedReportRange.js'
 import ReportInformation from './ReportInformation'
 import useReportNetMembers from '../hooks/useReportNetMembers'
 import useBudgetReport from '../hooks/useBudgetReport'
@@ -13,8 +14,12 @@ import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.
 import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
-  const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
-  const range = { ...dateRange, end: businessDate }
+  const cutoff = completedReportRange(dateRange, locations)
+  const scoringCutoff = completedReportRange(cutoff, scoringLocations)
+  const { reportingDate, businessDate, supported: budgetSupported } = budgetReportPeriod(scoringCutoff)
+  // Budget rankings are only comparable when the full scoring pool has the same cutoff.
+  const supported = budgetSupported && businessDate === cutoff.end
+  const range = cutoff
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
   const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
@@ -41,7 +46,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     <ReportInformation>
     {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
       : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
-    <p className="text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires matching revenue and wash dates.</p>
+    <p className="text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires complete, matched revenue and vehicle counts. Retail Washes subtracts member redemptions from matching POS vehicle counts. DRB opportunities, conversion, and Retail P-Mix are unavailable pending denominator reconciliation. Budget rankings use the separate Budget Tracker score. Google Reviews (period) uses dated Daily Logs. MTD Reviews Snapshot shows the latest dated Budget Tracker entry.</p>
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}

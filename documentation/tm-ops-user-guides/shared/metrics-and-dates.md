@@ -6,7 +6,9 @@
 
 | Metrics | Calculation and source |
 |---|---|
-| Total Washes, Member Washes, Memberships Sold, Retail Washes / Opportunities | Supported imported POS measures take precedence for an applicable site/business date. Supported daily Budget Tracker counts fill gaps, then reliable Daily Log values where available. A known zero is distinct from an unsupported or missing day. |
+| Total Washes, Member Washes, Memberships Sold | Completed financial reports use supported POS inputs for operating POS locations. Gaps remain visible. Dashboard current-day figures continue to use operational data. |
+| Retail Washes, Conversion Opportunities | Retail Washes uses total vehicles less member redemptions on the same supported POS date. Opportunities and conversion require a supported POS definition. DRB opportunities, conversion and Retail P-Mix remain unavailable pending reconciliation. |
+| Google Reviews (period), MTD Reviews Snapshot | The period column uses dated Daily Log entries. The separate MTD snapshot shows the latest stored Budget Tracker input and its supported date. |
 | Conversion | Eligible memberships sold divided by opportunities. Use matching inputs and aggregate the numerator and denominator before dividing. Site-configured Daily Log opportunities are total washes minus member washes, with memberships sold added for the detailed formula. |
 | Membership Sold P-Mix | Better and Best membership sales divided by eligible classified sales. POS denominator excludes Non-Tier and unresolved sold tier data can leave the ratio unavailable. |
 | Retail P-Mix and Member Redeem P-Mix | Premium retail divided by eligible retail, and premium redeemed divided by eligible classified redemptions. Important distinctions include Non-Tier exclusions and unresolved classifications. |
@@ -14,7 +16,7 @@
 | RPC (Revenue Per Car) | Total Revenue divided by Total Washes. Each site must have matching revenue and wash date coverage. Network RPC divides summed matched revenue by summed washes. |
 | Revenue Target and vs Target (%) | Read approved daily goals for selected site/business dates. Variance is (revenue − target) ÷ target when target and revenue coverage are adequate. |
 | % of Monthly Revenue Goal and MTD Goal % | Budget pace against the monthly goal and against the elapsed-period plan respectively. Approved daily goals inform the elapsed plan where configured. |
-| Google Reviews and Rating | Dated Budget Tracker observations are preferred. Supported Daily Log Google Review counts can supply the applicable fallback. Rating is a dated observation, not an activity total. |
+| Google Rating | This is a dated Budget Tracker observation. The report does not add ratings across days or sites. |
 | Total Members, Membership Growth, Expected Growth | Latest supported dated membership balance, growth against the approved opening baseline, and approved daily growth pace over elapsed calendar days. Membership balance snapshots are not summed across days. |
 | Net Members | The latest supported MTD value per location with its own coverage date. Missing snapshots or losses are not zero. The provisional network subtotal combines available dated location values. |
 | Top Seller | Available POS seller information, with source/coverage restrictions. |

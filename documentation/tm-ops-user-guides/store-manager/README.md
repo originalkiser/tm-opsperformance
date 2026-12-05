@@ -16,7 +16,7 @@
 
 ## Leadership Briefings
 
-Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read the Friday briefing and use **Acknowledge briefing** after reviewing it. Published briefings appear for eligible assigned GMs. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
+Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read the Friday briefing and use **Acknowledge briefing** after reviewing it. Published briefings appear for eligible assigned GMs. The Friday snapshot uses completed business dates and can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
 ## Store Manager operating cadence
 

@@ -18,11 +18,11 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Reports hierarchy
 
-Scroll inside the report table to keep column headings visible. On wide tables, scroll sideways to see more columns while the location, employee or workbook stays visible where supported. On a phone, swipe inside the table. Expand **Report Information** for calculation notes, date rules and source explanations. Coverage and data warnings appear with the results.
+Scroll inside the report table to keep column headings visible. On wide tables, scroll sideways to see more columns while the location, employee or workbook stays visible where supported. On a phone, swipe inside the table. Performance reports stop at the last completed business date shared by the locations in scope. Use Dashboard for current-day figures. Expand **Report Information** for calculation notes, date rules and source explanations. Coverage and data warnings appear with the results.
 
 | Sidebar section | Subviews and controls |
 |---|---|
-| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Retail Washes, Conversion Opportunities, and the two review measures appear separately. DRB conversion and Retail P-Mix show N/A pending source reconciliation. Budget Tracking retains its own rankings, pace and the Administration cash-management shortcut. |
 | Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
