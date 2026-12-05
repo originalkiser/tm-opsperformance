@@ -6,11 +6,11 @@
 
 | Metrics | Calculation and source |
 |---|---|
-| Total Washes, Member Washes, Memberships Sold, Retail Washes / Opportunities | Supported imported POS measures take precedence for an applicable site/business date. Supported daily Budget Tracker counts fill gaps, then reliable Daily Log values where available. A known zero is distinct from an unsupported or missing day. |
-| Conversion | Eligible memberships sold divided by opportunities. Use matching inputs and aggregate the numerator and denominator before dividing. Site-configured Daily Log opportunities are total washes minus member washes, with memberships sold added for the detailed formula. |
-| Membership Sold P-Mix | Better and Best membership sales divided by eligible classified sales. POS denominator excludes Non-Tier and unresolved sold tier data can leave the ratio unavailable. |
+| Total Washes, Member Washes, Memberships Sold, Conversion Opportunities | Budget-enabled sites use the same MTD checkpoint as Budget Tracking, or the saved daily Budget entry for other completed ranges. A missing Budget value is shown as unavailable. Other sites use supported POS and dated fallback data. |
+| Conversion | Memberships sold divided by positive opportunities. Budget Tracker Simple Reporting subtracts member redemptions from total washes. Detailed Reporting also subtracts wash overrides. Subtotals sum the matched numerators and denominators before dividing. |
+| Membership Sold P-Mix | Better and Best sales divided by all four tiers for Budget Tracker data. For POS data, the denominator excludes Non-Tier sales and the ratio can be unavailable when classifications are unresolved. |
 | Retail P-Mix and Member Redeem P-Mix | Premium retail divided by eligible retail, and premium redeemed divided by eligible classified redemptions. Important distinctions include Non-Tier exclusions and unresolved classifications. |
-| Total Revenue, Retail Revenue, Member Revenue | Use supported imported POS amounts. Provisional POS financial amounts do not automatically qualify as approved revenue. Budget Tracker supplements available total revenue using appropriate completed business dates and supported historical coverage. A source split is available only where supported. |
+| Total Revenue, Retail Revenue, Member Revenue | Budget-enabled sites use the Budget Tracker total revenue for the same period. Retail and Member Revenue come from supported POS detail and have separate coverage. Other sites use supported POS total revenue and applicable fallback data. |
 | RPC (Revenue Per Car) | Total Revenue divided by Total Washes. Each site must have matching revenue and wash date coverage. Network RPC divides summed matched revenue by summed washes. |
 | Revenue Target and vs Target (%) | Read approved daily goals for selected site/business dates. Variance is (revenue − target) ÷ target when target and revenue coverage are adequate. |
 | % of Monthly Revenue Goal and MTD Goal % | Budget pace against the monthly goal and against the elapsed-period plan respectively. Approved daily goals inform the elapsed plan where configured. |
@@ -20,7 +20,7 @@
 | Top Seller | Available POS seller information, with source/coverage restrictions. |
 | Score and Rank | Budget scoring uses all eligible sites. Weights are conversion 20, revenue 20, P-Mix 10, washes 10, revenue plan 15, growth 15 and rating 10. Competitive revenue and washes are allocated across qualifying sites. Target categories cap their points. Missing categories receive zero points in the displayed score with incomplete reporting flagged. Equal scores share a rank. |
 
-**Source precedence.** Each usable daily value is attributed to one supported source. A correctly dated daily Budget Tracker value can fill an unavailable POS day. An eligible historical MTD balance describes a covered interval rather than another daily value and must not overlap already counted activity. Coverage labels distinguish imported, fallback, partial and absent data. Location/market scope and date range determine the displayed provisional totals.
+**Source details.** Site Performance and Budget Tracking use the same completed business-date cutoff. An MTD checkpoint contributes once through its saved date. Coverage labels identify the source and highlight partial data.
 
 ## Team Performance and Daily Entry
 

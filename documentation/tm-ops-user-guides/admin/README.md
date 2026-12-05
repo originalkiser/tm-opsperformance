@@ -22,7 +22,7 @@ Scroll inside the report table to keep column headings visible. On wide tables, 
 
 | Sidebar section | Subviews and controls |
 |---|---|
-| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. At Budget-enabled sites, compare shared metrics for the same completed dates. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
 | Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |

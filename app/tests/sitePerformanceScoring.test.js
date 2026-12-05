@@ -6,7 +6,7 @@ import { transformSync } from 'esbuild'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
-import { buildBudgetReportRows, budgetReportPeriod } from '../src/utils/budgetReportRows.js'
+import { buildBudgetReportRows, budgetReportPeriod, completedBudgetReportPeriod } from '../src/utils/budgetReportRows.js'
 import { scoreBudgetLocations, SCORE_LABELS, SCORE_WEIGHTS } from '../src/utils/budgetScoring.js'
 import * as helpers from '../src/utils/insightsHelpers.js'
 import * as colors from '../src/utils/metricColors.js'
@@ -40,12 +40,12 @@ function fixture() {
   }
 }
 function reports(data, locations = data.locations, range = dateRange, logs = []) {
-  const period = budgetReportPeriod(range)
+  const period = completedBudgetReportPeriod(range, data.locations)
   const rows = buildBudgetReportRows(data, period.reportingDate)
   let sitePool, budgetPool, siteSource
   const Budget = compile('BudgetTrackingReport', {
     ReportInformation,
-    useAuth: () => ({ profile: { role: 'area_manager' } }), budgetReportPeriod,
+    useAuth: () => ({ profile: { role: 'area_manager' } }), completedBudgetReportPeriod,
     useBudgetReport(pool, day) { budgetPool = { pool, day }; return { rows, loading: false, error: '', refresh() {} } },
     displayMoney: display.displayMoney, displayCount: display.displayCount, pct1,
     REPORT_STATUS_CLS: colors.REPORT_STATUS_CLS, BudgetScoreDetails: details.default,
@@ -55,10 +55,10 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     ReportInformation,
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
-    budgetReportPeriod,
+    completedBudgetReportPeriod,
     POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
     topMembershipSeller, membershipCoverage, buildSitePerformance, summarizeSitePerformance,
-    useSitePerformanceSources: () => ({ records: [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
+    useSitePerformanceSources: () => ({ records: data.records || [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
     PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
     SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),
     useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
@@ -176,7 +176,7 @@ test('MTD ends at the last completed business date and daily/custom dates stay l
       log_date, location_id: 'a', time_slot: '23:59', total_washes: 10,
     })))
     assert.equal(result.pools.sitePool.day, null)
-    assert.deepEqual(result.source.sites[0].parts.tw.map(part => part.start), ['2026-12-01'])
+    assert.deepEqual(result.source.sites[0].parts.tw, [])
   }
 })
 
@@ -377,16 +377,17 @@ test('non-Budget logs retain latest split selection through the selected busines
   assert.equal(site.parts.tw.at(-1).end, '2026-10-30')
 })
 
-test('missing or invalid Budget snapshots fall back to dated entries or Daily Logs', () => {
+test('missing or invalid Budget MTD counts stay unavailable rather than changing source', () => {
   const { data, range, logs } = overlapFixture()
   data.entries = data.entries.filter(e => e.location_id !== 'a')
   data.entries[0].mtd_redemptions = null
   const result = reports(data, data.locations, range, logs)
-  for (const [site, tw, source] of [[result.source.sites[0], 9390, 'Daily Log'], [result.source.sites[1], 100, 'Budget Tracker']]) {
-    assert.equal(summarizeSitePerformance([site]).tw, tw)
-    assert.deepEqual(site.parts.tw.map(part => part.source), [source])
+  for (const site of result.source.sites.slice(0, 2)) {
+    const metrics = summarizeSitePerformance([site])
+    assert.equal(metrics.tw, null)
+    assert.equal(metrics.conversion, null)
+    assert.deepEqual(site.parts.tw, [])
   }
-  assert.match(result.site, /1\/30 location-days · Daily Log/)
 })
 
 test('December 1 loader requests November targets and includes the closing morning', () => {
@@ -455,4 +456,46 @@ test('consolidated table exports one total revenue column and recalculates the v
   assert.equal(spec.totalsRow[rpc], 2)
   assert.match(spec.filename, /2026-11-30_to_2026-11-30_visible$/)
   h.unmount()
+})
+
+test('Site Performance uses the same Budget MTD figures even when POS and Daily Log disagree', () => {
+  const data = fixture()
+  const range = { preset: 'month_to_date', start: '2026-12-01', end: '2026-12-02' }
+  data.locations[1].opportunities_formula = 'detailed'
+  data.targets = data.targets.map(target => ({ ...target, target_month: range.start }))
+  data.entries = data.entries.map(entry => ({ ...entry, entry_date: '2026-12-02', mtd_revenue_actual: 843,
+    mtd_washes: 92, mtd_redemptions: 69, mtd_wash_overrides: 3, mtd_membership_actual: 105 }))
+  data.records = data.locations.map(location => ({
+    location_id: location.id, business_date: range.start, validation: 'validated',
+    document: { quality: { revenueStatus: 'supported' }, metrics: {
+      total: 15000, retail: 10000, washes: 900, redemptions: 300, memberships: 80, opportunities: 600,
+    } },
+  }))
+  const result = reports(data, undefined, range, [
+    { location_id: 'a', log_date: range.end, time_slot: '23:59', total_washes: 1000 },
+  ])
+  const [simple, detailed] = result.source.sites.map(site => summarizeSitePerformance([site]))
+  assertParity(result)
+  for (const [i, displayed] of [simple, detailed].entries()) {
+    const budget = result.rows[i]
+    assert.equal(displayed.tw, 92)
+    assert.equal(displayed.mw, 69)
+    assert.equal(displayed.ms, budget.mtd.plansSold)
+    assert.equal(displayed.opp, budget.mtd.retail)
+    assert.equal(displayed.conversion, budget.mtd.conversion)
+    assert.equal(displayed.p_mix, budget.mtd.pmix)
+    assert.equal(displayed.revenue, budget.rev.reported.amount)
+    assert.equal(displayed.retailRevenue, 100)
+    assert.deepEqual(displayed.coverage.tw.sources, ['Budget Tracker'])
+    assert.deepEqual(displayed.coverage.retailRevenue.sources, ['POS'])
+  }
+  assert.deepEqual([simple.opp, detailed.opp], [23, 20])
+  assert.equal(summarizeSitePerformance(result.source.sites.slice(0, 2)).conversion, 20 / 43)
+})
+
+test('both report tabs use the same completed business date at a timezone and month boundary', () => {
+  const range = { preset: 'custom', start: '2026-11-29', end: '2026-12-01' }
+  const sites = [{ timezone: 'America/New_York' }, { timezone: 'America/Phoenix' }]
+  assert.deepEqual(completedBudgetReportPeriod(range, sites, new Date('2026-12-01T05:30:00Z')),
+    { reportingDate: '2026-11-30', businessDate: '2026-11-29', supported: false })
 })

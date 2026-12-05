@@ -6,14 +6,14 @@ import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { PerformanceTable } from './SiteMetricTable'
 import { fmtDateRange } from './DateSelector'
 import TmLoader from './TmLoader'
-import { budgetReportPeriod } from '../utils/budgetReportRows.js'
+import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
 import { POS_START } from '../utils/posImportStorage.js'
 import { isPosReportingLocation } from '../utils/posPerformance.js'
 import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
-  const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
+  const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, scoringLocations.length ? scoringLocations : locations)
   const range = { ...dateRange, end: businessDate }
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
   const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error)
@@ -26,7 +26,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
   if (!locations.length) return <p className="text-sm">No locations match the selected filters.</p>
   if (!sources || (supported && report.loading)) return <div className="flex justify-center py-12"><TmLoader /></div>
 
-  const sites = buildSitePerformance({ ...sources, locations, range, budgetRows: report.rows,
+  const sites = buildSitePerformance({ ...sources, locations, range, budgetRows: report.rows, budgetMode: supported ? 'mtd' : 'daily',
     entries: supported && !report.error ? report.entries : sources.entries })
   const imported = sites.reduce((total, site) => total + site.imported, 0)
   const expected = sites.reduce((total, site) => total + site.expected, 0)
@@ -41,7 +41,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     <ReportInformation>
     {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
       : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
-    <p className="text-gray-500">* Partial coverage. † Includes Budget Tracker or Daily Log fallback. Revenue per car requires matching revenue and wash dates.</p>
+    <p className="text-gray-500">Budget-enabled sites use Budget Tracker for shared metrics: month-to-date totals for Budget Tracking periods, or dated daily entries for other periods. POS supplies metrics that Budget Tracker does not track. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}

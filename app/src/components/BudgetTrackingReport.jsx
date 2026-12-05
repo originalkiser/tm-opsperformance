@@ -2,7 +2,7 @@ import ReportInformation from './ReportInformation'
 import useBudgetLabels from '../hooks/useBudgetLabels'
 import { budgetFieldWording, budgetDisplayFields } from '../utils/budgetLabels'
 import useBudgetReport from '../hooks/useBudgetReport'
-import { budgetReportPeriod } from '../utils/budgetReportRows'
+import { completedBudgetReportPeriod } from '../utils/budgetReportRows'
 import CashReconciliationSection from './CashReconciliationSection'
 import BudgetRevenueFields from './BudgetRevenueFields'
 import { reportedRevenuePace } from '../utils/budgetRevenueReporting'
@@ -144,7 +144,7 @@ function EditModal({ location, onClose }) {
 
 export default function BudgetTrackingReport({ locations, dateRange }) {
   const { profile } = useAuth()
-  const { reportingDate, businessDate, supported } = budgetReportPeriod(dateRange)
+  const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, locations)
   const { rows, loading, goalError: reportGoalError, error: reportError, refresh: fetchAll } = useBudgetReport(locations, supported ? reportingDate : null)
   const [editingLoc, setEditingLoc] = useState(null)
 

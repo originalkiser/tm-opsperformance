@@ -68,7 +68,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
         : c.key === 'conversion' ? { ...c, ratio: true }
-          : c.key === 'opp' ? { ...c, label: 'Retail Washes / Opportunities' }
+          : c.key === 'opp' ? { ...c, label: 'Conversion Opportunities' }
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
   ] : baseColumns
@@ -103,8 +103,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         ...selected, site, leader,
         members: site.members, rating: site.rating,
         seller: leader ? leader.names.join(' / ') : null,
-        revenuePct: selected.coverage.revenue.days === site.expected && budget?.target?.revenue_goal > 0
-          ? selected.revenue / budget.target.revenue_goal : null,
+        revenuePct: budget?.rev.pct ?? null,
         missing: false,
       } : {}),
       thresholds: loc.metric_thresholds,
