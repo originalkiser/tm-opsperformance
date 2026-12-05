@@ -2,6 +2,7 @@ import { buildPosReportMetrics, posTierAlias } from './posMetrics.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { drbDate } from './drbReconciliation.js'
 import { cashRevenue, revenueCents, shiftDate } from './budgetRevenue.js'
+import { budgetOpportunities } from './budgetConversion.js'
 
 const text = value => String(value ?? '').trim()
 const norm = value => text(value).replace(/\s+/g, ' ').toLowerCase()
@@ -416,8 +417,9 @@ export async function readPosComparisons(client, rows) {
     const counts = Object.fromEntries(tiers.map(tier => [tier, value(tier)]))
     const memberships = Object.values(counts).some(count => count == null) ? null : Object.values(counts).reduce((a, b) => a + b, 0)
     const washes = value('washes'), redemptions = value('redemptions')
-    const opportunities = washes == null ? null : row.system === 'DRB' ? washes
-      : redemptions == null ? null : Math.max(0, washes - redemptions - managerOverrides)
+    const opportunities = washes == null || redemptions == null ? null
+      : row.system === 'DRB' ? budgetOpportunities(washes, redemptions)
+        : Math.max(0, washes - redemptions - managerOverrides)
     return { ...row, manager: { ...counts, memberships, opportunities,
       conversion: opportunities > 0 && memberships != null ? memberships / opportunities : null,
       pmix: memberships > 0 ? (counts.better + counts.best) / memberships : null,
