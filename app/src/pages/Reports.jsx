@@ -18,6 +18,7 @@ import DayOfWeekSection from '../components/DayOfWeekSection'
 import MonthlyRollup from '../components/MonthlyRollup'
 import DailySnapshot from '../components/DailySnapshot'
 import DowntimeSection from '../components/DowntimeSection'
+import DowntimeImpact from '../components/DowntimeImpact'
 import BudgetTrackingReport from '../components/BudgetTrackingReport'
 import { adminDestination } from '../utils/administration.js'
 import OwnershipLogReport from '../components/OwnershipLogReport'
@@ -565,6 +566,7 @@ export default function Reports() {
                     isAdmin={profile?.role === 'admin'}
                     onRefresh={fetchDowntimeLogs}
                   />
+                  {profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview && <DowntimeImpact locations={visibleLocations} logs={downtimeLogs} />}
                 </div>
               )
             )}

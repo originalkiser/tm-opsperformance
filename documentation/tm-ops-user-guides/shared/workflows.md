@@ -47,3 +47,9 @@ Report date presets include Today, Yesterday when enabled, Monday-based Current 
 | Search returns no guide results | Clear the search or try the exact button name, metric acronym or a shorter task phrase. Use Contents to browse the full edition. |
 | A report shows partial coverage or a dash | Check the date range, site scope and Source details. Missing data, invalid inputs and a confirmed zero have different meanings. |
 | PDF download fails | Retry Download searchable PDF after the page finishes loading. Check browser download permissions. The online guide remains searchable in Resources. |
+
+## Downtime Impact evidence
+
+Reports → Downtime → **Downtime Impact** is internal to Admins. Resolved full-site outages use the same location's corresponding local weekday and hour in the eight prior weeks. At least four comparable hours must survive closure, downtime and abnormal-traffic exclusions. Consecutive saved hourly checkpoints are required. The estimate prorates by minutes of downtime within operating hours. Lane and vacuum events, open events and gaps in evidence show **N/A**.
+
+Retail revenue uses supported POS retail revenue per visit only when the closing checkpoint matches the corresponding saved POS volume and redemptions. Member visits affected and membership opportunities are separate visit/count estimates. There is no recurring revenue or cancellation estimate. The existing downtime entry, Jotform submission and Power BI connection continue to serve their existing purposes.
