@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { fetchChecklistCompliance } from '../utils/checklistCompliance.js'
+import { addChecklistDays, fetchChecklistCompliance } from '../utils/checklistCompliance.js'
 import { complianceDateRange, dashboardComplianceRows } from '../utils/dashboardCompliance.js'
 
 const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue', none: 'Not due yet' }
@@ -11,19 +11,16 @@ const statusStyles = {
   none: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
-async function loadCompliance(locations, range) {
-  const ids = locations.map(site => site.id)
-  const [checklist, budgets, ownership, calendar] = await Promise.all([
-    fetchChecklistCompliance(supabase, range),
-    supabase.from('budget_daily_entries').select('*').in('location_id', ids).gte('entry_date', range.start).lte('entry_date', range.end),
-    supabase.from('ownership_log_entries').select('location_id,log_date,submitted_at').in('location_id', ids).gte('log_date', range.start).lte('log_date', range.end),
+async function loadCompliance(range) {
+  const [checklist, templates, calendar] = await Promise.all([
+    fetchChecklistCompliance(supabase, { ...range, start: addChecklistDays(range.start, -8) }),
+    supabase.from('checklist_templates').select('key'),
     supabase.rpc('pos_import_center_coverage_report', { p_start: range.start, p_end: range.end }),
   ])
-  if ([budgets, ownership, calendar].some(result => result.error) ||
-      !Array.isArray(calendar.data?.closures) || !Array.isArray(budgets.data) || !Array.isArray(ownership.data)) {
-    throw new Error('Saved completion or closure records could not be verified.')
+  if (templates.error || calendar.error || !Array.isArray(templates.data) || !Array.isArray(calendar.data?.closures)) {
+    throw new Error('Checklist templates or closure records could not be verified.')
   }
-  return { checklist, budgets: budgets.data, ownership: ownership.data, closures: calendar.data.closures }
+  return { checklist, templateKeys: templates.data.map(row => row.key), closures: calendar.data.closures }
 }
 
 export default function DashboardCompliance({ locations }) {
@@ -40,7 +37,7 @@ export default function DashboardCompliance({ locations }) {
     const load = () => {
       const request = ++generation
       setNow(new Date())
-      loadCompliance(sites, range).then(data => {
+      loadCompliance(range).then(data => {
         if (active && request === generation) setResult({ scope, data })
       }).catch(() => {
         if (active && request === generation) setResult({ scope, error: true })
@@ -64,21 +61,18 @@ export default function DashboardCompliance({ locations }) {
     {!sites.length ? <p className="mt-2 text-sm">No reporting locations in this selection.</p>
       : !range || current?.error ? <p role="alert" className="mt-2 text-sm">Compliance unavailable. Verify site time zones, saved records, and the closure calendar.</p>
         : !current ? <p role="status" className="mt-2 text-sm">Loading compliance…</p>
-          : <ul className="mt-3 divide-y divide-slate-200 dark:divide-tm-dark-border">
-            {rows.map(row => <li key={row.site.id}>
-              <details className="py-2">
-                <summary className="cursor-pointer text-sm">
-                  <span className="font-semibold">{row.site.name}</span>
-                  <span className="ml-2 text-xs text-[var(--tm-muted)]">{row.date}</span>
-                  <span className="float-right font-semibold tabular-nums">{row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.tasks.length}`}</span>
-                  {!row.closed && row.tasks.some(task => task.status === 'overdue') && <span className="ml-2 text-xs font-semibold text-rose-700 dark:text-rose-300">Overdue</span>}
-                </summary>
-                {!!row.tasks.length && <ul className="mt-2 grid gap-x-4 gap-y-1 pl-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                  {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
-                    <span>{task.label}</span><span className={`rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{statusLabels[task.status]}</span>
-                  </li>)}
-                </ul>}
-              </details>
+          : <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {rows.map(row => <li key={row.site.id} className="rounded-lg border border-slate-200 p-3 dark:border-tm-dark-border">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="font-semibold">{row.site.name}</span>
+                <span className="font-semibold tabular-nums">{row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.tasks.length}`}</span>
+              </div>
+              <p className="text-xs text-[var(--tm-muted)]">{row.date}</p>
+              {!!row.tasks.length && <ul className="mt-2 space-y-1 text-xs">
+                {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
+                  <span>{task.label}{task.period && <span className="block text-[var(--tm-muted)]">Week of {task.period}</span>}</span><span className={`rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{statusLabels[task.status]}</span>
+                </li>)}
+              </ul>}
             </li>)}
           </ul>}
   </section>

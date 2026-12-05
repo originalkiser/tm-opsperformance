@@ -1,5 +1,6 @@
 import ReportInformation from '../components/ReportInformation'
 import PosProductReview from '../components/PosProductReview'
+import PosReconciliationReview from '../components/PosReconciliationReview'
 import { posUsername, saveMembershipProductTier } from '../utils/posMembership.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -27,7 +28,7 @@ const formatTime = value => value ? new Date(value).toLocaleString(undefined, {y
 const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.needsValidation ? 'Confirm DRB validation'
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
 
-function Coverage({ rows }) {
+function Coverage({ rows, canReview }) {
   const dateList = days => dates(groupImportDates(days))
   return <div role="region" aria-label="Import coverage" tabIndex={0} className="report-table-scroll">
     <table className="report-table text-left text-sm">
@@ -54,11 +55,47 @@ function Coverage({ rows }) {
             {dates([item])} · Saved {item.saved}
             {Number.isInteger(item.expected) && `, GSR ${item.expected}`}
             {Number.isInteger(item.receiptRows) && `, receipt ${item.receiptRows}`}
+            {canReview && <ReviewDifference row={row} item={item} />}
           </li>)}</ul>
         </details> : '—'}</td>
       </tr>)}</tbody>
     </table>
   </div>
+}
+
+function ReviewDifference({ row, item }) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button type="button" className="ml-2 underline" onClick={() => setOpen(value => !value)} aria-expanded={open}>Source review</button>
+    {open && <PosReconciliationReview location={row.location_id} kind={row.kind} start={item.start} end={item.end} />}
+  </>
+}
+
+function ReviewHistory({ rows }) {
+  const [scope, setScope] = useState('')
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
+  const [lookup, setLookup] = useState(null)
+  const row = rows.find(item => item.location_id + ':' + item.kind === scope)
+  return <details className="rounded border p-2">
+    <summary className="cursor-pointer font-semibold">Find a past reconciliation review</summary>
+    <form className="my-2 flex flex-wrap gap-2" onSubmit={event => {
+      event.preventDefault()
+      if (row && start) setLookup({ location: row.location_id, kind: row.kind, start,
+        end: row.kind === 'mla-commissions' ? end : start })
+    }}>
+      <label className="grid gap-1">Location and report<select required className={control} value={scope} onChange={event => setScope(event.target.value)}>
+        <option value="">Select report</option>
+        {rows.filter(item => item.kind !== 'gsr').map(item => <option key={item.location_id + ':' + item.kind} value={item.location_id + ':' + item.kind}>
+          {locationLabel(item)} · {importTypes[item.kind]}
+        </option>)}
+      </select></label>
+      <label className="grid gap-1">Business date or period start<input className={control} required type="date" value={start} onChange={event => setStart(event.target.value)} /></label>
+      {row?.kind === 'mla-commissions' && <label className="grid gap-1">Period end<input className={control} required type="date" min={start} value={end} onChange={event => setEnd(event.target.value)} /></label>}
+      <button className={button}>Find review</button>
+    </form>
+    {lookup && <PosReconciliationReview key={JSON.stringify(lookup)} {...lookup} />}
+  </details>
 }
 
 function Closures({ locations, closures, refresh }) {
@@ -375,7 +412,8 @@ export default function PosImportCenter() {
         .sort((a, b) => a.site_code.localeCompare(b.site_code))} confirmations={data.mla_zero || []} refresh={() => refresh(n => n + 1)} />}
       {data && !data.reviewer && <p className="text-sm">Membership imports, coverage and history require separately authorized sales reviewer access.</p>}
       {!start || !end || start > end || start < POS_START || end > shiftDate(start, 92) ? <p role="alert">Choose up to 93 days starting November 1, 2026 or later.</p>
-        : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}
+        : reportError ? <p role="alert">{reportError}</p> : data ? coverage.length ? <Coverage rows={coverage} canReview={data.reviewer === true} /> : <p>No eligible reports for these filters.</p> : <p role="status">Loading coverage…</p>}
+      {data?.reviewer === true && <ReviewHistory rows={data.coverage} />}
     </section>
     {data && <section className={panel} aria-labelledby="pos-history-heading">
       <h2 id="pos-history-heading" className="text-lg font-bold">Import history</h2>
