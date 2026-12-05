@@ -1,3 +1,4 @@
+import { completedReportRange } from '../src/utils/completedReportRange.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
@@ -45,7 +46,8 @@ test('selects supported POS values including zero, fills gaps once and includes 
   assert.equal(actual.conversion, 5 / 16)
   assert.equal(actual.retailMix, 4 / 7)
   assert.equal(actual.redeemMix, 12 / 18)
-  assert.equal(actual.gr, 8)
+  assert.equal(actual.gr, 198)
+  assert.equal(actual.reviewSnapshot, 8)
   assert.equal(site.reviewThrough, end)
   assert.equal(actual.target, 250)
   assert.equal(actual.comparison, 0.2)
@@ -157,4 +159,31 @@ test('a custom month-prefix range uses dated daily fallback without its cumulati
   assert.equal(actual.tw, 20)
   assert.equal(actual.revenue, 300)
   assert.equal(actual.rpc, 15)
+})
+
+
+test('completed financial dates use the earliest site-local cutoff across a month boundary', () => {
+  const range = { start: '2026-11-29', end: '2026-12-02', preset: 'custom' }
+  const now = new Date('2026-12-02T05:30:00Z')
+  const eastern = { timezone: 'America/New_York' }
+  const pacific = { timezone: 'America/Los_Angeles' }
+  assert.equal(completedReportRange(range, [eastern], now).end, '2026-12-01')
+  assert.deepEqual(completedReportRange(range, [eastern, pacific], now), { ...range, end: '2026-11-30' })
+  assert.deepEqual(completedReportRange({ ...range, end: '2026-11-29' }, [eastern, pacific], now), { ...range, end: '2026-11-29' })
+})
+
+test('closed DRB washes and redemptions do not supply a conversion denominator', () => {
+  const input = fixture()
+  input.locations = [{ ...locations[0], site_code: '1511-Allen', opportunities_formula: 'simple' },
+    { ...locations[1], site_code: '1532-Jackson', opportunities_formula: 'detailed' }]
+  input.records = [pos('a', start, { washes: 16, redemptions: 13, opportunities: 16, eligibleRetail: 16, memberships: 0 }),
+    pos('b', start), pos('b', end, { opportunities: null, memberships: null })]
+  const [drb, mic] = buildSitePerformance(input)
+  const a = summarizeSitePerformance([drb])
+  assert.deepEqual([a.tw, a.mw, a.retailWashes, a.opp, a.conversion, a.rpc], [16, 13, 3, null, null, null])
+  const b = summarizeSitePerformance([mic])
+  assert.equal(b.opp, 8)
+  assert.equal(b.coverage.opp.days, 1)
+  assert.equal(summarizeSitePerformance([drb, mic]).conversion, null)
+  assert.equal(summarizeSitePerformance([drb, mic]).reviewSnapshot, null)
 })

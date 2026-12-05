@@ -1,3 +1,4 @@
+import { completedReportRange } from '../src/utils/completedReportRange.js'
 import { kpiTableBindings } from './helpers/kpiTableBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,7 +45,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
   const rows = buildBudgetReportRows(data, period.reportingDate)
   let sitePool, budgetPool, siteSource
   const Budget = compile('BudgetTrackingReport', {
-    ReportInformation,
+    ReportInformation, completedReportRange,
     useAuth: () => ({ profile: { role: 'area_manager' } }), budgetReportPeriod,
     useBudgetReport(pool, day) { budgetPool = { pool, day }; return { rows, loading: false, error: '', refresh() {} } },
     displayMoney: display.displayMoney, displayCount: display.displayCount, pct1,
@@ -52,7 +53,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
   const Site = compile('SitePerformanceReport', {
-    ReportInformation,
+    ReportInformation, completedReportRange,
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
     budgetReportPeriod,

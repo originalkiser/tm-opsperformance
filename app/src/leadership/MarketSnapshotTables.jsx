@@ -28,14 +28,15 @@ function CompactTable({ title, primary, headings, rows, cells }) {
   </div>
 }
 
-export function MarketPerformance({ period }) {
+export function MarketPerformance({ period, legacy = false }) {
+  const columns = legacy ? marketColumns.filter(([key]) => key !== 'opp') : marketColumns
   return <section className="space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
     {period.rows.some(row => row.partial?.length) && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Available data only. One or more site-days are missing for the marked metric.</p>}
     {!!period.rows.length && <CompactTable title={period.label + ' market performance'} primary="Site # - City"
-      headings={marketColumns.map(([, label]) => label)} rows={period.rows}
-      cells={row => marketColumns.map(([key, , format]) => <td key={key} data-report-number>
+      headings={columns.map(([, label]) => label)} rows={period.rows}
+      cells={row => columns.map(([key, , format]) => <td key={key} data-report-number>
         {display(row.values[key], format)}{row.partial?.includes(key) && ' *'}
       </td>)} />}
   </section>
@@ -79,7 +80,7 @@ export function MarketCompliance({ table }) {
 
 export function MarketReportInformation() {
   return <ReportInformation>
-    <p>Retail Washes is total washes less member washes on matching POS dates. Member Penetration uses the same wash counts. Wash Revenue combines verified retail and member revenue. Plan comparison uses the same period’s verified total revenue and daily revenue plan.</p>
+    <p>Retail Washes subtracts member redemptions from matching POS vehicle counts. Member Penetration uses those same counts. DRB opportunities, conversion, and Retail Premium % are unavailable pending denominator reconciliation. Mixed definitions have no subtotal. Wash Revenue combines verified retail and member revenue. Plan comparison uses the same period’s verified total revenue and daily revenue plan.</p>
     <p>Active Members uses the period’s ending balance. Members Growth % uses verified MTD balances. Net New Daily Members averages the established Daily Log net count over the full period, with the subtotal weighted by site-days.</p>
     <p>Checklist tables use the meeting’s first reporting period. Historical weeks use completion rules in effect at the time. Timed weeks require on-time submissions, and unscored pending weeks stay outside the totals.</p>
   </ReportInformation>

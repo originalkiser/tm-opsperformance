@@ -2,12 +2,16 @@ import { revenueCents, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { budgetPerformanceRow } from './budgetPerformanceSource.js'
 import { toDayTotals } from './insightsHelpers.js'
 import { membershipTiers, validCount } from './dailyLogCounts.js'
+import { drbLocationCodes } from './dailyPosImport.js'
 import { buildPosPerformance, posMetric, posRatioInputs } from './posPerformance.js'
 
 const posCounts = { tw: 'washes', mw: 'redemptions', ms: 'memberships', opp: 'opportunities' }
 const posMoney = { revenue: 'total', retailRevenue: 'retail', memberRevenue: 'member' }
 const ratios = { p_mix: 'soldMix', conversion: 'conversion', retailMix: 'retailMix', redeemMix: 'redeemMix' }
-const metrics = [...Object.keys(posCounts), ...Object.keys(posMoney), ...Object.keys(ratios)]
+const metrics = [...Object.keys(posCounts), ...Object.keys(posMoney), ...Object.keys(ratios), 'retailWashes', 'penetration']
+const mixedDefinitionMetrics = new Set(['opp', 'conversion'])
+const unverifiedDrbMetrics = new Set([...mixedDefinitionMetrics, 'retailMix'])
+const posOnlyMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'conversion', 'retailWashes', 'penetration', 'p_mix'])
 const money = new Set(Object.keys(posMoney))
 const count = value => validCount(value) ? Number(value) : null
 const sum = values => values.length ? values.reduce((a, b) => a + b, 0) : null
@@ -21,6 +25,11 @@ function posValues(record) {
   for (const [key, field] of Object.entries(ratios)) {
     const { n, d, usable } = posRatioInputs(record, field)
     if (usable) values[key] = [n, d]
+  }
+  if (Number.isSafeInteger(values.tw) && Number.isSafeInteger(values.mw) &&
+    values.mw >= 0 && values.tw >= values.mw) {
+    values.retailWashes = values.tw - values.mw
+    values.penetration = [values.mw, values.tw]
   }
   return values
 }
@@ -65,6 +74,9 @@ export function buildSitePerformance({ locations, range, records, goals, entries
   }
   return pos.rows.map(site => {
     const location = site.location
+    const code = location.site_code?.split('-')[0]
+    const drb = drbLocationCodes.has(code)
+    const opportunityDefinition = drb ? 'DRB POS' : code ? 'Micrologic POS' : null
     const budget = budgetRows.find(row => row.loc.id === location.id)
     const days = new Map(site.records.map(record => [record.business_date, posValues(record)]))
     const logDays = new Map(daily.filter(row => row.location_id === location.id).map(row => [row.log_date, row]))
@@ -79,11 +91,12 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const snapshot = budgetValues(budget?.entry, 'mtd', activityThrough, location)
     snapshot.revenue = revenueCents(budget?.rev.reported.amount)
     const parts = Object.fromEntries(metrics.map(key => [key, []]))
+    const restricted = key => opportunityDefinition && posOnlyMetrics.has(key)
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
       const through = key === 'revenue' ? revenueThrough : activityThrough
       // A first-day MTD entry can disagree with the explicitly dated daily
       // fields. Use daily inputs for single-day and custom reports.
-      const eligible = range.preset !== 'custom' && usable(snapshot[key]) && through > range.start && through <= range.end &&
+      const eligible = !restricted(key) && range.preset !== 'custom' && usable(snapshot[key]) && through > range.start && through <= range.end &&
         range.start === revenueMonthStart(through) &&
         !site.records.some(record => record.business_date <= through && usable(days.get(record.business_date)?.[key]))
       return [key, eligible ? through : null]
@@ -105,12 +118,16 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (log.ms == null || log.opp == null) log.conversion = null
       }
       for (const key of metrics) {
+        // Historical DRB opportunity values count the Basic Washes base.
+        // Power BI comparison confirms that base is total vehicles, not eligible opportunities.
+        if (drb && unverifiedDrbMetrics.has(key)) continue
         const through = cumulativeThrough[key]
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
         } else {
           const [value, source] = usable(imported[key]) ? [imported[key], 'POS']
-            : usable(manual[key]) ? [manual[key], 'Budget Tracker'] : [log[key], 'Daily Log']
+            : restricted(key) ? [null, null]
+              : usable(manual[key]) ? [manual[key], 'Budget Tracker'] : [log[key], 'Daily Log']
           if (usable(value)) parts[key].push({ start: date, end: date, value, source })
         }
       }
@@ -119,10 +136,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const latestEntry = datedEntries.find(([, entry]) => count(entry.current_reviews) != null)
     const balance = datedEntries.find(([, entry]) => count(entry.mtd_membership_actual) != null)
     const rating = datedEntries.find(([, entry]) => entry.current_rating != null && entry.current_rating !== '')
-    const reviews = latestEntry ? count(latestEntry[1].current_reviews)
-      : sum([...logDays.values()].filter(log => logFields.get(location.id + ':' + log.log_date)?.has('google_reviews'))
-        .map(log => count(log.google_reviews)).filter(value => value != null))
-    return { ...site, parts, reviews, reviewThrough: latestEntry?.[0],
+    const reviewValues = [...logDays.values()].filter(log => logFields.get(location.id + ':' + log.log_date)?.has('google_reviews'))
+      .map(log => count(log.google_reviews)).filter(value => value != null)
+    return { ...site, parts, opportunityDefinition, unverifiedOpportunities: drb,
+      reviews: sum(reviewValues), reviewDays: reviewValues.length, reviewSnapshot: count(latestEntry?.[1].current_reviews),
+      reviewThrough: latestEntry?.[0],
       members: count(balance?.[1].mtd_membership_actual), membersThrough: balance?.[0], rating: rating?.[1].current_rating ?? null }
   })
 }
@@ -130,12 +148,17 @@ export function buildSitePerformance({ locations, range, records, goals, entries
 export function summarizeSitePerformance(sites) {
   const values = {}, coverage = {}
   const expected = sites.reduce((total, site) => total + site.expected, 0)
+  const opportunityDefinitions = new Set(sites.map(site => site.opportunityDefinition).filter(Boolean))
+  const unverifiedOpportunities = sites.some(site => site.unverifiedOpportunities)
   for (const key of metrics) {
     const parts = sites.flatMap(site => site.parts[key])
     const actual = parts.map(part => part.value)
     const days = parts.reduce((total, part) => total + (Date.parse(part.end) - Date.parse(part.start)) / 86400000 + 1, 0)
     coverage[key] = { days, expected, sources: [...new Set(parts.map(part => part.source))] }
-    if (key in ratios) {
+    if ((mixedDefinitionMetrics.has(key) && opportunityDefinitions.size > 1) ||
+      (unverifiedOpportunities && unverifiedDrbMetrics.has(key))) {
+      values[key] = null
+    } else if (key in ratios || key === 'penetration') {
       const denominator = sum(actual.map(pair => pair[1]))
       values[key] = denominator > 0 ? sum(actual.map(pair => pair[0])) / denominator : null
     } else {
@@ -150,8 +173,11 @@ export function summarizeSitePerformance(sites) {
     for (let date = start; date <= end; date = shiftDate(date, 1)) dates.push(date)
     return dates
   }).join(',')
-  values.rpc = values.tw > 0 && values.revenue != null && sites.every(site =>
-    coveredDates(site.parts.revenue) === coveredDates(site.parts.tw)) ? values.revenue / values.tw : null
+  const matchedRevenue = site => coveredDates(site.parts.revenue) === coveredDates(site.parts.tw) &&
+    (site.opportunityDefinition == null || site.parts.tw.every(wash =>
+      site.parts.revenue.some(revenue => revenue.start === wash.start && revenue.end === wash.end && revenue.source === wash.source)))
+  values.rpc = values.tw > 0 && values.revenue != null && sites.every(matchedRevenue) &&
+    (!opportunityDefinitions.size || (coverage.tw.days === expected && coverage.revenue.days === expected)) ? values.revenue / values.tw : null
   coverage.rpc = { ...coverage.revenue, sources: [...new Set([...coverage.revenue.sources, ...coverage.tw.sources])] }
   values.target = sum(sites.map(site => site.target).filter(value => value != null))
   const targetsComplete = sites.every(site => site.targetComplete)
@@ -160,5 +186,8 @@ export function summarizeSitePerformance(sites) {
   values.comparison = targetsComplete && coverage.revenue.days === expected && values.target > 0
     ? (values.revenue - values.target) / values.target : null
   values.gr = sum(sites.map(site => site.reviews).filter(value => value != null))
+  coverage.gr = { days: sites.reduce((total, site) => total + site.reviewDays, 0), expected, sources: ['Daily Log'] }
+  // Different sites can have different snapshot dates. Do not aggregate them.
+  values.reviewSnapshot = sites.length === 1 ? sites[0].reviewSnapshot : null
   return { ...values, coverage }
 }

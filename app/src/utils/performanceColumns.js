@@ -20,6 +20,9 @@ export const KPI_COLUMNS = [
   { key: 'score', label: 'Score', type: 'number', filterDecimals: 1, budget: true },
 ]
 export const SITE_PERFORMANCE_COLUMNS = [
+  { key: 'retailWashes', label: 'Retail Washes', type: 'number', description: 'Total POS washes less member redemptions on matching dates' },
+  { key: 'penetration', label: 'Member Penetration', type: 'percent', ratio: true, description: 'Member redemptions divided by total POS vehicle washes on matching dates' },
+  { key: 'reviewSnapshot', label: 'MTD Reviews Snapshot', type: 'number', description: 'Most recent Budget Tracker MTD value in the selected period' },
   { key: 'retailRevenue', label: 'Retail Revenue', type: 'number', money: true },
   { key: 'memberRevenue', label: 'Member Revenue', type: 'number', money: true },
   { key: 'target', label: 'Revenue Target', type: 'number', money: true },

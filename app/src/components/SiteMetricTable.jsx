@@ -68,7 +68,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
         : c.key === 'conversion' ? { ...c, ratio: true }
-          : c.key === 'opp' ? { ...c, label: 'Retail Washes / Opportunities' }
+          : c.key === 'opp' ? { ...c, label: 'Conversion Opportunities' }
+            : c.key === 'gr' ? { ...c, label: 'Google Reviews (period)' }
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
   ] : baseColumns
@@ -142,7 +143,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   }
   const selectedValue = (row, c, exporting = false) => {
     const value = row[c.key]
-    if (value == null) return exporting ? '' : '—'
+    if (value == null) return exporting ? '' : 'N/A'
     if (c.key === 'seller') return `${value} · ${row.leader.count}${row.leader.provisional ? ' · Provisional' : ''}`
     if (c.money) return exporting ? Number(value.toFixed(2)) : displayMoney(value)
     if (c.type === 'percent') return pct1(value)
@@ -159,7 +160,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       ...(isSelectedMetric(c) && summary.coverage[c.key]
         ? [{ key: c.key, label: c.label + ' coverage', exportType: 'text', coverageField: true }] : []),
       ...(c.key === 'nm' ? [{ key: 'netThrough', label: 'Net Members through', exportType: 'text' }] : []),
-      ...(consolidated && c.key === 'gr' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
+      ...(consolidated && c.key === 'reviewSnapshot' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
     ])
     return {
       filename: `${daily ? 'todays-performance' : title === 'MTD Performance' ? 'mtd-performance' : 'site-performance'}_${dateRange.start}_to_${dateRange.end}${visible ? '_visible' : ''}`,
@@ -185,13 +186,14 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
     const fallback = coverage?.sources.some(source => source !== 'POS' && c.key !== 'target')
-    const title = c.key === 'gr' && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
+    const definition = ['opp', 'conversion'].includes(c.key) && row.site?.opportunityDefinition
+    const title = definition ? `${definition} conversion rules · ${coverageLabel(row, c.key)}` : c.key === 'reviewSnapshot' && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
       : c.key === 'seller' && row.leader
       ? `${row.leader.verified}/${row.site.expected} GSR-matched days · ${row.leader.unresolved} unresolved attributions`
       : c.key === 'gr' && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
     return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={title}
       className={`${cls} text-center dark:text-tm-dark-text`}>
-      {selectedValue(row, c)}{c.key === 'gr' && row.site?.reviewThrough &&
+      {selectedValue(row, c)}{c.key === 'reviewSnapshot' && row.site?.reviewThrough &&
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
       {row[c.key] != null && (partial || fallback) &&
         <span tabIndex={0} title={title} aria-label={title}>{partial && ' *'}{fallback && ' †'}</span>}

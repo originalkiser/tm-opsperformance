@@ -1,12 +1,12 @@
 import { checklistComplianceTotals, complianceTemplates, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { dashboardDailyNet } from '../utils/dashboardNetMembers.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
-import { posMetric } from '../utils/posPerformance.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export const marketColumns = [
   ['retailRevenue', 'Retail Revenue', 'money'],
   ['retailWashes', 'Retail Washes'],
+  ['opp', 'Conversion Opportunities'],
   ['retailMix', 'Retail Premium %', 'percent'],
   ['memberRevenue', 'Member Revenue', 'money'],
   ['mw', 'Member Washes'],
@@ -53,23 +53,16 @@ export function marketPerformanceRows(sites, range, logs, budgetRows) {
   function row(label, group, total = false) {
     const values = summarizeSitePerformance(group)
     const extras = group.map(site => inputs.get(site.location.id))
-    const records = group.flatMap(site => site.records)
     const expected = sum(group.map(site => site.expected))
-    const washes = records.map(record => [posMetric(record, 'redemptions'), posMetric(record, 'washes')])
-    const validPairs = washes.filter(([member, all]) => nonnegative(member) && nonnegative(all) && member <= all)
-    const matchedWashes = validPairs.length === expected && expected > 0
     const revenueComplete = values.coverage.retailRevenue.days === expected && values.coverage.memberRevenue.days === expected
     const totalNet = completeSum(extras.map(item => item.netDaily))
     const growthBaseline = completeSum(extras.map(item => item.growth?.[1]))
-    const denominator = sum(validPairs.map(([, all]) => all))
     return {
       label, total,
       values: {
         ...Object.fromEntries(['retailRevenue', 'retailMix', 'memberRevenue', 'mw', 'redeemMix', 'p_mix',
-          'target', 'comparison', 'tw', 'conversion'].map(key => [key, values[key]])),
-        retailWashes: matchedWashes ? sum(validPairs.map(([member, all]) => all - member)) : null,
-        penetration: denominator > 0 && matchedWashes
-          ? sum(validPairs.map(([member]) => member)) / denominator : null,
+          'target', 'comparison', 'tw', 'conversion', 'opp', 'retailWashes'].map(key => [key, values[key]])),
+        penetration: values.coverage.penetration.days === expected ? values.penetration : null,
         // Match the reference's combined retail and membership revenue only
         // when both verified components cover every site-day.
         washRevenue: revenueComplete && expected > 0 ? values.retailRevenue + values.memberRevenue : null,
@@ -77,7 +70,7 @@ export function marketPerformanceRows(sites, range, logs, budgetRows) {
         growth: growthBaseline > 0 ? sum(extras.map(item => item.growth[0])) / growthBaseline : null,
         netDaily: totalNet != null && expected > 0 ? totalNet / expected : null,
       },
-      partial: ['retailRevenue', 'retailMix', 'memberRevenue', 'mw', 'redeemMix', 'p_mix', 'target', 'tw', 'conversion']
+      partial: ['retailRevenue', 'retailMix', 'memberRevenue', 'mw', 'redeemMix', 'p_mix', 'target', 'tw', 'conversion', 'retailWashes', 'opp']
         .filter(key => values[key] != null && values.coverage[key].days < expected),
     }
   }
