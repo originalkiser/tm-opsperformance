@@ -174,14 +174,7 @@ export function buildSitePerformance({ locations, range, records, goals, entries
       startingMembers, net: count(closing.mtd_membership_actual) - startingMembers,
       start: range.start, through: shiftDate(closing.entry_date, -1),
     } : null
-    const planDates = new Map()
-    for (const goal of goals.filter(goal => goal.location_id === location.id &&
-      goal.business_date >= range.start && goal.business_date <= range.end)) {
-      planDates.set(goal.business_date, planDates.has(goal.business_date) ? null : revenueCents(goal.total))
-    }
-    const planParts = [...planDates].sort(([a], [b]) => a.localeCompare(b))
-      .filter(([, cents]) => cents != null).map(([date, value]) => ({ start: date, end: date, value, source: 'Budget Tracker' }))
-    return { ...site, parts, planParts, membershipGrowth, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
+    return { ...site, parts, membershipGrowth, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
       members: count(memberEntry?.mtd_membership_actual), membersThrough: usesBudgetMtd ? activityThrough : balance?.[0],
       rating: ratingEntry?.current_rating === '' ? null : ratingEntry?.current_rating ?? null }
   })
@@ -287,9 +280,9 @@ export function summarizeSitePerformance(sites, { partialMembership = false } = 
   coverage.comparison = { ...coverage.revenue, days: Math.min(coverage.revenue.days, coverage.target.days) }
   values.comparison = targetsComplete && coverage.revenue.days === expected && values.target > 0
     ? (values.revenue - values.target) / values.target : null
-  const plan = sites.flatMap(site => matchedParts(site.parts.revenue, site.planParts ?? []))
+  const plan = sites.flatMap(site => matchedParts(site.parts.revenue, site.targetParts ?? []))
   const matchedGoal = sum(plan.map(pair => pair.second))
-  values.availablePlanComparison = matchedGoal > 0 ? (sum(plan.map(pair => pair.first)) - matchedGoal) / matchedGoal : null
+  values.availablePlanComparison = matchedGoal > 0 ? (sum(plan.map(pair => pair.first)) / 100 - matchedGoal) / matchedGoal : null
   coverage.availablePlanComparison = pairedCoverage(plan)
   values.gr = sum(sites.map(site => site.reviews).filter(value => value != null))
   return { ...values, coverage }
