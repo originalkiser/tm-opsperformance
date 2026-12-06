@@ -113,3 +113,5 @@ Market entries require access to every included reporting location. The workspac
 | A monthly membership baseline is pending | In Monthly Budget & Goals, confirm the required first-day Budget Tracker entry and prior closing membership balance. Review the audit history and use an approved correction workflow for an override. |
 | The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
 | Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
+
+Site Performance includes the newest financial checkpoint in the selected period, including provisional results. Review the through date beside each location. Official scores and ranks use completed periods.

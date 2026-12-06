@@ -1,4 +1,4 @@
-import { completedCheckpointParts, confirmedDailyRows } from './posMtd.js'
+import { completedCheckpointParts, confirmedDailyRows, currentProvisionalCheckpoints } from './posMtd.js'
 import { isDrbLocation } from './dailyPosImport.js'
 import { revenueCents, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { budgetPerformanceRow } from './budgetPerformanceSource.js'
@@ -47,14 +47,15 @@ const usable = value => Array.isArray(value)
 
 // Reports → Site Performance can opt into Budget Tracker for shared metrics.
 // Other consumers retain the existing POS-first source selection.
-export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [] }) {
-  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, metrics, posValues)
+export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false }) {
+  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, metrics, posValues, includeProvisional)
   const current = new Map()
   for (const record of records) {
     const key = record.location_id + ':' + record.business_date
     if (!current.has(key) || record.revision > current.get(key).revision) current.set(key, record)
   }
-  const confirmed = confirmedDailyRows(checkpoints)
+  const confirmed = [...confirmedDailyRows(checkpoints), ...(includeProvisional ? currentProvisionalCheckpoints(checkpoints)
+    .filter(row => row.period_kind === 'daily') : [])]
   const confirmedDates = new Set(confirmed.map(row => row.location_id + ':' + row.period_end))
   for (const row of confirmed) {
     const key = row.location_id + ':' + row.period_end
@@ -130,7 +131,8 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
         } else if (drb || confirmedDates.has(location.id + ':' + date) && imported[key] != null) {
-          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: drb ? 'DRB GSR' : 'Micrologic daily financial' })
+          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: (drb ? 'DRB GSR' : 'Micrologic daily financial') +
+              (current.get(location.id + ':' + date)?.status === 'provisional' ? ' (provisional)' : '') })
         } else if (usesBudget && budgetMetrics.has(key)) {
           if (!usesBudgetMtd && usable(manual[key])) {
             parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })
@@ -151,7 +153,14 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         .map(log => count(log.google_reviews)).filter(value => value != null))
     const memberEntry = usesBudgetMtd ? budget?.entry : balance?.[1]
     const ratingEntry = usesBudgetMtd ? budget?.entry : rating?.[1]
-    return { ...site, parts, reviews, reviewThrough: latestEntry?.[0],
+    const financialThrough = Object.values(parts).flat()
+      .filter(part => /financial|DRB GSR/.test(part.source) && part.value != null)
+      .map(part => part.end).sort().at(-1)
+    const provisionalFinancial = Object.values(parts).flat().some(part => part.source.includes('(provisional)'))
+    const unclassifiedSold = includeProvisional ? checkpoints.filter(row => row.location_id === location.id &&
+      row.month_start >= range.start && row.period_end <= range.end && row.status !== 'daily')
+      .sort((a, b) => b.period_end.localeCompare(a.period_end) || b.batch_id - a.batch_id)[0]?.document.metrics.unclassifiedSold : null
+    return { ...site, parts, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
       members: count(memberEntry?.mtd_membership_actual), membersThrough: usesBudgetMtd ? activityThrough : balance?.[0],
       rating: ratingEntry?.current_rating === '' ? null : ratingEntry?.current_rating ?? null }
   })

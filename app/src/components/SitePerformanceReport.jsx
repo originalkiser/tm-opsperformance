@@ -1,5 +1,3 @@
-import ProvisionalMtd from './ProvisionalMtd'
-import { provisionalPerformanceRows } from '../utils/posMtd'
 import ReportInformation from './ReportInformation'
 import useReportNetMembers from '../hooks/useReportNetMembers'
 import useBudgetReport from '../hooks/useBudgetReport'
@@ -17,20 +15,18 @@ import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePer
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
   const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, scoringLocations.length ? scoringLocations : locations)
-  const range = { ...dateRange, end: businessDate }
+  const range = dateRange
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
-  const sources = useSitePerformanceSources(locations, { ...range, provisionalEnd: dateRange.preset === 'month_to_date' ? dateRange.end : null }, canReadPos, supported && !report.error)
+  const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
   const posStart = range.start < POS_START ? POS_START : range.start
   const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
   const membership = usePosMembershipReport(sellerLocations, posStart, range.end, true)
 
-  const provisional = <ProvisionalMtd rows={provisionalPerformanceRows(sources?.provisional ?? [], range.end)} locations={locations} />
-  if (range.end < range.start) return <>{provisional}<p className="text-sm text-gray-500">No completed business dates in this period.</p></>
   if (!locations.length) return <p className="text-sm">No locations match the selected filters.</p>
   if (!sources || (supported && report.loading)) return <div className="flex justify-center py-12"><TmLoader /></div>
 
-  const sites = buildSitePerformance({ ...sources, locations, range, budgetRows: report.rows, budgetMode: supported ? 'mtd' : 'daily',
+  const sites = buildSitePerformance({ ...sources, locations, range, includeProvisional: true, budgetRows: report.rows, budgetMode: supported ? 'mtd' : 'daily',
     entries: supported && !report.error ? report.entries : sources.entries })
   const imported = sites.reduce((total, site) => total + site.imported, 0)
   const expected = sites.reduce((total, site) => total + site.expected, 0)
@@ -41,12 +37,11 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     return [id, leader && { ...leader, ...coverage, provisional: coverage.provisional || coverage.verified < site.expected }]
   }))
   return <>
-    {provisional}
     <p className="text-xs mb-1 text-gray-500">Business dates {fmtDateRange(range.start, range.end)} · {imported} of {expected} location-days imported.</p>
     <ReportInformation>
-    {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
+    {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. Scores and ranks use completed data through {businessDate} across all eligible sites.</p>
       : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
-    <p className="text-gray-500">DRB completed-day site metrics use the saved General Sales Report. ARM Plans Sold supplies membership sales, conversion and sales P-Mix. DRB employee attribution is separate. Completed financial checkpoints cover their full MTD period, with later daily financial records added once. Other Budget-enabled sites use Budget Tracker for shared metrics when no supported checkpoint exists. Daily import counts cover individual daily records. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
+    <p className="text-gray-500">DRB site metrics use the saved General Sales Report. ARM Plans Sold supplies membership sales, conversion and sales P-Mix. DRB employee attribution is separate. Financial checkpoints cover their full MTD period, with later daily financial records added once. Other Budget-enabled sites use Budget Tracker for shared metrics when no supported checkpoint exists. The table includes provisional financials through the selected dates when available. Each location shows its latest financial date. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
@@ -62,6 +57,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
           {site.incomplete > 0 && ` · ${site.incomplete} incomplete imports`}
           {site.provisional > 0 && ` · ${site.provisional} provisional tender results`}
           {site.revenueProvisional > 0 && ` · ${site.revenueProvisional} unsupported revenue results`}
+          {site.unclassifiedSold > 0 && <p>Sold P-Mix is unavailable when the financial checkpoint includes unclassified membership sales.</p>}
           {site.unclassified > 0 && ` · ${site.unclassified} unclassified results`}
           {site.calculated > 0 && ` · ${site.calculated} calculated wash counts`}
           {site.missing.length > 0 && <p className="break-words">Missing POS dates: {site.missing.join(', ')}</p>}
