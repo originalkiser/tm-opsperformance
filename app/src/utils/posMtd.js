@@ -88,25 +88,33 @@ export function checkpointSummary(row) {
 
 // Only whole coverage intervals can be used. Days already inside a checkpoint
 // are skipped, and missing or incompatible suffix inputs stay missing.
-export function completedCheckpointParts(checkpoints, locations, start, end, metrics, toValues) {
+export function completedCheckpointParts(checkpoints, locations, start, end, metrics, toValues, includeProvisional = false) {
   const byLocation = new Map()
   for (const location of locations) {
     const rows = checkpoints.filter(row => row.location_id === location.id && row.period_end <= end)
-    const monthly = rows.filter(row => row.status === 'completed' && row.month_start >= start)
-    const allDaily = dailyRows(rows)
+    const provisional = includeProvisional ? currentProvisionalCheckpoints(rows) : []
+    const monthly = [...rows.filter(row => row.status === 'completed'), ...provisional]
+      .filter(row => row.month_start >= start)
+      .sort((a, b) => b.period_end.localeCompare(a.period_end) || b.batch_id - a.batch_id)
+    const allDaily = [...dailyRows(rows), ...provisional.filter(row => row.period_kind === 'daily')]
+      .filter((row, index, values) => !values.slice(index + 1).some(other => other.period_end === row.period_end))
     const parts = {}
     for (const month of new Set(monthly.map(row => row.month_start))) {
       const base = monthly.find(row => row.month_start === month && row.period_kind !== 'daily')
       const first = base?.period_end ?? month
       const suffix = allDaily.filter(row => row.month_start === month && (base ? row.period_end > first : row.period_end >= first))
-        .map(row => ({ day: row.period_end, values: toValues(row), system: row.system })).sort((a, b) => a.day.localeCompare(b.day))
+        .map(row => ({ day: row.period_end, values: toValues(row), system: row.system, provisional: row.status === 'provisional' })).sort((a, b) => a.day.localeCompare(b.day))
       const baseValues = base ? toValues(base) : suffix[0]?.day === month ? suffix[0].values : {}
       for (const metric of metrics) {
-        if (baseValues[metric] == null) continue
+        if (baseValues[metric] == null) {
+          if (includeProvisional && base && metric === 'p_mix') parts[metric] = [...(parts[metric] ?? []),
+            { start: month, end: monthEnd(month), data: [] }]
+          continue
+        }
         const days = suffix.filter(row => row.values[metric] != null).map(row =>
-          ({ start: row.day, end: row.day, value: row.values[metric], source: `${row.system} daily financial` }))
+          ({ start: row.day, end: row.day, value: row.values[metric], source: `${row.system} daily financial${row.provisional ? ' (provisional)' : ''}` }))
         const data = base ? [
-          { start: month, end: first, value: baseValues[metric], source: `${base.system} financial MTD` }, ...days,
+          { start: month, end: first, value: baseValues[metric], source: `${base.system} financial MTD${base.status === 'provisional' ? ' (provisional)' : ''}` }, ...days,
         ] : days
         const segment = { start: month, end: monthEnd(month), data }
         parts[metric] = [...(parts[metric] ?? []), segment]

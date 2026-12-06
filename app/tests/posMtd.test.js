@@ -63,3 +63,19 @@ test('a later partial daily adds to a compatible MLA MTD only when the preceding
   assert.equal(mtd.summary.revenue,35600)
   assert.deepEqual(provisionalPerformanceRows([partial]),[partial])
 })
+
+test('Site Performance can display the latest in-range provisional checkpoint without changing official inputs', () => {
+  const end = '2026-12-06'
+  const base = report('2026-12-05',8,249,201)
+  const latest = report(end,10,300,230,{ status:'provisional', batch_id:2 })
+  const checkpoints = [base,latest]
+  const input = { locations:[site], range:{start:date,end}, records:[], goals:[], entries:[], logs:[],
+    budgetRows:[], checkpoints }
+  const [current] = buildSitePerformance({ ...input, includeProvisional:true })
+  assert.equal(current.financialThrough,end)
+  assert.equal(current.provisionalFinancial,true)
+  assert.equal(summarizeSitePerformance([current]).conversion,10/70)
+  assert.deepEqual(checkpointInputs(checkpoints,[site],date,end).get(site.id).conversion.value,[8,48])
+  latest.document.metrics.unclassifiedSold = 1
+  assert.equal(summarizeSitePerformance(buildSitePerformance({ ...input, includeProvisional:true })).p_mix,null)
+})
