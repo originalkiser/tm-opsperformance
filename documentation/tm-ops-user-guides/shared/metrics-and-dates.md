@@ -44,3 +44,10 @@
 ## Leadership reporting dates
 
 Meeting accountability uses a Monday week key. Snapshot date windows reuse the POS-first Site Performance calculations and existing site-local completed business date. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
+
+
+## Daily and MTD financial checkpoints
+
+A completed DRB or Micrologic MTD workbook supplies supported site metrics from the first of the month through its printed cutoff. A newer workbook replaces the previous checkpoint for those sites. Compatible daily financial records after the cutoff extend the results, while any overlapping dates use the checkpoint. Daily receipts and employee attribution remain separate. Custom ranges that start after the first use dated inputs because a cumulative export has no daily breakdown.
+
+An open business date or source evidence of a partial cutoff keeps the workbook provisional. Provisional financial results appear in current performance. Official KPIs, revenue pacing and scoring use completed periods. Conversion and P-Mix use summed compatible inputs. Reports retain the existing separate sources for goals, member balances, reviews, ratings and employee performance.

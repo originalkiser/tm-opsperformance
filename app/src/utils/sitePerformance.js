@@ -1,3 +1,4 @@
+import { completedCheckpointParts, confirmedDailyRows } from './posMtd.js'
 import { isDrbLocation } from './dailyPosImport.js'
 import { revenueCents, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { budgetPerformanceRow } from './budgetPerformanceSource.js'
@@ -14,7 +15,7 @@ const budgetMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion', '
 const count = value => validCount(value) ? Number(value) : null
 const sum = values => values.length ? values.reduce((a, b) => a + b, 0) : null
 
-function posValues(record) {
+export function posValues(record) {
   const values = {}
   for (const [key, field] of Object.entries({ ...posCounts, ...posMoney })) {
     const value = posMetric(record, field)
@@ -46,11 +47,18 @@ const usable = value => Array.isArray(value)
 
 // Reports → Site Performance can opt into Budget Tracker for shared metrics.
 // Other consumers retain the existing POS-first source selection.
-export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode }) {
+export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [] }) {
+  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, metrics, posValues)
   const current = new Map()
   for (const record of records) {
     const key = record.location_id + ':' + record.business_date
     if (!current.has(key) || record.revision > current.get(key).revision) current.set(key, record)
+  }
+  const confirmed = confirmedDailyRows(checkpoints)
+  const confirmedDates = new Set(confirmed.map(row => row.location_id + ':' + row.period_end))
+  for (const row of confirmed) {
+    const key = row.location_id + ':' + row.period_end
+    if (!current.has(key)) current.set(key, { ...row, business_date: row.period_end, validation: 'validated' })
   }
   const pos = buildPosPerformance(locations, [...current.values()], goals, range.start, range.end)
   const selectedLogs = logs.filter(row => row.log_date >= range.start && row.log_date <= range.end)
@@ -84,10 +92,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const revenueThrough = budget?.rev.reported.throughDate
     const snapshot = budgetValues(budget?.entry, 'mtd', activityThrough, location)
     snapshot.revenue = revenueCents(budget?.rev.reported.amount)
-    const parts = Object.fromEntries(metrics.map(key => [key, []]))
+    const siteCheckpoints = checkpointParts.get(location.id) ?? {}
+    const parts = Object.fromEntries(metrics.map(key => [key, (siteCheckpoints[key] ?? []).flatMap(segment => segment.data)]))
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
       const through = key === 'revenue' ? revenueThrough : activityThrough
-      if (drb) return [key, null]
+      if (drb || siteCheckpoints[key]?.length) return [key, null]
       if (usesBudget && budgetMetrics.has(key)) {
         // Use the reported checkpoint once, even on the first day of a month.
         return [key, usesBudgetMtd && usable(snapshot[key]) && through >= range.start && through <= range.end ? through : null]
@@ -116,11 +125,12 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (log.ms == null || log.opp == null) log.conversion = null
       }
       for (const key of metrics) {
+        if (siteCheckpoints[key]?.some(segment => date >= segment.start && date <= segment.end)) continue
         const through = cumulativeThrough[key]
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
-        } else if (drb) {
-          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: 'DRB GSR' })
+        } else if (drb || confirmedDates.has(location.id + ':' + date) && imported[key] != null) {
+          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: drb ? 'DRB GSR' : 'Micrologic daily financial' })
         } else if (usesBudget && budgetMetrics.has(key)) {
           if (!usesBudgetMtd && usable(manual[key])) {
             parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })
@@ -181,4 +191,44 @@ export function summarizeSitePerformance(sites) {
     ? (values.revenue - values.target) / values.target : null
   values.gr = sum(sites.map(site => site.reviews).filter(value => value != null))
   return { ...values, coverage }
+}
+
+export function checkpointInputs(checkpoints, locations, start, end) {
+  const selected = completedCheckpointParts(checkpoints, locations, start, end, metrics, posValues)
+  return new Map([...selected].map(([id, parts]) => [id, Object.fromEntries(
+    Object.entries(parts).map(([key, [segment]]) => {
+      const contiguous = []
+      let next = segment.start
+      for (const part of segment.data) {
+        if (part.start !== next) break
+        contiguous.push(part)
+        next = shiftDate(part.end, 1)
+      }
+      const amounts = contiguous.map(part => part.value)
+      const value = key in ratios
+        ? [sum(amounts.map(pair => pair[0])), sum(amounts.map(pair => pair[1]))]
+        : sum(amounts)
+      return [key, { value, through: contiguous.at(-1).end, source: contiguous[0].source }]
+    })
+  )]))
+}
+
+export function applyDashboardCheckpoints(rows, checkpoints) {
+  const fieldNames = { tw: 'total_washes', mw: 'member_washes', ms: 'memberships_sold', opp: 'opportunities' }
+  const result = rows.map(row => {
+    const selected = checkpoints.get(row.location_id)
+    if (!selected) return row
+    const remaining = { ...row, skipConversion: !!selected.conversion, skipPmix: !!selected.p_mix,
+      mtdOriginalSales: row.memberships_sold, mtdOriginalOpportunities: row.opportunities }
+    for (const [key, field] of Object.entries(fieldNames)) {
+      if (selected[key]) remaining[field] = null
+    }
+    return remaining
+  })
+  for (const [location_id, selected] of checkpoints) {
+    result.push({ location_id, checkpoint: true, checkpointConversion: selected.conversion?.value,
+      checkpointPmix: selected.p_mix?.value, skipConversion: true, skipPmix: true,
+      ...Object.fromEntries(Object.entries(fieldNames).map(([key, field]) => [field, selected[key]?.value])) })
+  }
+  return result
 }

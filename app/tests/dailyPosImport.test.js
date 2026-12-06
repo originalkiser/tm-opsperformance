@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
-import { groupPosReviewByDate, isProvisionalPosMetric, comparePosMetric, posManagerStatus, summarizePosReview, matchPosLocations, parseDailyPosFile, parseDailyDrb, parseMicrologic, readPosComparisons } from '../src/utils/dailyPosImport.js'
+import { groupPosReviewByDate, isProvisionalPosMetric, comparePosMetric, posManagerStatus, summarizePosReview, matchPosLocations, parseDailyPosFile, parseDailyDrb, parseMicrologic, parsePosFinancialWorkbook, readPosComparisons } from '../src/utils/dailyPosImport.js'
 import { budgetCountFields, YESTERDAY_FIELDS } from '../src/utils/budgetDailyFields.js'
 import { budgetDisplayFields } from '../src/utils/budgetLabels.js'
 
@@ -405,4 +405,27 @@ test('exact Micrologic Basic and Good Wash Rewash aliases qualify only in Wash O
   assert.equal(row.metrics.washes,121)
   assert.equal(row.metrics.overrides,3)
   assert.equal(row.metrics.opportunities,13)
+})
+
+
+test('financial MTD parsing preserves cutoff evidence and keeps daily entry points isolated', () => {
+  const drbMtd = structuredClone(drb)
+  drbMtd[1].rows[1][1] = '11/01/2026 12:00 AM'
+  const drbReport = parsePosFinancialWorkbook(drbMtd, 'fixture.xlsx')
+  assert.deepEqual(drbReport.period, { kind: 'mtd', start: '2026-11-01', end: '2026-11-23',
+    requestedStart: '11/01/2026 12:00 AM', requestedEnd: '11/23/2026 11:59 PM' })
+  assert.equal(drbReport.rows[0].metrics.opportunities, 8)
+  assert.throws(() => parseDailyDrb(drbMtd), /one business date/)
+
+  const mlaMtd = structuredClone(micro)
+  mlaMtd[2] = ['Generated Nov 23, 2026 11:46 AM   ·   Date Range Report']
+  mlaMtd[3][0] = 'REPORTING FOR: Nov 01, 2026 - Nov 23, 2026'
+  const mlaReport = parsePosFinancialWorkbook([{ name: 'Report', rows: mlaMtd }], 'fixture.xlsx')
+  assert.deepEqual(mlaReport.period, { kind: 'mtd', start: '2026-11-01', end: '2026-11-23',
+    generatedDate: '2026-11-23', generatedTime: '11:46 AM' })
+  assert.equal(mlaReport.rows[0].metrics.opportunities, 15)
+  assert.throws(() => parseMicrologic(mlaMtd), /one business date/)
+
+  drbMtd[1].rows[1][1] = '11/02/2026 12:00 AM'
+  assert.throws(() => parsePosFinancialWorkbook(drbMtd, 'fixture.xlsx'), /beginning on the first/)
 })

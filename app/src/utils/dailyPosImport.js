@@ -58,9 +58,13 @@ function quantity(value) {
   return result
 }
 
-function singleDate(start, end) {
-  if (start !== end) throw new Error('Choose a report for one business date.')
-  return start
+function financialPeriod(start, end, allowMtd, sourceCutoff) {
+  if (start === end) return { kind: 'daily', start, end, ...sourceCutoff }
+  if (!allowMtd) throw new Error('Choose a report for one business date.')
+  if (end < start || !start.endsWith('-01') || start.slice(0, 7) !== end.slice(0, 7)) {
+    throw new Error('Choose a month-to-date report beginning on the first of one calendar month.')
+  }
+  return { kind: 'mtd', start, end, ...sourceCutoff }
 }
 
 function micDate(value) {
@@ -258,22 +262,32 @@ function micLocation(rows, sourceId, businessDate) {
 }
 
 export function parseMicrologic(rows) {
+  return parseMicrologicFinancial(rows).rows
+}
+
+function parseMicrologicFinancial(rows, allowMtd = false) {
   if (norm(rows[1]?.[0]) !== 'daily, period, and shift financial') throw new Error('Expected the original Micrologic financial export.')
   const periods = rows.map(row => text(row[0])).filter(label => /^reporting for:/i.test(label))
   if (periods.length !== 1) throw new Error('Expected one Micrologic reporting period.')
   const range = /^reporting for:\s*(.+?)\s+[-–—]\s+(.+)$/i.exec(periods[0])
   if (!range) throw new Error('Missing Micrologic reporting dates.')
-  const date = singleDate(micDate(range[1]), micDate(range[2]))
+  const generated = allowMtd && rows.slice(0, 6).map(row => text(row[0]))
+    .map(label => /^Generated (.+?) (\d{1,2}:\d{2} [AP]M)(?:\s|$)/i.exec(label)).find(Boolean)
+  const period = financialPeriod(micDate(range[1]), micDate(range[2]), allowMtd, {
+    generatedDate: generated ? micDate(generated[1]) : null,
+    generatedTime: generated?.[2] ?? null,
+  })
+  const date = period.end
   const headings = rows.flatMap((row, index) => {
     const match = /\(([A-Z0-9]+)\)\s+[—–-]\s+/i.exec(text(row[0]))
     return match && row.slice(1).every(value => !text(value)) ? [{ index, id: match[1].toUpperCase() }] : []
   })
   if (!headings.length) throw new Error('No Micrologic location sections found.')
-  return headings.map(({ index, id }, i) => {
+  return { period, rows: headings.map(({ index, id }, i) => {
     if (!micrologicSites[id]) return { system: 'Micrologic', sourceId: id, businessDate: date }
     try { return micLocation(rows.slice(index + 1, headings[i + 1]?.index), id, date) }
     catch (error) { return { system: 'Micrologic', sourceId: id, businessDate: date, siteCode: micrologicSites[id], warnings: [error.message] } }
-  })
+  }) }
 }
 
 const revenueCategories = new Set([
@@ -291,12 +305,21 @@ const drbCashCategories = new Set(['cash', 'xpt cash add/remove', 'xpt cash over
 const drbCashDepositItems = new Set(['cash deposit', 'end cash', 'start cash'])
 
 export function parseDailyDrb(sheets, workbookName = 'DRB workbook') {
+  return parseDrbFinancial(sheets, workbookName).rows
+}
+
+function parseDrbFinancial(sheets, workbookName, allowMtd = false) {
   const options = sheets.find(sheet => sheet.name === 'Options')?.rows
   const details = sheets.find(sheet => sheet.name === 'Site Financial Detail Report')?.rows
   if (!options || !details) throw new Error('Expected the DRB Site Financial Detail Report and Options tabs.')
   const option = key => options[1]?.[options[0].findIndex(value => text(value) === key)]
   if (text(option('Report Name')) !== 'Site Financial Detail Report') throw new Error('Unexpected DRB report name.')
-  const date = singleDate(drbDate(option('Start Date')), drbDate(option('End Date')))
+  const start = text(option('Start Date')), end = text(option('End Date'))
+  const period = financialPeriod(drbDate(start), drbDate(end), allowMtd, {
+    requestedStart: start,
+    requestedEnd: end,
+  })
+  const date = period.end
   const header = details[0].map(text)
   const required = ['Report Category', 'Site', 'Terminal', 'Shift', 'Item Name', 'Count', 'Quantity', 'Amount']
   if (required.some(name => header.filter(value => value === name).length !== 1)) throw new Error('Missing or ambiguous DRB report columns.')
@@ -323,7 +346,7 @@ export function parseDailyDrb(sheets, workbookName = 'DRB workbook') {
       quantity: read('Quantity', quantity), count: read('Count', quantity) })
   }
   if (!grouped.size) throw new Error('No eligible DRB report locations found.')
-  return [...grouped].map(([sourceId, rows]) => {
+  return { period, rows: [...grouped].map(([sourceId, rows]) => {
     const siteCode = drbSites.get(norm(sourceId))
     if (!siteCode) return { system: 'DRB', sourceId, businessDate: date }
     const warnings = [], financialWarnings = []
@@ -374,7 +397,12 @@ export function parseDailyDrb(sheets, workbookName = 'DRB workbook') {
       revenueVerified: unknown.length === 0, provisionalFinancial: unknown.length > 0, metrics, reportMetrics: buildPosReportMetrics('DRB', rows, metrics),
       signedAmounts: Object.fromEntries([...new Set(rows.map(row => row.category))]
         .map(key => [key, sum(category(rows, key), 'amount')])) }
-  })
+  }) }
+}
+
+export function parsePosFinancialWorkbook(sheets, workbookName) {
+  return sheets.length === 1 ? parseMicrologicFinancial(sheets[0].rows, true)
+    : parseDrbFinancial(sheets, workbookName, true)
 }
 
 export async function parseDailyPosFile(file) {

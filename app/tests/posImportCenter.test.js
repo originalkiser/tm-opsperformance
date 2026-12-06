@@ -93,12 +93,13 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
   const { locationHelpHarness } = await import('./helpers/locationHelpHarness.js')
   const { lastCompletedBusinessDate, shiftDate } = await import('../src/utils/budgetRevenue.js')
   const { importTypes } = await import('../src/utils/posImportCenter.js')
+  const { currentProvisionalCheckpoints, readPosMtd } = await import('../src/utils/posMtd.js')
   const seen = [], saved = []
   const h = locationHelpHarness('pages/PosImportCenter', {
     ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
-    coverageRows, groupImportDates, importJobReady, importTypes, readDrbGsrZeroEvidence, supersededCommissionJobs,
+    coverageRows, groupImportDates, importJobReady, importTypes, readDrbGsrZeroEvidence, supersededCommissionJobs, currentProvisionalCheckpoints, readPosMtd,
     supabase: { rpc: async () => ({ data: { coverage: [], failures: [], history: [], reviewer: true } }) },
     inspectImportWorkbook: async file => { seen.push(file.name); return { sha: file.digest } },
     previewImportWorkbook: async () => ({ kind: 'gsr', start: '2026-11-23', end: '2026-11-23', count: 1 }),

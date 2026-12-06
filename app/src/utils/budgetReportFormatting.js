@@ -35,7 +35,7 @@ export function reportMetricFormatting(entry, target, location, reportingDate, p
     && nonnegative(target?.starting_members) && Number.isSafeInteger(Number(target.starting_members))
     && (target?.membership_daily_growth == null || target.membership_daily_growth === '' || nonnegative(target.membership_daily_growth))
   const membership = membersValid ? membershipPace(entry.mtd_membership_actual, target.starting_members, target.membership_daily_growth, reportingDate) : { onTrack: null }
-  const revenueVerified = fresh && !reported?.provisional && reported?.throughDate === shiftDate(reportingDate, -1)
+  const revenueVerified = (fresh || reported?.source?.endsWith('financial MTD') || reported?.source?.endsWith('daily financial')) && !reported?.provisional && reported?.throughDate === shiftDate(reportingDate, -1)
   return {
     yesterdayAvailable: validCounts(entry, 'yesterday'),
     mtdAvailable: validCounts(entry, 'mtd'),

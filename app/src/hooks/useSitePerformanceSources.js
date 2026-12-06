@@ -1,3 +1,5 @@
+import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
+import { readPosMtd } from '../utils/posMtd.js'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadPerformanceLogs } from '../utils/dashboardPerformance.js'
@@ -25,33 +27,39 @@ async function readPosRange(start, end) {
   return rows
 }
 
-export default function useSitePerformanceSources(locations, { start, end }, canReadPos, usesBudgetReport) {
+export default function useSitePerformanceSources(locations, { start, end, provisionalEnd }, canReadPos, usesBudgetReport) {
   const ids = locations.map(location => location.id).sort().join(',')
-  const key = JSON.stringify([ids, start, end, canReadPos, usesBudgetReport])
+  const key = JSON.stringify([ids, start, end, provisionalEnd, canReadPos, usesBudgetReport])
   const [state, setState] = useState(null)
   useEffect(() => {
-    if (!ids || end < start) return
+    if (!ids || end < start && !provisionalEnd) return
     let active = true
     const posStart = start < POS_START ? POS_START : start
-    const sources = {
-      records: canReadPos ? readPosRange(posStart, end) : [],
-      goals: readPosTargets(supabase, locations, start, end),
-      logs: loadPerformanceLogs(supabase, locations, { start, end }),
-      entries: usesBudgetReport ? [] : readBudgetEntries(locations, start, end),
+    function load() {
+      const sources = {
+        provisional: provisionalEnd ? readPosMtd(supabase, locations, posStart, provisionalEnd) : [],
+        checkpoints: readPosMtd(supabase, locations, posStart, end),
+        records: canReadPos ? readPosRange(posStart, end) : [],
+        goals: end < start ? [] : readPosTargets(supabase, locations, start, end),
+        logs: end < start ? [] : loadPerformanceLogs(supabase, locations, { start, end }),
+        entries: usesBudgetReport || end < start ? [] : readBudgetEntries(locations, start, end),
+      }
+      return Promise.allSettled(Object.values(sources)).then(results => {
+        if (!active) return
+        const errors = []
+        const data = Object.fromEntries(Object.keys(sources).map((name, index) => {
+          const result = results[index]
+          if (result.status === 'fulfilled') return [name, result.value]
+          errors.push(name === 'records' ? 'Imported POS results could not be loaded. Showing available TM Ops fallback.' : result.reason.message)
+          return [name, []]
+        }))
+        setState({ key, ...data, errors })
+      })
     }
-    Promise.allSettled(Object.values(sources)).then(results => {
-      if (!active) return
-      const errors = []
-      const data = Object.fromEntries(Object.keys(sources).map((name, index) => {
-        const result = results[index]
-        if (result.status === 'fulfilled') return [name, result.value]
-        errors.push(name === 'records' ? 'Imported POS results could not be loaded. Showing available TM Ops fallback.' : result.reason.message)
-        return [name, []]
-      }))
-      setState({ key, ...data, errors })
-    })
-    return () => { active = false }
+    load()
+    const stop = watchBudgetReport(load)
+    return () => { active = false; stop() }
   }, [key])
-  if (!ids || end < start) return { records: [], goals: [], logs: [], entries: [], errors: [] }
+  if (!ids || end < start && !provisionalEnd) return { records: [], goals: [], logs: [], entries: [], errors: [] }
   return state?.key === key ? state : null
 }

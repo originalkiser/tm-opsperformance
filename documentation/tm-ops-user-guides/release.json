@@ -1,10 +1,8 @@
 {
-  "version": "1.3",
-  "applicationRelease": "Consolidated Market Meeting release",
+  "version": "1.4",
+  "applicationRelease": "Daily and MTD POS financial imports",
   "applicationCommit": null,
   "whatsNew": [
-    "Friday Weekend Push and Monday Market Recap show location-level market performance, daily and weekly checklist compliance, and market totals in the meeting workspace.",
-    "Reporting tables are more compact, with pinned headers and location columns where practical. Open Report Information for definitions and source notes.",
-    "Micrologic Sales Commissions keeps gross signups and refunds separate. Authorized Admin reviewers can confirm a verified Unlimited Detailed zero-activity site-day."
+    "Import original daily or MTD financial workbooks from DRB and Micrologic in the same Import Center. Current-day results appear separately as provisional. Completed checkpoints update site performance without counting overlapping daily records twice."
   ]
 }

@@ -35,3 +35,8 @@ Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read t
 | Checklist cannot be submitted | Look for required responses, follow-up explanations, photos and signature fields. Confirm site, checklist type and period. Save a draft if more evidence is needed. |
 | A Budget Tracking or Ownership Log tab is missing | Confirm the selected site and its enabled tools. Ask an Administrator to check the location settings if the tab should be visible. |
 | An imported figure is missing or differs | Confirm the business date and the scope shown on the report. Share the site, business date, report type and count with an Administrator. Import Center coverage and count reconciliation are reviewed separately. For a Micrologic activity discrepancy, include the activity category and business date from the original report. Include any source evidence for zero activity or a closure. An authorized Admin reviewer records confirmed Unlimited Detailed zero activity for one site and business date. Sales Commissions previews show gross signups, refunds and net signups separately. Employee credit also depends on product eligibility and attribution. |
+
+
+### Current financial performance
+
+Dashboard MTD and Reports → Site Performance show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.

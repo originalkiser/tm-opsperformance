@@ -16,7 +16,7 @@ import { pct1 } from '../src/utils/budgetMath.js'
 import { fmtNum } from '../src/utils/format.js'
 import { isDrbLocation } from '../src/utils/dailyPosImport.js'
 import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
-import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
+import { buildSitePerformance, checkpointInputs, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
@@ -53,7 +53,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
   const Site = compile('SitePerformanceReport', {
-    ReportInformation,
+    ReportInformation, ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
     completedBudgetReportPeriod,
@@ -235,7 +235,7 @@ function reportHook(client, locations, day = date) {
   }
   const source = readFileSync(new URL('../src/hooks/useBudgetReport.js', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
   const mod = { exports: {} }
-  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, ...client }
+  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], checkpointInputs, shiftDate, ...client }
   new Function('module','exports', ...Object.keys(bindings), transformSync(source, { format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; output = mod.exports.default(currentLocations, currentDay); queue.forEach(fn => fn()) } while (dirty); return output }
   return { render, props(locations, day) { currentLocations = locations; currentDay = day; return render() },
