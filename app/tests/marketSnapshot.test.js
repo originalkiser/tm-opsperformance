@@ -17,11 +17,13 @@ test('Friday market performance weights matched data, preserves missing metrics 
       premiumRetail: 10, eligibleRetail: 25, premiumRedeemed: 20, unclassifiedRedeemed: 0,
       premiumSold: 3, unclassifiedSold: 0 } },
   })))
-  const logs = locations.flatMap((site, i) => dates.map((log_date, j) => ({
-    location_id: site.id, log_date, time_slot: '18:00', net_members: i + j + 1, net_members_legacy: true,
-  })))
-  const sites = buildSitePerformance({ locations, range: friday, records, goals: [], entries: [], logs, budgetRows: [] })
-  const [a,b,total] = marketPerformanceRows(sites, friday, logs, [])
+  const logs = []
+  const membershipEntries = [
+    { location_id: 'A', entry_date: '2026-12-08', mtd_membership_actual: 100 },
+    { location_id: 'A', entry_date: '2026-12-10', mtd_membership_actual: 104 },
+  ]
+  const sites = buildSitePerformance({ locations, range: friday, records, goals: [], entries: [], logs, budgetRows: [], membershipEntries })
+  const [a,b,total] = marketPerformanceRows(sites, friday)
   assert.deepEqual([a.label,b.label,total.label], ['1701 - A', '1702 - B', 'Market subtotal'])
   assert.deepEqual(Object.keys(a.values).sort(), marketColumns.map(([key]) => key).sort())
   assert.equal(total.values.retailWashes, 100)
@@ -30,12 +32,14 @@ test('Friday market performance weights matched data, preserves missing metrics 
   assert.equal(total.values.conversion, .2)
   assert.equal(total.values.netDaily, 2)
   assert.equal(total.values.members, null)
-  assert.equal(total.values.growth, null)
+  assert.equal(total.values.growth, .04)
+  assert.ok(total.partial.includes('growth'))
   assert.equal(total.values.comparison, null)
-  assert.equal(marketPerformanceRows(sites, friday, logs.slice(1), []).at(-1).values.netDaily, null)
   const partial = buildSitePerformance({ locations, range: friday, records: records.slice(1), goals: [], entries: [], logs, budgetRows: [] })
-  const missing = marketPerformanceRows(partial, friday, logs, []).at(-1)
-  assert.equal(missing.values.washRevenue, null)
+  const missing = marketPerformanceRows(partial, friday).at(-1)
+  assert.equal(missing.values.washRevenue, 300)
+  assert.equal(missing.values.retailWashes, 75)
+  assert.ok(missing.partial.includes('retailWashes'))
   assert.ok(missing.partial.includes('retailRevenue'))
 })
 
@@ -57,4 +61,73 @@ test('market checklist tables exclude other sites and pending weeks and show una
   assert.equal(weekly.rows.at(-1).values.total, 0)
   assert.equal(weekly.rows.at(-1).values.percent, null)
   assert.equal(marketChecklistTables({ ...data, locations: [locations[0]] }, locations, friday)[0].rows.at(-1).values, null)
+})
+
+test('synthetic weekly retail includes valid zero and retains available totals across unmatched intervals', () => {
+  const range = { start: '2026-11-29', end: '2026-12-05' }
+  const make = (start, end, value) => ({ start, end, value, source: 'Micrologic financial' })
+  const site = buildSitePerformance({ locations: [locations[0]], range, records: [], goals: [], entries: [], logs: [], budgetRows: [] })[0]
+  Object.assign(site.parts, {
+    tw: [make('2026-12-01', '2026-12-05', 1018), make('2026-11-29', '2026-11-29', 0)],
+    mw: [make('2026-11-29', '2026-11-29', 0), make('2026-12-01', '2026-12-05', 869)],
+  })
+  const [row, total] = marketPerformanceRows([site], range)
+  assert.equal(row.values.retailWashes, 149)
+  assert.equal(total.values.retailWashes, 149)
+  assert.ok(total.partial.includes('retailWashes'))
+  site.parts.tw = [make('2026-11-29', '2026-11-29', 0)]
+  assert.equal(marketPerformanceRows([site], range)[0].values.retailWashes, 0)
+})
+
+test('market compliance details reuse the checklist cycle and morning completion statuses', () => {
+  const site = { ...locations[0], timezone: 'America/Chicago', show_ownership_tools: true }
+  const data = { locations: [site], submissions: [
+    { location_id: site.id, period_date: friday.start, template_key: 'opening', status: 'submitted' },
+    { location_id: site.id, period_date: friday.start, template_key: 'weekly', status: 'submitted' },
+  ], weekly_cycle_start: '2026-12-08' }
+  const [daily, weekly] = marketChecklistTables(data, [site], friday, {
+    locations: [site], budget: [], ownership: [{ location_id: site.id, log_date: friday.start, submitted_at: '2026-12-08T13:00:00Z' }],
+    generated_at: '2026-12-11T17:00:00Z',
+  })
+  assert.deepEqual(daily.rows[0].details[0].cells.map(cell => [cell.key, cell.status]), [
+    ['opening', 'submitted'], ['midday', 'missing'], ['closing', 'missing'],
+    ['budget', 'not_applicable'], ['ownership', 'submitted'],
+  ])
+  assert.deepEqual(weekly.rows[0].details[0].cells.map(cell => cell.status), ['submitted', 'missing'])
+})
+
+test('a provisional Friday report contributes without filling unavailable days', () => {
+  const range = { start: '2026-12-06', end: '2026-12-11' }
+  const site = locations[0]
+  const [report] = buildSitePerformance({
+    locations: [site], range, records: [], goals: [], entries: [], logs: [], budgetRows: [], includeProvisional: true,
+    checkpoints: [{
+      location_id: site.id, system: 'Micrologic', month_start: '2026-12-01', period_end: range.end,
+      period_kind: 'daily', status: 'provisional', batch_id: 1,
+      document: { metrics: { washes: 55, redemptions: 47, opportunities: 7, memberships: 2 } },
+    }],
+  })
+  const [row] = marketPerformanceRows([report], range)
+  assert.equal(row.values.retailWashes, 8)
+  assert.equal(row.values.conversion, 2 / 7)
+  assert.ok(row.provisional)
+  assert.ok(row.partial.includes('retailWashes'))
+})
+
+test('Jackson saved November 29–December 5 Budget Tracker wash counts show 151, including its zero day', () => {
+  const range = { start: '2026-11-29', end: '2026-12-05' }
+  const location = { id: 'jackson', name: 'Jackson', show_budget_tracking: true, opportunities_formula: 'detailed' }
+  const [site] = buildSitePerformance({ locations: [location], range, records: [], logs: [], goals: [], budgetRows: [], budgetMode: 'daily',
+    entries: [
+      ['2026-11-30', 13, 13], ['2026-12-01', 210, 189], ['2026-12-02', 210, 184],
+      ['2026-12-03', 215, 195], ['2026-12-04', 138, 119], ['2026-12-05', 201, 175],
+      ['2026-12-06', 230, 191],
+    ].map(([entry_date, yesterday_washes, yesterday_redemptions]) => ({
+      entry_date, yesterday_washes, yesterday_redemptions, location_id: location.id,
+    })),
+  })
+  const [row] = marketPerformanceRows([site], range)
+  assert.equal(row.values.retailWashes, 151)
+  assert.ok(!row.partial.includes('retailWashes'))
+  assert.equal(row.values.conversion, null)
 })

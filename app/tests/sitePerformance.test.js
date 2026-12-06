@@ -189,7 +189,8 @@ test('retail washes use matched wash counts independently of Detailed Conversion
   assert.equal(result.coverage.retailWashes.days, 2)
   assert.equal(result.conversion, 10 / 23)
   site.parts.mw.pop()
-  assert.equal(summarizeSitePerformance([site]).retailWashes, null)
+  assert.equal(summarizeSitePerformance([site]).retailWashes, 10)
+  assert.equal(summarizeSitePerformance([site]).coverage.retailWashes.days, 1)
 })
 
 test('membership growth uses dated active balances, inclusive days and weighted subtotals', () => {

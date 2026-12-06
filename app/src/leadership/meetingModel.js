@@ -74,14 +74,19 @@ export function leadershipWeek(date) {
 }
 
 export function meetingRanges(kind, date, locations, now = new Date()) {
+  if (kind === 'monday' || kind === 'friday') {
+    const monday = leadershipWeek(date)
+    const primary = kind === 'monday'
+      ? { label: 'Last Week', start: shiftDate(monday, -8), end: shiftDate(monday, -2) }
+      : { label: 'WTD', start: shiftDate(monday, -1), end: date }
+    return [primary, { label: 'MTD', start: primary.end.slice(0, 7) + '-01', end: primary.end }]
+  }
   const lastComplete = locations.reduce((earliest, location) => {
     const closed = lastCompletedBusinessDate(location.timezone, now)
     return closed < earliest ? closed : earliest
   }, shiftDate(date, -1))
   const monday = leadershipWeek(date)
-  const primary = kind === 'friday'
-    ? { label: 'WTD', start: monday, end: lastComplete }
-    : { label: 'Last Week', start: shiftDate(monday, -7), end: [shiftDate(monday, -1), lastComplete].sort()[0] }
+  const primary = { label: 'Last Week', start: shiftDate(monday, -7), end: [shiftDate(monday, -1), lastComplete].sort()[0] }
   return [primary, { label: 'MTD', start: lastComplete.slice(0, 7) + '-01', end: lastComplete }]
 }
 

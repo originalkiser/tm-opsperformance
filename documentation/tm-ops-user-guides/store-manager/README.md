@@ -19,6 +19,8 @@
 
 Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read the Friday briefing and use **Acknowledge briefing** after reviewing it. Published briefings appear for eligible assigned GMs. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
+In newer Friday briefings, the performance snapshot covers Sunday through scheduled Friday. Partial and provisional figures are labeled. Expand your location for the daily and weekly completion details saved with the briefing.
+
 ## Store Manager operating cadence
 
 Site Performance starts with the company layout unless you have personalized it. In **Columns & filters**, **Reset Layout** restores the latest company default.

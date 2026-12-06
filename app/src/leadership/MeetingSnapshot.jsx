@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
 import useBudgetReport from '../hooks/useBudgetReport'
 import { shiftDate } from '../utils/budgetRevenue.js'
+import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
+import { fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 import { fetchChecklistCompliance, summarizeCompliance, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.js'
@@ -16,14 +18,22 @@ const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms',
 function CapturePeriod({ locations, range, capture, market }) {
   const month = range.label === 'MTD' && range.end >= range.start
   const budgetSites = useMemo(() => locations.filter(site => site.show_budget_tracking), [locations])
-  const budget = useBudgetReport(budgetSites, month ? shiftDate(range.end, 1) : null)
-  const sources = useSitePerformanceSources(locations, range, true, false)
+  const preset = month ? 'month_to_date' : 'custom'
+  const { supported, reportingDate } = completedBudgetReportPeriod({ ...range, preset }, locations)
+  const useMtdBudget = market ? supported : month
+  const budget = useBudgetReport(budgetSites, useMtdBudget ? (market ? reportingDate : shiftDate(range.end, 1)) : null)
+  const sources = useSitePerformanceSources(locations, range, true, market && useMtdBudget && !budget.error, market)
   useEffect(() => {
-    if (!sources || range.end < range.start || (month && budget.loading)) return
+    if (!sources || range.end < range.start || (useMtdBudget && budget.loading)) return
     const sites = buildSitePerformance({
       ...sources, locations,
-      range: { ...range, preset: month ? 'month_to_date' : 'custom' },
-      budgetRows: month && !budget.error ? budget.rows : [],
+      range: { ...range, preset },
+      budgetRows: useMtdBudget && !budget.error ? budget.rows : [],
+      ...(market ? {
+        includeProvisional: true, budgetMode: useMtdBudget ? 'mtd' : 'daily',
+        entries: useMtdBudget && !budget.error ? budget.entries : sources.entries,
+        membershipEntries: sources.entries,
+      } : {}),
     })
     const row = (label, list) => {
       const values = summarizeSitePerformance(list)
@@ -34,22 +44,22 @@ function CapturePeriod({ locations, range, capture, market }) {
         revenueDays: values.coverage.revenue.days,
       }
     }
-    const warnings = [...sources.errors, ...(month && budget.error ? [budget.error] : [])]
+    const warnings = [...sources.errors, ...(useMtdBudget && budget.error ? [budget.error] : [])]
     const period = { ...range, warnings, rows: market
-      ? marketPerformanceRows(sites, range, sources.logs, month && !budget.error ? budget.rows : [])
+      ? marketPerformanceRows(sites, range)
       : [
       ...(sites.length > 1 ? [row('Market total', sites)] : []),
       ...sites.map(site => row(site.location.name, [site])),
     ] }
     capture(previous => JSON.stringify(previous) === JSON.stringify(period) ? previous : period)
-  }, [sources, locations, range, capture, month, market, budget.loading, budget.rows, budget.error])
+  }, [sources, locations, range, capture, preset, market, useMtdBudget, budget.loading, budget.rows, budget.entries, budget.error])
   return null
 }
 
 export function SnapshotView({ snapshot }) {
   return <div className="space-y-3">
-    {snapshot.layout === 'market-v1' && <MarketReportInformation />}
-    {(snapshot.periods || []).map(period => snapshot.layout === 'market-v1'
+    {['market-v1', 'market-v2'].includes(snapshot.layout) && <MarketReportInformation revised={snapshot.layout === 'market-v2'} />}
+    {(snapshot.periods || []).map(period => ['market-v1', 'market-v2'].includes(snapshot.layout)
       ? <MarketPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.warnings.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
@@ -91,10 +101,15 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
       return
     }
     let active = true
-    fetchChecklistCompliance(supabase, first).then(data => {
+    const entries = market ? fetchDailyEntryCompliance(supabase, locations.filter(site => !site.exclude_from_reporting), first)
+      .then(data => ({ data }), error => ({ error: error.message })) : Promise.resolve({})
+    Promise.all([fetchChecklistCompliance(supabase, first), entries]).then(([data, morning]) => {
       if (!active) return
       if (market) {
-        setCompliance({ marketCompliance: marketChecklistTables(data, locations, first) })
+        setCompliance({
+          marketCompliance: marketChecklistTables(data, locations, first, morning.data ?? null),
+          ...(morning.error ? { complianceError: morning.error } : {}),
+        })
         return
       }
       const ids = new Set(locations.map(site => site.id))
@@ -113,7 +128,7 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
     return () => { active = false }
   }, [market, first, locations])
   const snapshot = useMemo(() => ({
-    ...(market ? { layout: 'market-v1' } : {}),
+    ...(market ? { layout: 'market-v2' } : {}),
     periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
   }), [market, firstPeriod, secondPeriod, compliance])
   useEffect(() => {
