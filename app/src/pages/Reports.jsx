@@ -155,7 +155,7 @@ export const reportSections = [
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
   { id: 'downtime', label: 'Downtime', views: ['downtime'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
-  { id: 'checklist_compliance', label: 'Checklist Compliance', views: ['checklist_compliance'], icon: '✓' },
+  { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance'], icon: '✓' },
 ]
 
 // ── Snapshot data fetcher ─────────────────────────────────────────────────────
@@ -245,7 +245,8 @@ export default function Reports() {
 
   const visibleReports = REPORTS.filter(r => !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
-  const availableReports = [...visibleReports, compliance]
+  const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
+  const availableReports = [...visibleReports, compliance, dailyEntry]
   const report = availableReports.find(r => r.id === selectedReport) || visibleReports.find(r => r.id === 'sites')
   const activeReport = report.id
   const sections = reportSections.filter(section => availableReports.some(view => view.id === section.id))
@@ -450,7 +451,7 @@ export default function Reports() {
                 {report.filterNeeds.shops === true && marketLocations.length > 1 && (
                   <ShopMultiSelect locations={marketLocations} selected={selectedShops} onChange={setSelectedShops} />
                 )}
-                {activeReport !== 'checklist_compliance' && <DateSelector
+                {!section.views.includes('checklist_compliance') && <DateSelector
                   dateRange={dateRange}
                   includeYesterday
                   includePosWeeks={report.id === 'sites'}
@@ -463,6 +464,7 @@ export default function Reports() {
           {/* Report content */}
           <div className="tm-reports-content px-3 py-2">
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
+            {activeReport === 'daily_entry_compliance' && <ChecklistCompliance key="daily-entry" embedded dailyEntry />}
             {/* Network Day View */}
             {activeReport === 'network' && (
               <NetworkDayView locations={visibleLocations} date={dateRange.end} />

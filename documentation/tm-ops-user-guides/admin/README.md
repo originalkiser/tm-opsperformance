@@ -29,7 +29,8 @@ Scroll inside the report table to keep column headings visible. On wide tables, 
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
 | Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Edit scores in AM Entry, with site-level entry in Site Entry. |
-| Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, **Dates and filters** and **Report Information** disclosures, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
+| Compliance → Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, **Dates and filters** and **Report Information** disclosures, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
+| Compliance → Daily Entry | Review completion for Budget Tracker and Ownership Log by site and date. Expand a site to see saved entries, drafts and overdue work. Disabled tools show N/A. Use the same date and status filters, detailed CSV and Excel workbook format as Checklist Compliance. In Excel, you can exclude selected dates from the summary and site sheets. |
 
 ## Administration directory
 
