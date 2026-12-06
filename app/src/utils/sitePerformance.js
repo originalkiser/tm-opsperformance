@@ -1,6 +1,7 @@
 import { completedCheckpointParts, confirmedDailyRows, currentProvisionalCheckpoints } from './posMtd.js'
+import { selectFinancialRevenue, revenuePartDays } from './financialRevenue.js'
 import { isDrbLocation } from './dailyPosImport.js'
-import { revenueCents, revenueMonthStart, shiftDate } from './budgetRevenue.js'
+import { revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { budgetPerformanceRow } from './budgetPerformanceSource.js'
 import { toDayTotals } from './insightsHelpers.js'
 import { membershipTiers, validCount } from './dailyLogCounts.js'
@@ -10,8 +11,9 @@ const posCounts = { tw: 'washes', mw: 'redemptions', ms: 'memberships', opp: 'op
 const posMoney = { revenue: 'total', retailRevenue: 'retail', memberRevenue: 'member' }
 const ratios = { p_mix: 'soldMix', conversion: 'conversion', retailMix: 'retailMix', redeemMix: 'redeemMix' }
 const metrics = [...Object.keys(posCounts), ...Object.keys(posMoney), ...Object.keys(ratios)]
+const activityMetrics = metrics.filter(key => key !== 'revenue')
 const money = new Set(Object.keys(posMoney))
-const budgetMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion', 'revenue'])
+const budgetMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion'])
 const count = value => validCount(value) ? Number(value) : null
 const sum = values => values.length ? values.reduce((a, b) => a + b, 0) : null
 
@@ -50,8 +52,8 @@ const usable = value => Array.isArray(value)
 
 // Reports → Site Performance can opt into Budget Tracker for shared metrics.
 // Other consumers retain the existing POS-first source selection.
-export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false, membershipEntries = [], openingMemberships = [] }) {
-  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, metrics, posValues, includeProvisional)
+export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false, membershipEntries = [], openingMemberships = [], revenueRecords }) {
+  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, activityMetrics, posValues, includeProvisional)
   const current = new Map()
   for (const record of records) {
     const key = record.location_id + ':' + record.business_date
@@ -93,13 +95,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     }
 
     const activityThrough = budget?.entry && shiftDate(budget.entry.entry_date, -1)
-    const revenueThrough = budget?.rev.reported.throughDate
     const snapshot = budgetValues(budget?.entry, 'mtd', activityThrough, location)
-    snapshot.revenue = revenueCents(budget?.rev.reported.amount)
     const siteCheckpoints = checkpointParts.get(location.id) ?? {}
     const parts = Object.fromEntries(metrics.map(key => [key, (siteCheckpoints[key] ?? []).flatMap(segment => segment.data)]))
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
-      const through = key === 'revenue' ? revenueThrough : activityThrough
+      const through = activityThrough
       if (drb || siteCheckpoints[key]?.length) return [key, null]
       if (usesBudget && budgetMetrics.has(key)) {
         // Use the reported checkpoint once, even on the first day of a month.
@@ -116,7 +116,6 @@ export function buildSitePerformance({ locations, range, records, goals, entries
       const imported = days.get(date) || {}
       const entry = entryDays.get(date)
       const manual = budgetValues(entry, 'yesterday', date, location)
-      manual.revenue = revenueCents(entry?.yesterday_total_revenue)
       const log = fallbackCounts(logDays.get(date))
       const present = logFields.get(location.id + ':' + date)
       if (present) {
@@ -128,7 +127,7 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (!present.has('better') && !present.has('best')) log.p_mix = null
         if (log.ms == null || log.opp == null) log.conversion = null
       }
-      for (const key of metrics) {
+      for (const key of activityMetrics) {
         if (siteCheckpoints[key]?.some(segment => date >= segment.start && date <= segment.end)) continue
         const through = cumulativeThrough[key]
         if (through && date <= through) {
@@ -147,6 +146,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         }
       }
     }
+    parts.revenue = selectFinancialRevenue({
+      location, range, records: revenueRecords ?? records, checkpoints, includeProvisional,
+      entries: membershipEntries.length ? membershipEntries : entries,
+      budgetSnapshot: budget?.rev.reported, useBudgetMtd: budgetMode === 'mtd',
+    })
     const datedEntries = [...entryDays].sort(([a], [b]) => b.localeCompare(a))
     const latestEntry = datedEntries.find(([, entry]) => count(entry.current_reviews) != null)
     const balance = datedEntries.find(([, entry]) => count(entry.mtd_membership_actual) != null)
@@ -216,7 +220,7 @@ function matchedParts(left, right, valid = () => true) {
   return pairs
 }
 
-const periodDays = ({ start, end }) => (Date.parse(end) - Date.parse(start)) / 86400000 + 1
+const periodDays = revenuePartDays
 
 export function summarizeSitePerformance(sites, { partialMembership = false } = {}) {
   const values = {}, coverage = {}
@@ -240,7 +244,7 @@ export function summarizeSitePerformance(sites, { partialMembership = false } = 
     const dates = []
     for (let date = start; date <= end; date = shiftDate(date, 1)) dates.push(date)
     return dates
-  }).join(',')
+  }).sort().join(',')
   values.rpc = values.tw > 0 && values.revenue != null && sites.every(site =>
     coveredDates(site.parts.revenue) === coveredDates(site.parts.tw)) ? values.revenue / values.tw : null
   coverage.rpc = { ...coverage.revenue, sources: [...new Set([...coverage.revenue.sources, ...coverage.tw.sources])] }
@@ -254,11 +258,6 @@ export function summarizeSitePerformance(sites, { partialMembership = false } = 
   const totalWashes = sum(washes.map(pair => pair.first))
   values.penetration = totalWashes > 0 ? sum(washes.map(pair => pair.second)) / totalWashes : null
   coverage.retailWashes = coverage.penetration = pairedCoverage(washes)
-  const revenue = matched('retailRevenue', 'memberRevenue')
-  const washRevenue = sum(revenue.map(pair => pair.first + pair.second))
-  values.washRevenue = washRevenue == null ? null : washRevenue / 100
-  coverage.washRevenue = pairedCoverage(revenue)
-
   const growth = sites.map(site => site.membershipGrowth)
   const first = growth[0]
   const knownGrowth = partialMembership ? growth.filter(Boolean)

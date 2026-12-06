@@ -53,3 +53,18 @@ test('company reporting uses a business day completed in every selected site tim
   assert.equal(commonReportingToday(sites, new Date('2026-10-15T05:00:00Z')), '2026-10-14')
   assert.equal(commonReportingToday(sites, new Date('2026-10-15T15:00:00Z')), '2026-10-15')
 })
+
+test('Dashboard MTD shows available scoped revenue, including a valid POS zero', () => {
+  const sites = [location, { id: 'b', name: 'Other site' }]
+  const withRevenue = { ...source, revenueBySite: new Map([[location.id, {
+    revenue: 0, coverage: { days: 1, expected: 2, sources: ['Micrologic daily financial'] },
+  }]]) }
+  const Table = component('SiteMetricTable', { ...kpiTableBindings(), React, useState: React.useState, ...helpers, ...colors, fmtNum,
+    useBudgetPerformance: () => withRevenue, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null,
+    fmtDateRange: () => 'October', displayMoney: value => '$' + value.toFixed(2) })
+  const html = renderToStaticMarkup(React.createElement(Table, { data: logs, locations: sites, dateRange: range, tableId: 'dashboard-mtd' }))
+  assert.match(html, /MTD Revenue/)
+  assert.match(html, /1\/2 location-days · Micrologic daily financial/)
+  assert.match(html, /\$0\.00/)
+  assert.match(html, /data-column="revenue" data-label="MTD Revenue" title=""/)
+})

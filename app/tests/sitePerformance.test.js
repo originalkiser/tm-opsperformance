@@ -50,7 +50,7 @@ test('selects supported POS values including zero, fills gaps once and includes 
   assert.equal(actual.target, 250)
   assert.equal(actual.comparison, 0.2)
   assert.equal(actual.rpc, 10)
-  assert.deepEqual(actual.coverage.revenue, { days: 2, expected: 2, sources: ['POS', 'Budget Tracker'] })
+  assert.deepEqual(actual.coverage.revenue, { days: 2, expected: 2, sources: ['Micrologic daily financial', 'Budget Tracker'] })
   assert.deepEqual(actual.coverage.memberRevenue, { days: 1, expected: 2, sources: ['POS'] })
   const network = summarizeSitePerformance([site, other])
   assert.equal(network.tw, 129)

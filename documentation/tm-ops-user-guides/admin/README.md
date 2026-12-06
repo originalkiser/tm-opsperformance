@@ -1,5 +1,7 @@
 # Administrator inventory
 
+The Dashboard MTD Revenue column uses completed business dates and your financial reporting scope. Supported POS revenue takes precedence over Budget Tracker revenue.
+
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
 Admins can use the common [Site Entry and Resources workflows](../shared/workflows.md) across authorized sites. Menu → Manager View selects a site and previews the store experience read-only. Return to Admin View to make authorized changes.

@@ -31,7 +31,7 @@ export function marketPerformanceRows(sites, range) {
   function row(label, group, total = false) {
     const report = summarizeSitePerformance(group, { partialMembership: true })
     const availableBalances = group.filter(site => site.members != null && site.membersThrough >= range.start && site.membersThrough <= range.end)
-    const keys = { growth: 'memberGrowthPct', netDaily: 'netNewDaily', comparison: 'availablePlanComparison' }
+    const keys = { growth: 'memberGrowthPct', netDaily: 'netNewDaily', comparison: 'availablePlanComparison', washRevenue: 'revenue' }
     const values = Object.fromEntries(marketColumns.map(([key]) => [key, report[keys[key] ?? key] ?? null]))
     values.members = availableBalances.length ? sum(availableBalances.map(site => site.members)) : null
     return {
