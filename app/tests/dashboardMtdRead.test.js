@@ -70,3 +70,26 @@ test('company location failures reject rather than present an assigned-only or p
  const client={from(){const q={select(){return q},order(){return q},async range(){return page++===0?{data:Array.from({length:1000},()=>({id:'A'}))}:{error:{message:'denied'}}}};return q}}
  await assert.rejects(loadCompanyReportingLocations(client),/could not be loaded/)
 })
+
+test('DRB Dashboard uses scoped GSR reads and discards extra fields', async () => {
+  const { loadDashboardDrbGsr } = await import('../src/utils/dashboardMtdRead.js')
+  const { agg } = await import('../src/utils/insightsHelpers.js')
+  const client = { async rpc(name, args) {
+    assert.equal(name, 'dashboard_drb_gsr_performance')
+    assert.deepEqual(args, { p_location_ids: ['mesquite'], p_month_start: '2026-11-01', p_through_date: '2026-11-08' })
+    return { data: [
+      { location_id: 'mesquite', business_date: '2026-11-07', memberships_sold: 13, opportunities: 26,
+        premium_sold: 9, unclassified_sold: 0, non_tier_sold: 1, employee_id: 'must not propagate' },
+      { location_id: 'mesquite', business_date: '2026-11-08', memberships_sold: null, opportunities: 40 },
+      { location_id: 'mesquite', business_date: '2026-11-09', memberships_sold: 100 },
+      { location_id: 'outside', business_date: '2026-11-07', memberships_sold: 100 },
+    ] }
+  } }
+  const rows = await loadDashboardDrbGsr(client, [{ id: 'mesquite' }],
+    { start: '2026-11-01', end: '2026-11-08' }, '2026-11-08')
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every(row => !Object.hasOwn(row, 'employee_id')))
+  assert.equal(agg(rows).ms, 13)
+  assert.equal(agg(rows).conversion, '50.0%')
+  assert.equal(agg(rows).p_mix, '75.0%')
+})

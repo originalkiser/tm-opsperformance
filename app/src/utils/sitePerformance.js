@@ -1,3 +1,4 @@
+import { isDrbLocation } from './dailyPosImport.js'
 import { revenueCents, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { budgetPerformanceRow } from './budgetPerformanceSource.js'
 import { toDayTotals } from './insightsHelpers.js'
@@ -67,9 +68,11 @@ export function buildSitePerformance({ locations, range, records, goals, entries
   return pos.rows.map(site => {
     const location = site.location
     const budget = budgetRows.find(row => row.loc.id === location.id)
-    const usesBudget = budgetMode && location.show_budget_tracking && !location.exclude_from_reporting
+    const drb = isDrbLocation(location)
+    const usesBudget = !drb && budgetMode && location.show_budget_tracking && !location.exclude_from_reporting
     const usesBudgetMtd = usesBudget && budgetMode === 'mtd'
-    const days = new Map(site.records.map(record => [record.business_date, posValues(record)]))
+    const days = new Map(site.records.filter(record => !drb || record.system === 'DRB' && record.validation === 'validated')
+      .map(record => [record.business_date, posValues(record)]))
     const logDays = new Map(daily.filter(row => row.location_id === location.id).map(row => [row.log_date, row]))
     const entryDays = new Map()
     for (const entry of entries.filter(row => row.location_id === location.id)) {
@@ -84,6 +87,7 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const parts = Object.fromEntries(metrics.map(key => [key, []]))
     const cumulativeThrough = Object.fromEntries(metrics.map(key => {
       const through = key === 'revenue' ? revenueThrough : activityThrough
+      if (drb) return [key, null]
       if (usesBudget && budgetMetrics.has(key)) {
         // Use the reported checkpoint once, even on the first day of a month.
         return [key, usesBudgetMtd && usable(snapshot[key]) && through >= range.start && through <= range.end ? through : null]
@@ -115,6 +119,8 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         const through = cumulativeThrough[key]
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
+        } else if (drb) {
+          if (usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: 'DRB GSR' })
         } else if (usesBudget && budgetMetrics.has(key)) {
           if (!usesBudgetMtd && usable(manual[key])) {
             parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })

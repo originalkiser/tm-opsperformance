@@ -201,8 +201,7 @@ export function coverageRows(report, start, end, now = new Date()) {
       const drb = row.kind === 'drb-membership'
       const saved = drbSales.get(siteDay)?.saved ?? 0
       const receipt = drb && drbReceipts.get(siteDay)
-      const verifiedDrbZero = drb && expected === 0 && saved === 0
-        && (!receipt || receipt.source_rows === 0) && verifiedZero.has(siteDay)
+      const verifiedDrbZero = drb && expected === 0 && verifiedZero.has(siteDay)
       if (verifiedDrbZero) reconciledZeros.push(day)
       const period = periods.find(item => day >= item.starts && day <= item.ends)
       const attestedZero = row.kind === 'mla-activity' && mlaZero.has(siteDay)
@@ -215,20 +214,16 @@ export function coverageRows(report, start, end, now = new Date()) {
       } else if ((report.failures || []).some(failure => failure.kind === row.kind
         && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end)) {
         failed.push(day)
-      } else if (row.kind === 'gsr' || row.kind === 'mla-commissions' && expected !== 0
-        || row.kind === 'drb-membership' && expected > 0
-          && day >= (report.drb_tracked_from || {})[row.location_id]) {
+      } else if (row.kind === 'gsr' || row.kind === 'mla-commissions' && expected !== 0) {
         missing.push(day)
       } else {
         unverified.push(day)
       }
       if (attestedZero && expected > 0) differences.push({ start: day, end: day, expected, saved: 0 })
       if (drb) {
-        const gsrDiffers = Number.isInteger(expected) && saved !== expected
-        const receiptDiffers = receipt && receipt.source_rows !== saved
-        if (gsrDiffers || receiptDiffers) {
-          differences.push({ start: day, end: day, expected, saved,
-            ...(receiptDiffers ? { receiptRows: receipt.source_rows } : {}) })
+        // Compare the attribution workbook only with its own saved receipt.
+        if (receipt && receipt.source_rows !== saved) {
+          differences.push({ start: day, end: day, saved, receiptRows: receipt.source_rows })
         }
       }
     }

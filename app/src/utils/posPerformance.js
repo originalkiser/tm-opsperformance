@@ -55,8 +55,13 @@ const totals = ['total', 'member', 'retail', 'washes', 'opportunities', 'redempt
 const available = value => Number.isSafeInteger(value)
 const supportedRevenue = record => record.document.quality
   ? record.document.quality.revenueStatus === 'supported' : record.financial_status !== 'provisional'
-export const posMetric = (record, key) => !supportedRevenue(record) && revenueMetrics.has(key)
-  ? null : record.document.metrics[key]
+export function posMetric(record, key) {
+  if (!supportedRevenue(record) && revenueMetrics.has(key)) return null
+  const value = record.document.metrics[key]
+  if (record.system === 'DRB' && key === 'memberships' && value === 0 &&
+    !record.document.sources?.memberships?.length) return null
+  return value
+}
 const tenderStatus = record => record.document.quality?.tenderStatus ?? record.financial_status
 const hasFinancialWarning = record => tenderStatus(record) !== 'reconciled'
 

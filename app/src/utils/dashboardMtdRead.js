@@ -30,3 +30,19 @@ export async function loadCompanyReportingLocations(client) {
     if (!data || data.length < 1000) return sites.filter(site => !site.exclude_from_reporting)
   }
 }
+
+// Minimal GSR projection with the same Dashboard access boundary as Budget counts.
+export async function loadDashboardDrbGsr(client, locations, range, cutoff) {
+  if (!locations.length || cutoff < range.start) return []
+  const ids = locations.map(location => location.id)
+  const { data, error } = await client.rpc('dashboard_drb_gsr_performance', {
+    p_location_ids: ids, p_month_start: range.start, p_through_date: cutoff,
+  })
+  if (error || !Array.isArray(data)) throw new Error('DRB GSR performance is unavailable.')
+  return data.filter(row => ids.includes(row.location_id) && row.business_date >= range.start && row.business_date <= cutoff)
+    .map(({ location_id, business_date, total_washes, member_washes, memberships_sold, opportunities,
+      premium_sold, unclassified_sold, non_tier_sold }) => ({
+      location_id, log_date: business_date, total_washes, member_washes, memberships_sold, opportunities,
+      gsr: true, premium_sold, unclassified_sold, non_tier_sold,
+    }))
+}
