@@ -107,7 +107,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         ...selected, site, leader,
         members: site.members, rating: site.rating,
         seller: leader ? leader.names.join(' / ') : null,
-        revenuePct: budget?.rev.pct ?? null,
+        revenuePct: site.showFinancialCutoff && selected.revenue != null && Number(budget?.target?.revenue_goal) > 0
+          ? selected.revenue / Number(budget.target.revenue_goal) : budget?.rev.pct ?? null,
         missing: false,
       } : {}),
       thresholds: loc.metric_thresholds,
@@ -151,7 +152,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (c.type === 'percent') return pct1(value)
     return exporting ? value : value.toLocaleString('en-US')
   }
-  const exportValue = (r, c) => c.key === 'name' ? r.name + (r.missing ? ' (Unavailable)' : r.provisional ? ' (Provisional)' : '')
+  const exportValue = (r, c) => c.key === 'name' ? r.name + (r.missing ? ' (Unavailable)' : (r.provisional || r.site?.provisionalFinancial) ? ' (Provisional)' : '')
     : c.key === 'nm' ? r.nm ?? '' : isSelectedMetric(c) ? selectedValue(r, c, true)
       : c.budget ? budgetCell(r, c.key) : r.missing ? '' : r[c.key] ?? ''
   const totalValue = (summary, c, label) => c.key === 'name' ? label : c.key === 'nm' ? summary.netTotal ?? ''
@@ -204,7 +205,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const cell = (r, c) => {
     const { key, label } = c
     const cls = 'border border-gray-200 dark:border-tm-dark-border px-3 py-2.5'
-    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
+    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{r.site?.showFinancialCutoff && r.site.financialThrough &&
+      <div className="text-xs font-normal text-[var(--tm-muted)]">Through {r.site.financialThrough}{r.site.provisionalFinancial && ' · Provisional'}</div>}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
       {!daily && r.missing && <div className="text-xs font-normal text-[var(--tm-muted)]">MTD unavailable</div>}
       {dashboard && !daily && !r.missing && r.provisional && <div className="text-xs font-normal text-[var(--tm-muted)]">Provisional data</div>}
     </td>
