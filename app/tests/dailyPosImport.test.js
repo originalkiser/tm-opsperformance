@@ -429,3 +429,34 @@ test('financial MTD parsing preserves cutoff evidence and keeps daily entry poin
   drbMtd[1].rows[1][1] = '11/02/2026 12:00 AM'
   assert.throws(() => parsePosFinancialWorkbook(drbMtd, 'fixture.xlsx'), /beginning on the first/)
 })
+
+
+test('Micrologic treats a blank $40 signup as Best and Beaches as a financial-only signup', () => {
+  const workbook = structuredClone(micro)
+  workbook.splice(workbook.findIndex(row => row[0] === 'UNLIMITED SIGNUP') + 1, 0,
+    ['Description','Avg Price','Qty','% of Group','% of Cars','Amount'])
+  const signup = workbook.findIndex(row => row[0] === 'UNLIMITED SIGNUP Total')
+  workbook.splice(signup, 1,
+    ['', '$40.00', '1', '', '', '$37.00'],
+    ['', '$26.00', '1', '', '', '$40.00'],
+    ['Unmapped named product', '$40.00', '1', '', '', '$40.00'],
+    ['Beaches USA House Acct', '$40.00', '1', '', '', '$40.00'],
+    micRow('UNLIMITED SIGNUP Total',7,'$219.00'))
+  const totals = workbook.findIndex(row => row[0] === 'UNLIMITED REDEMPTION Total')
+  workbook.splice(totals, 0, micRow('Beaches USA House Acct',2,'$0.00'))
+  const [daily] = parseMicrologic(workbook)
+  assert.equal(daily.metrics.memberships,6)
+  assert.equal(daily.metrics.best,2)
+  assert.equal(daily.metrics.unclassified,2)
+  assert.equal(daily.metrics.redemptions,105)
+  assert.equal(daily.metrics.opportunities,15)
+  assert.equal(daily.metrics.conversion,6/15)
+  assert.equal(daily.washCount.signupCount,7)
+  assert.equal(daily.reportMetrics.redeem.nonTier,2)
+  assert.deepEqual(daily.metrics.membershipAmounts.at(-4),{label:'',quantity:1,amount:3700,unitPrice:4000})
+  assert.equal(daily.metrics.revenue,379842)
+  workbook[3][0]='REPORTING FOR: Nov 01, 2026 - Nov 23, 2026'
+  const { rows:[mtd] } = parsePosFinancialWorkbook([{name:'Report',rows:workbook}],'fixture.xlsx')
+  assert.equal(mtd.metrics.memberships,daily.metrics.memberships)
+  assert.equal(mtd.metrics.best,daily.metrics.best)
+})

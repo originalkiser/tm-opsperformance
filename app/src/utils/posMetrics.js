@@ -12,8 +12,18 @@ const micRedemption = new Map([
   ['military & veteran','best'], ['police uwc','nonTier'],
 ])
 const housePrograms = new Map([
-  ['beaches usa house acct','1529'], ['serenity funeral home house acct','1529'], ['birk motors-mo','1532'],
+  ['serenity funeral home house acct','1529'], ['birk motors-mo','1532'],
 ])
+export const isBeachesHouseAccount = label => name(label) === 'beaches usa house acct'
+
+export function micrologicSignupRule({ category, label, unitPrice, quantity }) {
+  if (category !== 'unlimited signup') return null
+  if (isBeachesHouseAccount(label)) return 'exclude'
+  // Micrologic omits the name on this exact $40 signup. Never infer
+  // a tier from the extended amount or override a named product.
+  return !name(label) && unitPrice === 4000 && Number.isSafeInteger(quantity) && quantity !== 0 ? 'best' : null
+}
+
 export function posTierAlias(system, category, label, siteCode) {
   const key = name(label)
   if (system === 'DRB') {
@@ -21,6 +31,7 @@ export function posTierAlias(system, category, label, siteCode) {
     if (category === 'arm plans redeemed' && !['unl. military sld','best fam 10 sld','unl police special'].includes(key)) return drbTiers.get(key)
   }
   if (system === 'Micrologic' && category === 'unlimited redemption') {
+    if (isBeachesHouseAccount(label)) return 'nonTier'
     if (key === '$18 unlimited' && siteCode === '1512') return 'basic'
     return micRedemption.get(key) ?? (housePrograms.get(key) === siteCode && housePrograms.has(key) ? 'nonTier' : undefined)
   }
@@ -61,7 +72,7 @@ export function buildPosReportMetrics(system, rows, metrics, siteCode) {
     const mirrorMatches = new Set()
     if ([...lines('uwc downgrades'), ...lines('open refund')].some(row => row.amount !== 0 &&
       !matchRefund(approved, row, mirrorMatches))) unresolved.push('Micrologic downgrade and refund detail do not reconcile.')
-    for (const [section, qty] of [['unlimited signup', metrics.memberships], ['unlimited recurring', metrics.recharges]]) {
+    for (const [section, qty] of [['unlimited signup', metrics.rawSignupCount ?? metrics.memberships], ['unlimited recurring', metrics.recharges]]) {
       const items = lines(section)
       if (qty == null || !valid(items, 'quantity') || sum(items, 'quantity') !== qty) unresolved.push('Incomplete ' + section + ' source detail.')
     }

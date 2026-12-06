@@ -193,7 +193,7 @@ test('approved Micrologic membership refunds and retail sale mirrors are each co
   assert.equal(report.premiumRetail, 2)
   assert.equal(report.eligibleRetail, 4)
   assert.deepEqual(report.redeem, { basic:1, good:0, better:0, best:1, nonTier:2, unclassified:0 })
-  assert.equal(buildPosReportMetrics('Micrologic', source, { redemptions:4 }, '1528').redeem.unclassified, 1)
+  assert.equal(buildPosReportMetrics('Micrologic', source, { redemptions:4 }, '1528').redeem.unclassified, 0)
   assert.equal(buildPosReportMetrics('Micrologic', [line('unlimited redemption','$18 Unlimited',1)], { redemptions:1 }, '1512').redeem.basic, 1)
   assert.equal(buildPosReportMetrics('Micrologic', source.filter(row => row.label !== '-- refund: better wash'),
     { revenue:20000, memberships:0, recharges:2, overrides:0, redemptions:4 }, '1529').retailComplete, false)

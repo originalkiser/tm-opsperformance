@@ -117,3 +117,5 @@ Market entries require access to every included reporting location. The workspac
 | Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
 
 Site Performance includes the newest financial checkpoint in the selected period, including provisional results. Review the through date beside each location. Official scores and ranks use completed periods.
+
+Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.

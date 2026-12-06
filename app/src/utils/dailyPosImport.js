@@ -1,5 +1,5 @@
 import { simpleConversionOpportunities } from './budgetConversion.js'
-import { buildPosReportMetrics, posTierAlias } from './posMetrics.js'
+import { buildPosReportMetrics, micrologicSignupRule, posTierAlias } from './posMetrics.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { drbDate } from './drbReconciliation.js'
 import { cashRevenue, revenueCents, shiftDate } from './budgetRevenue.js'
@@ -79,12 +79,14 @@ const category = (rows, key) => rows.filter(row => row.category === key)
 
 function memberships(rows, warnings, system) {
   const counts = Object.fromEntries(tiers.map(tier => [tier, 0]))
-  let unclassified = 0, nonTier = 0
+  let unclassified = 0, nonTier = 0, excluded = 0
   for (const row of rows) {
     const matches = [...new Set(norm(row.label).match(/\b(?:basic|good|better|best)\b/g) || [])]
     if (!matches.length && /^zbest\b/i.test(row.label)) matches.push('best')
-    const alias = posTierAlias(system, row.category, row.label)
-    if (alias === 'nonTier') nonTier += row.quantity
+    const alias = (system === 'Micrologic' ? micrologicSignupRule(row) : null) ||
+      posTierAlias(system, row.category, row.label)
+    if (alias === 'exclude') excluded += row.quantity
+    else if (alias === 'nonTier') nonTier += row.quantity
     else if (alias) counts[alias] += row.quantity
     else if (matches.length === 1) counts[matches[0]] += row.quantity
     else if (row.quantity) {
@@ -92,7 +94,10 @@ function memberships(rows, warnings, system) {
       warnings.push('Unclassified new membership: ' + (row.label || '(blank item)'))
     }
   }
-  return { ...counts, unclassified, nonTier, memberships: sum(rows, 'quantity'), membershipAmounts: rows.map(({ label, amount, quantity }) => ({ label, amount, quantity })) }
+  const rawSignupCount = sum(rows, 'quantity')
+  return { ...counts, unclassified, nonTier, rawSignupCount, memberships: rawSignupCount - excluded,
+    membershipAmounts: rows.map(({ label, amount, quantity, unitPrice }) =>
+      system === 'Micrologic' ? { label, amount, quantity, unitPrice } : { label, amount, quantity }) }
 }
 
 function ratios(metrics, system) {
@@ -113,28 +118,34 @@ function ratios(metrics, system) {
 function micLocation(rows, sourceId, businessDate) {
   const warnings = [], financialWarnings = [], sections = new Set()
   const values = []
-  let section = ''
+  let section = '', signupPriceColumn = false
   const balanceSection = 'revenue/payment balance'
   const balanceLabels = ['total revenue', 'total payments', 'total house charges', 'total taxes']
   const parseCell = (parse, value) => {
     if (!text(value)) return null
     try { return parse(value) } catch { return null }
   }
-  for (const [description, , qty, , , amount] of rows) {
+  for (const [description, unitPrice, qty, , , amount] of rows) {
     const label = text(description)
     const key = norm(label)
     if (/\([a-z0-9]+\) total$/i.test(label) || key === 'all locations') continue
-    if ((!label && !text(qty) && !text(amount)) || key === 'description') continue
+    if (key === 'description') {
+      if (section === 'unlimited signup') signupPriceColumn = ['avg price','unit price'].includes(norm(unitPrice))
+      continue
+    }
+    if (!label && !text(qty) && !text(amount)) continue
     if (!text(qty) && !text(amount) && !key.endsWith(' total') &&
         !(section === balanceSection && balanceLabels.includes(key))) {
       section = key
+      signupPriceColumn = false
       sections.add(section)
       continue
     }
     if (!['car count', balanceSection, 'payments', 'wash sales', 'wash override',
       'unlimited redemption', 'unlimited signup', 'unlimited recurring', 'unlimited reactivation', 'refunded', 'uwc downgrades', 'open refund', 'totals', 'revenue summary'].includes(section)) continue
     const count = /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?$/.test(text(qty)) ? parseCell(quantity, qty) : null
-    values.push({ category: section, label, quantity: count, amount: parseCell(cents, amount) })
+    values.push({ category: section, label, quantity: count, amount: parseCell(cents, amount),
+      unitPrice: section === 'unlimited signup' && signupPriceColumn ? parseCell(cents, unitPrice) : null })
   }
   const matching = (section, label) => category(values, section).filter(row => norm(row.label) === label)
   function readSubtotal(section, label, field, issues, optional = false) {
@@ -199,13 +210,14 @@ function micLocation(rows, sourceId, businessDate) {
   const signupCount = signupSubtotal ?? (confirmedZero ? 0 : null)
   const signups = category(values, 'unlimited signup').filter(row => norm(row.label) !== 'unlimited signup total')
   const signup = memberships(signups, warnings, 'Micrologic')
-  const signupMatches = signupCount != null && signups.every(row => row.quantity != null) && signup.memberships === signupCount
+  const signupMatches = signupCount != null && signups.every(row => row.quantity != null) && signup.rawSignupCount === signupCount
   if (!signupMatches) {
     warnings.push('New membership quantity is missing or differs from the signup subtotal.')
     for (const tier of tiers) signup[tier] = null
     signup.nonTier = null
     signup.unclassified = signupCount
     signup.memberships = signupCount
+    signup.rawSignupCount = signupCount
   }
   const calculated = washSales != null && signupMatches && redemptions != null ? washSales + signupCount + redemptions : null
   const washes = explicitCountPresent ? reported : calculated
