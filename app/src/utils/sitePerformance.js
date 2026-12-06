@@ -47,7 +47,7 @@ const usable = value => Array.isArray(value)
 
 // Reports → Site Performance can opt into Budget Tracker for shared metrics.
 // Other consumers retain the existing POS-first source selection.
-export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false }) {
+export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false, membershipEntries = [], openingMemberships = [] }) {
   const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, metrics, posValues, includeProvisional)
   const current = new Map()
   for (const record of records) {
@@ -160,7 +160,18 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const unclassifiedSold = includeProvisional ? checkpoints.filter(row => row.location_id === location.id &&
       row.month_start >= range.start && row.period_end <= range.end && row.status !== 'daily')
       .sort((a, b) => b.period_end.localeCompare(a.period_end) || b.batch_id - a.batch_id)[0]?.document.metrics.unclassifiedSold : null
-    return { ...site, parts, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
+    // Morning Budget entries report the membership balance through the prior business date.
+    const opening = count(openingMemberships.find(row => row.location_id === location.id)?.starting_members)
+    const prior = membershipEntries.find(row => row.location_id === location.id && row.entry_date === range.start)
+    const startingMembers = opening ?? count(prior?.mtd_membership_actual)
+    const closing = membershipEntries.filter(row => row.location_id === location.id &&
+      row.entry_date > range.start && row.entry_date <= shiftDate(range.end, 1) &&
+      count(row.mtd_membership_actual) != null).sort((a, b) => b.entry_date.localeCompare(a.entry_date))[0]
+    const membershipGrowth = startingMembers != null && closing ? {
+      startingMembers, net: count(closing.mtd_membership_actual) - startingMembers,
+      start: range.start, through: shiftDate(closing.entry_date, -1),
+    } : null
+    return { ...site, parts, membershipGrowth, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
       members: count(memberEntry?.mtd_membership_actual), membersThrough: usesBudgetMtd ? activityThrough : balance?.[0],
       rating: ratingEntry?.current_rating === '' ? null : ratingEntry?.current_rating ?? null }
   })
@@ -192,6 +203,30 @@ export function summarizeSitePerformance(sites) {
   values.rpc = values.tw > 0 && values.revenue != null && sites.every(site =>
     coveredDates(site.parts.revenue) === coveredDates(site.parts.tw)) ? values.revenue / values.tw : null
   coverage.rpc = { ...coverage.revenue, sources: [...new Set([...coverage.revenue.sources, ...coverage.tw.sources])] }
+  const matchedWashes = sites.filter(site => site.parts.tw.length &&
+    coveredDates(site.parts.tw) === coveredDates(site.parts.mw))
+  const retail = matchedWashes.map(site => ({
+    site, value: sum(site.parts.tw.map(part => part.value)) - sum(site.parts.mw.map(part => part.value)),
+  })).filter(row => row.value >= 0)
+  values.retailWashes = sum(retail.map(row => row.value))
+  coverage.retailWashes = {
+    days: retail.reduce((total, { site }) => total + coveredDates(site.parts.tw).split(',').length, 0),
+    expected, sources: [...new Set(retail.flatMap(({ site }) => [...site.parts.tw, ...site.parts.mw].map(part => part.source)))],
+  }
+
+  const growth = sites.map(site => site.membershipGrowth)
+  const first = growth[0]
+  if (first && growth.every(row => row?.through === first.through && row.start === first.start)) {
+    const days = (Date.parse(first.through) - Date.parse(first.start)) / 86400000 + 1
+    const net = sum(growth.map(row => row.net))
+    const startingMembers = sum(growth.map(row => row.startingMembers))
+    values.netNewDaily = net / days
+    values.memberGrowthPct = startingMembers > 0 ? net / startingMembers : null
+    values.growthThrough = first.through
+    for (const key of ['netNewDaily', 'memberGrowthPct']) {
+      coverage[key] = { days: days * sites.length, expected, sources: ['Budget Tracker'] }
+    }
+  }
   values.target = sum(sites.map(site => site.target).filter(value => value != null))
   const targetsComplete = sites.every(site => site.targetComplete)
   coverage.target = { days: sites.reduce((n, site) => n + site.targets.length, 0), expected, sources: ['Budget Tracker'] }

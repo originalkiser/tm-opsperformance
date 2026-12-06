@@ -27,6 +27,8 @@ export const SITE_PERFORMANCE_COLUMNS = [
   { key: 'rpc', label: 'RPC', type: 'number', money: true, description: 'Total Revenue / Total Washes' },
   { key: 'retailMix', label: 'Retail P-Mix', type: 'percent', ratio: true },
   { key: 'redeemMix', label: 'Member Redeem P-Mix', type: 'percent', ratio: true },
+  { key: 'netNewDaily', label: 'Net New Daily Members', type: 'number', filterDecimals: 1 },
+  { key: 'memberGrowthPct', label: 'Member Growth %', type: 'percent', ratio: true },
   { key: 'seller', label: 'Top Seller', type: 'text' },
 ]
 export const SITE_PREFERENCE_COLUMNS = [...KPI_COLUMNS, ...SITE_PERFORMANCE_COLUMNS]

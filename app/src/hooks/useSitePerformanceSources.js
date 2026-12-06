@@ -21,15 +21,24 @@ async function readBudgetEntries(locations, start, end) {
   }
 }
 
+async function readOpeningMemberships(locations, start) {
+  const ids = locations.filter(location => location.show_budget_tracking).map(location => location.id)
+  if (!ids.length || !start.endsWith('-01')) return []
+  const { data, error } = await supabase.from('budget_targets').select('location_id,starting_members')
+    .in('location_id', ids).eq('target_month', start)
+  if (error || !data) throw new Error('Opening membership balances could not be loaded.')
+  return data
+}
+
 async function readPosRange(start, end) {
   const rows = []
   for (const [first, last] of posDateChunks(start, end)) rows.push(...await readStoredPos(supabase, first, last))
   return rows
 }
 
-export default function useSitePerformanceSources(locations, { start, end, provisionalEnd }, canReadPos, usesBudgetReport) {
+export default function useSitePerformanceSources(locations, { start, end, provisionalEnd }, canReadPos, usesBudgetReport, includeMembershipGrowth = false) {
   const ids = locations.map(location => location.id).sort().join(',')
-  const key = JSON.stringify([ids, start, end, provisionalEnd, canReadPos, usesBudgetReport])
+  const key = JSON.stringify([ids, start, end, provisionalEnd, canReadPos, usesBudgetReport, includeMembershipGrowth])
   const [state, setState] = useState(null)
   useEffect(() => {
     if (!ids || end < start && !provisionalEnd) return
@@ -42,7 +51,9 @@ export default function useSitePerformanceSources(locations, { start, end, provi
         records: canReadPos ? readPosRange(posStart, end) : [],
         goals: end < start ? [] : readPosTargets(supabase, locations, start, end),
         logs: end < start ? [] : loadPerformanceLogs(supabase, locations, { start, end }),
-        entries: usesBudgetReport || end < start ? [] : readBudgetEntries(locations, start, end),
+        entries: end < start || usesBudgetReport && !includeMembershipGrowth ? []
+          : readBudgetEntries(locations, includeMembershipGrowth ? shiftDate(start, -1) : start, end),
+        openingMemberships: includeMembershipGrowth ? readOpeningMemberships(locations, start) : [],
       }
       return Promise.allSettled(Object.values(sources)).then(results => {
         if (!active) return

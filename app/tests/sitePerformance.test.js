@@ -179,3 +179,40 @@ test('DRB site metrics use current validated GSR figures across Budget and Daily
   assert.equal(mtd.conversion, 13 / 68)
   assert.equal(mtd.p_mix, 5 / 13)
 })
+
+test('retail washes use matched wash counts independently of Detailed Conversion', () => {
+  const input = fixture()
+  input.records = [pos('a', start), pos('a', end, { washes: 30, redemptions: 10, opportunities: 15 })]
+  const [site] = buildSitePerformance(input)
+  const result = summarizeSitePerformance([site])
+  assert.equal(result.retailWashes, 30)
+  assert.equal(result.coverage.retailWashes.days, 2)
+  assert.equal(result.conversion, 10 / 23)
+  site.parts.mw.pop()
+  assert.equal(summarizeSitePerformance([site]).retailWashes, null)
+})
+
+test('membership growth uses dated active balances, inclusive days and weighted subtotals', () => {
+  const input = fixture()
+  input.range = { start: '2026-12-01', end: '2026-12-03' }
+  input.openingMemberships = [{ location_id: 'a', starting_members: 100 }]
+  input.membershipEntries = [
+    { location_id: 'a', entry_date: '2026-12-03', mtd_membership_actual: 105 },
+    { location_id: 'a', entry_date: '2026-12-04', mtd_membership_actual: '' },
+    { location_id: 'a', entry_date: '2026-12-05', mtd_membership_actual: 180 },
+    { location_id: 'b', entry_date: '2026-12-01', mtd_membership_actual: 300 },
+    { location_id: 'b', entry_date: '2026-12-03', mtd_membership_actual: 299 },
+  ]
+  const sites = buildSitePerformance(input)
+  const result = summarizeSitePerformance(sites)
+  assert.equal(result.netNewDaily, 2)
+  assert.equal(result.memberGrowthPct, 4 / 400)
+  assert.equal(result.growthThrough, '2026-12-02')
+  assert.equal(result.coverage.netNewDaily.days, 4)
+  assert.equal(summarizeSitePerformance([sites[1]]).netNewDaily, -0.5)
+  sites[1].membershipGrowth.through = '2026-12-03'
+  assert.equal(summarizeSitePerformance(sites).netNewDaily, undefined)
+  input.openingMemberships[0].starting_members = 0
+  const [first] = buildSitePerformance(input)
+  assert.equal(summarizeSitePerformance([first]).memberGrowthPct, null)
+})

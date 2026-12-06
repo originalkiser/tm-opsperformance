@@ -43,6 +43,8 @@ Site Performance starts with the company layout unless you have personalized it.
 
 Dashboard MTD and Reports → Site Performance show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.
 
+Site Performance shows **Retail Washes**, **Net New Daily Members** and **Member Growth %**. The two growth columns use dated active membership balances from Budget Tracker. Hover or focus the coverage marker to check partial coverage.
+
 Site Performance includes the newest financial checkpoint in the selected period, including provisional results. Review the through date beside each location. Official scores and ranks use completed periods.
 
 Micrologic site reports count verified blank $40 Unlimited Signups as Best. Beaches USA House Acct redemptions count as member washes, and its signups are excluded from sales and commissions.
