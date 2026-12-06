@@ -1,4 +1,5 @@
-import { completedCheckpointParts, confirmedDailyRows, currentProvisionalCheckpoints } from './posMtd.js'
+import { completedCheckpointParts } from './posMtd.js'
+import { selectMetricParts } from './metricAuthority.js'
 import { selectFinancialRevenue, revenuePartDays } from './financialRevenue.js'
 import { isDrbLocation } from './dailyPosImport.js'
 import { revenueMonthStart, shiftDate } from './budgetRevenue.js'
@@ -7,13 +8,12 @@ import { toDayTotals } from './insightsHelpers.js'
 import { membershipTiers, validCount } from './dailyLogCounts.js'
 import { buildPosPerformance, posMetric, posRatioInputs } from './posPerformance.js'
 
-const posCounts = { tw: 'washes', mw: 'redemptions', ms: 'memberships', opp: 'opportunities' }
+const posCounts = { tw: 'washes', mw: 'redemptions', ms: 'memberships', opp: 'opportunities', basic: 'basicSold', good: 'goodSold', better: 'betterSold', best: 'bestSold' }
 const posMoney = { revenue: 'total', retailRevenue: 'retail', memberRevenue: 'member' }
 const ratios = { p_mix: 'soldMix', conversion: 'conversion', retailMix: 'retailMix', redeemMix: 'redeemMix' }
 const metrics = [...Object.keys(posCounts), ...Object.keys(posMoney), ...Object.keys(ratios)]
 const activityMetrics = metrics.filter(key => key !== 'revenue')
 const money = new Set(Object.keys(posMoney))
-const budgetMetrics = new Set(['tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion'])
 const count = value => validCount(value) ? Number(value) : null
 const sum = values => values.length ? values.reduce((a, b) => a + b, 0) : null
 
@@ -34,6 +34,7 @@ function fallbackCounts(row) {
   if (!row) return {}
   return {
     tw: count(row.total_washes), mw: count(row.member_washes), ms: count(row.memberships_sold),
+    basic: count(row.basic), good: count(row.good), better: count(row.better), best: count(row.best),
     opp: count(row.opportunities), p_mix: [row.better + row.best, row.memberships_sold],
     conversion: [row.memberships_sold, count(row.opportunities)],
   }
@@ -50,21 +51,11 @@ const usable = value => Array.isArray(value)
   ? value.every(Number.isSafeInteger) && (value[1] > 0 || value[0] === 0)
   : Number.isSafeInteger(value)
 
-// Reports → Site Performance can opt into Budget Tracker for shared metrics.
-// Other consumers retain the existing POS-first source selection.
 export function buildSitePerformance({ locations, range, records, goals, entries, logs, budgetRows, budgetMode, checkpoints = [], includeProvisional = false, membershipEntries = [], openingMemberships = [], revenueRecords }) {
-  const checkpointParts = completedCheckpointParts(checkpoints, locations, range.start, range.end, activityMetrics, posValues, includeProvisional)
   const current = new Map()
   for (const record of records) {
     const key = record.location_id + ':' + record.business_date
     if (!current.has(key) || record.revision > current.get(key).revision) current.set(key, record)
-  }
-  const confirmed = [...confirmedDailyRows(checkpoints), ...(includeProvisional ? currentProvisionalCheckpoints(checkpoints)
-    .filter(row => row.period_kind === 'daily') : [])]
-  const confirmedDates = new Set(confirmed.map(row => row.location_id + ':' + row.period_end))
-  for (const row of confirmed) {
-    const key = row.location_id + ':' + row.period_end
-    if (!current.has(key)) current.set(key, { ...row, business_date: row.period_end, validation: 'validated' })
   }
   const pos = buildPosPerformance(locations, [...current.values()], goals, range.start, range.end)
   const selectedLogs = logs.filter(row => row.log_date >= range.start && row.log_date <= range.end)
@@ -85,8 +76,6 @@ export function buildSitePerformance({ locations, range, records, goals, entries
     const drb = isDrbLocation(location)
     const usesBudget = !drb && budgetMode && location.show_budget_tracking && !location.exclude_from_reporting
     const usesBudgetMtd = usesBudget && budgetMode === 'mtd'
-    const days = new Map(site.records.filter(record => !drb || record.system === 'DRB' && record.validation === 'validated')
-      .map(record => [record.business_date, posValues(record)]))
     const logDays = new Map(daily.filter(row => row.location_id === location.id).map(row => [row.log_date, row]))
     const entryDays = new Map()
     for (const entry of entries.filter(row => row.location_id === location.id)) {
@@ -96,24 +85,9 @@ export function buildSitePerformance({ locations, range, records, goals, entries
 
     const activityThrough = budget?.entry && shiftDate(budget.entry.entry_date, -1)
     const snapshot = budgetValues(budget?.entry, 'mtd', activityThrough, location)
-    const siteCheckpoints = checkpointParts.get(location.id) ?? {}
-    const parts = Object.fromEntries(metrics.map(key => [key, (siteCheckpoints[key] ?? []).flatMap(segment => segment.data)]))
-    const cumulativeThrough = Object.fromEntries(metrics.map(key => {
-      const through = activityThrough
-      if (drb || siteCheckpoints[key]?.length) return [key, null]
-      if (usesBudget && budgetMetrics.has(key)) {
-        // Use the reported checkpoint once, even on the first day of a month.
-        return [key, usesBudgetMtd && usable(snapshot[key]) && through >= range.start && through <= range.end ? through : null]
-      }
-      // A first-day MTD entry can disagree with the explicitly dated daily
-      // fields. Use daily inputs for single-day and custom reports.
-      const eligible = range.preset !== 'custom' && usable(snapshot[key]) && through > range.start && through <= range.end &&
-        range.start === revenueMonthStart(through) &&
-        !site.records.some(record => record.business_date <= through && usable(days.get(record.business_date)?.[key]))
-      return [key, eligible ? through : null]
-    }))
+    const manualByMetric = Object.fromEntries(activityMetrics.map(key => [key, new Map()]))
+    const logByMetric = Object.fromEntries(activityMetrics.map(key => [key, new Map()]))
     for (let date = range.start; date <= range.end; date = shiftDate(date, 1)) {
-      const imported = days.get(date) || {}
       const entry = entryDays.get(date)
       const manual = budgetValues(entry, 'yesterday', date, location)
       const log = fallbackCounts(logDays.get(date))
@@ -123,29 +97,45 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (!present.has('total_washes')) log.tw = null
         if (!present.has('member_washes')) log.mw = null
         if (!tiers && !present.has('memberships_sold')) log.ms = null
+        for (const tier of membershipTiers) if (!present.has(tier)) log[tier] = null
         if (!(tiers && log.tw != null && log.mw != null) && !present.has('opportunities')) log.opp = null
         if (!present.has('better') && !present.has('best')) log.p_mix = null
         if (log.ms == null || log.opp == null) log.conversion = null
       }
       for (const key of activityMetrics) {
-        if (siteCheckpoints[key]?.some(segment => date >= segment.start && date <= segment.end)) continue
-        const through = cumulativeThrough[key]
-        if (through && date <= through) {
-          if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
-        } else if (drb || confirmedDates.has(location.id + ':' + date) && imported[key] != null) {
-          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: (drb ? 'DRB GSR' : 'Micrologic daily financial') +
-              (current.get(location.id + ':' + date)?.status === 'provisional' ? ' (provisional)' : '') })
-        } else if (usesBudget && budgetMetrics.has(key)) {
-          if (!usesBudgetMtd && usable(manual[key])) {
-            parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })
-          }
-        } else {
-          const [value, source] = usable(imported[key]) ? [imported[key], 'POS']
-            : usable(manual[key]) ? [manual[key], 'Budget Tracker'] : [log[key], 'Daily Log']
-          if (usable(value)) parts[key].push({ start: date, end: date, value, source })
-        }
+        // DRB site membership and conversion never use an attribution export
+        // or a fallback count as the authoritative GSR numerator.
+        if (drb) continue
+        if (usable(manual[key])) manualByMetric[key].set(date, manual[key])
+        if (!usesBudget && usable(log[key])) logByMetric[key].set(date, log[key])
       }
     }
+    const valuesByRecord = new Map()
+    const readValues = record => {
+      if (!valuesByRecord.has(record)) valuesByRecord.set(record, posValues(record))
+      return valuesByRecord.get(record)
+    }
+    const parts = Object.fromEntries(activityMetrics.map(key => {
+      const budgetSnapshots = new Map()
+      if (!drb && usable(snapshot[key]) && activityThrough >= range.start && activityThrough <= range.end &&
+        range.start === revenueMonthStart(activityThrough) &&
+        (usesBudgetMtd || range.preset !== 'custom' && activityThrough > range.start)) {
+        budgetSnapshots.set(range.start, { start: range.start, end: activityThrough, value: snapshot[key], source: 'Budget Tracker' })
+      }
+      return [key, selectMetricParts({
+        location, range, checkpoints, records: site.records, includeProvisional,
+        budget: manualByMetric[key], logs: logByMetric[key], budgetSnapshots, budgetDailyWithoutPos: !usesBudgetMtd,
+        read: record => {
+          if (drb && record.business_date && record.validation !== 'validated') return undefined
+          const value = readValues(record)[key]
+          if (value !== undefined) return value
+          // An explicitly unclassified imported population cannot acquire a
+          // premium mix from a manual entry for that same period.
+          const classified = { p_mix: 'unclassifiedSold', redeemMix: 'unclassifiedRedeemed' }[key]
+          return classified && posMetric(record, classified) > 0 ? null : undefined
+        },
+      })]
+    }))
     parts.revenue = selectFinancialRevenue({
       location, range, records: revenueRecords ?? records, checkpoints, includeProvisional,
       entries: membershipEntries.length ? membershipEntries : entries,
@@ -325,4 +315,46 @@ export function applyDashboardCheckpoints(rows, checkpoints) {
       ...Object.fromEntries(Object.entries(fieldNames).map(([key, field]) => [field, selected[key]?.value])) })
   }
   return result
+}
+
+export function siteActivityRows(sites, { includeReviews = true } = {}) {
+  const fields = { tw: 'total_washes', mw: 'member_washes', ms: 'memberships_sold', opp: 'opportunities',
+    basic: 'basic', good: 'good', better: 'better', best: 'best', conversion: 'checkpointConversion', p_mix: 'checkpointPmix' }
+  return sites.flatMap(site => {
+    const rows = new Map()
+    for (const [metric, field] of Object.entries(fields)) {
+      for (const part of site.parts[metric]) {
+        const key = part.start + ':' + part.end
+        if (!rows.has(key)) rows.set(key, { location_id: site.location.id, log_date: part.end,
+          time_slot: '23:59:00', skipConversion: true, skipPmix: true })
+        rows.get(key)[field] = part.value
+      }
+    }
+    const result = [...rows.values()]
+    const reviewDate = site.reviewThrough || site.parts.tw.at(-1)?.end || site.parts.ms.at(-1)?.end
+    if (includeReviews && site.reviews != null && reviewDate) {
+      const existing = result.find(row => row.log_date === reviewDate)
+      if (existing) existing.google_reviews = site.reviews
+      else result.push({ location_id: site.location.id, log_date: reviewDate,
+        time_slot: '23:59:00', google_reviews: site.reviews, skipConversion: true, skipPmix: true })
+    }
+    return result
+  })
+}
+
+// Existing score weights and readiness rules consume the selected financial
+// inputs. Preserve the Budget calculation when there is no imported evidence.
+export function selectedFinancialInputs(sites) {
+  return new Map(sites.map(site => [site.location.id, Object.fromEntries(
+    Object.entries(site.parts).flatMap(([key, parts]) => {
+      if (!parts.some(part => !/Budget Tracker|Daily Log/.test(part.source))) {
+        return parts.unresolved && key in ratios ? [[key, { value: [0, 0], complete: false, source: 'Unresolved POS data' }]] : []
+      }
+      const value = key in ratios ? [sum(parts.map(part => part.value[0])), sum(parts.map(part => part.value[1]))]
+        : sum(parts.map(part => part.value))
+      const through = parts.map(part => part.end).sort().at(-1)
+      const complete = parts.reduce((n, part) => n + periodDays(part), 0) === site.expected
+      return [[key, { value, through, complete, source: [...new Set(parts.map(part => part.source))].join(', ') }]]
+    }),
+  )]))
 }

@@ -1,3 +1,5 @@
+import useBudgetPerformance from '../hooks/useBudgetPerformance'
+import { agg } from '../utils/insightsHelpers.js'
 import useReportNetMembers from '../hooks/useReportNetMembers'
 import { netMembersCls } from '../utils/netMemberColors'
 import { runningNetMembers } from '../utils/dailyMemberships'
@@ -178,20 +180,22 @@ function HourlyTable({ rows, thresholds, formula }) {
 
 // ── Shop card ─────────────────────────────────────────────────────────────────
 
-function ShopCard({ location, rows, expanded, onToggle, net }) {
-  const hasData    = rows.length > 0
-  const stats      = hasData ? shopStats(rows, location.opportunities_formula) : null
+function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals }) {
+  const hasData    = rows.length > 0 || !!dailyTotals
+  const stats = dailyTotals ? { totTW: dailyTotals.tw, totMW: dailyTotals.mw, totMS: dailyTotals.ms,
+    totGR: dailyTotals.gr, pMix: dailyTotals.p_mix || '—', conv: dailyTotals.conversion || '—' }
+    : hasData ? shopStats(rows, location.opportunities_formula) : null
   const thresholds = location.metric_thresholds
 
-  const lastUpdated = stats
+  const lastUpdated = rows.length && stats
     ? formatTime(rows.reduce((max, r) =>
         r.updated_at > max ? r.updated_at : max, rows[0].updated_at))
     : null
 
   const STATS = [
-    { label: 'Total Washes',  value: fmtNum(stats?.totTW)  || '—' },
-    { label: 'Member Washes', value: fmtNum(stats?.totMW)  || '—' },
-    { label: 'Memberships',   value: fmtNum(stats?.totMS)  || '—' },
+    { label: 'Total Washes',  value: fmtNum(stats?.totTW) || (dailyTotals ? '0' : '—') },
+    { label: 'Member Washes', value: fmtNum(stats?.totMW) || (dailyTotals ? '0' : '—') },
+    { label: 'Memberships',   value: fmtNum(stats?.totMS) || (dailyTotals ? '0' : '—') },
     { label: 'Google',        value: fmtNum(stats?.totGR)  || '—' },
     { label: 'P-Mix', value: stats?.pMix ?? '—', textCls: pmixTextCls(stats?.pMix, thresholds) },
     { label: 'Conv',  value: stats?.conv ?? '—', textCls: convTextCls(stats?.conv, thresholds) },
@@ -290,6 +294,7 @@ export default function NetworkDayView({ locations: locProp, date: dateProp }) {
   }, [dateProp])
 
   const net = useReportNetMembers(locations, { start: selectedDate, end: selectedDate }, false)
+  const performance = useBudgetPerformance(logs, locations, { start: selectedDate, end: selectedDate, preset: 'custom' })
   const dateStr   = selectedDate
   const dateLabel = formatDateLabel(dateStr)
 
@@ -366,6 +371,8 @@ export default function NetworkDayView({ locations: locProp, date: dateProp }) {
               <ShopCard
                 key={loc.id}
                 location={loc}
+                dailyTotals={performance.authoritativeSites?.has(loc.id)
+                  ? agg(performance.daily.filter(row => row.location_id === loc.id)) : null}
                 rows={rowsByLoc[loc.id] || []}
                 net={net.values[loc.id]}
                 expanded={expanded.has(loc.id)}

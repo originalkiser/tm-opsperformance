@@ -2,7 +2,7 @@ import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
 import { useState } from 'react'
 import { convHex, pmixHex } from '../utils/metricColors'
-import { toInt, toDayTotals } from '../utils/insightsHelpers'
+import { agg } from '../utils/insightsHelpers'
 import { exportTrendsXlsx, exportTrendsPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import MiniChart from './MiniChart'
@@ -15,38 +15,17 @@ const ORANGE = '#ea580c'
 export default function DailyTrendsSection({ logs, dark, locations, selected, onSelectedChange, dateRange }) {
   const source = useBudgetPerformance(logs, selected === null ? locations : locations.filter(l => selected.includes(l.id)), dateRange)
   const chartData = (() => {
-    const locDateMap = {}
-    source.daily.forEach(r => {
-      const key = `${r.location_id}::${r.log_date}`
-      if (!locDateMap[key]) locDateMap[key] = []
-      locDateMap[key].push(r)
-    })
-    const bestRows = Object.values(locDateMap).map(rows => {
-      const withData = rows.filter(r => toInt(r.total_washes) > 0 || toInt(r.memberships_sold) > 0)
-      const src = withData.length ? withData : rows
-      return src.sort((a, b) => b.time_slot.localeCompare(a.time_slot))[0]
-    })
     const dateMap = {}
-    bestRows.forEach(r => {
-      if (!dateMap[r.log_date]) dateMap[r.log_date] = []
-      dateMap[r.log_date].push(r)
-    })
+    for (const row of source.daily) (dateMap[row.log_date] ||= []).push(row)
     return Object.entries(dateMap)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, rows]) => {
         const d = new Date(date + 'T00:00:00')
-        const tw  = rows.reduce((s, r) => s + toInt(r.total_washes),    0)
-        const mw  = rows.reduce((s, r) => s + toInt(r.member_washes),   0)
-        const ms  = rows.reduce((s, r) => s + toInt(r.memberships_sold),0)
-        const opp = rows.reduce((s, r) => s + toInt(r.opportunities),   0)
-        const gr = rows.some(r => r.google_reviews == null) ? null : rows.reduce((s, r) => s + toInt(r.google_reviews), 0)
-        const btr = rows.reduce((s, r) => s + toInt(r.better),          0)
-        const bst = rows.reduce((s, r) => s + toInt(r.best),            0)
-        return {
-          label: `${d.getMonth() + 1}/${d.getDate()}`, tw, mw, ms, gr,
-          conversion: opp > 0 ? parseFloat((ms / opp * 100).toFixed(1)) : null,
-          pmix:       ms  > 0 ? parseFloat(((btr + bst) / ms * 100).toFixed(1)) : null,
-        }
+        const { tw, mw, ms, convN, pmixN } = agg(rows)
+        const gr = rows.some(r => r.google_reviews == null) ? null : agg(rows).gr
+        return { label: `${d.getMonth() + 1}/${d.getDate()}`, tw, mw, ms, gr,
+          conversion: convN, pmix: pmixN }
+
       })
   })()
 

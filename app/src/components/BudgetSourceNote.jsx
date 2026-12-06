@@ -5,7 +5,7 @@ export default function BudgetSourceNote({ source, daily = false }) {
   if (daily && !source.loading && !source.error) return <>
     {source.notes.some(note => !note.complete) && <p role="status" className="mb-1 text-xs text-amber-800 dark:text-amber-300">Some locations have incomplete Budget Tracking coverage.</p>}
     <ReportInformation>
-      <p>MTD shop totals prioritize Budget Tracking through {source.cutoff}. Daily charts use explicit previous-business-day entries. Partial Daily Logs and daily review counts from Budget Tracking are unavailable.</p>
+      <p>MTD shop totals use compatible saved POS financial data first through {source.cutoff}. Daily charts use dated POS totals or previous-business-day fallback entries. Partial Daily Logs and daily review counts from Budget Tracking are unavailable.</p>
       {source.notes.map(note => <div key={note.id}>{note.name}: {note.message}</div>)}
     </ReportInformation>
   </>
@@ -13,7 +13,7 @@ export default function BudgetSourceNote({ source, daily = false }) {
     {source.loading ? (source.gsrReporting ? 'Loading site performance…' : 'Loading Budget Tracking totals…') : source.error || <>
       {source.gsrReporting
         ? `Completed DRB performance uses saved GSRs through ${source.cutoff}. Other sites use the applicable Budget Tracking or Daily Log source.`
-        : `MTD shop totals prioritize Budget Tracking through ${source.cutoff}; covered Daily Logs are excluded.`}
+        : `MTD shop totals use compatible saved POS financial data first through ${source.cutoff}; covered Daily Logs are excluded.`}
       <details><summary className="cursor-pointer">Source details</summary>
         {source.notes.map(n => <div key={n.id}>{n.name}: {n.message}</div>)}
       </details>

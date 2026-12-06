@@ -24,16 +24,25 @@ export function completedBudgetReportPeriod(range, locations, now = new Date()) 
   return budgetReportPeriod(range ? { ...range, end: completedCutoff(range, today) } : null, today)
 }
 
-export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals, financialMtd }, reportingDate) {
+export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals, financialMtd, financialDaily }, reportingDate) {
   const month = budgetMonthStart(reportingDate)
   const entries = dailyEntries.filter(e => e.entry_date >= month && e.entry_date <= reportingDate)
-  const scoring = scoreBudgetLocations({ locations, targets, entries, balances: startingBalances, dailyGoals, financialMtd }, reportingDate)
+  const scoring = scoreBudgetLocations({ locations, targets, entries, balances: startingBalances, dailyGoals, financialMtd, financialDaily }, reportingDate)
   return scoring.rows.map(scoringResult => {
     const loc = scoringResult.loc
     const target = scoringResult.target
     const entry  = entries.filter(e => e.location_id === loc.id).sort((a, b) => b.entry_date.localeCompare(a.entry_date))[0]
     const yst    = yesterdayMetrics(entry, loc)
     const mtd    = mtdMetrics(entry, loc)
+    const day = financialDaily?.get(loc.id)
+    if (day?.conversion) {
+      const [sales, opportunities] = day.conversion.value
+      yst.conversion = opportunities > 0 ? sales / opportunities : null
+    }
+    if (day?.p_mix) {
+      const [premium, sales] = day.p_mix.value
+      yst.pmix = sales > 0 ? premium / sales : null
+    }
     const official = scoringResult.financialInputs
     if (official?.conversion) {
       const [sales, opportunities] = official.conversion.value
@@ -57,9 +66,18 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
       }
       formatting.mtdAvailable = true
       if (official.conversion) formatting.mtdConversion = reportThresholdStatus(
-        mtd.conversion, 'conv_yellow', loc.metric_thresholds, official.conversion.through === shiftDate(reportingDate, -1))
+        mtd.conversion, 'conv_yellow', loc.metric_thresholds, official.conversion.complete !== false && official.conversion.through === shiftDate(reportingDate, -1))
       if (official.p_mix) formatting.mtdPmix = reportThresholdStatus(
-        mtd.pmix, 'pmix_green', loc.metric_thresholds, official.p_mix.through === shiftDate(reportingDate, -1))
+        mtd.pmix, 'pmix_green', loc.metric_thresholds, official.p_mix.complete !== false && official.p_mix.through === shiftDate(reportingDate, -1))
+    }
+    if (day?.conversion || day?.p_mix) {
+      if (!formatting.yesterdayAvailable) {
+        if (!day.conversion) yst.conversion = null
+        if (!day.p_mix) yst.pmix = null
+      }
+      formatting.yesterdayAvailable = true
+      if (day.conversion) formatting.yesterdayConversion = reportThresholdStatus(yst.conversion, 'conv_yellow', loc.metric_thresholds, day.conversion.complete)
+      if (day.p_mix) formatting.yesterdayPmix = reportThresholdStatus(yst.pmix, 'pmix_green', loc.metric_thresholds, day.p_mix.complete)
     }
     const cash = reportCash(entry, reportingDate)
     return { loc, target, entry, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }

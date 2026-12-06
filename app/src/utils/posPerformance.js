@@ -64,7 +64,7 @@ export function posMetric(record, key) {
   }
   const value = metrics[key]
   if (record.system === 'DRB' && key === 'memberships' && value === 0 &&
-    !record.document.sources?.memberships?.length) return null
+    !(record.document.membershipSourceReported ?? !!record.document.sources?.memberships?.length)) return null
   return value
 }
 const tenderStatus = record => record.document.quality?.tenderStatus ?? record.financial_status

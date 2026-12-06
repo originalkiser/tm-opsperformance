@@ -30,7 +30,7 @@ test('Site Performance renders authoritative MTD and a collapsed source explanat
   const html = renderToStaticMarkup(React.createElement(Table, { data: logs, locations: [location], dateRange: range }))
   assert.match(html, /1,000/)
   assert.doesNotMatch(html, /9,999/)
-  assert.match(html, /Budget Tracking through/)
+  assert.match(html, /compatible saved POS financial data first through/)
   assert.match(html, /<details><summary/)
   assert.doesNotMatch(html, /<details open/)
 })

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 import { businessToday, currentMtdRange, loadPerformanceLogs, loadDailyNetHistory, selectTodayPerformance } from '../utils/dashboardPerformance.js'
+import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import SiteMetricTable, { PerformanceTable } from './SiteMetricTable'
 
 export default function DashboardPerformance({ locations, daily = false, companyRead = false }) {
@@ -40,7 +41,15 @@ export default function DashboardPerformance({ locations, daily = false, company
     const stop = watchBudgetReport(load)
     return () => { live = false; stop() }
   }, [ids, locationKey, daily])
-  const source = useMemo(() => ({ ...selectTodayPerformance(state.logs, locations), netMembers: state.netMembers }), [state.logs, state.netMembers, locations])
+  const todaySources = useBudgetPerformance(state.logs, daily ? locations : [], daily ? state.range : null, { includeProvisional: true })
+  const source = useMemo(() => {
+    const live = selectTodayPerformance(state.logs, locations)
+    const imported = todaySources.authoritativeSites
+    const selected = todaySources.daily?.filter(row => imported?.has(row.location_id) && row.log_date === businessToday(locations.find(site => site.id === row.location_id)))
+    const ids = new Set((selected ?? []).map(row => row.location_id))
+    return { ...live, totals: [...live.totals.filter(row => !ids.has(row.location_id)), ...(selected ?? [])],
+      netMembers: state.netMembers, error: todaySources.error }
+  }, [state.logs, state.netMembers, locations, todaySources])
   if (!locations.length) return <p className="text-sm py-3">No locations match the filters.</p>
   const current = state.key === ids
   return <div className="min-w-0">

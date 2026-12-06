@@ -6,7 +6,7 @@ import { loadPerformanceLogs } from '../utils/dashboardPerformance.js'
 import { posDateChunks, readPosTargets } from '../utils/posPerformance.js'
 import { readStoredPos, POS_START } from '../utils/posImportStorage.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
-import { readBudgetRevenueEntries, readDailyPosRevenue } from '../utils/financialRevenueRead.js'
+import { readBudgetRevenueEntries, readDailyPosMetrics } from '../utils/financialRevenueRead.js'
 
 async function readOpeningMemberships(locations, start) {
   const ids = locations.filter(location => location.show_budget_tracking).map(location => location.id)
@@ -35,8 +35,7 @@ export default function useSitePerformanceSources(locations, { start, end, provi
       const sources = {
         provisional: provisionalEnd ? readPosMtd(supabase, locations, posStart, provisionalEnd) : [],
         checkpoints: readPosMtd(supabase, locations, posStart, end),
-        records: canReadPos ? readPosRange(posStart, end) : [],
-        ...(scopedRevenue ? { revenueRecords: readDailyPosRevenue(supabase, locations, posStart, end) } : {}),
+        records: canReadPos ? readPosRange(posStart, end) : scopedRevenue ? readDailyPosMetrics(supabase, locations, posStart, end) : [],
         goals: end < start ? [] : readPosTargets(supabase, locations, start, end),
         logs: end < start ? [] : loadPerformanceLogs(supabase, locations, { start, end }),
         entries: end < start || usesBudgetReport && !includeMembershipGrowth ? []

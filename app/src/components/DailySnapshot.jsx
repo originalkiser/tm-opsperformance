@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { shopTotals, employeeDeltasByDay } from '../utils/logMath'
 import { pmixCls, convCls } from '../utils/metricColors'
+import useBudgetPerformance from '../hooks/useBudgetPerformance'
+import { agg } from '../utils/insightsHelpers.js'
 import { fmtNum } from '../utils/format'
 
 const toInt = (v) => Math.max(0, parseInt(v) || 0)
@@ -13,7 +15,9 @@ function MedalIcon({ rank }) {
   return <span className="text-gray-300 dark:text-tm-dark-muted text-xs font-bold w-5 text-center">{rank}</span>
 }
 
-export default function DailySnapshot({ rows = [], date, locationName, opportunitiesFormula = 'detailed', metricThresholds }) {
+export default function DailySnapshot({ rows = [], date, locationName, location, opportunitiesFormula = 'detailed', metricThresholds }) {
+  const source = useBudgetPerformance(rows, location ? [location] : [], { start: date, end: date, preset: 'custom' })
+  const selected = source.authoritativeSites?.has(location?.id) ? agg(source.daily) : null
   const [copyFeedback, setCopyFeedback] = useState(false)
 
   const namedRows = rows.filter(r => r.employee_name?.trim())
@@ -37,19 +41,19 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
 
   // ── Shop totals via latest-row logic ─────────────────────────────────────────
   const latest    = shopTotals(rows)
-  const totTW     = toInt(latest?.total_washes)
-  const totMW     = toInt(latest?.member_washes)
+  const totTW     = selected ? selected.tw : toInt(latest?.total_washes)
+  const totMW     = selected ? selected.mw : toInt(latest?.member_washes)
   const totGR     = toInt(latest?.google_reviews)
   const totBasic  = toInt(latest?.basic)
   const totGood   = toInt(latest?.good)
   const totBetter = toInt(latest?.better)
   const totBest   = toInt(latest?.best)
-  const totMS     = totBasic + totGood + totBetter + totBest
+  const totMS     = selected ? selected.ms : totBasic + totGood + totBetter + totBest
   const totOpp    = opportunitiesFormula === 'simple'
     ? Math.max(0, totTW - totMW)
     : Math.max(0, totTW - totMW + totMS)
-  const totConv = pct(totMS, totOpp)
-  const totPmix = pct(totBetter + totBest, totMS)
+  const totConv = selected ? selected.conversion || '—' : pct(totMS, totOpp)
+  const totPmix = selected ? selected.p_mix || '—' : pct(totBetter + totBest, totMS)
 
   const convTextCls = (v) => {
     const n = parseFloat(v)
@@ -73,7 +77,7 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
       })
     : ''
 
-  const hasData = rows.length && rows.some(r => r.employee_name?.trim() || toInt(r.total_washes) > 0)
+  const hasData = !!selected || rows.some(r => r.employee_name?.trim() || toInt(r.total_washes) > 0)
 
   // ── Copy as image ─────────────────────────────────────────────────────────────
 
@@ -172,9 +176,9 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
     ctx.fillText('OVERALL PERFORMANCE', PAD + 10, s1y + PAD + SEC_TITLE_H / 2)
 
     const statItems = [
-      { label: 'Total Washes',     value: fmtNum(totTW)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
-      { label: 'Member Washes',    value: fmtNum(totMW)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
-      { label: 'Memberships Sold', value: fmtNum(totMS)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
+      { label: 'Total Washes',     value: fmtNum(totTW) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
+      { label: 'Member Washes',    value: fmtNum(totMW) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
+      { label: 'Memberships Sold', value: fmtNum(totMS) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
       { label: 'Google Reviews',   value: fmtNum(totGR)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
       { label: 'Conversion',       value: totConv,        bg: convBg(totConv),  bdr: convBdr(totConv),  fg: convFg(totConv)     },
       { label: 'P-Mix',            value: totPmix,        bg: pmixBg(totPmix),  bdr: pmixBdr(totPmix),  fg: pmixFg(totPmix)    },
@@ -326,9 +330,9 @@ export default function DailySnapshot({ rows = [], date, locationName, opportuni
         </h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'Total Washes',     value: fmtNum(totTW)  || '—' },
-            { label: 'Member Washes',    value: fmtNum(totMW)  || '—' },
-            { label: 'Memberships Sold', value: fmtNum(totMS)  || '—' },
+            { label: 'Total Washes',     value: fmtNum(totTW) || (selected ? '0' : '—') },
+            { label: 'Member Washes',    value: fmtNum(totMW) || (selected ? '0' : '—') },
+            { label: 'Memberships Sold', value: fmtNum(totMS) || (selected ? '0' : '—') },
             { label: 'Google Reviews',   value: fmtNum(totGR)  || '—' },
             { label: 'Conversion',       value: totConv, metricCls: convCls(totConv, metricThresholds) },
             { label: 'P-Mix',            value: totPmix, metricCls: pmixCls(totPmix, metricThresholds) },

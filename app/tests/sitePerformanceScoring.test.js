@@ -16,7 +16,7 @@ import { pct1 } from '../src/utils/budgetMath.js'
 import { fmtNum } from '../src/utils/format.js'
 import { isDrbLocation } from '../src/utils/dailyPosImport.js'
 import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
-import { buildSitePerformance, checkpointInputs, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
+import { buildSitePerformance, selectedFinancialInputs, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
@@ -235,7 +235,7 @@ function reportHook(client, locations, day = date) {
   }
   const source = readFileSync(new URL('../src/hooks/useBudgetReport.js', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
   const mod = { exports: {} }
-  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], checkpointInputs, shiftDate, ...client }
+  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
   new Function('module','exports', ...Object.keys(bindings), transformSync(source, { format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; output = mod.exports.default(currentLocations, currentDay); queue.forEach(fn => fn()) } while (dirty); return output }
   return { render, props(locations, day) { currentLocations = locations; currentDay = day; return render() },
@@ -459,7 +459,7 @@ test('consolidated table exports one total revenue column and recalculates the v
   h.unmount()
 })
 
-test('Site Performance uses POS revenue and preserves Budget MTD activity and scoring', () => {
+test('Site Performance uses available POS measures with compatible manual fallbacks, without changing scoring rules', () => {
   const data = fixture()
   const range = { preset: 'month_to_date', start: '2026-12-01', end: '2026-12-02' }
   data.locations[1].opportunities_formula = 'detailed'
@@ -479,20 +479,20 @@ test('Site Performance uses POS revenue and preserves Budget MTD activity and sc
   assertParity(result)
   for (const [i, displayed] of [simple, detailed].entries()) {
     const budget = result.rows[i]
-    assert.equal(displayed.tw, 92)
-    assert.equal(displayed.mw, 69)
-    assert.equal(displayed.ms, budget.mtd.plansSold)
-    assert.equal(displayed.opp, budget.mtd.retail)
-    assert.equal(displayed.conversion, budget.mtd.conversion)
+    assert.equal(displayed.tw, 900)
+    assert.equal(displayed.mw, 300)
+    assert.equal(displayed.ms, 80)
+    assert.equal(displayed.opp, 600)
+    assert.equal(displayed.conversion, 80 / 600)
     assert.equal(displayed.p_mix, budget.mtd.pmix)
     assert.equal(displayed.revenue, 150)
     assert.equal(budget.rev.reported.amount, 843)
     assert.equal(displayed.retailRevenue, 100)
-    assert.deepEqual(displayed.coverage.tw.sources, ['Budget Tracker'])
+    assert.deepEqual(displayed.coverage.tw.sources, ['POS'])
     assert.deepEqual(displayed.coverage.retailRevenue.sources, ['POS'])
   }
-  assert.deepEqual([simple.opp, detailed.opp], [23, 20])
-  assert.equal(summarizeSitePerformance(result.source.sites.slice(0, 2)).conversion, 20 / 43)
+  assert.deepEqual([simple.opp, detailed.opp], [600, 600])
+  assert.equal(summarizeSitePerformance(result.source.sites.slice(0, 2)).conversion, 160 / 1200)
 })
 
 test('both report tabs use the same completed business date at a timezone and month boundary', () => {

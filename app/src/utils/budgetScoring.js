@@ -95,14 +95,15 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
       revenueSourceError = null
     }
     const reported = revenuePresentation(revenue, historical)
-    const revenueReady = elapsed > 0 && revenue.complete && revenue.throughDate === businessDate && !revenueSourceError
+    const revenueReady = elapsed > 0 && revenue.complete && revenue.throughDate === businessDate && financialInputs?.revenue?.complete !== false && !revenueSourceError
     if (!revenueReady) issues.push(revenueSourceError ? `Revenue source invalid: ${revenueSourceError}` : `Revenue incomplete for ${businessDate}${reported.provisional ? '; provisional source through ' + reported.throughDate : ''}`)
     // This is a scoring numerator, not a claim of complete verified MTD revenue.
     // Preserve the existing single-source presentation; never add a partial daily
     // subtotal to a baseline/historical cumulative fallback.
     const scoringRevenue = elapsed > 0 && !revenueSourceError ? number(reported.amount) : null
     if (scoringRevenue != null) componentSources.revenue = componentSources.revenuePlan = {
-      source: reported.source, throughDate: reported.throughDate, provisional: reported.provisional,
+      source: reported.source, throughDate: reported.throughDate,
+      provisional: reported.provisional || financialInputs?.revenue?.complete === false,
     }
     const conversionEntry = pick('conversion', e => validCounts(e, loc))
     const pmixEntry = pick('pmix', validTiers)
