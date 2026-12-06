@@ -1,3 +1,4 @@
+import { simpleConversionOpportunities } from './budgetConversion.js'
 import { shiftDate } from './budgetRevenue.js'
 import { POS_START } from './posImportStorage.js'
 
@@ -57,7 +58,11 @@ const supportedRevenue = record => record.document.quality
   ? record.document.quality.revenueStatus === 'supported' : record.financial_status !== 'provisional'
 export function posMetric(record, key) {
   if (!supportedRevenue(record) && revenueMetrics.has(key)) return null
-  const value = record.document.metrics[key]
+  const { metrics } = record.document
+  if (record.system === 'DRB' && key === 'opportunities') {
+    return simpleConversionOpportunities(metrics.washes, metrics.redemptions)
+  }
+  const value = metrics[key]
   if (record.system === 'DRB' && key === 'memberships' && value === 0 &&
     !record.document.sources?.memberships?.length) return null
   return value
@@ -76,9 +81,10 @@ export function posRatioInputs(record, key) {
   const [numerator, denominator, unresolved, nonTier] = ratioFields[key]
   const n = posMetric(record, numerator)
   const raw = posMetric(record, denominator)
-  const excluded = record.document.quality && nonTier ? record.document.quality[nonTier] : 0
+  const drb = record.system === 'DRB'
+  const excluded = record.document.quality && nonTier && !(drb && key === 'soldMix') ? record.document.quality[nonTier] : 0
   const d = available(raw) && available(excluded) && raw >= excluded ? raw - excluded : null
-  return { n, d, usable: available(n) && available(d) && (d > 0 || n === 0) &&
+  return { n, d, usable: available(n) && available(d) && (d > 0 || n === 0 || drb && key === 'conversion') &&
     (!unresolved || posMetric(record, unresolved) === 0) }
 }
 

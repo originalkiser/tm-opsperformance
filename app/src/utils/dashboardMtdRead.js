@@ -1,3 +1,4 @@
+import { simpleConversionOpportunities } from './budgetConversion.js'
 import { shiftDate } from './budgetRevenue.js'
 
 // Dashboard only. All entry/reporting consumers keep their existing table/RLS path.
@@ -40,9 +41,10 @@ export async function loadDashboardDrbGsr(client, locations, range, cutoff) {
   })
   if (error || !Array.isArray(data)) throw new Error('DRB GSR performance is unavailable.')
   return data.filter(row => ids.includes(row.location_id) && row.business_date >= range.start && row.business_date <= cutoff)
-    .map(({ location_id, business_date, total_washes, member_washes, memberships_sold, opportunities,
-      premium_sold, unclassified_sold, non_tier_sold }) => ({
-      location_id, log_date: business_date, total_washes, member_washes, memberships_sold, opportunities,
-      gsr: true, premium_sold, unclassified_sold, non_tier_sold,
+    .map(({ location_id, business_date, total_washes, member_washes, memberships_sold,
+      premium_sold, unclassified_sold }) => ({
+      location_id, log_date: business_date, total_washes, member_washes, memberships_sold,
+      opportunities: simpleConversionOpportunities(total_washes, member_washes),
+      gsr: true, premium_sold, unclassified_sold,
     }))
 }

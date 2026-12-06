@@ -9,6 +9,11 @@ export function budgetWashOverrides(value, location) {
   return Number.isSafeInteger(n) && n >= 0 && n <= 2147483647 ? n : null
 }
 
+export function simpleConversionOpportunities(washes, redemptions) {
+  return Number.isSafeInteger(washes) && Number.isSafeInteger(redemptions) && washes >= 0 && redemptions >= 0
+    ? Math.max(0, washes - redemptions) : null
+}
+
 export function budgetOpportunities(washes, redemptions, overrides, location) {
   const count = budgetWashOverrides(overrides, location)
   return count == null ? null : Math.max(0, washes - redemptions - count)
