@@ -22,6 +22,7 @@ For every TM Ops feature PR, update the affected Administrator and Store Manager
 ## Micrologic financial membership products
 
 - In daily and MTD financial exports, classify an Unlimited Signup with a blank product and a printed unit price of exactly $40.00 as Best. Preserve the original label, unit price, amount, and quantity. Apply the rule only to that Micrologic section and use verified original workbook evidence for historical documents missing the price. Leave other blank prices and unknown products unresolved.
+- Confirm omitted Micrologic wash and signup sections as zero only when independent report subtotals corroborate the quantities. Revenue Summary quantity is a cross-check and cannot substitute for total vehicle count. Match gross and net wash quantities using verified refunds. Treat Better Wash Unlimited Reactivation refunds as membership revenue adjustments and count mirrored rows once.
 - Beaches USA House Acct is excluded from Micrologic signup sales, the conversion numerator, sold P-Mix, and employee sales or commissions. Its Unlimited Redemption activity remains in redemptions and member washes, and therefore reduces conversion opportunities. Classify it as Non-Tier for redemption P-Mix. Retain original source rows, financial revenue and employee attribution.
 
 ## Financial revenue source hierarchy

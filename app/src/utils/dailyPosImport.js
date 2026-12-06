@@ -197,16 +197,38 @@ function micLocation(rows, sourceId, businessDate) {
   if (expectedCash != null && rawCash != null && expectedCash !== -rawCash) financialWarnings.push('Calculated cash differs from net cash payments.')
   const explicitCountPresent = matching('car count', 'car count total').length > 0
   const reported = subtotal('car count', 'car count total', !explicitCountPresent)
-  const washSales = subtotal('wash sales')
   const redemptions = subtotal('unlimited redemption')
   const summaryQuantity = subtotal('revenue summary', 'revenue summary total', true)
+  const totalsPresent = subtotal('totals', 'totals total', true) != null
+  const totalsWashSales = matching('totals', 'wash sales')
+  const totalsRedemptions = subtotal('totals', 'unlimited redemption', true)
+  const salesItems = category(values, 'wash sales').filter(row => !/ total$/i.test(row.label))
+  const salesAbsent = !sections.has('wash sales') && !totalsWashSales.length
+  const noRetail = salesAbsent && totalsPresent && redemptions != null && totalsRedemptions === redemptions &&
+    subtotal('totals', 'unlimited washes', true) === redemptions && summaryQuantity === redemptions
+  const washSales = noRetail ? 0 : subtotal('wash sales')
   const signupSubtotal = subtotal('unlimited signup', 'unlimited signup total', !sections.has('unlimited signup'))
   const signupInTotals = matching('totals', 'unlimited signup').length > 0
-  // A missing signup section can mean zero only when the other subtotals corroborate it.
+  const retailRefunds = salesItems.filter(row => /^-- refund: (basic|good|better|best) wash$/i.test(row.label))
+  const refundDetail = category(values, 'refunded')
+  const unmatchedRefunds = [...refundDetail]
+  const retailRefundsVerified = retailRefunds.every(row => {
+    const product = norm(row.label).replace(/^-- refund: /, '')
+    const index = unmatchedRefunds.findIndex(item => norm(item.label) === '-- ' + product &&
+      item.quantity === row.quantity && item.amount === row.amount)
+    if (index < 0 || !(row.quantity < 0 && row.amount < 0)) return false
+    unmatchedRefunds.splice(index, 1)
+    return true
+  })
+  const detailedWashSales = salesItems.every(row => row.quantity != null) && sum(salesItems, 'quantity') === washSales
+  const grossWashSales = subtotal('totals', 'wash sales', true)
+  const washSalesAgree = noRetail || grossWashSales === washSales ||
+    (detailedWashSales && retailRefunds.length > 0 && retailRefundsVerified &&
+      grossWashSales === washSales - sum(retailRefunds, 'quantity'))
+  // Revenue Summary quantity is a cross-check, not a car count. It can omit signups.
   const confirmedZero = !sections.has('unlimited signup') && !signupInTotals &&
-    subtotal('totals', 'totals total', true) != null && washSales != null && redemptions != null &&
-    subtotal('totals', 'wash sales', true) === washSales && subtotal('totals', 'unlimited redemption', true) === redemptions &&
-    summaryQuantity === washSales + redemptions
+    totalsPresent && washSales != null && redemptions != null && washSalesAgree &&
+    totalsRedemptions === redemptions && summaryQuantity === washSales + redemptions
   const signupCount = signupSubtotal ?? (confirmedZero ? 0 : null)
   const signups = category(values, 'unlimited signup').filter(row => norm(row.label) !== 'unlimited signup total')
   const signup = memberships(signups, warnings, 'Micrologic')
@@ -240,7 +262,6 @@ function micLocation(rows, sourceId, businessDate) {
     financialWarnings.push('Calculated revenue/payment balance differs from the reported balance.')
   }
   const overrideItems = category(values, 'wash override').filter(row => !/ total$/i.test(row.label))
-  const salesItems = category(values, 'wash sales').filter(row => !/ total$/i.test(row.label))
   const normalized = row => norm(row.label).replace(/\s/g, '')
   const qualifyingOverride = row => /^(basic|good|better|best)rewash$/.test(normalized(row)) || ['good wash rewash', 'basic wash rewash'].includes(norm(row.label))
   const qualifyingSale = row => normalized(row) === 'zbestwash'

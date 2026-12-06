@@ -126,3 +126,5 @@ Site Performance includes the newest financial checkpoint in the selected period
 Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.
 
 Validated imported POS financial data (DRB GSR and Micrologic financial reports) is authoritative throughout TM Ops for every comparable metric it supplies, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
+
+Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.

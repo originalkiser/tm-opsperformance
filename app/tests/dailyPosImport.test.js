@@ -460,3 +460,37 @@ test('Micrologic treats a blank $40 signup as Best and Beaches as a financial-on
   assert.equal(mtd.metrics.memberships,daily.metrics.memberships)
   assert.equal(mtd.metrics.best,daily.metrics.best)
 })
+
+test('Micrologic confirms omitted retail and signup sections only with corroborating redemption totals', () => {
+  const fixture = micro.filter(row => !/signup|free promo|car count total|wash sales|^best wash$/i.test(row[0]))
+  const lines = [micRow('UNLIMITED WASHES', 105, '0'), micRow('UNLIMITED REDEMPTION', 105, '0'),
+    micRow('TOTALS Total', 230, '0'), ['REVENUE SUMMARY'], micRow('REVENUE SUMMARY Total', 105, '0')]
+  const [result] = parseMicrologic([...fixture, ['TOTALS'], ...lines])
+  assert.deepEqual([result.metrics.washes, result.metrics.redemptions, result.metrics.memberships], [105, 105, 0])
+  const [ambiguous] = parseMicrologic([...fixture, ['TOTALS'], ...lines.slice(1)])
+  assert.equal(ambiguous.metrics.washes, null)
+})
+
+test('Micrologic reconciles reported gross sales to net wash detail only with a matching refund', () => {
+  const fixture = micro.flatMap(row => /signup|free promo|car count total/i.test(row[0]) ? []
+    : row[0] === 'WASH SALES Total' ? [micRow('-- refund: best wash', -1, '($4.00)'), micRow(row[0], 12, '$48.00')]
+    : [row])
+  const totals = [['TOTALS'], micRow('WASH SALES', 13, '0'), micRow('UNLIMITED REDEMPTION', 105, '0'),
+    micRow('TOTALS Total', 230, '0'), ['REVENUE SUMMARY'], micRow('REVENUE SUMMARY Total', 117, '0')]
+  const [result] = parseMicrologic([...fixture, ['REFUNDED'], micRow('-- Best Wash', -1, '($4.00)'), ...totals])
+  assert.deepEqual([result.metrics.washes, result.metrics.memberships], [117, 0])
+  const [ambiguous] = parseMicrologic([...fixture, ['REFUNDED'], micRow('-- Best Wash', -1, '($5.00)'), ...totals])
+  assert.equal(ambiguous.metrics.washes, null)
+})
+
+test('Micrologic counts a mirrored reactivation refund once in member revenue and never in signup sales', () => {
+  const fixture = [...micro, ['UNLIMITED REACTIVATION'], micRow('Better Wash Unlimited Reactivation', 2, '$72.00'),
+    micRow('-- refund: better wash unlimited reactivation', -1, '($36.00)'),
+    micRow('UNLIMITED REACTIVATION Total', 1, '$36.00'),
+    ['REFUNDED'], micRow('-- Better Wash Unlimited ReActivation', -1, '($36.00)')]
+  const [result] = parseMicrologic(fixture)
+  assert.equal(result.metrics.memberships, 3)
+  assert.equal(result.metrics.revenue, 379842)
+  assert.equal(result.reportMetrics.sources.member.filter(row => row.amount === -3600).length, 1)
+  assert.ok(!result.reportMetrics.unresolved.includes('Unclassified Micrologic refund or adjustment.'))
+})

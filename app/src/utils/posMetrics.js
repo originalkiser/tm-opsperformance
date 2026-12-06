@@ -41,7 +41,7 @@ const drbRefunds = new Set(['unl. basic gf4 rfnd','unl. best gf4 rfnd','unl. bet
 const micRefunds = new Set(['best - rinsed - 50% off 3 months updated','better - rinsed - 50% off 3 months updated','uwc-partial refund'])
 const refundItem = row => name(row.label).replace(/^--\s*(?:refund:\s*)?/, '').replace(/ sign up$/, '')
 const memberRefund = row => name(row.label).startsWith('--') && Number.isSafeInteger(row.amount) && row.amount < 0 &&
-  (micRefunds.has(refundItem(row)) || /^(basic|good|better|best) wash unlimited$/.test(refundItem(row)))
+  (micRefunds.has(refundItem(row)) || refundItem(row) === 'better wash unlimited reactivation' || /^(basic|good|better|best) wash unlimited$/.test(refundItem(row)))
 const refundKey = row => JSON.stringify([refundItem(row), row.quantity, row.amount])
 function matchRefund(rows, refund, used) {
   const index = rows.findIndex((row, i) => !used.has(i) && refundKey(row) === refundKey(refund))
