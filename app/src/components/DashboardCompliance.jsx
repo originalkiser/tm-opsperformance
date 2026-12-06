@@ -4,27 +4,22 @@ import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 import { fetchChecklistCompliance } from '../utils/checklistCompliance.js'
 import { complianceDateRange, dashboardComplianceRows } from '../utils/dashboardCompliance.js'
 
-const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue', none: 'Not due yet' }
+const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue' }
 const statusStyles = {
   complete: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
   overdue: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
-  none: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 }
 
-async function loadCompliance(locations, range) {
-  const ids = locations.map(site => site.id)
-  const [checklist, budgets, ownership, calendar] = await Promise.all([
+async function loadCompliance(range) {
+  const [checklist, calendar] = await Promise.all([
     fetchChecklistCompliance(supabase, range),
-    supabase.from('budget_daily_entries').select('*').in('location_id', ids).gte('entry_date', range.start).lte('entry_date', range.end),
-    supabase.from('ownership_log_entries').select('location_id,log_date,submitted_at').in('location_id', ids).gte('log_date', range.start).lte('log_date', range.end),
     supabase.rpc('pos_import_center_coverage_report', { p_start: range.start, p_end: range.end }),
   ])
-  if ([budgets, ownership, calendar].some(result => result.error) ||
-      !Array.isArray(calendar.data?.closures) || !Array.isArray(budgets.data) || !Array.isArray(ownership.data)) {
-    throw new Error('Saved completion or closure records could not be verified.')
+  if (calendar.error || !Array.isArray(calendar.data?.closures)) {
+    throw new Error('Closure records could not be verified.')
   }
-  return { checklist, budgets: budgets.data, ownership: ownership.data, closures: calendar.data.closures }
+  return { checklist, closures: calendar.data.closures }
 }
 
 export default function DashboardCompliance({ locations }) {
@@ -41,7 +36,7 @@ export default function DashboardCompliance({ locations }) {
     const load = () => {
       const request = ++generation
       setNow(new Date())
-      loadCompliance(sites, range).then(data => {
+      loadCompliance(range).then(data => {
         if (active && request === generation) setResult({ scope, data })
       }).catch(() => {
         if (active && request === generation) setResult({ scope, error: true })
@@ -55,7 +50,7 @@ export default function DashboardCompliance({ locations }) {
   const current = result?.scope === scope ? result : null
   const rows = current?.data ? dashboardComplianceRows(sites, current.data, now) : []
   const completed = rows.reduce((sum, row) => sum + row.completed, 0)
-  const expected = rows.reduce((sum, row) => sum + row.tasks.length, 0)
+  const expected = rows.reduce((sum, row) => sum + row.expected, 0)
   return <section aria-labelledby="dashboard-compliance" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-tm-dark-border dark:bg-tm-dark-surface">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 id="dashboard-compliance" className="font-brand text-base font-bold text-tm-navy dark:text-tm-teal">Compliance</h2>
@@ -68,8 +63,8 @@ export default function DashboardCompliance({ locations }) {
           : <DashboardSiteGrid>
             {rows.map(row => {
               const overdue = row.tasks.some(task => task.status === 'overdue')
-              const status = overdue ? 'overdue' : row.completed === row.tasks.length ? 'complete' : 'pending'
-              const count = row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.tasks.length}`
+              const status = overdue ? 'overdue' : row.completed === row.expected ? 'complete' : 'pending'
+              const count = row.closed ? 'Closed' : row.unavailable ? 'Unavailable' : `${row.completed}/${row.expected}`
               return <DashboardSiteCard key={row.site.id} name={row.site.name} flagged={overdue}>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
                   <span className="text-gray-400 dark:text-tm-dark-muted">{row.date}</span>
@@ -82,7 +77,7 @@ export default function DashboardCompliance({ locations }) {
                   <summary className="cursor-pointer text-gray-600 dark:text-tm-dark-text">Checklist details</summary>
                   <ul className="mt-2 space-y-1">
                     {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
-                      <span>{task.label}</span><span className={`shrink-0 rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{statusLabels[task.status]}</span>
+                      <span>{task.label}</span><span className={`shrink-0 rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{task.required ? statusLabels[task.status] : 'Completed early'}</span>
                     </li>)}
                   </ul>
                 </details>}
