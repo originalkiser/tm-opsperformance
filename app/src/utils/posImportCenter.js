@@ -1,7 +1,7 @@
 import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
 import { drbLocationCodes, parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
-import { commitPosWorkbook, fileDigest, POS_START, preparePosWorkbook } from './posImportStorage.js'
+import { commitPosWorkbook, fileDigest, POS_START, preparePosWorkbook, readStoredPos } from './posImportStorage.js'
 import { classifyMembershipProducts, kioskUsername, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
@@ -156,17 +156,31 @@ function inRanges(day, ranges) {
   return ranges.some(({ start, end }) => day >= start && day <= end)
 }
 
+// Older saved GSRs can contain a computed zero when the source category was absent.
+export async function readDrbGsrZeroEvidence(client, report, start, end) {
+  const drbLocations = new Set(report.coverage.filter(row => row.kind === 'drb-membership').map(row => row.location_id))
+  if (!report.reviewer || !report.gsr_sales?.some(row => row.sales === 0 && drbLocations.has(row.location_id))) return []
+  const records = await readStoredPos(client, start, end)
+  return records.filter(record => {
+    const items = record.document?.sources?.memberships
+    return record.system === 'DRB' && record.validation === 'validated'
+      && record.document?.metrics?.memberships === 0
+      && Array.isArray(items) && items.length > 0 && items.every(item => item.quantity === 0)
+  }).map(record => ({ location_id: record.location_id, day: record.business_date }))
+}
+
 export function coverageRows(report, start, end, now = new Date()) {
   const key = (location, day) => `${location}:${day}`
   const closures = new Set((report.closures || []).map(row => key(row.location_id, row.day)))
   const gsrSales = new Map((report.gsr_sales || []).map(row => [key(row.location_id, row.day), row.sales]))
+  const verifiedZero = new Set((report.drb_gsr_zero || []).map(row => key(row.location_id, row.day)))
   const drbSales = new Map((report.drb_sales || []).map(row => [key(row.location_id, row.day), row]))
   const drbReceipts = new Map((report.drb_receipts || []).map(row => [key(row.location_id, row.day), row]))
   const mlaZero = new Set((report.mla_zero || []).filter(row => !row.superseded).map(row => key(row.location_id, row.day)))
   return report.coverage.map(row => {
-    const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], closed = [], failed = []
+    const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], reconciledZeros = [], closed = [], failed = []
     const differences = []
-    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, closed, failed, differences }
+    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, reconciledZeros, closed, failed, differences }
     let through
     try {
       if (!row.timezone) throw new Error('Missing timezone')
@@ -184,14 +198,19 @@ export function coverageRows(report, start, end, now = new Date()) {
         continue
       }
       const expected = gsrSales.get(siteDay)
-      const receipt = row.kind === 'drb-membership' && drbReceipts.get(siteDay)
+      const drb = row.kind === 'drb-membership'
+      const saved = drbSales.get(siteDay)?.saved ?? 0
+      const receipt = drb && drbReceipts.get(siteDay)
+      const verifiedDrbZero = drb && expected === 0 && saved === 0
+        && (!receipt || receipt.source_rows === 0) && verifiedZero.has(siteDay)
+      if (verifiedDrbZero) reconciledZeros.push(day)
       const period = periods.find(item => day >= item.starts && day <= item.ends)
       const attestedZero = row.kind === 'mla-activity' && mlaZero.has(siteDay)
-      const imported = receipt || attestedZero || inRanges(day, row.ranges)
-      if (row.kind !== 'gsr' && expected === 0) gsrZero.push(day)
+      const imported = receipt || verifiedDrbZero || attestedZero || inRanges(day, row.ranges)
+      if (row.kind !== 'gsr' && expected === 0 && !verifiedDrbZero) gsrZero.push(day)
       if (imported) {
         covered.push(day)
-        if (receipt?.source_rows === 0 || attestedZero ||
+        if (verifiedDrbZero || receipt?.source_rows === 0 || attestedZero ||
           period?.units === 0 && (period.gross ?? 0) === 0 && (period.refunds ?? 0) === 0) zeroActivity.push(day)
       } else if ((report.failures || []).some(failure => failure.kind === row.kind
         && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end)) {
@@ -204,8 +223,7 @@ export function coverageRows(report, start, end, now = new Date()) {
         unverified.push(day)
       }
       if (attestedZero && expected > 0) differences.push({ start: day, end: day, expected, saved: 0 })
-      if (row.kind === 'drb-membership') {
-        const saved = drbSales.get(siteDay)?.saved ?? 0
+      if (drb) {
         const gsrDiffers = Number.isInteger(expected) && saved !== expected
         const receiptDiffers = receipt && receipt.source_rows !== saved
         if (gsrDiffers || receiptDiffers) {
