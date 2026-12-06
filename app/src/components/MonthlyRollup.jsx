@@ -1,3 +1,4 @@
+import ProvisionalMtd from './ProvisionalMtd'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
 import { useState, useEffect } from 'react'
@@ -62,8 +63,14 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
   const [logs, setLogs]       = useState([])
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
-  const source = useBudgetPerformance(logs, budgetLocation ? [budgetLocation] : [], { start: dateStart, end: dateEnd })
-  const budgetMtd = source.active ? source.totals.find(r => r.location_id === locationId) : null
+  const source = useBudgetPerformance(logs, budgetLocation ? [budgetLocation] : [], { start: dateStart, end: dateEnd }, { financialReporting: true })
+  const budgetMtd = source.active ? source.totals.find(r => r.location_id === locationId && !r.checkpoint) : null
+  const financial = source.financialInputs?.get(locationId)
+  const checkpointCounts = { total_washes: financial?.tw, member_washes: financial?.mw, memberships_sold: financial?.ms }
+  const officialConversion = financial?.conversion ? pct(...financial.conversion.value)
+    : budgetMtd ? pct(budgetMtd.memberships_sold, budgetMtd.opportunities) : ''
+  const officialPmix = financial?.p_mix ? pct(...financial.p_mix.value)
+    : budgetMtd ? pct(budgetMtd.better + budgetMtd.best, budgetMtd.memberships_sold) : ''
 
   useEffect(() => { fetchData() }, [locationId, dateStart, dateEnd])
 
@@ -148,7 +155,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
       <TmLoader />
     </div>
   )
-  if (!logs.length && !source.active) return (
+  if (!logs.length && !source.active && !source.provisionalCheckpoints?.length) return (
     <div className="py-12 text-center text-gray-400 dark:text-tm-dark-muted text-sm font-brand">
       No data recorded for {rangeLabel}.
     </div>
@@ -205,7 +212,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     const empCellVal  = (d, emp) => deltaVal(getEmpDayTotal(d, emp), field)
     const shopCellVal = (d) => source.active && !getDayShopRow(d) ? null : shopVal(getDayShopRow(d), field)
     const empColTotal = (emp)    => activeDays.reduce((s, d) => s + empCellVal(d, emp), 0)
-    const grandTotal = source.active ? (budgetMtd ? shopVal(budgetMtd, field) : null) : activeDays.reduce((s, d) => s + shopCellVal(d), 0)
+    const grandTotal = checkpointCounts[field]?.value ?? (source.active ? (budgetMtd ? shopVal(budgetMtd, field) : null) : activeDays.reduce((s, d) => s + shopCellVal(d), 0))
 
     return (
       <div>
@@ -326,8 +333,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
               <TotalRow
                 cells={activeEmployees.map(emp => empColConv(emp))}
                 extraCells={[{
-                  val: source.active ? (budgetMtd ? pct(budgetMtd.memberships_sold, budgetMtd.opportunities) : '—') : pct(grMS, grOpp),
-                  cls: convTotalsCls(source.active ? (budgetMtd ? pct(budgetMtd.memberships_sold, budgetMtd.opportunities) : '') : pct(grMS, grOpp), metricThresholds),
+                  val: source.active ? (officialConversion || '—') : pct(grMS, grOpp),
+                  cls: convTotalsCls(source.active ? officialConversion : pct(grMS, grOpp), metricThresholds),
                 }]}
               />
             </tbody>
@@ -403,8 +410,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
               <TotalRow
                 cells={activeEmployees.map(emp => empColPmix(emp))}
                 extraCells={[{
-                  val: source.active ? (budgetMtd ? pct(budgetMtd.better + budgetMtd.best, budgetMtd.memberships_sold) : '—') : pct(grPrem, grMS),
-                  cls: pmixTotalsCls(source.active ? (budgetMtd ? pct(budgetMtd.better + budgetMtd.best, budgetMtd.memberships_sold) : '') : pct(grPrem, grMS), metricThresholds),
+                  val: source.active ? (officialPmix || '—') : pct(grPrem, grMS),
+                  cls: pmixTotalsCls(source.active ? officialPmix : pct(grPrem, grMS), metricThresholds),
                 }]}
               />
             </tbody>
@@ -418,6 +425,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   return (
     <div>
+      {!!source.provisionalCheckpoints?.length && <ProvisionalMtd rows={source.provisionalCheckpoints}
+        locations={budgetLocation ? [budgetLocation] : []} />}
       <BudgetSourceNote source={source} daily />
       {source.active && <p className="text-xs text-gray-700 dark:text-gray-200 mb-3">Shop MTD totals use one Budget Tracking snapshot. Daily shop rows show available daily entries; employee columns remain Daily Log based and may differ. Missing daily shop values are unavailable.</p>}
       <div className="flex items-center gap-3 mb-6">

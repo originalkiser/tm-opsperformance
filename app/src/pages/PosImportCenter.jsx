@@ -1,3 +1,4 @@
+import { confirmPosMtd, currentProvisionalCheckpoints, readPosMtd } from '../utils/posMtd'
 import ReportInformation from '../components/ReportInformation'
 import PosProductReview from '../components/PosProductReview'
 import { posUsername, saveMembershipProductTier } from '../utils/posMembership.js'
@@ -248,6 +249,7 @@ export default function PosImportCenter() {
   const [end, setEnd] = useState(lastCompletedBusinessDate)
   const [start, setStart] = useState(() => [POS_START, shiftDate(lastCompletedBusinessDate(), -29)].sort().at(-1))
   const [report, setReport] = useState(null), [reportError, setReportError] = useState(''), [generation, refresh] = useState(0)
+  const [mtd, setMtd] = useState({ rows: [], error: '' })
   const [page, setPage] = useState(0), [type, setType] = useState(''), [site, setSite] = useState('')
   const reportKey = `${profile?.id}:${start}:${end}:${page}:${generation}`
   useEffect(() => {
@@ -268,6 +270,26 @@ export default function PosImportCenter() {
     })
     return () => { current = false }
   }, [authorized, reportKey, start, end, page])
+
+  const locationIds = locations.map(location => location.id).sort().join(',')
+  useEffect(() => {
+    if (!authorized || !start || !end || end < start || end > shiftDate(start, 92)) return
+    let active = true
+    const through = end === lastCompletedBusinessDate() ? shiftDate(end, 1) : end
+    readPosMtd(supabase, locations, start, through, true).then(rows => {
+      if (active) setMtd({ rows, error: '' })
+    }).catch(error => { if (active) setMtd({ rows: [], error: error.message }) })
+    return () => { active = false }
+  }, [authorized, start, end, generation, locationIds])
+
+  function confirmCheckpoint(batchId) {
+    return run(async () => {
+      try {
+        if (!await confirmPosMtd(supabase, batchId)) throw new Error('The checkpoint changed. Refresh before confirming.')
+        refresh(n => n + 1)
+      } catch (error) { setMtd(previous => ({ ...previous, error: error.message })) }
+    })
+  }
 
   const update = (id, changes) => setJobs(values => values.map(job => job.id === id ? { ...job, ...changes } : job))
   async function run(task) {
@@ -344,6 +366,17 @@ export default function PosImportCenter() {
     })
   }
 
+  const provisional = new Set(currentProvisionalCheckpoints(mtd.rows))
+  const checkpoints = new Map()
+  for (const item of mtd.rows) {
+    if (item.status === 'provisional' && !provisional.has(item)) continue
+    if (site && item.location_id !== site || type === 'gsr-mtd' && item.period_kind !== 'mtd'
+      || type === 'gsr-provisional' && item.period_kind !== 'daily') continue
+    const batch = checkpoints.get(item.batch_id) ?? { ...item, completed: 0, provisional: 0 }
+    batch[item.status]++
+    batch.confirmable ||= item.confirmable
+    checkpoints.set(item.batch_id, batch)
+  }
   const data = authorized && report?.key === reportKey ? report.data : null
   const visibleHistory = data?.history.filter(entry => (!type || entry.kind === type) && (!site || entry.locations.includes(site)))
   if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
@@ -351,7 +384,7 @@ export default function PosImportCenter() {
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
   return <section aria-label="POS Reports" className="report-toolbar space-y-3">
     <header className="space-y-2">
-      <p className="text-sm">Upload daily financial reports and membership workbooks together.</p>
+      <p className="text-sm">Upload daily or MTD financial reports and membership workbooks together.</p>
     </header>
     <section className={panel} aria-labelledby="pos-upload-heading">
       <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
@@ -372,6 +405,19 @@ export default function PosImportCenter() {
         <Link className="underline" to="/sales-reconciliation">Membership review and legacy reconciliation</Link>
       </div>
     </section>
+    {(!type || type === 'gsr-mtd' || type === 'gsr-provisional') && <section className={panel} aria-labelledby="pos-mtd-heading">
+      <h2 id="pos-mtd-heading" className="text-lg font-bold">Financial checkpoints</h2>
+      {mtd.error && <p role="alert">{mtd.error}</p>}
+      {!checkpoints.size && !mtd.error && <p className="text-sm">No checkpoints in this period.</p>}
+      <ul className="space-y-2 text-sm">{[...checkpoints.values()].reverse().map(batch => <li key={batch.batch_id}>
+        <strong>{batch.file_name}</strong> · {dates([{ start: batch.period_kind === 'daily' ? batch.period_end : batch.month_start, end: batch.period_end }])}
+        {' · '}{batch.completed} completed · {batch.provisional} provisional locations
+        {batch.confirmable && !site && <label className="ml-2">
+          <input type="checkbox" disabled={busy} checked={false} onChange={() => confirmCheckpoint(batch.batch_id)} /> Confirm Completed Period
+        </label>}
+        {batch.provisional > 0 && !batch.confirmable && <p>Source indicates a partial period.</p>}
+      </li>)}</ul>
+    </section>}
     <section className={panel} aria-labelledby="pos-coverage-heading">
       <h2 id="pos-coverage-heading" className="text-lg font-bold">Import coverage</h2>
       <div className="flex flex-wrap items-end gap-2">

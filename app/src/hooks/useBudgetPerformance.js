@@ -1,3 +1,5 @@
+import { provisionalPerformanceRows, readPosMtd } from '../utils/posMtd.js'
+import { applyDashboardCheckpoints, checkpointInputs } from '../utils/sitePerformance.js'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue.js'
@@ -6,7 +8,7 @@ import { isDrbLocation } from '../utils/dailyPosImport.js'
 import { loadDashboardDrbGsr, loadDashboardMtd } from '../utils/dashboardMtdRead.js'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 
-export default function useBudgetPerformance(logs, locations, range, { companyRead = false, gsrReporting = false } = {}) {
+export default function useBudgetPerformance(logs, locations, range, { companyRead = false, gsrReporting = false, financialReporting = gsrReporting } = {}) {
   const gsrSites = gsrReporting && isMtdRange(range) ? locations.filter(isDrbLocation) : []
   const gsrIds = gsrSites.map(l => l.id).sort().join(',')
   const manualLocations = gsrSites.length ? locations.filter(l => !isDrbLocation(l)) : locations
@@ -14,6 +16,7 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
   const today = commonReportingToday(locations)
   const key = `${companyRead}:${today}:${ids}:${gsrIds}:${range?.start}:${range?.end}`
   const [state, setState] = useState({ key: null, entries: [], error: null })
+  const [mtd, setMtd] = useState({ key: null, rows: [], error: null })
   const [gsr, setGsr] = useState({ key: null, rows: [], error: null })
   useEffect(() => {
     let live = true
@@ -58,6 +61,21 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
     const stop = watchBudgetReport(load)
     return () => { live = false; stop() }
   }, [key, logs])
+  useEffect(() => {
+    let live = true
+    if (!financialReporting || !isMtdRange(range)) return
+    async function load() {
+      try {
+        const rows = await readPosMtd(supabase, locations, range.start, range.end)
+        if (live) setMtd({ key, rows, error: null })
+      } catch (error) {
+        if (live) setMtd({ key, rows: [], error: error.message })
+      }
+    }
+    load()
+    const stop = watchBudgetReport(load)
+    return () => { live = false; stop() }
+  }, [key, financialReporting])
   // One company-wide completed business date; never append today's partial logs.
   const manualIds = new Set(manualLocations.map(location => location.id))
   const result = selectPerformanceSources(logs.filter(row => manualIds.has(row.location_id)),
@@ -74,7 +92,20 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
     return { id: site.id, name: site.name, complete: days === expected,
       message: `DRB GSR membership coverage: ${days}/${expected} days.` }
   })
-  return { ...result, active: result.active || !!gsrIds, gsrReporting, cutoff: cutoff ?? result.cutoff, totals: [...result.totals, ...rows], daily: [...result.daily, ...rows],
-    notes: [...result.notes, ...notes], loading: result.active && state.key !== key || !!gsrIds && gsr.key !== key,
-    error: (state.key === key && state.error) || (gsr.key === key && gsr.error) || null }
+  const checkpoints = mtd.key === key ? mtd.rows : []
+  const selected = checkpointInputs(checkpoints, locations, range?.start, cutoff ?? result.cutoff)
+  const sourceNotes = [...result.notes, ...notes].filter(note => !selected.has(note.id))
+  for (const site of locations) {
+    const totals = selected.get(site.id)
+    if (!totals) continue
+    const through = totals.conversion?.through ?? totals.tw?.through ?? totals.revenue?.through
+    sourceNotes.push({ id: site.id, name: site.name, complete: through === (cutoff ?? result.cutoff),
+      message: `Financial MTD through ${through}.` })
+  }
+  return { ...result, active: result.active || !!gsrIds || selected.size > 0, gsrReporting, cutoff: cutoff ?? result.cutoff,
+    financialInputs: selected,
+    provisionalCheckpoints: provisionalPerformanceRows(checkpoints, cutoff ?? result.cutoff),
+    totals: applyDashboardCheckpoints([...result.totals, ...rows], selected), daily: [...result.daily, ...rows],
+    notes: sourceNotes, loading: result.active && state.key !== key || !!gsrIds && gsr.key !== key,
+    error: (state.key === key && state.error) || (gsr.key === key && gsr.error) || (mtd.key === key && mtd.error) || null }
 }

@@ -26,7 +26,7 @@ const Note = component('BudgetSourceNote', { React, ReportInformation: component
 
 test('Site Performance renders authoritative MTD and a collapsed source explanation, not covered logs', () => {
   const Table = component('SiteMetricTable', { ...kpiTableBindings(), React, useState: React.useState, ...helpers, ...colors, fmtNum,
-    useBudgetPerformance: () => source, BudgetSourceNote: Note, ExportMenu: () => null, fmtDateRange: () => 'October' })
+    useBudgetPerformance: () => source, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null, fmtDateRange: () => 'October' })
   const html = renderToStaticMarkup(React.createElement(Table, { data: logs, locations: [location], dateRange: range }))
   assert.match(html, /1,000/)
   assert.doesNotMatch(html, /9,999/)

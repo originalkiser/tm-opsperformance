@@ -1,3 +1,4 @@
+import { reportThresholdStatus } from './metricColors.js'
 import { budgetMonthStart, revenueMonthStart, shiftDate } from './budgetRevenue.js'
 import { scoreBudgetLocations } from './budgetScoring.js'
 import { reportedRevenuePace } from './budgetRevenueReporting.js'
@@ -23,16 +24,25 @@ export function completedBudgetReportPeriod(range, locations, now = new Date()) 
   return budgetReportPeriod(range ? { ...range, end: completedCutoff(range, today) } : null, today)
 }
 
-export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals }, reportingDate) {
+export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals, financialMtd }, reportingDate) {
   const month = budgetMonthStart(reportingDate)
   const entries = dailyEntries.filter(e => e.entry_date >= month && e.entry_date <= reportingDate)
-  const scoring = scoreBudgetLocations({ locations, targets, entries, balances: startingBalances, dailyGoals }, reportingDate)
+  const scoring = scoreBudgetLocations({ locations, targets, entries, balances: startingBalances, dailyGoals, financialMtd }, reportingDate)
   return scoring.rows.map(scoringResult => {
     const loc = scoringResult.loc
     const target = scoringResult.target
     const entry  = entries.filter(e => e.location_id === loc.id).sort((a, b) => b.entry_date.localeCompare(a.entry_date))[0]
     const yst    = yesterdayMetrics(entry, loc)
     const mtd    = mtdMetrics(entry, loc)
+    const official = scoringResult.financialInputs
+    if (official?.conversion) {
+      const [sales, opportunities] = official.conversion.value
+      mtd.conversion = opportunities > 0 ? sales / opportunities : null
+    }
+    if (official?.p_mix) {
+      const [premium, sales] = official.p_mix.value
+      mtd.pmix = sales > 0 ? premium / sales : sales === 0 ? 0 : null
+    }
     const revenue = scoringResult.revenueResult
     const historicalRevenue = scoringResult.historicalRevenue
     const rev    = reportedRevenuePace(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
@@ -40,6 +50,17 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
     const memPace = membershipPace(entry?.mtd_membership_actual, target?.starting_members, target?.membership_daily_growth, reportingDate)
     const plan = revenueDisplayPlan(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
     const formatting = reportMetricFormatting(entry, target, loc, reportingDate, plan, rev.reported)
+    if (official?.conversion || official?.p_mix) {
+      if (!formatting.mtdAvailable) {
+        if (!official.conversion) mtd.conversion = null
+        if (!official.p_mix) mtd.pmix = null
+      }
+      formatting.mtdAvailable = true
+      if (official.conversion) formatting.mtdConversion = reportThresholdStatus(
+        mtd.conversion, 'conv_yellow', loc.metric_thresholds, official.conversion.through === shiftDate(reportingDate, -1))
+      if (official.p_mix) formatting.mtdPmix = reportThresholdStatus(
+        mtd.pmix, 'pmix_green', loc.metric_thresholds, official.p_mix.through === shiftDate(reportingDate, -1))
+    }
     const cash = reportCash(entry, reportingDate)
     return { loc, target, entry, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }
   })

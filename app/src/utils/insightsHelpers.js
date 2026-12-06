@@ -15,22 +15,24 @@ export function agg(rows) {
   const gr  = rows.reduce((s, r) => s + toInt(r.google_reviews),  0)
   const mix = [0, 0], conv = [0, 0]
   for (const row of rows) {
-    const sales = toInt(row.memberships_sold)
-    if (!row.gsr) {
-      mix[0] += toInt(row.better) + toInt(row.best)
-      mix[1] += sales
-      conv[0] += sales
-      conv[1] += toInt(row.opportunities)
-      continue
+    if (row.checkpointConversion) {
+      conv[0] += row.checkpointConversion[0]
+      conv[1] += row.checkpointConversion[1]
     }
-    if (!Number.isInteger(row.memberships_sold)) continue
-    if (Number.isInteger(row.opportunities)) {
-      conv[0] += sales
-      conv[1] += row.opportunities
+    if (row.checkpointPmix) {
+      mix[0] += row.checkpointPmix[0]
+      mix[1] += row.checkpointPmix[1]
     }
-    if (Number.isInteger(row.premium_sold) && row.unclassified_sold === 0) {
-      mix[0] += row.premium_sold
-      mix[1] += sales
+    const sourceSales = row.mtdOriginalSales ?? row.memberships_sold
+    const sourceOpp = row.mtdOriginalOpportunities ?? row.opportunities
+    if (!row.skipConversion && (!row.gsr || Number.isInteger(sourceSales) && Number.isInteger(sourceOpp))) {
+      conv[0] += toInt(sourceSales)
+      conv[1] += toInt(sourceOpp)
+    }
+    if (!row.skipPmix && (!row.gsr || Number.isInteger(sourceSales)
+      && Number.isInteger(row.premium_sold) && row.unclassified_sold === 0)) {
+      mix[0] += row.gsr ? row.premium_sold : toInt(row.better) + toInt(row.best)
+      mix[1] += toInt(sourceSales)
     }
   }
   return {

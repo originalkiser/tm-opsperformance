@@ -36,7 +36,7 @@ export function competitionRanks(rows, scoreKey = 'score') {
   return new Map(sorted.map((r, i) => { if (r[scoreKey] !== previous) rank = i + 1; previous = r[scoreKey]; return [r.id, rank] }))
 }
 
-export function scoreBudgetLocations({ locations = [], targets = [], entries = [], balances = [], dailyGoals = null }, reportingDate) {
+export function scoreBudgetLocations({ locations = [], targets = [], entries = [], balances = [], dailyGoals = null, financialMtd = new Map() }, reportingDate) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(reportingDate) || new Date(reportingDate + 'T00:00:00Z').toISOString().slice(0, 10) !== reportingDate) throw new Error('Invalid reporting date')
   const businessDate = shiftDate(reportingDate, -1), elapsed = budgetDaysElapsed(reportingDate), month = budgetMonthStart(reportingDate)
   const eligible = locations.filter(l => l.show_budget_tracking && !l.exclude_from_reporting)
@@ -45,6 +45,7 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
   const validCounts = (entry, location) => !!entry && validTiers(entry) && count(entry.mtd_washes) != null
     && count(entry.mtd_redemptions) != null && Number(entry.mtd_redemptions) <= Number(entry.mtd_washes) && budgetWashOverrides(entry.mtd_wash_overrides, location) != null
   const rows = eligible.map(loc => {
+    const financialInputs = financialMtd.get(loc.id)
     const issues = [], componentIssues = {}, componentSources = {}
     const problem = (key, message) => { componentIssues[key] = message; issues.push(message) }
     const targetRows = targets.filter(t => t.location_id === loc.id && t.target_month === month)
@@ -86,6 +87,13 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
       revenueSourceError = error.message
       revenue = { complete: false, total: null, recordedTotal: null, missingDates: [], throughDate: businessDate, startingBalance: null }
     }
+    if (financialInputs?.revenue) {
+      const input = financialInputs.revenue
+      revenue = { complete: true, total: input.value / 100, recordedTotal: input.value / 100,
+        throughDate: input.through, startingBalance: null, source: input.source, missingDates: [] }
+      historical = null
+      revenueSourceError = null
+    }
     const reported = revenuePresentation(revenue, historical)
     const revenueReady = elapsed > 0 && revenue.complete && revenue.throughDate === businessDate && !revenueSourceError
     if (!revenueReady) issues.push(revenueSourceError ? `Revenue source invalid: ${revenueSourceError}` : `Revenue incomplete for ${businessDate}${reported.provisional ? '; provisional source through ' + reported.throughDate : ''}`)
@@ -101,8 +109,19 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     const washEntry = pick('washes', e => count(e.mtd_washes) != null)
     const memberEntry = pick('growth', e => count(e.mtd_membership_actual) != null)
     const ratingEntry = pick('rating', e => number(e.current_rating) != null && Number(e.current_rating) <= 5)
-    const metrics = conversionEntry ? mtdMetrics(conversionEntry, loc) : null
-    const pmixMetrics = pmixEntry ? mtdMetrics(pmixEntry, loc) : null
+    let metrics = conversionEntry ? mtdMetrics(conversionEntry, loc) : null
+    let pmixMetrics = pmixEntry ? mtdMetrics(pmixEntry, loc) : null
+    if (financialInputs?.conversion) {
+      const [sales, opportunities] = financialInputs.conversion.value
+      metrics = { conversion: opportunities > 0 ? sales / opportunities : null }
+      componentSources.conversion = { source: financialInputs.conversion.source, throughDate: financialInputs.conversion.through }
+    }
+    if (financialInputs?.p_mix) {
+      const [premium, sales] = financialInputs.p_mix.value
+      pmixMetrics = { plansSold: sales, pmix: sales > 0 ? premium / sales : null }
+      componentSources.pmix = { source: financialInputs.p_mix.source, throughDate: financialInputs.p_mix.through }
+    }
+    if (financialInputs?.tw) componentSources.washes = { source: financialInputs.tw.source, throughDate: financialInputs.tw.through }
     const conversionGoal = number(loc.metric_thresholds?.conv_yellow ?? DEFAULT_THRESHOLDS.conv_yellow)
     const pmixGoal = number(loc.metric_thresholds?.pmix_green ?? DEFAULT_THRESHOLDS.pmix_green)
     const currentMembers = count(memberEntry?.mtd_membership_actual), baseline = count(target?.starting_members), dailyGrowth = number(target?.membership_daily_growth)
@@ -124,7 +143,7 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     if (scoringRevenue == null) problem('revenue', 'No supported MTD revenue source; 0 points')
     if (components.conversion == null) problem('conversion', 'Conversion target/data unavailable or no retail opportunities; 0 points')
     if (components.pmix == null) problem('pmix', 'P-Mix target or tier counts unavailable; 0 points')
-    if (!washEntry) problem('washes', 'MTD wash count unavailable; 0 points')
+    if (!washEntry && !financialInputs?.tw) problem('washes', 'MTD wash count unavailable; 0 points')
     if (components.revenuePlan == null) problem('revenuePlan', 'Revenue-to-plan unavailable: missing revenue/positive goal or no elapsed days; 0 points')
     if (target?.membership_goal === null && baseline == null) problem('growth', 'Membership baseline pending; growth category unavailable')
     else if (components.growth == null) problem('growth', expectedGrowth === 0 ? 'Expected net growth is zero; 0 points (no division by zero)' : 'Current members, month-start members or net-growth target unavailable; 0 points')
@@ -134,7 +153,7 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     const oldScore = latest ? computeScore({ yesterdayConv: oldYesterday.conversion, mtdConv: oldMetrics.conversion, mtdPmix: oldMetrics.pmix, membershipProgressRatio: oldMem.progressRatio, currentRating: latest.current_rating }) : null
     return { id: loc.id, site: loc.name, entry, loc, reportingDate, businessDate, lastEntryDate: latest?.entry_date ?? null,
       membershipPending: target?.membership_goal === null && baseline == null, oldScore, oldDate: latest?.entry_date, components, componentIssues, componentSources, issues,
-      candidate: true, target, revenueResult: revenue, historicalRevenue: historical ?? null, revenueSourceError, revenue: revenueReady ? revenue.total : null, scoringRevenue, washes: washEntry ? Number(washEntry.mtd_washes) : null,
+      candidate: true, target, financialInputs, revenueResult: revenue, historicalRevenue: historical ?? null, revenueSourceError, revenue: revenueReady ? revenue.total : null, scoringRevenue, washes: financialInputs?.tw?.value ?? (washEntry ? Number(washEntry.mtd_washes) : null),
       reportedRevenue: reported.amount, reportedThrough: reported.throughDate, provisionalRevenue: reported.provisional,
       growth, expectedGrowth, expectedRevenue, conversionGoal, pmixGoal,
       completeness: { entryPresent: !!entry, dailyEntryComplete, missingEntryFields,

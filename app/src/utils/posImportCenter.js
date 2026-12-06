@@ -1,11 +1,14 @@
+import { financialCutoff, savePosMtd } from './posMtd.js'
 import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
-import { drbLocationCodes, parseDailyDrb, parseMicrologic } from './dailyPosImport.js'
+import { drbLocationCodes, matchPosLocations, parsePosFinancialWorkbook } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
-import { commitPosWorkbook, fileDigest, POS_START, preparePosWorkbook, readStoredPos } from './posImportStorage.js'
+import { commitPosWorkbook, fileDigest, POS_START, posDocument, preparePosWorkbook, readStoredPos } from './posImportStorage.js'
 import { classifyMembershipProducts, kioskUsername, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
   gsr: 'Daily GSR',
+  'gsr-mtd': 'MTD Financial / GSR',
+  'gsr-provisional': 'Daily Financial / Provisional',
   'drb-membership': 'DRB Employee Sales Attribution',
   'mla-activity': 'MLA Unlimited Detailed',
   'mla-commissions': 'MLA Sales Commissions',
@@ -17,10 +20,10 @@ export async function inspectImportWorkbook(file) {
   const sheets = await readWorkbookSheets(bytes)
   const rows = sheets[0].rows
   const scope = membershipWorkbookScope(rows)
-  return {
-    sha: await fileDigest(bytes), scope,
-    ...(scope ? { rows } : { report: sheets.length === 1 ? parseMicrologic(rows) : parseDailyDrb(sheets, file.name) }),
-  }
+  const sha = await fileDigest(bytes)
+  if (scope) return { sha, scope, rows }
+  const { period, rows: report } = parsePosFinancialWorkbook(sheets, file.name)
+  return { sha, scope, period, report }
 }
 
 async function rpc(client, name, args) {
@@ -30,7 +33,38 @@ async function rpc(client, name, args) {
 }
 
 export async function previewImportWorkbook(client, file, locations, inspected, options = {}) {
+  if (!inspected.scope && inspected.period) {
+    const { period, report, sha } = inspected
+    const system = report[0]?.system
+    const matched = matchPosLocations(report, locations)
+    const usable = matched.filter(row => row.location && row.metrics && row.reportMetrics)
+    const cutoff = financialCutoff(system, period, usable.map(row => row.location))
+    if (period.kind !== 'daily' || cutoff.provisional.length) {
+      const blocked = period.start < POS_START ? 'Choose an MTD report from November 2026 onward.'
+        : cutoff.future.length ? 'The workbook ends after a location’s current business date.'
+          : matched.length !== usable.length ? 'Resolve the workbook’s locations and source rows before saving.' : null
+      const repeat = !blocked && await rpc(client, 'pos_mtd_seen', { p_sha: sha })
+      return {
+        repeat, kind: period.kind === 'mtd' ? 'gsr-mtd' : 'gsr-provisional', start: period.start, end: period.end, sites: usable.map(row => row.location.name),
+        count: usable.length, blocked,
+        request: { filename: file.name, sha, system, period, rows: usable.map(row =>
+          ({ locationId: row.location.id, sourceId: row.sourceId, document: posDocument(row) })) },
+        notes: [
+          period.generatedTime ? `Generated ${period.generatedDate} at ${period.generatedTime}`
+            : period.requestedEnd ? `Requested cutoff: ${period.requestedEnd}` : null,
+          cutoff.provisional.length
+            ? `${cutoff.provisional.length} provisional locations · visible in current performance, excluded from official scoring.`
+            : 'Completed MTD period · daily source records will be retained.',
+          ...matched.flatMap(row => [...(row.warnings ?? []), ...(row.financialWarnings ?? [])].map(warning =>
+            `${row.location?.name ?? row.sourceId}: ${warning}`)),
+        ].filter(Boolean),
+      }
+    }
+  }
   if (!inspected.scope) {
+    if (inspected.period && await rpc(client, 'pos_mtd_seen', { p_sha: inspected.sha })) {
+      return { kind: 'gsr-provisional', start: inspected.period.start, end: inspected.period.end, repeat: true }
+    }
     const workbook = await preparePosWorkbook(client, file, locations, inspected)
     const { day, candidates, issues, storageError } = workbook
     const recorded = await rpc(client, 'pos_import_center_seen', { p_kind: 'gsr', p_sha: inspected.sha, p_start: day, p_end: day })
@@ -137,6 +171,7 @@ export function supersededCommissionJobs(jobs) {
 export async function saveImportWorkbook(client, job) {
   if (!importJobReady(job)) throw new Error('Finish this workbook’s review before saving.')
   const { kind, workbook, request } = job.preview
+  if (kind === 'gsr-mtd' || kind === 'gsr-provisional') return savePosMtd(client, request)
   async function save(p_payload) {
     const args = { p_file_name: job.file.name, p_payload }
     const outcome = kind === 'drb-membership'

@@ -1,3 +1,4 @@
+import ProvisionalMtd from './ProvisionalMtd'
 import '../styles/performanceTable.css'
 import BudgetScoreDetails, { formatBudgetScore } from './BudgetScoreDetails'
 import { displayMoney, displayCount } from '../utils/budgetDisplay'
@@ -49,7 +50,10 @@ const budgetCell = (r, key) => key === 'rank' ? r.rank ?? 'Unranked'
 
 export default function SiteMetricTable({ data, locations, dateRange, title = 'Site Performance', companyRead = false, netMembers, tableId }) {
   const source = useBudgetPerformance(data, locations, dateRange, { companyRead, gsrReporting: tableId === 'dashboard-mtd' })
-  return <PerformanceTable source={source} locations={locations} dateRange={dateRange} title={title} netMembers={netMembers} tableId={tableId} />
+  return <>
+    <ProvisionalMtd rows={source.provisionalCheckpoints} locations={locations} />
+    <PerformanceTable source={source} locations={locations} dateRange={dateRange} title={title} netMembers={netMembers} tableId={tableId} />
+  </>
 }
 
 // Shared compact, sortable presentation; source selection stays outside the table.

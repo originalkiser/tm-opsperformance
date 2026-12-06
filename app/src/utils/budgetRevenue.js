@@ -22,7 +22,7 @@ export function revenuePresentation(revenue, historical) {
   if (historical && usesReportedMtd(historical.entryDate) && revenueCents(historical.amount) != null) return { amount: Number(historical.amount),
     throughDate: shiftDate(historical.entryDate, -1), reportingDate: historical.entryDate, provisional: false, source: 'reported MTD' }
   if (revenue.complete) return { amount: revenue.total, throughDate: revenue.throughDate,
-    reportingDate: shiftDate(revenue.throughDate, 1), provisional: false, source: 'automatic' }
+    reportingDate: shiftDate(revenue.throughDate, 1), provisional: false, source: revenue.source ?? 'automatic' }
   if (revenue.startingBalance) return { amount: Number(revenue.startingBalance.amount),
     throughDate: revenue.startingBalance.cutoff_business_date,
     reportingDate: shiftDate(revenue.startingBalance.cutoff_business_date, 1), provisional: true, source: 'verified balance' }
