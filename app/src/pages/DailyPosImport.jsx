@@ -55,7 +55,7 @@ function Comparison({ row }) {
     {row.system === 'DRB' && !row.provisionalFinancial && !row.financialWarnings?.length && row.metrics.reportBalance === 0 &&
       <p className="my-2 text-sm font-medium">DRB revenue reconciled to a zero report balance and matching POS cash.</p>}
     {row.system === 'DRB' && <p className="my-2 text-sm">
-      POS conversion excludes Government Car, Police Wash, and Employee Wash activity. The manual Budget Tracking calculation uses Total Washes.
+      POS conversion excludes Government Car, Police Wash, and Employee Wash activity. Budget Tracking Simple Reporting divides memberships sold by total washes less member redemptions.
     </p>}
     {!saved && <p className="my-2 text-sm">{row.managerMissing
       ? 'No saved Budget Tracking entry for this site and business date.' : 'Budget Tracking comparison unavailable.'}</p>}

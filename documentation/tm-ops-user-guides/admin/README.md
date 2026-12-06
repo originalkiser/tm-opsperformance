@@ -56,6 +56,8 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 | Membership review and legacy reconciliation | Open the existing reconciliation workspace. Review imports, identity aliases, unresolved names and historical corrections. Authorized reviewers make approved attribution corrections separately from product tiers or new import confirmation. |
 | Monthly Budget & Goals | Move through months, use Edit for eligible site targets, or Import Monthly Budget to choose the finance workbook. Preview site/target changes, review openings and explicit replacements, approve the proposal and confirm. Conflicts require a fresh preview. Review Recent edits after save. |
 
+The DRB conversion in the **Budget Tracking** column in the daily POS preview uses Budget Tracker Simple Reporting. It divides saved memberships sold by saved total washes less saved member redemptions. Conversion is unavailable when an input is missing or there are no opportunities. The imported report column uses its own calculation.
+
 ### POS coverage statuses
 
 | Status | Action |
