@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import ExcelJS from 'exceljs'
-import { coverageRows, groupImportDates, importJobReady, inspectImportWorkbook, previewImportWorkbook, saveImportWorkbook, supersededCommissionJobs } from '../src/utils/posImportCenter.js'
+import { coverageRows, groupImportDates, importJobReady, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../src/utils/posImportCenter.js'
 
 async function workbook(name, rows) {
   const book = new ExcelJS.Workbook()
@@ -98,7 +98,7 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
     ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
-    coverageRows, groupImportDates, importJobReady, importTypes, supersededCommissionJobs,
+    coverageRows, groupImportDates, importJobReady, importTypes, readDrbGsrZeroEvidence, supersededCommissionJobs,
     supabase: { rpc: async () => ({ data: { coverage: [], failures: [], history: [], reviewer: true } }) },
     inspectImportWorkbook: async file => { seen.push(file.name); return { sha: file.digest } },
     previewImportWorkbook: async () => ({ kind: 'gsr', start: '2026-11-23', end: '2026-11-23', count: 1 }),
@@ -240,4 +240,31 @@ test('Unlimited Detailed confirmation applies only to its exact site and day', (
     commission_periods: [{ location_id: cape, starts: day, ends: day, units: 0, gross: 1, refunds: 1 }],
   }, day, day, now)
   assert.equal(offset.status, 'Current')
+})
+
+
+test('bulk reconciliation accepts explicit validated ARM zeros without overriding a conflict or inferring receipts', async () => {
+  const day = '2026-12-01'
+  const sites = ['explicit-a', 'explicit-b', 'no-arm-section', 'conflict', 'net-zero', 'incomplete']
+  const coverage = sites.map(location_id => ({ location_id, kind: 'drb-membership', timezone: 'America/Chicago', ranges: [] }))
+  const report = { reviewer: true, coverage, gsr_sales: sites.map(location_id => ({ location_id, day, sales: 0 })),
+    drb_sales: [{ location_id: 'conflict', day, saved: 2 }] }
+  const saved = (location_id, quantities, validation = 'validated') => ({ location_id, business_date: day, system: 'DRB',
+    validation, document: { metrics: { memberships: 0 }, sources: { memberships: quantities.map(quantity => ({ quantity })) } } })
+  const calls = []
+  const client = { async rpc(name, args) {
+    calls.push([name, args])
+    return { data: [saved('explicit-a', [0]), saved('explicit-b', [0]), saved('no-arm-section', []),
+      saved('conflict', [0]), saved('net-zero', [1, -1]), saved('incomplete', [0], 'incomplete')] }
+  } }
+  const drb_gsr_zero = await readDrbGsrZeroEvidence(client, report, day, day)
+  const rows = coverageRows({ ...report, drb_gsr_zero }, day, day, new Date('2026-12-04T12:00:00Z'))
+  assert.deepEqual(calls, [['pos_daily_report', { p_start: day, p_end: day, p_offset: 0 }]])
+  assert.deepEqual(rows.map(row => row.reconciledZeros.length), [1, 1, 0, 0, 0, 0])
+  assert.deepEqual(rows.slice(0, 2).map(row => row.status), ['Confirmed Zero Activity', 'Confirmed Zero Activity'])
+  assert.deepEqual(rows.slice(2).map(row => row.status), Array(4).fill('Unverified'))
+  assert.deepEqual(rows[3].differences, [{ start: day, end: day, expected: 0, saved: 2 }])
+  assert.equal(report.drb_receipts, undefined)
+  assert.deepEqual(await readDrbGsrZeroEvidence(client, { ...report, reviewer: false }, day, day), [])
+  assert.equal(calls.length, 1)
 })

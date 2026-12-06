@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
 import { POS_START } from '../utils/posImportStorage'
-import { coverageRows, groupImportDates, importJobReady, importTypes, inspectImportWorkbook, previewImportWorkbook, saveImportWorkbook, supersededCommissionJobs } from '../utils/posImportCenter'
+import { coverageRows, groupImportDates, importJobReady, importTypes, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../utils/posImportCenter'
 
 const panel = 'min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const control = 'min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
@@ -28,8 +28,10 @@ const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.ne
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
 
 function Coverage({ rows }) {
+  const reconciled = rows.reduce((count, row) => count + row.reconciledZeros.length, 0)
   const dateList = days => dates(groupImportDates(days))
   return <div role="region" aria-label="Import coverage" tabIndex={0} className="report-table-scroll">
+    {reconciled > 0 && <p className="px-3 py-2 text-sm">{reconciled} DRB location-days automatically reconciled from verified GSR zeros.</p>}
     <table className="report-table text-left text-sm">
       <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} data-report-key={label === 'Location' || undefined} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
@@ -38,6 +40,7 @@ function Coverage({ rows }) {
         <td className="report-detail px-3 py-2">
           <span className={`inline-block rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span>
           <span className="ml-1 text-[11px]">Covered: {dateList(row.covered)}</span>
+          {!!row.reconciledZeros.length && <div>Verified ARM Plans Sold zero: {dateList(row.reconciledZeros)}</div>}
           {!!row.zeroActivity.length && <div>Confirmed Zero Activity: {dateList(row.zeroActivity)}</div>}
           {!!row.closed.length && <div>Closed: {dateList(row.closed)}</div>}
         </td>
@@ -51,10 +54,20 @@ function Coverage({ rows }) {
         <td className="report-detail px-3 py-2">{row.reconciliationStatus ? <details>
           <summary className={`cursor-pointer rounded px-2 py-1 font-semibold ${badge[row.reconciliationStatus]}`}>{row.reconciliationStatus}</summary>
           <ul className="mt-1 space-y-1">{row.differences.map(item => <li key={item.start}>
-            {dates([item])} · Saved {item.saved}
-            {Number.isInteger(item.expected) && `, GSR ${item.expected}`}
+            {dates([item])} · {row.kind === 'drb-membership' ? 'Saved transactions' : 'Saved'} {item.saved}
+            {Number.isInteger(item.expected) && `, ${row.kind === 'drb-membership' ? 'ARM Plans Sold' : 'GSR'} ${item.expected}`}
             {Number.isInteger(item.receiptRows) && `, receipt ${item.receiptRows}`}
+            {row.kind === 'drb-membership' && Number.isInteger(item.expected) && item.expected !== item.saved &&
+              <span> · {Math.abs(item.expected - item.saved)} {item.expected > item.saved ? 'fewer saved' : 'more saved'}</span>}
           </li>)}</ul>
+          {row.kind === 'drb-membership' && <p className="mt-2 text-xs">
+            Compare the site and date in both originals. If a source is incomplete or wrong, upload the corrected workbook using the original business dates. Saved employee transactions remain in place.
+            {' '}<a href="#pos-upload-heading" className="underline" onClick={event => {
+              event.preventDefault()
+              document.getElementById('pos-upload-heading')?.scrollIntoView({ block: 'start' })
+              document.getElementById('pos-workbook-files')?.focus({ preventScroll: true })
+            }}>Go to workbook upload</a>
+          </p>}
         </details> : '—'}</td>
       </tr>)}</tbody>
     </table>
@@ -246,10 +259,15 @@ export default function PosImportCenter() {
     if (!authorized || !start || !end || start > end || start < POS_START || end > shiftDate(start, 92)) return
     let current = true
     setReportError('')
-    supabase.rpc('pos_import_center_coverage_report', { p_start: start, p_end: end, p_offset: page * 100 }).then(({ data, error }) => {
+    supabase.rpc('pos_import_center_coverage_report', { p_start: start, p_end: end, p_offset: page * 100 }).then(async ({ data, error }) => {
       if (!current) return
       if (error || !data) setReportError('Coverage and unified history could not be loaded. Verify the Import Center database update and your access, then refresh.')
-      else setReport({ key: reportKey, data })
+      else {
+        let drb_gsr_zero = [], zeroCheckFailed = false
+        try { drb_gsr_zero = await readDrbGsrZeroEvidence(supabase, data, start, end) }
+        catch { zeroCheckFailed = true }
+        if (current) setReport({ key: reportKey, data: { ...data, drb_gsr_zero, zeroCheckFailed } })
+      }
     }).catch(() => {
       if (current) setReportError('Coverage and unified history could not be loaded.')
     })
@@ -344,7 +362,7 @@ export default function PosImportCenter() {
       <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
       <div className="rounded-lg border border-dashed border-tm-blue p-3 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
         <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
-          <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
+          <input id="pos-workbook-files" className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
         </label>
       </div>
       {jobs.length > 0 && <>
@@ -368,7 +386,8 @@ export default function PosImportCenter() {
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Reconciliation compares saved counts with GSR separately.</p></ReportInformation>
+      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB zero sales are verified in bulk from explicit ARM Plans Sold zeros with no conflicting saved rows. This verifies the count and leaves any membership workbook receipt history intact. Reconciliation compares saved counts with GSR separately.</p></ReportInformation>
+      {data?.zeroCheckFailed && <p role="status">DRB GSR zero evidence could not be loaded. Refresh to try again.</p>}
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}
       {data?.reviewer && <MlaZeroActivity locations={data.coverage.filter(row => row.kind === 'mla-activity')
