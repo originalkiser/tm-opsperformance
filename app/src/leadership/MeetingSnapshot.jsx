@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
 import useBudgetReport from '../hooks/useBudgetReport'
 import { shiftDate } from '../utils/budgetRevenue.js'
@@ -16,13 +17,15 @@ const number = new Intl.NumberFormat('en-US')
 const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms', 'Membership sales', number], ['rpc', 'RPC', money]]
 
 function CapturePeriod({ locations, range, capture, market }) {
+  const { profile } = useAuth()
+  const canReadPos = profile?.role === 'admin'
   const month = range.label === 'MTD' && range.end >= range.start
   const budgetSites = useMemo(() => locations.filter(site => site.show_budget_tracking), [locations])
   const preset = month ? 'month_to_date' : 'custom'
   const { supported, reportingDate } = completedBudgetReportPeriod({ ...range, preset }, locations)
   const useMtdBudget = market ? supported : month
   const budget = useBudgetReport(budgetSites, useMtdBudget ? (market ? reportingDate : shiftDate(range.end, 1)) : null)
-  const sources = useSitePerformanceSources(locations, range, true, market && useMtdBudget && !budget.error, market)
+  const sources = useSitePerformanceSources(locations, range, canReadPos, market && useMtdBudget && !budget.error, market, !canReadPos)
   useEffect(() => {
     if (!sources || range.end < range.start || (useMtdBudget && budget.loading)) return
     const sites = buildSitePerformance({

@@ -459,7 +459,7 @@ test('consolidated table exports one total revenue column and recalculates the v
   h.unmount()
 })
 
-test('Site Performance uses the same Budget MTD figures even when POS and Daily Log disagree', () => {
+test('Site Performance uses POS revenue and preserves Budget MTD activity and scoring', () => {
   const data = fixture()
   const range = { preset: 'month_to_date', start: '2026-12-01', end: '2026-12-02' }
   data.locations[1].opportunities_formula = 'detailed'
@@ -485,7 +485,8 @@ test('Site Performance uses the same Budget MTD figures even when POS and Daily 
     assert.equal(displayed.opp, budget.mtd.retail)
     assert.equal(displayed.conversion, budget.mtd.conversion)
     assert.equal(displayed.p_mix, budget.mtd.pmix)
-    assert.equal(displayed.revenue, budget.rev.reported.amount)
+    assert.equal(displayed.revenue, 150)
+    assert.equal(budget.rev.reported.amount, 843)
     assert.equal(displayed.retailRevenue, 100)
     assert.deepEqual(displayed.coverage.tw.sources, ['Budget Tracker'])
     assert.deepEqual(displayed.coverage.retailRevenue.sources, ['POS'])

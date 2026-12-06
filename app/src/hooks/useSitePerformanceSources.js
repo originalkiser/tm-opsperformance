@@ -6,20 +6,7 @@ import { loadPerformanceLogs } from '../utils/dashboardPerformance.js'
 import { posDateChunks, readPosTargets } from '../utils/posPerformance.js'
 import { readStoredPos, POS_START } from '../utils/posImportStorage.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
-
-async function readBudgetEntries(locations, start, end) {
-  const ids = locations.filter(location => location.show_budget_tracking).map(location => location.id)
-  if (!ids.length) return []
-  const rows = []
-  for (let offset = 0; ; offset += 250) {
-    const { data, error } = await supabase.from('budget_daily_entries').select('*')
-      .in('location_id', ids).gte('entry_date', shiftDate(start, 1)).lte('entry_date', shiftDate(end, 1))
-      .order('entry_date').order('location_id').range(offset, offset + 249)
-    if (error || !data) throw new Error('Budget Tracker daily entries could not be loaded.')
-    rows.push(...data)
-    if (data.length < 250) return rows
-  }
-}
+import { readBudgetRevenueEntries, readDailyPosRevenue } from '../utils/financialRevenueRead.js'
 
 async function readOpeningMemberships(locations, start) {
   const ids = locations.filter(location => location.show_budget_tracking).map(location => location.id)
@@ -36,9 +23,9 @@ async function readPosRange(start, end) {
   return rows
 }
 
-export default function useSitePerformanceSources(locations, { start, end, provisionalEnd }, canReadPos, usesBudgetReport, includeMembershipGrowth = false) {
+export default function useSitePerformanceSources(locations, { start, end, provisionalEnd }, canReadPos, usesBudgetReport, includeMembershipGrowth = false, scopedRevenue = false) {
   const ids = locations.map(location => location.id).sort().join(',')
-  const key = JSON.stringify([ids, start, end, provisionalEnd, canReadPos, usesBudgetReport, includeMembershipGrowth])
+  const key = JSON.stringify([ids, start, end, provisionalEnd, canReadPos, usesBudgetReport, includeMembershipGrowth, scopedRevenue])
   const [state, setState] = useState(null)
   useEffect(() => {
     if (!ids || end < start && !provisionalEnd) return
@@ -49,10 +36,11 @@ export default function useSitePerformanceSources(locations, { start, end, provi
         provisional: provisionalEnd ? readPosMtd(supabase, locations, posStart, provisionalEnd) : [],
         checkpoints: readPosMtd(supabase, locations, posStart, end),
         records: canReadPos ? readPosRange(posStart, end) : [],
+        ...(scopedRevenue ? { revenueRecords: readDailyPosRevenue(supabase, locations, posStart, end) } : {}),
         goals: end < start ? [] : readPosTargets(supabase, locations, start, end),
         logs: end < start ? [] : loadPerformanceLogs(supabase, locations, { start, end }),
         entries: end < start || usesBudgetReport && !includeMembershipGrowth ? []
-          : readBudgetEntries(locations, includeMembershipGrowth ? shiftDate(start, -1) : start, end),
+          : readBudgetRevenueEntries(supabase, locations, includeMembershipGrowth ? shiftDate(start, -1) : start, end, '*'),
         openingMemberships: includeMembershipGrowth ? readOpeningMemberships(locations, start) : [],
       }
       return Promise.allSettled(Object.values(sources)).then(results => {
@@ -62,7 +50,7 @@ export default function useSitePerformanceSources(locations, { start, end, provi
           const result = results[index]
           if (result.status === 'fulfilled') return [name, result.value]
           errors.push(name === 'records' ? 'Imported POS results could not be loaded. Showing available TM Ops fallback.' : result.reason.message)
-          return [name, []]
+          return [name, name === 'revenueRecords' ? undefined : []]
         }))
         setState({ key, ...data, errors })
       })

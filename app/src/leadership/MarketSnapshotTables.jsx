@@ -103,7 +103,7 @@ export function MarketCompliance({ table }) {
 export function MarketReportInformation({ revised = false }) {
   return <ReportInformation>
     {revised ? <>
-    <p>Retail Washes and Member Penetration use matching wash coverage. Wash Revenue and plan variance use dates with matching inputs. An asterisk marks available totals with partial coverage.</p>
+    <p>Retail Washes and Member Penetration use matching wash coverage. Wash Revenue uses Site Performance total revenue. Plan variance compares actuals with targets for matching dates. An asterisk marks available totals with partial coverage.</p>
     <p>Member Growth % and Net New Daily Members use active membership balances from Budget Tracker. Weekend Push can include provisional Friday financials.</p>
     <p>Expand a location for checklist and morning entry details. Weekly compliance follows the checklist deadlines in effect at the time.</p>
     </> : <>

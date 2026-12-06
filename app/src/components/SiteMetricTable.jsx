@@ -49,7 +49,10 @@ const budgetCell = (r, key) => key === 'rank' ? r.rank ?? 'Unranked'
   : key === 'rating' ? r.rating ?? '—' : displayCount(r[key])
 
 export default function SiteMetricTable({ data, locations, dateRange, title = 'Site Performance', companyRead = false, netMembers, tableId }) {
-  const source = useBudgetPerformance(data, locations, dateRange, { companyRead, gsrReporting: tableId === 'dashboard-mtd' })
+  const { profile } = useAuth()
+  const source = useBudgetPerformance(data, locations, dateRange, {
+    companyRead, gsrReporting: tableId === 'dashboard-mtd', revenueSiteId: profile?.location_id,
+  })
   return <>
     <ProvisionalMtd rows={source.provisionalCheckpoints} locations={locations} />
     <PerformanceTable source={source} locations={locations} dateRange={dateRange} title={title} netMembers={netMembers} tableId={tableId} />
@@ -66,8 +69,9 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const sort = config.sort
   const toggleSort = col => update(previous => ({ ...previous, sort: { col, dir: previous.sort.col === col && previous.sort.dir === 'desc' ? 'asc' : 'desc' } }))
   const dashboard = tableId === 'dashboard-today' || tableId === 'dashboard-mtd'
+  const dashboardRevenue = !!source.revenueBySite
   const showNet = netMembers !== undefined
-  const baseColumns = KPI_COLUMNS.filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key)) && (c.key !== 'nm' || showNet))
+  const baseColumns = KPI_COLUMNS.filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key) || dashboardRevenue && c.key === 'revenue') && (c.key !== 'nm' || showNet))
   const allColumns = consolidated ? [
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
@@ -75,7 +79,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
           : c.key === 'opp' ? { ...c, label: 'Retail Washes' }
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
-  ] : baseColumns
+  ] : baseColumns.map(c => dashboardRevenue && c.key === 'revenue' ? { ...c, budget: false, money: true } : c)
   const siteById = new Map(source.sites?.map(site => [site.location.id, site]))
   const columns = visibleColumns(allColumns, config)
   const budgetById = new Map((budgetRows || []).map(r => [r.loc.id, r]))
@@ -88,6 +92,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const budget = budgetById.get(loc.id)
     const site = siteById.get(loc.id)
     const selected = site && summarizeSitePerformance([site])
+    const financial = source.revenueBySite?.get(loc.id)
     const leader = source.sellers?.[loc.id]
     return {
       id: loc.id,
@@ -107,15 +112,16 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         ...selected, opp: selected.retailWashes, coverage: { ...selected.coverage, opp: selected.coverage.retailWashes }, site, leader,
         members: site.members, rating: site.rating,
         seller: leader ? leader.names.join(' / ') : null,
-        revenuePct: site.showFinancialCutoff && selected.revenue != null && Number(budget?.target?.revenue_goal) > 0
-          ? selected.revenue / Number(budget.target.revenue_goal) : budget?.rev.pct ?? null,
+        revenuePct: selected.revenue != null && Number(budget?.target?.revenue_goal) > 0
+          ? selected.revenue / Number(budget.target.revenue_goal) : null,
         missing: false,
       } : {}),
+      ...(dashboardRevenue ? { revenue: financial?.revenue ?? null, coverage: { revenue: financial?.coverage } } : {}),
       thresholds: loc.metric_thresholds,
       status: source.statuses?.[loc.id],
       provisional: selected
         ? ['revenue', 'tw', 'mw', 'ms', 'opp', 'p_mix', 'conversion'].some(key => selected.coverage[key].days < site.expected)
-        : source.notes.some(n => n.id === loc.id && !n.complete),
+        : source.notes.some(n => n.id === loc.id && !n.complete) || !!financial && financial.coverage.days < financial.coverage.expected,
     }
   })
   const filtered = columns.some(c => activeFilter(config.filters[c.key], c))
@@ -132,6 +138,16 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const known = selected.map(r => r.nm).filter(v => v !== null)
     const metrics = consolidated ? summarizeSitePerformance(selected.map(row => row.site))
       : agg(dayData.filter(r => ids.has(r.location_id)))
+    if (dashboardRevenue) {
+      const covered = selected.filter(row => row.coverage?.revenue)
+      const known = covered.filter(row => row.revenue != null)
+      metrics.revenue = known.length ? known.reduce((n, row) => n + row.revenue, 0) : null
+      metrics.coverage = { revenue: {
+        days: covered.reduce((n, row) => n + row.coverage.revenue.days, 0),
+        expected: covered.reduce((n, row) => n + row.coverage.revenue.expected, 0),
+        sources: [...new Set(covered.flatMap(row => row.coverage.revenue.sources))],
+      } }
+    }
     return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
       coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
       incomplete: selected.some(r => r.missing || r.provisional),
@@ -141,7 +157,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const totals = summarize(rows), filteredTotals = summarize(displayedRows)
   const fullLabel = filtered ? (incomplete ? 'Full-data provisional subtotal' : 'Full-data totals') : incomplete ? 'Provisional subtotal' : 'Totals'
   const filteredLabel = filteredTotals.incomplete ? 'Filtered provisional subtotal' : 'Filtered subtotal'
-  const isSelectedMetric = c => consolidated && !c.budget && !['name', 'nm'].includes(c.key)
+  const isSelectedMetric = c => consolidated && !c.budget && !['name', 'nm'].includes(c.key) || dashboardRevenue && c.key === 'revenue'
   const coverageLabel = (row, key) => {
     const coverage = row.coverage?.[key]
     const through = ['netNewDaily', 'memberGrowthPct'].includes(key) && row.growthThrough
@@ -172,7 +188,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     return {
       filename: `${daily ? 'todays-performance' : title === 'MTD Performance' ? 'mtd-performance' : 'site-performance'}_${dateRange.start}_to_${dateRange.end}${visible ? '_visible' : ''}`,
       title,
-      subtitle: fmtDateRange(dateRange.start, dateRange.end) + (source.active ? ' — Budget Tracking priority; stale/missing sites make totals provisional' : '')
+      subtitle: fmtDateRange(dateRange.start, dateRange.end) + (dashboardRevenue ? ' — POS-first completed-day revenue' : source.active ? ' — Stale or missing inputs make totals provisional' : '')
         + (visible && filtered ? ` — Filtered: ${displayedRows.length} of ${rows.length} locations; companywide ranks unchanged` : ''),
       columns: fields.map(({ label, exportType }) => ({ label, type: exportType })),
       rows: exportRows.map(r => fields.map(c => {
@@ -192,7 +208,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const selectedCell = (row, c, cls) => {
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
-    const fallback = coverage?.sources.some(source => source !== 'POS' && source !== 'DRB GSR' && c.key !== 'target')
+    const fallback = coverage?.sources.some(source => /Budget Tracker|Daily Log/.test(source) && c.key !== 'target')
     const title = c.key === 'gr' && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
       : c.key === 'seller' && row.leader
       ? `${row.leader.verified}/${row.site.expected} supported attribution days · ${row.leader.unresolved} unresolved attributions`

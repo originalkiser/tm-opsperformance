@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+The Dashboard MTD Revenue column uses completed business dates and your financial reporting scope. Supported POS revenue takes precedence over Budget Tracker revenue.
+
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
 | Navigation | Controls and purpose | Access and conditional behavior |

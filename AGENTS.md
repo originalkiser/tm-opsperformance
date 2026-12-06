@@ -22,3 +22,9 @@ For every TM Ops feature PR, update the affected Administrator and Store Manager
 
 - In daily and MTD financial exports, classify an Unlimited Signup with a blank product and a printed unit price of exactly $40.00 as Best. Preserve the original label, unit price, amount, and quantity. Apply the rule only to that Micrologic section and use verified original workbook evidence for historical documents missing the price. Leave other blank prices and unknown products unresolved.
 - Beaches USA House Acct is excluded from Micrologic signup sales, the conversion numerator, sold P-Mix, and employee sales or commissions. Its Unlimited Redemption activity remains in redemptions and member washes, and therefore reduces conversion opportunities. Classify it as Non-Tier for redemption P-Mix. Retain original source rows, financial revenue and employee attribution.
+
+## Financial revenue source hierarchy
+
+- Site Performance, Dashboard MTD and new Leadership snapshots share the POS-first revenue selector for DRB and Micrologic. Use supported POS financial checkpoints only when the entire covered interval fits the selected business dates. Fill uncovered dates with supported current daily POS revisions or daily financial receipts.
+- Use saved Budget Tracker revenue only where supported POS coverage is unavailable. A saved Budget Tracker zero never supersedes valid POS revenue. A supported POS zero is a real observation. Only use a cumulative Budget Tracker balance when its interval does not overlap selected POS revenue. Never prorate checkpoints, invent daily values, or add overlapping totals.
+- Dashboard MTD keeps its completed-business-date cutoff and existing reporting scope. Site Performance and new Leadership snapshots can show compatible provisional financials with the provisional status visible. Keep official scoring rules, Budget Tracker goals and membership balances, cash reconciliation, and finalized Leadership snapshots intact.
