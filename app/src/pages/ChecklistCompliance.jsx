@@ -6,18 +6,21 @@ import NavBar from '../components/NavBar'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { localChecklistDate, weeklyCycleCutover } from '../utils/checklistRules'
-import { complianceTemplates, complianceStatusLabels, complianceRange, fetchChecklistCompliance, selectedComplianceRows, summarizeCompliance, downloadComplianceCsv, complianceShortcutRequest, complianceShortcutRange, compliancePeriodLabel, groupComplianceLocations } from '../utils/checklistCompliance'
+import { complianceStatusLabels, complianceRange, fetchChecklistCompliance, selectedComplianceRows, summarizeCompliance, downloadComplianceCsv, complianceShortcutRequest, complianceShortcutRange, compliancePeriodLabel, groupComplianceLocations } from '../utils/checklistCompliance'
 
+import { dailyEntryRows, dailyEntrySites, dailyEntryTemplates, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
 import { downloadChecklistComplianceWorkbook } from '../utils/checklistComplianceWorkbook'
 
 const control = 'block min-h-11 w-full rounded-md border border-slate-300 bg-white p-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-surface'
-const statusClass = { submitted_on_time: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', completed_late: 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-200', overdue: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200', submitted: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', discarding: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', missing: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200', future: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
+const statusClass = { pending: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', not_applicable: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', submitted_on_time: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', completed_late: 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-200', overdue: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200', submitted: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', discarding: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', missing: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200', future: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
 
-export default function ChecklistCompliance({ embedded = false } = {}) {
+export default function ChecklistCompliance({ embedded = false, dailyEntry = false } = {}) {
   const { user, profile, locations, managerPreview, previewSiteId } = useAuth()
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   let initialDate = ''
   try { initialDate = localChecklistDate(locations[0]?.timezone) } catch { /* A chosen report date is required if location metadata is unavailable. */ }
+  const entrySites = dailyEntry ? dailyEntrySites(locations, profile, managerPreview, previewSiteId) : []
+  const reportName = dailyEntry ? 'Daily Entry' : 'Checklist Compliance'
   const [cadence, setCadence] = useState('daily')
   const [shortcut, setShortcut] = useState('wtd'), [serverNow, setServerNow] = useState(null)
   const [expanded, setExpanded] = useState({})
@@ -28,9 +31,9 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
   const [exporting, setExporting] = useState(false), [exportError, setExportError] = useState('')
   const request = useRef(0)
   let range, validation = ''
-  try { range = shortcut ? complianceShortcutRequest(shortcut, locations.filter(l => l.exclude_from_reporting !== true), serverNow ? new Date(serverNow) : new Date()) : complianceRange(cadence, cadence === 'weekly' ? week : start, end, weeklyCycleCutover) } catch (error) { validation = error.message }
+  try { range = shortcut && (!dailyEntry || entrySites.length) ? complianceShortcutRequest(shortcut, dailyEntry ? entrySites : locations.filter(l => l.exclude_from_reporting !== true), serverNow ? new Date(serverNow) : new Date()) : complianceRange(cadence, cadence === 'weekly' ? week : start, end, weeklyCycleCutover) } catch (error) { validation = error.message }
   const accountScope = `${user?.id}:${profile?.role}:${profile?.location_id}:${managerPreview}:${previewSiteId}:${locations.map(location => location.id).sort().join(',')}`
-  const scope = `${authorized}:${accountScope}:${cadence}:${shortcut}:${range?.start}:${range?.end}:${refresh}`
+  const scope = `${dailyEntry}:${entrySites.map(l => [l.id,l.timezone,l.show_budget_tracking,l.show_ownership_tools]).join(',')}:${authorized}:${accountScope}:${cadence}:${shortcut}:${range?.start}:${range?.end}:${refresh}`
   const data = authorized && result?.scope === scope ? result.data : null
   const error = failure?.scope === scope ? failure.message : ''
   const loading = authorized && !!range && !data && !error
@@ -46,10 +49,11 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
     const current = ++request.current
     setResult(null); setFailure(null)
     if (!authorized || !range) return
-    fetchChecklistCompliance(supabase, range).then(data => {
+    const load = dailyEntry ? fetchDailyEntryCompliance(supabase, entrySites, range) : fetchChecklistCompliance(supabase, range)
+    load.then(data => {
       if (request.current === current) {
         setServerNow(data.generated_at)
-        setResult({ scope, data: managerPreview ? { ...data, locations: data.locations.filter(l => l.id === previewSiteId), submissions: data.submissions.filter(r => r.location_id === previewSiteId), weekly_periods: data.weekly_periods?.filter(r => r.location_id === previewSiteId) } : data })
+        setResult({ scope, data: managerPreview && !dailyEntry ? { ...data, locations: data.locations.filter(l => l.id === previewSiteId), submissions: data.submissions.filter(r => r.location_id === previewSiteId), weekly_periods: data.weekly_periods?.filter(r => r.location_id === previewSiteId) } : data })
       }
     }).catch(error => {
       if (request.current === current) setFailure({ scope, message: error.message })
@@ -63,18 +67,18 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
 
   const markets = [...new Set((data?.locations || []).map(location => location.market).filter(Boolean))].sort()
   const sites = (data?.locations || []).filter(location => !market || location.market === market)
-  const locationRows = data ? selectedComplianceRows(data, cadence, range, shortcut).filter(row => (!market || row.site.market === market) && (!site || row.site.id === site)) : []
   const exportLocations = sites.filter(location => !site || location.id === site)
-  const exportRows = reportCadence => selectedComplianceRows(data, reportCadence, range, shortcut)
+  const exportRows = reportCadence => (dailyEntry ? dailyEntryRows(data, range, shortcut) : selectedComplianceRows(data, reportCadence, range, shortcut))
     .filter(row => (!market || row.site.market === market) && (!site || row.site.id === site))
-  const dailyExportRows = data ? exportRows('daily') : []
+  const locationRows = data ? exportRows(cadence) : []
+  const dailyExportRows = cadence === 'daily' ? locationRows : data ? exportRows('daily') : []
   const eligibleDates = [...new Set(dailyExportRows.filter(row => row.score !== null).map(row => row.period))].sort()
   const exclusions = excludedDates.filter(date => eligibleDates.includes(date))
   async function exportWorkbook() {
     setExporting(true)
     setExportError('')
     try {
-      await downloadChecklistComplianceWorkbook({ dailyRows: dailyExportRows, weeklyRows: exportRows('weekly'), locations: exportLocations, range, excludedDates: exclusions, market })
+      await downloadChecklistComplianceWorkbook({ dailyRows: dailyExportRows, weeklyRows: dailyEntry ? [] : exportRows('weekly'), entryTemplates: dailyEntry ? dailyEntryTemplates : undefined, locations: exportLocations, range, excludedDates: exclusions, market })
     } catch {
       setExportError('Could not create the Excel report. Please try again.')
     } finally {
@@ -87,20 +91,20 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
   const pending = locationRows.filter(row => compliancePeriodLabel(row) === 'Pending').length
   const Content = embedded ? 'div' : 'main'
   const units = cadence === 'daily' ? 'site-days' : 'site-weeks'
-  if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active checklist account is required to view completion reporting.</p></div>
+  if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active reporting account is required to view completion reporting.</p></div>
   return <div className="min-h-screen bg-tm-cream text-slate-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
     {!embedded && <NavBar />}
     <Content className="mx-auto max-w-7xl space-y-2 p-2 sm:p-3">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">Checklist Compliance</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · Daily and weekly compliance</p></div>
-        <Link to="/checklists" className="rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>
+        <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">{reportName}</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · {dailyEntry ? 'Morning entry completion' : 'Daily and weekly compliance'}</p></div>
+        {!dailyEntry && <Link to="/checklists" className="rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>}
       </header>
 
       <section aria-label="Report filters" className="report-toolbar space-y-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-tm-dark-border dark:bg-tm-dark-card">
         <div className="flex flex-wrap justify-between gap-3">
-          <div className="flex gap-2" role="group" aria-label="Reporting period">
+          {!dailyEntry && <div className="flex gap-2" role="group" aria-label="Reporting period">
             {['daily', 'weekly'].map(value => <button key={value} aria-pressed={cadence === value} onClick={() => setCadence(value)} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${cadence === value ? 'bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'border border-slate-300 dark:border-tm-dark-border'}`}>{value === 'daily' ? 'Daily' : 'Weekly'}</button>)}
-          </div>
+          </div>}
           <div className="flex gap-2" role="group" aria-label="Date shortcuts">
             {[['lw', 'LW', 'Last week'], ['wtd', 'WTD', 'Week to date'], ['mtd', 'MTD', 'Month to date']].map(([value, label, title]) => <button key={value} title={title} aria-label={`${label} · ${title}`} aria-pressed={shortcut === value} onClick={() => setShortcut(value)} className={`min-h-11 rounded-md border px-3 text-sm font-bold ${shortcut === value ? 'border-tm-blue bg-tm-blue text-white dark:border-tm-teal dark:bg-tm-teal dark:text-tm-navy' : 'border-slate-300 dark:border-tm-dark-border'}`}>{label}</button>)}
           </div>
@@ -115,16 +119,18 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
           </> : <label className="text-sm font-medium">Week containing (manual)<input className={control} aria-label="Week containing" type="date" value={week} onChange={event => { setShortcut(null); setWeek(event.target.value) }} /></label>}
           <label className="text-sm font-medium">Market<select className={control} aria-label="Market" value={market} onChange={event => { setMarket(event.target.value); setSite('') }}><option value="">All markets</option>{markets.map(value => <option key={value}>{value}</option>)}</select></label>
           <label className="text-sm font-medium">Location<select className={control} aria-label="Location" value={site} onChange={event => setSite(event.target.value)}><option value="">All locations</option>{sites.map(location => <option key={location.id} value={location.id}>{location.site_code} · {location.name}</option>)}</select></label>
-          <label className="text-sm font-medium">Show<select className={control} aria-label="Completion status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option><option value="complete">100% complete</option><option value="incomplete">0% complete</option><option value="pending">Pending periods</option><option value="missing">Missing checklists</option><option value="progress">In progress</option>{cadence === 'weekly' && <><option value="overdue">Overdue</option><option value="late">Completed Late</option></>}</select></label>
+          <label className="text-sm font-medium">Show<select className={control} aria-label="Completion status" value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option><option value="complete">100% complete</option><option value="incomplete">0% complete</option><option value="pending">Pending periods</option><option value="missing">{dailyEntry ? 'Missing entries' : 'Missing checklists'}</option><option value="progress">In progress</option>{(dailyEntry || cadence === 'weekly') && <option value="overdue">Overdue</option>}{cadence === 'weekly' && <option value="late">Completed Late</option>}</select></label>
         </div>
         </details>
         <ReportInformation>
+        {dailyEntry ? <p className="text-xs">A site-day is compliant when all enabled morning entries are complete. Budget Tracker uses the saved daily entry completion rules. Ownership Log requires a submitted post. Today is pending until 10 a.m. site-local or until all enabled entries are complete. Future days and pending days are excluded from scores. Status filters detail and CSV; market, location and Excel date exclusions apply to the workbook.</p> : <>
         <p className="text-xs text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Each site-day is 100% only when Opening, Mid-Day and Closing are submitted; otherwise 0%.' : 'New-policy weeks are 100% only when both weekly checklists were submitted on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Whole reporting weeks intersecting those dates are included. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. New weeks run Tuesday through Monday beginning December 8, 2026. Earlier reporting periods keep their original dates. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
         <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The filter applies to expanded details and CSV. Future periods are excluded. Reporting uses today’s eligible locations; historical openings and closures are not inferred.</p>
+        </>}
         </ReportInformation>
         <div className="flex flex-wrap items-center gap-3">
           <button className="min-h-11 rounded-md bg-tm-blue px-4 font-semibold text-white disabled:opacity-50" disabled={loading || !range} onClick={() => setRefresh(value => value + 1)}>{loading ? 'Loading…' : 'Refresh'}</button>
-          <button className="min-h-11 rounded-md border border-slate-300 px-4 font-semibold disabled:opacity-50 dark:border-tm-dark-border" disabled={!data || !rows.length} onClick={() => downloadComplianceCsv(rows, cadence, range, data.generated_at)}>Export detailed rows (CSV)</button>
+          <button className="min-h-11 rounded-md border border-slate-300 px-4 font-semibold disabled:opacity-50 dark:border-tm-dark-border" disabled={!data || !rows.length} onClick={() => downloadComplianceCsv(rows, cadence, range, data.generated_at, dailyEntry ? dailyEntryTemplates : undefined)}>Export detailed rows (CSV)</button>
           <button className="min-h-11 rounded-md bg-tm-navy px-4 font-semibold text-white disabled:opacity-50 dark:bg-tm-teal dark:text-tm-navy" disabled={!data || !exportLocations.length || exporting} onClick={exportWorkbook}>{exporting ? 'Preparing Excel…' : 'Export Excel'}</button>
           {data && <span className="text-xs text-slate-500 dark:text-tm-dark-muted">Snapshot: {new Date(data.generated_at).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>}
         </div>
@@ -143,20 +149,20 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
       </section>
       {validation && <p role="alert">{validation}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
-      {loading && <p role="status">Loading checklist completion…</p>}
+      {loading && <p role="status">Loading {dailyEntry ? 'daily entry' : 'checklist'} completion…</p>}
       {data && <>
         <section aria-label="Completion summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-tm-dark-border dark:bg-tm-dark-card">
           <p><strong className="text-xl">{summary.percent === null ? 'N/A' : `${summary.percent}%`}</strong> <span className="text-sm">overall · {summary.complete} / {summary.total} compliant {units}</span></p>
           <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{groups.length} locations · {pending} pending periods{summary.completedLate ? ` · ${summary.completedLate} checklists Completed Late` : ''}</p>
         </section>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="max-w-3xl text-xs text-slate-500 dark:text-tm-dark-muted">Open weekly periods awaiting completion are pending until the deadline. Future periods are excluded. Expand a site for details.</p>
+          <p className="max-w-3xl text-xs text-slate-500 dark:text-tm-dark-muted">{dailyEntry ? 'Expand a site to see Budget Tracker and Ownership Log completion by date.' : 'Open weekly periods awaiting completion are pending until the deadline. Future periods are excluded. Expand a site for details.'}</p>
           <div className="flex gap-2">
             <button disabled={!groups.length} onClick={() => setExpanded(Object.fromEntries(groups.map(group => [group.site.id, true])))} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Expand All</button>
             <button disabled={!Object.values(expanded).some(Boolean)} onClick={() => setExpanded({})} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Collapse All</button>
           </div>
         </div>
-        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No checklist periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
+        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No {dailyEntry ? 'daily entry' : 'checklist'} periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
           <table className="report-table text-left" aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
             <thead className="bg-tm-navy text-white"><tr><th scope="col" data-report-key>Location</th><th scope="col" className="report-number">Compliance</th><th scope="col" className="report-number">Compliant /<br /> eligible</th></tr></thead>
             <tbody>{groups.map(group => <Fragment key={group.site.id}>
@@ -177,7 +183,7 @@ export default function ChecklistCompliance({ embedded = false } = {}) {
                     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{row.period}{cadence === 'weekly' ? ` – ${row.end}` : ''}</h3><p className="text-sm font-semibold">{compliancePeriodLabel(row)} · {row.score === null ? 'N/A' : `${row.score}%`}{row.current && row.score !== 100 ? ' so far' : ''}</p></div>
                     {row.weeklyTiming && <p className="mt-1 text-xs text-slate-600 dark:text-tm-dark-muted">Due Monday {row.weeklyTiming.due_date}, 11:59 p.m. site-local</p>}
                     {row.isPilot && <p className="text-xs text-slate-500 dark:text-tm-dark-muted">Historical pilot</p>}
-                    <ul className="mt-2 flex flex-wrap gap-2" aria-label="Required checklist statuses">{row.cells.map(cell => <li key={cell.key} className={`rounded-md px-2.5 py-1.5 text-xs ${statusClass[cell.displayStatus || cell.status]}`}><span className="font-semibold">{cell.label}:</span> {complianceStatusLabels[cell.displayStatus || cell.status]}{cell.displayStatus === 'overdue' ? ` (${complianceStatusLabels[cell.status]})` : ''}{cell.isPilot ? ' · Pilot' : ''}</li>)}</ul>
+                    <ul className="mt-2 flex flex-wrap gap-2" aria-label={dailyEntry ? 'Daily entry statuses' : 'Required checklist statuses'}>{row.cells.map(cell => <li key={cell.key} className={`rounded-md px-2.5 py-1.5 text-xs ${statusClass[cell.displayStatus || cell.status]}`}><span className="font-semibold">{cell.label}:</span> {complianceStatusLabels[cell.displayStatus || cell.status]}{cell.displayStatus === 'overdue' ? ` (${complianceStatusLabels[cell.status]})` : ''}{cell.isPilot ? ' · Pilot' : ''}</li>)}</ul>
                   </article>)}
                 </section>
               </td></tr>}
