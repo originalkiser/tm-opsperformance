@@ -28,10 +28,9 @@ export function agg(rows) {
       conv[0] += sales
       conv[1] += row.opportunities
     }
-    if (Number.isInteger(row.premium_sold) && row.unclassified_sold === 0
-        && Number.isInteger(row.non_tier_sold) && sales >= row.non_tier_sold) {
+    if (Number.isInteger(row.premium_sold) && row.unclassified_sold === 0) {
       mix[0] += row.premium_sold
-      mix[1] += sales - row.non_tier_sold
+      mix[1] += sales
     }
   }
   return {

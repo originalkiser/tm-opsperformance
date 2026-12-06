@@ -33,21 +33,23 @@ function Coverage({ rows }) {
   return <div role="region" aria-label="Import coverage" tabIndex={0} className="report-table-scroll">
     {reconciled > 0 && <p className="px-3 py-2 text-sm">{reconciled} DRB location-days automatically reconciled from verified GSR zeros.</p>}
     <table className="report-table text-left text-sm">
-      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Expected report', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} data-report-key={label === 'Location' || undefined} scope="col">{label}</th>)}</tr></thead>
+      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Report or workbook', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} data-report-key={label === 'Location' || undefined} scope="col">{label}</th>)}</tr></thead>
       <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
         <th scope="row" data-report-key className="font-semibold">{locationLabel(row)}</th>
         <td className="px-3 py-2">{importTypes[row.kind]}</td>
         <td className="report-detail px-3 py-2">
           <span className={`inline-block rounded px-2 py-1 font-semibold ${badge[row.status] || ''}`}>{row.status}</span>
-          <span className="ml-1 text-[11px]">Covered: {dateList(row.covered)}</span>
+          <span className="ml-1 text-[11px]">{row.kind === 'drb-membership' ? 'Attribution workbook covered' : 'Covered'}: {dateList(row.kind === 'drb-membership'
+            ? row.workbookCovered : row.covered)}</span>
           {!!row.reconciledZeros.length && <div>Verified ARM Plans Sold zero: {dateList(row.reconciledZeros)}</div>}
-          {!!row.zeroActivity.length && <div>Confirmed Zero Activity: {dateList(row.zeroActivity)}</div>}
+          {!!row.zeroActivity.length && (row.kind !== 'drb-membership' || row.workbookZero.length > 0) &&
+            <div>Confirmed Zero Activity: {dateList(row.kind === 'drb-membership' ? row.workbookZero : row.zeroActivity)}</div>}
           {!!row.closed.length && <div>Closed: {dateList(row.closed)}</div>}
         </td>
         <td className="report-detail px-3 py-2">
           {!!row.missing.length && <div>Missing Report: {dateList(row.missing)}</div>}
           {!!row.failed.length && <div>Import Failed: {dateList(row.failed)}</div>}
-          {!!row.unverified.length && <div>Unverified: {dateList(row.unverified)}</div>}
+          {!!row.unverified.length && <div>{row.kind === 'drb-membership' ? 'Attribution workbook coverage not verified' : 'Unverified'}: {dateList(row.unverified)}</div>}
           {!!row.gsrZero.length && <div>GSR zero sales: {dateList(row.gsrZero)}</div>}
           {!row.missing.length && !row.failed.length && !row.unverified.length && !row.gsrZero.length && '—'}
         </td>
@@ -379,7 +381,7 @@ export default function PosImportCenter() {
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB site membership sales come from ARM Plans Sold. Verified GSR zeros reconcile automatically. The DRB membership workbook is for employee attribution. Only internal receipt conflicts require reconciliation here.</p></ReportInformation>
+      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB site membership sales come from ARM Plans Sold. Verified GSR zeros reconcile automatically. DRB Employee Sales Attribution tracks workbook coverage separately. A missing workbook does not affect GSR site coverage or totals. Only internal receipt conflicts require reconciliation here.</p></ReportInformation>
       {data?.zeroCheckFailed && <p role="status">DRB GSR zero evidence could not be loaded. Refresh to try again.</p>}
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}

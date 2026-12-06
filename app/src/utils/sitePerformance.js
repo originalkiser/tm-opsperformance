@@ -120,7 +120,7 @@ export function buildSitePerformance({ locations, range, records, goals, entries
         if (through && date <= through) {
           if (date === range.start) parts[key].push({ start: date, end: through, value: snapshot[key], source: 'Budget Tracker' })
         } else if (drb) {
-          if (usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: 'DRB GSR' })
+          if (key === 'conversion' ? imported[key] != null : usable(imported[key])) parts[key].push({ start: date, end: date, value: imported[key], source: 'DRB GSR' })
         } else if (usesBudget && budgetMetrics.has(key)) {
           if (!usesBudgetMtd && usable(manual[key])) {
             parts[key].push({ start: date, end: date, value: manual[key], source: 'Budget Tracker' })

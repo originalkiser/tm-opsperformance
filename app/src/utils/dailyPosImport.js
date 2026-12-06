@@ -1,3 +1,4 @@
+import { simpleConversionOpportunities } from './budgetConversion.js'
 import { buildPosReportMetrics, posTierAlias } from './posMetrics.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { drbDate } from './drbReconciliation.js'
@@ -91,12 +92,17 @@ function memberships(rows, warnings, system) {
 }
 
 function ratios(metrics, system) {
-  const opportunities = metrics.washes == null || (system === 'Micrologic' && (metrics.redemptions == null || metrics.overrides == null)) ? null : system === 'DRB' ? metrics.washes - metrics.governmentWashes - metrics.policeWashes - (metrics.employeeWashes ?? 0) : metrics.washes - metrics.redemptions - metrics.overrides
+  const opportunities = system === 'DRB' ? simpleConversionOpportunities(metrics.washes, metrics.redemptions)
+    : metrics.washes == null || metrics.redemptions == null || metrics.overrides == null
+      ? null : metrics.washes - metrics.redemptions - metrics.overrides
+  const salesKnown = metrics.memberships != null &&
+    (system !== 'DRB' || metrics.memberships !== 0 || metrics.membershipAmounts.length > 0)
+  const mixSales = system === 'DRB' ? metrics.memberships : metrics.memberships - metrics.nonTier
   return {
     ...metrics,
     opportunities: opportunities == null ? null : Math.max(0, opportunities),
-    conversion: opportunities > 0 && metrics.memberships != null ? metrics.memberships / opportunities : null,
-    pmix: metrics.memberships > metrics.nonTier && metrics.unclassified === 0 ? (metrics.better + metrics.best) / (metrics.memberships - metrics.nonTier) : null,
+    conversion: opportunities > 0 && salesKnown ? metrics.memberships / opportunities : null,
+    pmix: mixSales > 0 && metrics.unclassified === 0 ? (metrics.better + metrics.best) / mixSales : null,
   }
 }
 
@@ -417,8 +423,8 @@ export async function readPosComparisons(client, rows) {
     const counts = Object.fromEntries(tiers.map(tier => [tier, value(tier)]))
     const memberships = Object.values(counts).some(count => count == null) ? null : Object.values(counts).reduce((a, b) => a + b, 0)
     const washes = value('washes'), redemptions = value('redemptions')
-    const opportunities = washes == null ? null : row.system === 'DRB' ? washes
-      : redemptions == null ? null : Math.max(0, washes - redemptions - managerOverrides)
+    const opportunities = row.system === 'DRB' ? simpleConversionOpportunities(washes, redemptions)
+      : washes == null || redemptions == null ? null : Math.max(0, washes - redemptions - managerOverrides)
     return { ...row, manager: { ...counts, memberships, opportunities,
       conversion: opportunities > 0 && memberships != null ? memberships / opportunities : null,
       pmix: memberships > 0 ? (counts.better + counts.best) / memberships : null,

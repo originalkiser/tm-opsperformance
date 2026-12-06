@@ -78,18 +78,20 @@ test('DRB Dashboard uses scoped GSR reads and discards extra fields', async () =
     assert.equal(name, 'dashboard_drb_gsr_performance')
     assert.deepEqual(args, { p_location_ids: ['mesquite'], p_month_start: '2026-11-01', p_through_date: '2026-11-08' })
     return { data: [
-      { location_id: 'mesquite', business_date: '2026-11-07', memberships_sold: 13, opportunities: 26,
+      { location_id: 'mesquite', business_date: '2026-11-07', memberships_sold: 13, total_washes: 249, member_washes: 201, opportunities: 249,
         premium_sold: 9, unclassified_sold: 0, non_tier_sold: 1, employee_id: 'must not propagate' },
-      { location_id: 'mesquite', business_date: '2026-11-08', memberships_sold: null, opportunities: 40 },
+      { location_id: 'mesquite', business_date: '2026-11-08', memberships_sold: 5, total_washes: 107, member_washes: 87, opportunities: 107,
+        premium_sold: 2, unclassified_sold: 0 },
+      { location_id: 'mesquite', business_date: '2026-11-08', memberships_sold: null, total_washes: 100, member_washes: 20 },
       { location_id: 'mesquite', business_date: '2026-11-09', memberships_sold: 100 },
       { location_id: 'outside', business_date: '2026-11-07', memberships_sold: 100 },
     ] }
   } }
   const rows = await loadDashboardDrbGsr(client, [{ id: 'mesquite' }],
     { start: '2026-11-01', end: '2026-11-08' }, '2026-11-08')
-  assert.equal(rows.length, 2)
+  assert.equal(rows.length, 3)
   assert.ok(rows.every(row => !Object.hasOwn(row, 'employee_id')))
-  assert.equal(agg(rows).ms, 13)
-  assert.equal(agg(rows).conversion, '50.0%')
-  assert.equal(agg(rows).p_mix, '75.0%')
+  assert.equal(agg(rows).ms, 18)
+  assert.equal(agg(rows).conversion, '26.5%')
+  assert.equal(agg(rows).p_mix, '61.1%')
 })

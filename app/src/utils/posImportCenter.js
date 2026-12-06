@@ -6,7 +6,7 @@ import { classifyMembershipProducts, kioskUsername, membershipEventKey, membersh
 
 export const importTypes = {
   gsr: 'Daily GSR',
-  'drb-membership': 'DRB Membership Sales',
+  'drb-membership': 'DRB Employee Sales Attribution',
   'mla-activity': 'MLA Unlimited Detailed',
   'mla-commissions': 'MLA Sales Commissions',
 }
@@ -179,8 +179,8 @@ export function coverageRows(report, start, end, now = new Date()) {
   const mlaZero = new Set((report.mla_zero || []).filter(row => !row.superseded).map(row => key(row.location_id, row.day)))
   return report.coverage.map(row => {
     const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], reconciledZeros = [], closed = [], failed = []
-    const differences = []
-    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, reconciledZeros, closed, failed, differences }
+    const differences = [], workbookCovered = [], workbookZero = []
+    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, reconciledZeros, closed, failed, differences, workbookCovered, workbookZero }
     let through
     try {
       if (!row.timezone) throw new Error('Missing timezone')
@@ -205,18 +205,22 @@ export function coverageRows(report, start, end, now = new Date()) {
       if (verifiedDrbZero) reconciledZeros.push(day)
       const period = periods.find(item => day >= item.starts && day <= item.ends)
       const attestedZero = row.kind === 'mla-activity' && mlaZero.has(siteDay)
-      const imported = receipt || verifiedDrbZero || attestedZero || inRanges(day, row.ranges)
+      const reportCovered = receipt || attestedZero || inRanges(day, row.ranges)
+      const imported = reportCovered || verifiedDrbZero
+      if (drb && reportCovered) workbookCovered.push(day)
+      if (receipt?.source_rows === 0) workbookZero.push(day)
       if (row.kind !== 'gsr' && expected === 0 && !verifiedDrbZero) gsrZero.push(day)
       if (imported) {
         covered.push(day)
         if (verifiedDrbZero || receipt?.source_rows === 0 || attestedZero ||
           period?.units === 0 && (period.gross ?? 0) === 0 && (period.refunds ?? 0) === 0) zeroActivity.push(day)
-      } else if ((report.failures || []).some(failure => failure.kind === row.kind
+      }
+      if (!reportCovered && (report.failures || []).some(failure => failure.kind === row.kind
         && failure.locations.includes(row.location_id) && day >= failure.start && day <= failure.end)) {
         failed.push(day)
-      } else if (row.kind === 'gsr' || row.kind === 'mla-commissions' && expected !== 0) {
+      } else if (!imported && (row.kind === 'gsr' || row.kind === 'mla-commissions' && expected !== 0)) {
         missing.push(day)
-      } else {
+      } else if (!imported) {
         unverified.push(day)
       }
       if (attestedZero && expected > 0) differences.push({ start: day, end: day, expected, saved: 0 })
@@ -244,9 +248,11 @@ export function coverageRows(report, start, end, now = new Date()) {
     if (stop < start) status = 'Not due'
     else if (failed.length) status = 'Import Failed'
     else if (missing.length) status = 'Missing Report'
-    else if (unverified.length) status = 'Unverified'
+    else if (unverified.length) status = row.kind === 'drb-membership' ? 'Attribution coverage not verified' : 'Unverified'
     else if (!covered.length) status = 'Closed'
-    else if (zeroActivity.length === covered.length) status = 'Confirmed Zero Activity'
+    else if (row.kind === 'drb-membership' && !workbookCovered.length) status = 'No sales per GSR'
+    else if (row.kind === 'drb-membership' ? workbookZero.length === workbookCovered.length
+      : zeroActivity.length === covered.length) status = 'Confirmed Zero Activity'
     return { ...detail, status, reconciliationStatus: differences.length ? 'Needs Reconciliation' : null }
   })
 }

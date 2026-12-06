@@ -162,12 +162,20 @@ test('a custom month-prefix range uses dated daily fallback without its cumulati
 test('DRB site metrics use current validated GSR figures across Budget and Daily Log conflicts', () => {
   const data = fixture()
   data.locations = [{ ...data.locations[0], site_code: '1508-Mesquite', show_budget_tracking: true }]
-  data.records = [{ ...pos('a', start, { memberships: 13, opportunities: 26, premiumSold: 9 }), system: 'DRB' },
+  data.records = [{ ...pos('a', start, { washes: 249, redemptions: 201, memberships: 8, opportunities: 249, premiumSold: 3 }), system: 'DRB' },
     { ...pos('a', end, { memberships: 30 }), system: 'DRB', validation: 'incomplete' }]
   const [site] = buildSitePerformance({ ...data, budgetMode: 'mtd' })
   const metrics = summarizeSitePerformance([site])
-  assert.equal(metrics.ms, 13)
-  assert.equal(metrics.conversion, 13 / 26)
-  assert.equal(metrics.p_mix, 9 / 12)
+  assert.equal(metrics.ms, 8)
+  assert.equal(metrics.conversion, 8 / 48)
+  assert.equal(metrics.p_mix, 3 / 8)
   assert.deepEqual(metrics.coverage.ms, { days: 1, expected: 2, sources: ['DRB GSR'] })
+
+  data.records[1] = { ...pos('a', end, { washes: 107, redemptions: 87, memberships: 5,
+    opportunities: 107, premiumSold: 2 }), system: 'DRB' }
+  const [mtdSite] = buildSitePerformance({ ...data, budgetMode: 'mtd' })
+  const mtd = summarizeSitePerformance([mtdSite])
+  assert.equal(mtd.opp, 68)
+  assert.equal(mtd.conversion, 13 / 68)
+  assert.equal(mtd.p_mix, 5 / 13)
 })

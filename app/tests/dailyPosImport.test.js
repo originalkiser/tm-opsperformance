@@ -103,7 +103,7 @@ test('DRB signed sales and noncash tenders preserve the revenue boundary and fla
   const [row] = parseDailyDrb(sheets)
   assert.deepEqual([row.metrics.revenue, row.metrics.house, row.metrics.other, row.metrics.cash], [142301, 1000, 1001, 2000])
   assert.equal(row.metrics.membershipAmounts.at(-1).amount, 2001)
-  assert.equal(row.metrics.conversion, 2 / 62)
+  assert.equal(row.metrics.conversion, 2 / (row.metrics.washes - row.metrics.redemptions))
   assert.equal(row.metrics.pmix, 1)
   assert.equal(row.metrics.reportBalance, -500)
   assert.match(row.financialWarnings.join(' '), /Nonzero/)
@@ -306,7 +306,7 @@ test('POS Import Center navigation and shortcuts retain Admin restrictions and e
   assert.match(app, /path="\/sales-reconciliation" element=\{<ProtectedRoute><ManagerRoute><SalesReconciliation/)
 })
 
-test('DRB government and police washes count once in total washes and never enter retail opportunities or mix', async () => {
+test('DRB government and police washes count once in total washes and do not alter Simple Reporting or retail mix definitions', async () => {
   for (const [government, police] of [[2,0],[0,3],[2,3]]) {
     const fixture = structuredClone(drb)
     fixture[0].rows.splice(1, 2, drbRow('Basic Washes', 33, 365, 'Basic Wash'),
@@ -321,8 +321,8 @@ test('DRB government and police washes count once in total washes and never ente
     assert.equal(row.metrics.washes, 62 + government + police)
     assert.equal(row.metrics.governmentWashes, government)
     assert.equal(row.metrics.policeWashes, police)
-    assert.equal(row.metrics.opportunities, 62)
-    assert.equal(row.metrics.conversion, 2 / 62)
+    assert.equal(row.metrics.opportunities, 8 + government + police)
+    assert.equal(row.metrics.conversion, 2 / (row.metrics.washes - row.metrics.redemptions))
     assert.equal(row.metrics.revenue, 140300 + (government ? 2000 : 0) + (police ? 3000 : 0))
     assert.equal(row.metrics.redemptions, 54)
     assert.equal(row.reportMetrics.eligibleRetail, 62)
@@ -331,20 +331,20 @@ test('DRB government and police washes count once in total washes and never ente
     const [mapped] = matchPosLocations([row], [{ id:'site', site_code:'1518' }])
     const client = { from() { return { select() { return this }, eq() { return this },
       async in() { return { data: [{ location_id:'site', entry_date:'2026-11-24',
-        yesterday_washes:62+government+police, yesterday_basic:0, yesterday_good:0, yesterday_better:0, yesterday_best:2 }] } },
+        yesterday_washes:62+government+police, yesterday_redemptions:54, yesterday_basic:0, yesterday_good:0, yesterday_better:0, yesterday_best:2 }] } },
     } } }
     const [compared] = await readPosComparisons(client, [mapped])
-    assert.equal(compared.manager.conversion, 2 / (62 + government + police))
+    assert.equal(compared.manager.conversion, 2 / (8 + government + police))
   }
 })
 
-test('DRB conversion is unavailable with only government and police washes', () => {
+test('DRB conversion is unavailable when ARM Plans Sold is absent', () => {
   const fixture = structuredClone(drb)
   fixture[0].rows = [fixture[0].rows[0], drbRow('Basic Washes', 1, 0, 'Government Car'),
     drbRow('Basic Washes', 2, 0, 'Police Wash'), drbRow('Paidouts', 0, 0), drbRow('Cash', 0, 0)]
   const [row] = parseDailyDrb(fixture)
   assert.equal(row.metrics.washes, 3)
-  assert.equal(row.metrics.opportunities, 0)
+  assert.equal(row.metrics.opportunities, 3)
   assert.equal(row.metrics.conversion, null)
   assert.equal(row.reportMetrics.eligibleRetail, 0)
 })
@@ -377,7 +377,7 @@ test('DRB rejects missing, malformed, and genuine fractional cents with source c
   }
 })
 
-test('DRB package-only employee row excludes one opportunity without changing authoritative washes', () => {
+test('DRB employee washes and non-tier sales preserve Simple Reporting inputs', () => {
   const fixture = structuredClone(drb)
   fixture[0].rows.splice(1, 2, drbRow('Basic Washes', 26, 260, 'Basic Wash'),
     drbRow('Basic Washes', 1, 7, 'Wash & Dry'), drbRow('Basic Washes', 4, 24, 'Package Wash'),
@@ -388,11 +388,11 @@ test('DRB package-only employee row excludes one opportunity without changing au
   const [row] = parseDailyDrb(fixture)
   assert.equal(row.metrics.washes,31)
   assert.equal(row.metrics.employeeWashes,1)
-  assert.equal(row.metrics.opportunities,30)
+  assert.equal(row.metrics.opportunities,0)
   assert.equal(row.metrics.best,2)
   assert.equal(row.metrics.nonTier,1)
-  assert.equal(row.metrics.pmix,1)
-  assert.equal(row.metrics.conversion,3/30)
+  assert.equal(row.metrics.pmix,2/3)
+  assert.equal(row.metrics.conversion,null)
   assert.equal(row.reportMetrics.eligibleRetail,31)
   assert.equal(row.reportMetrics.premiumRetail,4)
   assert.equal(row.reportMetrics.memberRevenue,136600)

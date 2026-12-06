@@ -7,7 +7,7 @@
 | Metrics | Calculation and source |
 |---|---|
 | Total Washes, Member Washes, Memberships Sold, Conversion Opportunities | DRB completed site metrics use saved GSRs. ARM Plans Sold supplies membership sales. Other Budget-enabled sites use the Budget Tracking checkpoint or dated entries. |
-| Conversion | Memberships sold divided by positive opportunities. DRB site conversion uses the ARM Plans Sold numerator and the opportunities recorded in the same GSR. Budget Tracker Simple Reporting subtracts member redemptions from total washes. Detailed Reporting also subtracts wash overrides. Subtotals sum the matched numerators and denominators before dividing. |
+| Conversion | Memberships sold divided by positive opportunities. DRB site conversion uses the ARM Plans Sold numerator and total washes less member redemptions from the same GSR. Budget Tracker Simple Reporting subtracts member redemptions from total washes. Detailed Reporting also subtracts wash overrides. Daily, MTD and subtotal conversion use matched inputs. MTD divides total sales by total opportunities. |
 | Membership Sold P-Mix | For DRB, Military and Best Fam 10 are Best. Better and Best sales are divided by all four tiers for Budget Tracker data. For POS data, the denominator excludes Non-Tier sales and the ratio can be unavailable when classifications are unresolved. |
 | Retail P-Mix and Member Redeem P-Mix | Premium retail divided by eligible retail, and premium redeemed divided by eligible classified redemptions. Important distinctions include Non-Tier exclusions and unresolved classifications. |
 | Total Revenue, Retail Revenue, Member Revenue | DRB uses saved GSR revenue. Other Budget-enabled sites use the Budget Tracker total revenue for the same period. Retail and Member Revenue come from supported POS detail and have separate coverage. Other sites use supported POS total revenue and applicable fallback data. |
@@ -24,7 +24,7 @@
 
 ## Team Performance and Daily Entry
 
-- **DRB site sales and employee attribution.** ARM Plans Sold includes all site membership sales. The DRB membership export captures sales with an entered employee ID for attribution and potential commission eligibility. Its count can differ from the GSR without a missing transaction or import issue. Site sales, conversion, and sold P-Mix use GSR data, and the count difference alone requires no reconciliation or reimport.
+- **DRB site sales and employee attribution.** ARM Plans Sold includes all site membership sales. The DRB membership export captures sales with an entered employee ID for attribution and potential commission eligibility. Its count can differ from the GSR without a missing transaction or import issue. Site sales, conversion, and sold P-Mix use GSR data. Sold P-Mix divides Better plus Best by total ARM Plans Sold. The count difference alone requires no reconciliation or reimport.
 
 - **TM Ops Sales** sums Basic, Good, Better and Best attributable sales. **POS Verified Sales** is a separate reconciliation measure, and **Difference** is TM Ops Sales minus POS Verified Sales. The POS count can be incomplete or have unresolved identities.
 - Daily Log values are cumulative checkpoints. Employee reporting attributes the supported increase, with a preceding employee used for a missing name when supported within the same site-day. Missing or invalid attribution can leave a result provisional. Approved historical mappings resolve identities without rewriting the source row. Same names at different sites remain distinct.
