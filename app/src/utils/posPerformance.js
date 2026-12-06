@@ -143,9 +143,12 @@ export function buildPosPerformance(locations, entries, goals, start, end) {
     const siteGoals = goals.filter(row => row.location_id === location.id && dateSet.has(row.business_date) && boolGoal(row))
     const goalsByDate = new Map()
     for (const row of siteGoals) goalsByDate.set(row.business_date, goalsByDate.has(row.business_date) ? null : row.total)
+    const targetParts = [...goalsByDate].filter(([, amount]) => amount != null).map(([date, amount]) => ({
+      start: date, end: date, value: Number(amount), source: 'Budget Tracker',
+    }))
     const targets = [...goalsByDate.values()].filter(v => v != null)
     const targetComplete = targets.length === dates.length
-    return { location, records, targets, targetComplete, missing: dates.filter(date => !imported.has(date)),
+    return { location, records, targets, targetParts, targetComplete, missing: dates.filter(date => !imported.has(date)),
       ...aggregate(records, dates.length, targets, targetComplete) }
   })
   return { rows: bySite, network: aggregate(bySite.flatMap(row => row.records), bySite.length * dates.length,

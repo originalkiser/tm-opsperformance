@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { marketChecklistTables, marketColumns, marketPerformanceRows } from '../src/leadership/marketSnapshot.js'
-import { buildSitePerformance } from '../src/utils/sitePerformance.js'
+import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 
 const friday = { label: 'WTD', start: '2026-12-08', end: '2026-12-09' }
 const dates = ['2026-12-08', '2026-12-09']
@@ -130,4 +130,23 @@ test('Jackson saved November 29–December 5 Budget Tracker wash counts show 151
   assert.equal(row.values.retailWashes, 151)
   assert.ok(!row.partial.includes('retailWashes'))
   assert.equal(row.values.conversion, null)
+})
+
+test('Leadership plan variance uses the same unrounded daily goals as Site Performance', () => {
+  const [location] = locations
+  const goals = dates.map(business_date => ({
+    location_id: location.id, business_date, total: '3045.7303575060005',
+  }))
+  const records = dates.map(business_date => ({
+    location_id: location.id, business_date, financial_status: 'reconciled', revision: 1, validation: 'validated',
+    document: { metrics: { total: 250000 } },
+  }))
+  const [site] = buildSitePerformance({ locations: [location], range: friday, records, goals, entries: [], logs: [], budgetRows: [] })
+  const [row] = marketPerformanceRows([site], friday)
+  assert.equal(row.values.comparison, summarizeSitePerformance([site]).comparison)
+  assert.ok(row.values.comparison < 0)
+  site.parts.revenue.pop()
+  const [partial] = marketPerformanceRows([site], friday)
+  assert.equal(partial.values.comparison, (2500 - Number(goals[0].total)) / Number(goals[0].total))
+  assert.ok(partial.partial.includes('comparison'))
 })
