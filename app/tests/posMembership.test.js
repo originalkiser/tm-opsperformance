@@ -207,3 +207,10 @@ test('commission signups preserve gross, refunds, and signed subtotals', () => {
     username: 'kiosk2', product: 'better wash unlimited sign up', quantity: 0, refund_quantity: 1,
   })
 })
+
+test('DRB attribution coverage does not depend on GSR sales matching transaction rows', () => {
+  const day = { imported: true, gsr: 13, observed: 11, unresolved: 0 }
+  assert.equal(membershipCoverage([day], { attributionOnly: true }).verified, 1)
+  assert.deepEqual(membershipCoverage([{ ...day, unresolved: 1 }], { attributionOnly: true }),
+    { verified: 1, expected: 1, unresolved: 1, provisional: true })
+})

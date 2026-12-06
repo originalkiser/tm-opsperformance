@@ -9,3 +9,9 @@
 ## Living user documentation
 
 For every TM Ops feature PR, update the affected Administrator and Store Manager source materials under `documentation/tm-ops-user-guides/` alongside the application code. Follow the [documentation and release standards](documentation/tm-ops-user-guides/release-standards.md).
+
+## DRB reporting source of truth
+
+- Use the saved General Sales Report for completed DRB site performance. General Sales → ARM Plans Sold is the authoritative site membership-sales quantity and the source for the conversion sales numerator and sold P-Mix. Military and Best Fam 10 are Best plans.
+- Use DRB membership transaction exports only for employee attribution. Never use their counts to substitute for, validate, or invalidate site performance. Differences in counts describe attribution coverage. Never create a transaction or require a reimport to force the counts to agree.
+- Keep live Daily Logs, manual Budget Tracker inputs and historical finalized snapshots distinct from official completed-day site figures. Preserve employee attribution and source history.

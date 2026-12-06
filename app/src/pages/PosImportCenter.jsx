@@ -57,16 +57,9 @@ function Coverage({ rows }) {
             {dates([item])} · {row.kind === 'drb-membership' ? 'Saved transactions' : 'Saved'} {item.saved}
             {Number.isInteger(item.expected) && `, ${row.kind === 'drb-membership' ? 'ARM Plans Sold' : 'GSR'} ${item.expected}`}
             {Number.isInteger(item.receiptRows) && `, receipt ${item.receiptRows}`}
-            {row.kind === 'drb-membership' && Number.isInteger(item.expected) && item.expected !== item.saved &&
-              <span> · {Math.abs(item.expected - item.saved)} {item.expected > item.saved ? 'fewer saved' : 'more saved'}</span>}
           </li>)}</ul>
           {row.kind === 'drb-membership' && <p className="mt-2 text-xs">
-            Compare the site and date in both originals. If a source is incomplete or wrong, upload the corrected workbook using the original business dates. Saved employee transactions remain in place.
-            {' '}<a href="#pos-upload-heading" className="underline" onClick={event => {
-              event.preventDefault()
-              document.getElementById('pos-upload-heading')?.scrollIntoView({ block: 'start' })
-              document.getElementById('pos-workbook-files')?.focus({ preventScroll: true })
-            }}>Go to workbook upload</a>
+            The saved transaction count differs from the attribution workbook receipt. This does not affect GSR site sales.
           </p>}
         </details> : '—'}</td>
       </tr>)}</tbody>
@@ -362,7 +355,7 @@ export default function PosImportCenter() {
       <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
       <div className="rounded-lg border border-dashed border-tm-blue p-3 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
         <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
-          <input id="pos-workbook-files" className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
+          <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
         </label>
       </div>
       {jobs.length > 0 && <>
@@ -386,7 +379,7 @@ export default function PosImportCenter() {
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB zero sales are verified in bulk from explicit ARM Plans Sold zeros with no conflicting saved rows. This verifies the count and leaves any membership workbook receipt history intact. Reconciliation compares saved counts with GSR separately.</p></ReportInformation>
+      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB site membership sales come from ARM Plans Sold. Verified GSR zeros reconcile automatically. The DRB membership workbook is for employee attribution. Only internal receipt conflicts require reconciliation here.</p></ReportInformation>
       {data?.zeroCheckFailed && <p role="status">DRB GSR zero evidence could not be loaded. Refresh to try again.</p>}
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}

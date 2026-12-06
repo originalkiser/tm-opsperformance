@@ -12,7 +12,7 @@ const memberTier = (system, product) => {
     if (item === 'unl police special') return 'non-tier'
     if (item === 'unl best 3mo sld') return 'best'
     if (item === 'unl better 3mo sld') return 'better'
-    if (item === 'unl. military sld') return 'best'
+    if (item === 'unl. military sld' || item === 'best fam 10 sld') return 'best'
     return /^unl\. (basic|good|better|best)(?: w\$| int)? sld$/.exec(item)?.[1] ?? null
   }
   if (['zbetter blue vet unlimited bogo','employee best uwc'].includes(item)) return 'best'
@@ -277,8 +277,8 @@ export function membershipTotals(events,snapshots=[]){
   for(const row of snapshots)totals[row.activity]+=row.count
   return totals
 }
-export function membershipCoverage(days){
- const verified=days.filter(d=>d.imported&&d.gsr!=null&&d.gsr===(d.commission_daily_observed??d.observed)).length
+export function membershipCoverage(days, { attributionOnly = false } = {}) {
+ const verified=days.filter(d=>d.imported&&(attributionOnly || d.gsr!=null&&d.gsr===(d.commission_daily_observed??d.observed))).length
  const unresolved=days.reduce((n,d)=>n+d.unresolved,0)
  return {verified,expected:days.length,unresolved,provisional:verified!==days.length||unresolved>0||days.some(d=>d.commission_provisional)}
 }

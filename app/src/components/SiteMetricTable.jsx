@@ -48,7 +48,7 @@ const budgetCell = (r, key) => key === 'rank' ? r.rank ?? 'Unranked'
   : key === 'rating' ? r.rating ?? '—' : displayCount(r[key])
 
 export default function SiteMetricTable({ data, locations, dateRange, title = 'Site Performance', companyRead = false, netMembers, tableId }) {
-  const source = useBudgetPerformance(data, locations, dateRange, { companyRead })
+  const source = useBudgetPerformance(data, locations, dateRange, { companyRead, gsrReporting: tableId === 'dashboard-mtd' })
   return <PerformanceTable source={source} locations={locations} dateRange={dateRange} title={title} netMembers={netMembers} tableId={tableId} />
 }
 
@@ -183,10 +183,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const selectedCell = (row, c, cls) => {
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
-    const fallback = coverage?.sources.some(source => source !== 'POS' && c.key !== 'target')
+    const fallback = coverage?.sources.some(source => source !== 'POS' && source !== 'DRB GSR' && c.key !== 'target')
     const title = c.key === 'gr' && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
       : c.key === 'seller' && row.leader
-      ? `${row.leader.verified}/${row.site.expected} GSR-matched days · ${row.leader.unresolved} unresolved attributions`
+      ? `${row.leader.verified}/${row.site.expected} supported attribution days · ${row.leader.unresolved} unresolved attributions`
       : c.key === 'gr' && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
     return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={title}
       className={`${cls} text-center dark:text-tm-dark-text`}>

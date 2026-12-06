@@ -4,7 +4,7 @@ const retail = new Set(['basic wash', 'good wash', 'better wash', 'best wash'])
 const specialDrb = new Set(['government car', 'police wash', 'employee wash 002'])
 const redeemTier = label => name(label).match(/\b(basic|good|better|best)\b|^z(basic|good|better|best)\b/)?.slice(1).find(Boolean)
 const drbTiers = new Map([
-  ['unl. military sld','best'], ['unl. military rdmd','best'], ['unl police special','nonTier'],
+  ['unl. military sld','best'], ['best fam 10 sld','best'], ['unl. military rdmd','best'], ['unl police special','nonTier'],
   ['unl. pol spcl rdmd','nonTier'], ['unl. full serve rdmd','best'], ['unl. ultimate rdmd','best'],
   ['unl. wash & dry rdmd','basic'], ['unl. works rdmd-$30','best'],
 ])
@@ -17,8 +17,8 @@ const housePrograms = new Map([
 export function posTierAlias(system, category, label, siteCode) {
   const key = name(label)
   if (system === 'DRB') {
-    if (category === 'arm plans sold' && (key === 'unl. military sld' || key === 'unl police special')) return drbTiers.get(key)
-    if (category === 'arm plans redeemed' && !['unl. military sld','unl police special'].includes(key)) return drbTiers.get(key)
+    if (category === 'arm plans sold' && (['unl. military sld', 'best fam 10 sld', 'unl police special'].includes(key))) return drbTiers.get(key)
+    if (category === 'arm plans redeemed' && !['unl. military sld','best fam 10 sld','unl police special'].includes(key)) return drbTiers.get(key)
   }
   if (system === 'Micrologic' && category === 'unlimited redemption') {
     if (key === '$18 unlimited' && siteCode === '1512') return 'basic'

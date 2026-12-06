@@ -7,6 +7,7 @@ import { PerformanceTable } from './SiteMetricTable'
 import { fmtDateRange } from './DateSelector'
 import TmLoader from './TmLoader'
 import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
+import { isDrbLocation } from '../utils/dailyPosImport.js'
 import { POS_START } from '../utils/posImportStorage.js'
 import { isPosReportingLocation } from '../utils/posPerformance.js'
 import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
@@ -33,7 +34,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
   const sellers = Object.fromEntries(sites.map(site => {
     const id = site.location.id
     const leader = topMembershipSeller((membership?.result?.people || []).filter(person => person.location_id === id))
-    const coverage = membershipCoverage((membership?.result?.coverage || []).filter(day => day.loc === id))
+    const coverage = membershipCoverage((membership?.result?.coverage || []).filter(day => day.loc === id), { attributionOnly: isDrbLocation(site.location) })
     return [id, leader && { ...leader, ...coverage, provisional: coverage.provisional || coverage.verified < site.expected }]
   }))
   return <>
@@ -41,7 +42,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     <ReportInformation>
     {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}. Budget scores and ranks use all eligible sites.</p>
       : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
-    <p className="text-gray-500">Budget-enabled sites use Budget Tracker for shared metrics: month-to-date totals for Budget Tracking periods, or dated daily entries for other periods. POS supplies metrics that Budget Tracker does not track. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
+    <p className="text-gray-500">DRB completed-day site metrics use the saved General Sales Report. ARM Plans Sold supplies membership sales, conversion and sales P-Mix. DRB employee attribution is separate. Other Budget-enabled sites use Budget Tracker for shared metrics. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}

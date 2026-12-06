@@ -13,12 +13,33 @@ export function agg(rows) {
   const btr = rows.reduce((s, r) => s + toInt(r.better),          0)
   const bst = rows.reduce((s, r) => s + toInt(r.best),            0)
   const gr  = rows.reduce((s, r) => s + toInt(r.google_reviews),  0)
+  const mix = [0, 0], conv = [0, 0]
+  for (const row of rows) {
+    const sales = toInt(row.memberships_sold)
+    if (!row.gsr) {
+      mix[0] += toInt(row.better) + toInt(row.best)
+      mix[1] += sales
+      conv[0] += sales
+      conv[1] += toInt(row.opportunities)
+      continue
+    }
+    if (!Number.isInteger(row.memberships_sold)) continue
+    if (Number.isInteger(row.opportunities)) {
+      conv[0] += sales
+      conv[1] += row.opportunities
+    }
+    if (Number.isInteger(row.premium_sold) && row.unclassified_sold === 0
+        && Number.isInteger(row.non_tier_sold) && sales >= row.non_tier_sold) {
+      mix[0] += row.premium_sold
+      mix[1] += sales - row.non_tier_sold
+    }
+  }
   return {
     tw, mw, ms, opp, gr, btr, bst,
-    p_mix:      pct(btr + bst, ms),
-    conversion: pct(ms, opp),
-    pmixN:      pctN(btr + bst, ms),
-    convN:      pctN(ms, opp),
+    p_mix:      pct(...mix),
+    conversion: pct(...conv),
+    pmixN:      pctN(...mix),
+    convN:      pctN(...conv),
   }
 }
 

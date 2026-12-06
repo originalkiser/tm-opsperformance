@@ -14,6 +14,7 @@ import * as display from '../src/utils/budgetDisplay.js'
 import { shiftDate, budgetMonthStart } from '../src/utils/budgetRevenue.js'
 import { pct1 } from '../src/utils/budgetMath.js'
 import { fmtNum } from '../src/utils/format.js'
+import { isDrbLocation } from '../src/utils/dailyPosImport.js'
 import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
@@ -57,7 +58,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     useReportNetMembers: () => ({values: undefined}),
     completedBudgetReportPeriod,
     POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
-    topMembershipSeller, membershipCoverage, buildSitePerformance, summarizeSitePerformance,
+    topMembershipSeller, membershipCoverage, isDrbLocation, buildSitePerformance, summarizeSitePerformance,
     useSitePerformanceSources: () => ({ records: data.records || [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
     PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
     SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),

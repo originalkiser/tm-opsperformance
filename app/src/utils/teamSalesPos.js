@@ -1,4 +1,5 @@
 import { indexTeamSalesIdentities, resolveTeamSalesIdentity } from './teamSalesIdentities.js'
+import { isDrbLocation } from './dailyPosImport.js'
 import { membershipCoverage } from './posMembership.js'
 
 const identity = (location, employee) => JSON.stringify([location, employee])
@@ -11,9 +12,10 @@ export function joinTeamSalesPos(managerRows, report, locations, identitySites =
     if (!days.has(day.loc)) days.set(day.loc, [])
     days.get(day.loc).push(day)
   }
-  const coverage = new Map(locations.map(({ id }) => {
+  const coverage = new Map(locations.map(location => {
+    const { id } = location
     const siteDays = days.get(id) ?? []
-    const source = membershipCoverage(siteDays)
+    const source = membershipCoverage(siteDays, { attributionOnly: isDrbLocation(location) })
     const importedDays = siteDays.filter(day => day.imported)
     const dates = importedDays.map(day => day.day_date).filter(Boolean).sort()
     return [id, {

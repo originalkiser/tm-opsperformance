@@ -52,7 +52,7 @@ export default function DashboardPerformance({ locations, daily = false, company
     </div>
     <p className="mb-3 text-xs text-[var(--tm-muted)]">
       {daily ? 'Uses each location’s current business day. Net Members shows the last reported balance and date.'
-        : 'Uses completed business days. Net Members includes reported daily activity beyond the latest snapshot.'}
+        : 'Uses completed business days. DRB site metrics come from saved GSRs. Net Members includes reported daily activity beyond the latest snapshot.'}
     </p>
     {state.netError && <p role="alert" className="tm-form-error mb-3">Net Members: {state.netError}</p>}
     {state.error && <p role="alert" className="tm-form-error mb-3">

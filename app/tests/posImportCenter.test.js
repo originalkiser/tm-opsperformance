@@ -81,8 +81,8 @@ test('closures and zero GSR counts preserve historical uncertainty', () => {
   assert.deepEqual(rows[1].missing, [])
   assert.deepEqual(rows[1].covered, ['2026-11-27'])
   assert.deepEqual(rows[1].unverified, ['2026-11-24', '2026-11-28', '2026-11-29'])
-  assert.equal(rows[1].reconciliationStatus, 'Needs Reconciliation')
-  assert.deepEqual(rows[1].differences, [{ start: observed.start, end: observed.end, expected: 4, saved: 3 }])
+  assert.equal(rows[1].reconciliationStatus, null)
+  assert.deepEqual(rows[1].differences, [])
   assert.deepEqual(rows[2].unverified, ['2026-11-24', '2026-11-28', '2026-11-29'])
   assert.equal(rows[2].status, 'Unverified')
   assert.deepEqual(rows[2].gsrZero, [start])
@@ -136,7 +136,7 @@ test('Mesquite and Allen regular rows establish coverage independently of GSR re
     }, day, day, new Date('2026-12-04T12:00:00Z'))
     assert.equal(row.status, 'Current')
     assert.deepEqual(row.covered, [day])
-    assert.equal(row.reconciliationStatus, expected === saved ? null : 'Needs Reconciliation')
+    assert.equal(row.reconciliationStatus, null)
   }
 })
 
@@ -149,12 +149,12 @@ test('Plano historical omissions stay unverified and attested zero days establis
   }
   const now = new Date('2026-12-04T12:00:00Z')
   assert.equal(coverageRows(report, start, end, now)[0].status, 'Unverified')
-  assert.equal(coverageRows({ ...report, drb_tracked_from: { [location_id]: start } }, start, end, now)[0].status, 'Missing Report')
+  assert.equal(coverageRows({ ...report, drb_tracked_from: { [location_id]: start } }, start, end, now)[0].status, 'Unverified')
   const [confirmed] = coverageRows({
     ...report, drb_receipts: [{ location_id, day: start, source_rows: 0 }],
   }, start, start, now)
   assert.equal(confirmed.status, 'Confirmed Zero Activity')
-  assert.equal(confirmed.reconciliationStatus, 'Needs Reconciliation')
+  assert.equal(confirmed.reconciliationStatus, null)
 })
 
 test('DRB review identifies omitted Plano and sends only explicitly confirmed coverage locations', async () => {
@@ -243,7 +243,7 @@ test('Unlimited Detailed confirmation applies only to its exact site and day', (
 })
 
 
-test('bulk reconciliation accepts explicit validated ARM zeros without overriding a conflict or inferring receipts', async () => {
+test('bulk reconciliation accepts explicit validated ARM zeros independently of attribution totals and without inferring receipts', async () => {
   const day = '2026-12-01'
   const sites = ['explicit-a', 'explicit-b', 'no-arm-section', 'conflict', 'net-zero', 'incomplete']
   const coverage = sites.map(location_id => ({ location_id, kind: 'drb-membership', timezone: 'America/Chicago', ranges: [] }))
@@ -260,10 +260,14 @@ test('bulk reconciliation accepts explicit validated ARM zeros without overridin
   const drb_gsr_zero = await readDrbGsrZeroEvidence(client, report, day, day)
   const rows = coverageRows({ ...report, drb_gsr_zero }, day, day, new Date('2026-12-04T12:00:00Z'))
   assert.deepEqual(calls, [['pos_daily_report', { p_start: day, p_end: day, p_offset: 0 }]])
-  assert.deepEqual(rows.map(row => row.reconciledZeros.length), [1, 1, 0, 0, 0, 0])
+  assert.deepEqual(rows.map(row => row.reconciledZeros.length), [1, 1, 0, 1, 0, 0])
   assert.deepEqual(rows.slice(0, 2).map(row => row.status), ['Confirmed Zero Activity', 'Confirmed Zero Activity'])
-  assert.deepEqual(rows.slice(2).map(row => row.status), Array(4).fill('Unverified'))
-  assert.deepEqual(rows[3].differences, [{ start: day, end: day, expected: 0, saved: 2 }])
+  assert.deepEqual(rows.slice(2).map(row => row.status), ['Unverified', 'Confirmed Zero Activity', 'Unverified', 'Unverified'])
+  assert.deepEqual(rows[3].differences, [])
+  const [receiptConflict] = coverageRows({ ...report, coverage: [coverage[3]], drb_gsr_zero,
+    drb_receipts: [{ location_id: 'conflict', day, source_rows: 1 }] }, day, day, new Date('2026-12-04T12:00:00Z'))
+  assert.equal(receiptConflict.status, 'Confirmed Zero Activity')
+  assert.deepEqual(receiptConflict.differences, [{ start: day, end: day, saved: 2, receiptRows: 1 }])
   assert.equal(report.drb_receipts, undefined)
   assert.deepEqual(await readDrbGsrZeroEvidence(client, { ...report, reviewer: false }, day, day), [])
   assert.equal(calls.length, 1)

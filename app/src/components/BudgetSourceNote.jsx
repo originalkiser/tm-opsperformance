@@ -10,8 +10,10 @@ export default function BudgetSourceNote({ source, daily = false }) {
     </ReportInformation>
   </>
   return <div className="mb-3 text-xs text-gray-700 dark:text-gray-200" role="status">
-    {source.loading ? 'Loading Budget Tracking totals…' : source.error || <>
-      MTD shop totals prioritize Budget Tracking through {source.cutoff}; covered Daily Logs are excluded.
+    {source.loading ? (source.gsrReporting ? 'Loading site performance…' : 'Loading Budget Tracking totals…') : source.error || <>
+      {source.gsrReporting
+        ? `Completed DRB performance uses saved GSRs through ${source.cutoff}. Other sites use the applicable Budget Tracking or Daily Log source.`
+        : `MTD shop totals prioritize Budget Tracking through ${source.cutoff}; covered Daily Logs are excluded.`}
       <details><summary className="cursor-pointer">Source details</summary>
         {source.notes.map(n => <div key={n.id}>{n.name}: {n.message}</div>)}
       </details>

@@ -85,10 +85,10 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   const reportPeriod = fmtDateRange(dateRange.start, dateRange.end)
   const importPeriod = summary.firstImported ? fmtDateRange(summary.firstImported, summary.lastImported) : 'None in this period'
   const coverageText = pos?.result
-    ? `POS imports: ${importPeriod} (${summary.imported}/${summary.expected} site-days). ${summary.verified}/${summary.expected} site-days match saved GSRs. ${summary.unresolved} unresolved POS sales.`
+    ? `POS imports: ${importPeriod} (${summary.imported}/${summary.expected} site-days). ${summary.verified}/${summary.expected} site-days have supported employee attribution coverage. ${summary.unresolved} unresolved POS sales.`
     : pos?.error || 'Loading POS membership sales…'
   const commissionScopes = pos?.result?.commissionScopes ?? []
-  const provisionalText = summary.provisional ? 'Differences may be provisional where imports, GSR coverage, or attribution are incomplete.' : ''
+  const provisionalText = summary.provisional ? 'Employee comparisons may be provisional where imports or attribution are incomplete.' : ''
   if (!allRows.length) return <div role="status" className="text-sm text-gray-500 dark:text-tm-dark-muted py-4">No named employee data for this period.{!pos && locations.length > 0 && ' Loading POS membership sales…'}{pos?.error && ' ' + pos.error} {attributionNotes.map(day => <p key={`${day.locationId}:${day.date}`}>{day.site} · {day.issues.join('; ')}</p>)}</div>
 
   const exportSpec = {

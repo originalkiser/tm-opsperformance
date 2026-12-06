@@ -218,7 +218,7 @@ test('incomplete site coverage preserves verified counts and zeroes for resolved
   const h=await table(data,true,locations,{usePosMembershipReport:()=>({result:report})})
   assert.deepEqual(h.csv().rows.find(r=>r[1]==='Alex').slice(3,6),[20,4,16])
   assert.doesNotMatch(h.html(),/· Partial/)
-  assert.match(h.html(),/Differences may be provisional/)
+  assert.match(h.html(),/Employee comparisons may be provisional/)
   assert.match(h.html(),/POS imports: .*1\/1 site-days/)
   assert.match(h.html(),/text-red-700[^>]*>\+16/)
   assert.equal(h.csv().rows.find(r=>r[1]==='Alex')[10],'')
