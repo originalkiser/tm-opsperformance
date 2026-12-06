@@ -11,14 +11,14 @@ async function readPages(loadPage, message) {
   }
 }
 
-export async function readDailyPosRevenue(client, locations, start, end) {
+export async function readDailyPosMetrics(client, locations, start, end, companyCounts = false) {
   if (!locations.length || !start || !end || end < start) return []
   const rows = []
   const ids = locations.map(location => location.id)
   for (const [first, last] of posDateChunks(start, end)) {
-    rows.push(...await readPages((from, to) => client.rpc('report_daily_pos_revenue', {
-      p_location_ids: ids, p_start: first, p_end: last,
-    }).range(from, to), 'Imported daily financial revenue could not be loaded.'))
+    rows.push(...await readPages((from, to) => client.rpc('report_daily_pos_metrics', {
+      p_location_ids: ids, p_start: first, p_end: last, p_company_counts: companyCounts,
+    }).range(from, to), 'Imported daily financial metrics could not be loaded.'))
   }
   return rows
 }

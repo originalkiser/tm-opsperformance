@@ -529,6 +529,7 @@ export default function Reports() {
                     rows={snapshotRows}
                     date={snapshotDate}
                     locationName={snapshotLoc?.name}
+                    location={snapshotLoc}
                     opportunitiesFormula={snapshotLoc?.opportunities_formula}
                     metricThresholds={snapshotLoc?.metric_thresholds}
                   />

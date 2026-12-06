@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { employeeDeltasByDay, hourlyDeltasByDay } from '../utils/logMath'
 import { pmixCls, convCls, pmixHex, convHex } from '../utils/metricColors'
 import { fmtNum } from '../utils/format'
-import { toInt, pct, pctN, toDayTotals } from '../utils/insightsHelpers'
+import { toInt, pct, pctN, agg } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import MiniChart from './MiniChart'
@@ -70,26 +70,29 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
       const dow = new Date(r.log_date + 'T00:00:00').getDay()
       const key = `${dow}::${r.location_id}`
       if (!shopDowRaw[key]) {
-        shopDowRaw[key] = { dow, locId: r.location_id, tw: 0, mw: 0, ms: 0, opp: 0, gr: 0, btr: 0, bst: 0, dates: new Set() }
+        shopDowRaw[key] = { dow, locId: r.location_id, tw: 0, mw: 0, ms: 0, opp: 0, gr: 0, btr: 0, bst: 0, activity: [], dates: new Set() }
       }
       const t = shopDowRaw[key]
       t.tw  += toInt(r.total_washes);    t.mw  += toInt(r.member_washes)
       t.ms  += toInt(r.memberships_sold); t.opp += toInt(r.opportunities)
       t.gr = t.gr == null || r.google_reviews == null ? null : t.gr + toInt(r.google_reviews);  t.btr += toInt(r.better); t.bst += toInt(r.best)
+      t.activity.push(r)
       t.dates.add(r.log_date)
     })
 
     // Aggregate across shops → DOW totals
     const dowRaw = {}
     Object.values(shopDowRaw).forEach(s => {
-      if (!dowRaw[s.dow]) dowRaw[s.dow] = { tw: 0, mw: 0, ms: 0, opp: 0, gr: 0, btr: 0, bst: 0 }
+      if (!dowRaw[s.dow]) dowRaw[s.dow] = { tw: 0, mw: 0, ms: 0, opp: 0, gr: 0, btr: 0, bst: 0, activity: [] }
       const t = dowRaw[s.dow]
+      t.activity.push(...s.activity)
       t.tw += s.tw; t.mw += s.mw; t.ms += s.ms; t.opp += s.opp
       t.gr = t.gr == null || s.gr == null ? null : t.gr + s.gr; t.btr += s.btr; t.bst += s.bst
     })
 
     const makeStat = (raw, count) => {
       const n = Math.max(count, 1)
+      const ratios = agg(raw.activity)
       return {
         ...raw,
         count:      n,
@@ -97,10 +100,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
         avgMw:      Math.round(raw.mw  / n),
         avgMs:      Math.round(raw.ms  / n),
         avgGr:      raw.gr == null ? null : Math.round(raw.gr / n),
-        p_mix:      pct(raw.btr + raw.bst, raw.ms),
-        conversion: pct(raw.ms, raw.opp),
-        pmixN:      pctN(raw.btr + raw.bst, raw.ms),
-        convN:      pctN(raw.ms, raw.opp),
+        p_mix: ratios.p_mix, conversion: ratios.conversion, pmixN: ratios.pmixN, convN: ratios.convN,
       }
     }
 

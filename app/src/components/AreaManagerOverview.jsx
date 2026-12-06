@@ -1,3 +1,6 @@
+import useBudgetPerformance from '../hooks/useBudgetPerformance'
+import { currentMtdRange } from '../utils/dashboardPerformance.js'
+import { agg } from '../utils/insightsHelpers.js'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -82,6 +85,7 @@ export default function AreaManagerOverview({ locations }) {
     try { localStorage.setItem(OPEN_STORAGE_KEY, String(next)) } catch {}
   }
 
+  const reporting = useBudgetPerformance([], locations, currentMtdRange(locations), { gsrReporting: true })
   const goToReport = (report, locationId) => {
     navigate('/reports', { state: { report, locationId } })
   }
@@ -215,7 +219,9 @@ export default function AreaManagerOverview({ locations }) {
                       <span className="text-gray-400 dark:text-tm-dark-muted">Budget entry</span>
                       <div className="flex items-center gap-1.5">
                         {r.budget.entry && (
-                          <span className="text-gray-600 dark:text-tm-dark-text">MTD Conv {pct1(r.budget.mtd.conversion)}</span>
+                          <span className="text-gray-600 dark:text-tm-dark-text">MTD Conv {reporting.authoritativeSites?.has(r.loc.id)
+                            ? agg(reporting.totals.filter(row => row.location_id === r.loc.id)).conversion || '—'
+                            : pct1(r.budget.mtd.conversion)}</span>
                         )}
                         <StatusBadge status={r.budget.status} onClick={() => goToReport('budget', r.loc.id)} />
                       </div>

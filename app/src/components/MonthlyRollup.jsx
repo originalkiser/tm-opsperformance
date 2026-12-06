@@ -1,5 +1,6 @@
 import ProvisionalMtd from './ProvisionalMtd'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
+import { agg } from '../utils/insightsHelpers.js'
 import BudgetSourceNote from './BudgetSourceNote'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
@@ -65,11 +66,14 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
   const [loading, setLoading] = useState(true)
   const source = useBudgetPerformance(logs, budgetLocation ? [budgetLocation] : [], { start: dateStart, end: dateEnd }, { financialReporting: true })
   const budgetMtd = source.active ? source.totals.find(r => r.location_id === locationId && !r.checkpoint) : null
+  const authoritative = source.authoritativeSites?.has(locationId)
+  const selectedRows = authoritative ? source.totals.filter(r => r.location_id === locationId) : []
+  const selected = authoritative ? agg(selectedRows) : null
   const financial = source.financialInputs?.get(locationId)
   const checkpointCounts = { total_washes: financial?.tw, member_washes: financial?.mw, memberships_sold: financial?.ms }
-  const officialConversion = financial?.conversion ? pct(...financial.conversion.value)
+  const officialConversion = selected ? selected.conversion : financial?.conversion ? pct(...financial.conversion.value)
     : budgetMtd ? pct(budgetMtd.memberships_sold, budgetMtd.opportunities) : ''
-  const officialPmix = financial?.p_mix ? pct(...financial.p_mix.value)
+  const officialPmix = selected ? selected.p_mix : financial?.p_mix ? pct(...financial.p_mix.value)
     : budgetMtd ? pct(budgetMtd.better + budgetMtd.best, budgetMtd.memberships_sold) : ''
 
   useEffect(() => { fetchData() }, [locationId, dateStart, dateEnd])
@@ -146,7 +150,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   const shopVal = (r, field) => {
     if (!r) return 0
-    if (field === 'memberships_sold') return toInt(r.basic) + toInt(r.good) + toInt(r.better) + toInt(r.best)
+    if (field === 'memberships_sold') return r.memberships_sold ?? toInt(r.basic) + toInt(r.good) + toInt(r.better) + toInt(r.best)
     return toInt(r[field])
   }
 
@@ -210,9 +214,11 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   const CountTable = ({ title, accentClass, field }) => {
     const empCellVal  = (d, emp) => deltaVal(getEmpDayTotal(d, emp), field)
-    const shopCellVal = (d) => source.active && !getDayShopRow(d) ? null : shopVal(getDayShopRow(d), field)
+    const shopCellVal = (d) => source.active && getDayShopRow(d)?.[field] == null && (authoritative || !getDayShopRow(d)) ? null : shopVal(getDayShopRow(d), field)
     const empColTotal = (emp)    => activeDays.reduce((s, d) => s + empCellVal(d, emp), 0)
-    const grandTotal = checkpointCounts[field]?.value ?? (source.active ? (budgetMtd ? shopVal(budgetMtd, field) : null) : activeDays.reduce((s, d) => s + shopCellVal(d), 0))
+    const grandTotal = authoritative
+      ? selectedRows.some(row => row[field] != null) ? selectedRows.reduce((n, row) => n + shopVal(row, field), 0) : null
+      : checkpointCounts[field]?.value ?? (source.active ? (budgetMtd ? shopVal(budgetMtd, field) : null) : activeDays.reduce((s, d) => s + shopCellVal(d), 0))
 
     return (
       <div>
@@ -269,6 +275,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     }
 
     const shopDayConv = (dateStr) => {
+      if (authoritative) return agg(source.daily.filter(row => row.log_date === dateStr)).conversion
       const r = getDayShopRow(dateStr)
       if (!r) return ''
       const ms  = toInt(r.basic) + toInt(r.good) + toInt(r.better) + toInt(r.best)
@@ -356,6 +363,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     }
 
     const shopDayPmix = (dateStr) => {
+      if (authoritative) return agg(source.daily.filter(row => row.log_date === dateStr)).p_mix
       const r = getDayShopRow(dateStr)
       if (!r) return ''
       const ms   = toInt(r.basic) + toInt(r.good) + toInt(r.better) + toInt(r.best)
@@ -428,7 +436,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
       {!!source.provisionalCheckpoints?.length && <ProvisionalMtd rows={source.provisionalCheckpoints}
         locations={budgetLocation ? [budgetLocation] : []} />}
       <BudgetSourceNote source={source} daily />
-      {source.active && <p className="text-xs text-gray-700 dark:text-gray-200 mb-3">Shop MTD totals use one Budget Tracking snapshot. Daily shop rows show available daily entries; employee columns remain Daily Log based and may differ. Missing daily shop values are unavailable.</p>}
+      {source.active && <p className="text-xs text-gray-700 dark:text-gray-200 mb-3">Shop totals use supported POS reports first. Daily shop rows use dated inputs. Hourly and employee columns remain Daily Log based. Missing daily shop values are unavailable.</p>}
       <div className="flex items-center gap-3 mb-6">
         <span className="bg-tm-blue text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest">
           {allDates.length <= 7 ? 'WK' : allDates.length <= 31 ? 'MTH' : 'RNG'}

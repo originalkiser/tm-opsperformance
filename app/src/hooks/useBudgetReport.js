@@ -1,5 +1,6 @@
+import { readDailyPosMetrics } from '../utils/financialRevenueRead.js'
 import { readPosMtd } from '../utils/posMtd.js'
-import { checkpointInputs } from '../utils/sitePerformance.js'
+import { buildSitePerformance, selectedFinancialInputs } from '../utils/sitePerformance.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { fetchDailyRevenueGoals } from '../utils/dailyRevenueGoals.js'
 import { useEffect, useRef, useState } from 'react'
@@ -20,7 +21,7 @@ export default function useBudgetReport(locations, reportingDate) {
       const request = ++generation
       try {
         const locIds = ids ? ids.split(',') : []
-        const [targetResult, entries, balances, goals, checkpoints] = locIds.length && reportingDate ? await Promise.all([
+        const [targetResult, entries, balances, goals, checkpoints, records] = locIds.length && reportingDate ? await Promise.all([
           supabase.from('budget_targets').select('*').in('location_id', locIds).eq('target_month', budgetMonthStart(reportingDate)),
           fetchRevenueEntries(supabase, locIds, reportingDate),
           fetchStartingBalances(supabase, locIds, reportingDate),
@@ -28,11 +29,21 @@ export default function useBudgetReport(locations, reportingDate) {
             .then(data => ({ data })).catch(() => ({ data: [], error: 'Daily revenue goals unavailable; actuals remain visible.' })),
           readPosMtd(supabase, locations.filter(site => locIds.includes(site.id)), budgetMonthStart(reportingDate), shiftDate(reportingDate, -1))
             .then(rows => ({ rows })).catch(() => ({ rows: [], error: 'Financial MTD checkpoints unavailable. Showing available Budget data.' })),
-        ]) : [{ data: [] }, [], [], { data: [] }, { rows: [] }]
+          readDailyPosMetrics(supabase, locations.filter(site => locIds.includes(site.id)), budgetMonthStart(reportingDate), shiftDate(reportingDate, -1))
+            .then(rows => ({ rows })).catch(() => ({ rows: [], error: 'Daily POS metrics are unavailable.' })),
+        ]) : [{ data: [] }, [], [], { data: [] }, { rows: [] }, { rows: [] }]
         if (targetResult.error) throw targetResult.error
-        if (active && request === generation) setState({ key, targets: targetResult.data || [], entries, balances, dailyGoals: goals.data, goalError: [goals.error, checkpoints.error].filter(Boolean).join(' '),
-          financialMtd: checkpointInputs(checkpoints.rows, locations, reportingDate ? budgetMonthStart(reportingDate) : null,
-            reportingDate ? shiftDate(reportingDate, -1) : null), error: '' })
+        const end = reportingDate ? shiftDate(reportingDate, -1) : null
+        const reportedInputs = (start, sourceCheckpoints) => records.rows.length || sourceCheckpoints.length
+          ? selectedFinancialInputs(buildSitePerformance({
+            locations: locations.filter(site => locIds.includes(site.id)),
+            range: { start, end, preset: 'custom' }, records: records.rows, checkpoints: sourceCheckpoints,
+            entries, goals: [], logs: [], budgetRows: [], budgetMode: 'daily',
+          })) : new Map()
+        const financialMtd = reportedInputs(reportingDate ? budgetMonthStart(reportingDate) : null, checkpoints.rows)
+        const financialDaily = reportedInputs(end, checkpoints.rows.filter(row => row.period_kind === 'daily'))
+        if (active && request === generation) setState({ key, targets: targetResult.data || [], entries, balances, dailyGoals: goals.data, goalError: [goals.error, checkpoints.error, records.error].filter(Boolean).join(' '),
+          financialMtd, financialDaily, error: '' })
       } catch {
         if (active && request === generation) setState({ key, targets: [], entries: [], balances: [], dailyGoals: [], goalError: '', error: 'Unable to load the report. Revenue totals and pace are unavailable; please reload.' })
       }
