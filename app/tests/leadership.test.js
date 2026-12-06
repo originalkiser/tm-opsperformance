@@ -10,16 +10,19 @@ test('the weekly agenda retains every numbered section and three meeting standar
   assert.equal(meetingStandards.length,3)
 })
 
-test('market reporting uses only business dates closed in every selected location', () => {
+test('market reporting uses Sunday boundaries and the scheduled Friday cutoff', () => {
   const locations = [{timezone:'America/Chicago'},{timezone:'America/Los_Angeles'}]
   const now = new Date('2026-12-03T07:00:00Z')
   assert.equal(leadershipWeek('2026-12-06'),'2026-11-30')
-  assert.deepEqual(meetingRanges('friday','2026-12-04',locations,now), [
-    {label:'WTD',start:'2026-11-30',end:'2026-12-01'},
-    {label:'MTD',start:'2026-12-01',end:'2026-12-01'},
+  assert.deepEqual(meetingRanges('friday','2026-12-11',locations,now), [
+    {label:'WTD',start:'2026-12-06',end:'2026-12-11'},
+    {label:'MTD',start:'2026-12-01',end:'2026-12-11'},
   ])
-  assert.deepEqual(meetingRanges('monday','2026-12-07',locations,new Date('2026-12-07T15:00:00Z'))[0],
-    {label:'Last Week',start:'2026-11-30',end:'2026-12-06'})
+  assert.deepEqual(meetingRanges('monday','2026-12-07',locations,new Date('2026-12-07T15:00:00Z')), [
+    {label:'Last Week',start:'2026-11-29',end:'2026-12-05'},
+    {label:'MTD',start:'2026-12-01',end:'2026-12-05'},
+  ])
+  assert.equal(meetingRanges('one_on_one','2026-12-04',locations,now)[1].end, '2026-12-01')
 })
 
 test('recap includes explicit commitments and omits private form responses', () => {

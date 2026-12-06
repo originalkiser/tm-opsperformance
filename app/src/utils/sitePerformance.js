@@ -38,7 +38,10 @@ function fallbackCounts(row) {
 }
 
 function budgetValues(entry, prefix, date, location) {
-  return fallbackCounts(budgetPerformanceRow(entry, prefix, date, location))
+  const values = fallbackCounts(budgetPerformanceRow(entry, prefix, date, location))
+  const tw = count(entry?.[prefix + '_washes']), mw = count(entry?.[prefix + '_redemptions'])
+  if (tw != null && mw != null && mw <= tw) return { ...values, tw, mw }
+  return values
 }
 
 const usable = value => Array.isArray(value)
@@ -171,19 +174,64 @@ export function buildSitePerformance({ locations, range, records, goals, entries
       startingMembers, net: count(closing.mtd_membership_actual) - startingMembers,
       start: range.start, through: shiftDate(closing.entry_date, -1),
     } : null
-    return { ...site, parts, membershipGrowth, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
+    const planDates = new Map()
+    for (const goal of goals.filter(goal => goal.location_id === location.id &&
+      goal.business_date >= range.start && goal.business_date <= range.end)) {
+      planDates.set(goal.business_date, planDates.has(goal.business_date) ? null : revenueCents(goal.total))
+    }
+    const planParts = [...planDates].sort(([a], [b]) => a.localeCompare(b))
+      .filter(([, cents]) => cents != null).map(([date, value]) => ({ start: date, end: date, value, source: 'Budget Tracker' }))
+    return { ...site, parts, planParts, membershipGrowth, showFinancialCutoff: includeProvisional, financialThrough, provisionalFinancial, unclassifiedSold, reviews, reviewThrough: latestEntry?.[0],
       members: count(memberEntry?.mtd_membership_actual), membersThrough: usesBudgetMtd ? activityThrough : balance?.[0],
       rating: ratingEntry?.current_rating === '' ? null : ratingEntry?.current_rating ?? null }
   })
 }
 
-export function summarizeSitePerformance(sites) {
+// Checkpoints can cover several days while their counterpart consists of daily
+// records. Compare only contiguous blocks with the same start and end.
+function matchedParts(left, right, valid = () => true) {
+  const byDate = (a, b) => a.start.localeCompare(b.start)
+  left = [...left].sort(byDate)
+  right = [...right].sort(byDate)
+  const pairs = []
+  let i = 0, j = 0
+  while (i < left.length && j < right.length) {
+    if (left[i].start < right[j].start) { i++; continue }
+    if (right[j].start < left[i].start) { j++; continue }
+    const start = left[i].start
+    let a = i, b = j
+    while (left[a].end !== right[b].end) {
+      if (left[a].end < right[b].end) {
+        if (left[a + 1]?.start !== shiftDate(left[a].end, 1)) break
+        a++
+      } else {
+        if (right[b + 1]?.start !== shiftDate(right[b].end, 1)) break
+        b++
+      }
+    }
+    if (left[a].end !== right[b].end) {
+      if (left[a].end < right[b].end) i = a + 1
+      else j = b + 1
+      continue
+    }
+    const x = left.slice(i, a + 1), y = right.slice(j, b + 1)
+    const first = sum(x.map(part => part.value)), second = sum(y.map(part => part.value))
+    if (valid(first, second)) pairs.push({ first, second, start, end: left[a].end, parts: [...x, ...y] })
+    i = a + 1
+    j = b + 1
+  }
+  return pairs
+}
+
+const periodDays = ({ start, end }) => (Date.parse(end) - Date.parse(start)) / 86400000 + 1
+
+export function summarizeSitePerformance(sites, { partialMembership = false } = {}) {
   const values = {}, coverage = {}
   const expected = sites.reduce((total, site) => total + site.expected, 0)
   for (const key of metrics) {
     const parts = sites.flatMap(site => site.parts[key])
     const actual = parts.map(part => part.value)
-    const days = parts.reduce((total, part) => total + (Date.parse(part.end) - Date.parse(part.start)) / 86400000 + 1, 0)
+    const days = parts.reduce((total, part) => total + periodDays(part), 0)
     coverage[key] = { days, expected, sources: [...new Set(parts.map(part => part.source))] }
     if (key in ratios) {
       const denominator = sum(actual.map(pair => pair[1]))
@@ -203,28 +251,34 @@ export function summarizeSitePerformance(sites) {
   values.rpc = values.tw > 0 && values.revenue != null && sites.every(site =>
     coveredDates(site.parts.revenue) === coveredDates(site.parts.tw)) ? values.revenue / values.tw : null
   coverage.rpc = { ...coverage.revenue, sources: [...new Set([...coverage.revenue.sources, ...coverage.tw.sources])] }
-  const matchedWashes = sites.filter(site => site.parts.tw.length &&
-    coveredDates(site.parts.tw) === coveredDates(site.parts.mw))
-  const retail = matchedWashes.map(site => ({
-    site, value: sum(site.parts.tw.map(part => part.value)) - sum(site.parts.mw.map(part => part.value)),
-  })).filter(row => row.value >= 0)
-  values.retailWashes = sum(retail.map(row => row.value))
-  coverage.retailWashes = {
-    days: retail.reduce((total, { site }) => total + coveredDates(site.parts.tw).split(',').length, 0),
-    expected, sources: [...new Set(retail.flatMap(({ site }) => [...site.parts.tw, ...site.parts.mw].map(part => part.source)))],
-  }
+  const matched = (left, right, valid = () => true) => sites.flatMap(site => matchedParts(site.parts[left], site.parts[right], valid))
+  const pairedCoverage = pairs => ({
+    days: pairs.reduce((total, pair) => total + periodDays(pair), 0), expected,
+    sources: [...new Set(pairs.flatMap(pair => pair.parts.map(part => part.source)))],
+  })
+  const washes = matched('tw', 'mw', (total, member) => total >= member)
+  values.retailWashes = sum(washes.map(pair => pair.first - pair.second))
+  const totalWashes = sum(washes.map(pair => pair.first))
+  values.penetration = totalWashes > 0 ? sum(washes.map(pair => pair.second)) / totalWashes : null
+  coverage.retailWashes = coverage.penetration = pairedCoverage(washes)
+  const revenue = matched('retailRevenue', 'memberRevenue')
+  const washRevenue = sum(revenue.map(pair => pair.first + pair.second))
+  values.washRevenue = washRevenue == null ? null : washRevenue / 100
+  coverage.washRevenue = pairedCoverage(revenue)
 
   const growth = sites.map(site => site.membershipGrowth)
   const first = growth[0]
-  if (first && growth.every(row => row?.through === first.through && row.start === first.start)) {
-    const days = (Date.parse(first.through) - Date.parse(first.start)) / 86400000 + 1
-    const net = sum(growth.map(row => row.net))
-    const startingMembers = sum(growth.map(row => row.startingMembers))
-    values.netNewDaily = net / days
+  const knownGrowth = partialMembership ? growth.filter(Boolean)
+    : first && growth.every(row => row?.through === first.through && row.start === first.start) ? growth : []
+  if (knownGrowth.length) {
+    const days = knownGrowth.reduce((total, row) => total + periodDays({ start: row.start, end: row.through }), 0)
+    const net = sum(knownGrowth.map(row => row.net))
+    const startingMembers = sum(knownGrowth.map(row => row.startingMembers))
+    values.netNewDaily = sum(knownGrowth.map(row => row.net / periodDays({ start: row.start, end: row.through })))
     values.memberGrowthPct = startingMembers > 0 ? net / startingMembers : null
-    values.growthThrough = first.through
+    values.growthThrough = partialMembership ? null : first.through
     for (const key of ['netNewDaily', 'memberGrowthPct']) {
-      coverage[key] = { days: days * sites.length, expected, sources: ['Budget Tracker'] }
+      coverage[key] = { days, expected, sources: ['Budget Tracker'] }
     }
   }
   values.target = sum(sites.map(site => site.target).filter(value => value != null))
@@ -233,6 +287,10 @@ export function summarizeSitePerformance(sites) {
   coverage.comparison = { ...coverage.revenue, days: Math.min(coverage.revenue.days, coverage.target.days) }
   values.comparison = targetsComplete && coverage.revenue.days === expected && values.target > 0
     ? (values.revenue - values.target) / values.target : null
+  const plan = sites.flatMap(site => matchedParts(site.parts.revenue, site.planParts ?? []))
+  const matchedGoal = sum(plan.map(pair => pair.second))
+  values.availablePlanComparison = matchedGoal > 0 ? (sum(plan.map(pair => pair.first)) - matchedGoal) / matchedGoal : null
+  coverage.availablePlanComparison = pairedCoverage(plan)
   values.gr = sum(sites.map(site => site.reviews).filter(value => value != null))
   return { ...values, coverage }
 }

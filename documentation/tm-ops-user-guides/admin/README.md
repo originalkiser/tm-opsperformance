@@ -89,7 +89,7 @@ Private discussion, PTO details, coaching, review notes, damage claims and impro
 
 ### Monday and Friday
 
-The **Performance and coverage snapshot** shows a row for each selected market location and a market subtotal. On Friday, the performance periods are WTD and MTD. On Monday, they are Last Week and MTD. Daily and weekly checklist tables use WTD or Last Week respectively and preserve the checklist reporting rules in effect for each period. Unscored pending weeks stay outside the expected and completed counts.
+The **Performance and coverage snapshot** shows a row for each selected market location and a market subtotal. Monday Last Week runs Sunday through Saturday, and Monday MTD ends on that Saturday. Friday WTD runs Sunday through the scheduled Friday, and Friday MTD ends on Friday. The report includes available provisional Friday financials and marks partial totals. In daily compliance, expand a site to see Opening, Mid-Day, Closing, Budget Tracker and Ownership Log completion. The weekly table expands to show each checklist and its deadline when available. Both tables are collapsed initially and offer **Expand All** and **Collapse All**. Unscored pending weeks stay outside the expected and completed counts.
 
 Scroll inside wide tables to keep the site column visible. Open **Report Information** for metric definitions and dates. **N/A** identifies unavailable figures and an asterisk identifies partial data. Published and completed records keep their saved snapshot.
 

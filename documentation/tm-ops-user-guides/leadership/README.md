@@ -28,7 +28,7 @@ Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read t
 
 ## Calculation and date reference
 
-Meeting accountability uses a Monday week key. Snapshot date windows reuse the POS-first Site Performance calculations and existing site-local completed business date. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
+Meeting accountability uses a Monday week key. Monday Market Recap reports the previous Sunday through Saturday, with MTD through that Saturday. Friday Weekend Push reports Sunday through the scheduled Friday, with MTD through Friday. Friday can include the latest available provisional financial data. Performance uses the Site Performance sources and calculations. Asterisks indicate available totals with partial coverage. Expand a location to see daily checklist, Budget Tracker and Ownership Log completion, or expand the weekly table for weekly checklist details. **Expand All** and **Collapse All** affect their own table. Weekly eligibility and deadlines follow the cycle rules in effect at the time. Weekend briefing targets are entered as commitments and are separate from Budget Tracker targets.
 
 ## Screenshots
 
