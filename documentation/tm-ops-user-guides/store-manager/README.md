@@ -1,6 +1,6 @@
 # Store Manager inventory
 
-The Dashboard MTD Revenue column uses completed business dates and your financial reporting scope. Supported POS revenue takes precedence over Budget Tracker revenue.
+Dashboard MTD Performance uses completed business dates and your reporting scope. For supported metrics, saved DRB GSRs and Micrologic financial reports take precedence. Budget Tracker or Daily Log fills gaps where eligible.
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 

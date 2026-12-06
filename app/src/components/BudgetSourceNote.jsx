@@ -12,7 +12,7 @@ export default function BudgetSourceNote({ source, daily = false }) {
   return <div className="mb-3 text-xs text-gray-700 dark:text-gray-200" role="status">
     {source.loading ? (source.gsrReporting ? 'Loading site performance…' : 'Loading Budget Tracking totals…') : source.error || <>
       {source.gsrReporting
-        ? `Completed DRB performance uses saved GSRs through ${source.cutoff}. Other sites use the applicable Budget Tracking or Daily Log source.`
+        ? `Completed performance through ${source.cutoff} uses saved DRB GSRs and Micrologic financial reports first. Budget Tracker or Daily Log fills gaps where eligible.`
         : `MTD shop totals use compatible saved POS financial data first through ${source.cutoff}; covered Daily Logs are excluded.`}
       <details><summary className="cursor-pointer">Source details</summary>
         {source.notes.map(n => <div key={n.id}>{n.name}: {n.message}</div>)}
