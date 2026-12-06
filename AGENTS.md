@@ -16,3 +16,9 @@ For every TM Ops feature PR, update the affected Administrator and Store Manager
 - For completed DRB business dates, Simple Conversion divides ARM Plans Sold by total washes less member redemptions. Sold P-Mix divides Better plus Best by total ARM Plans Sold. Sum matched counts before dividing across dates and sites. Derive opportunities from the saved wash and redemption counts so old GSR revisions follow the same rule.
 - Use DRB membership transaction exports only for employee attribution and potential commission eligibility. The export contains sales associated with an entered employee ID. Sales made without an employee ID still count in the GSR, so different counts are expected. A count difference alone must never generate a reconciliation warning, imply missing transactions or an incomplete import, or trigger a reimport. Never substitute the export count for site sales or use it to validate site performance.
 - Keep live Daily Logs, manual Budget Tracker inputs and historical finalized snapshots distinct from official completed-day site figures. Preserve employee attribution and source history.
+
+
+## Micrologic financial membership products
+
+- In daily and MTD financial exports, classify an Unlimited Signup with a blank product and a printed unit price of exactly $40.00 as Best. Preserve the original label, unit price, amount, and quantity. Apply the rule only to that Micrologic section and use verified original workbook evidence for historical documents missing the price. Leave other blank prices and unknown products unresolved.
+- Beaches USA House Acct is excluded from Micrologic signup sales, the conversion numerator, sold P-Mix, and employee sales or commissions. Its Unlimited Redemption activity remains in redemptions and member washes, and therefore reduces conversion opportunities. Classify it as Non-Tier for redemption P-Mix. Retain original source rows, financial revenue and employee attribution.

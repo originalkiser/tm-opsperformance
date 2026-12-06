@@ -1,3 +1,4 @@
+import { isBeachesHouseAccount } from './posMetrics.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { fileDigest } from './posImportStorage.js'
 
@@ -226,7 +227,7 @@ export const membershipProductTiers = ['basic', 'good', 'better', 'best', 'non-t
 
 function membershipSaleCandidate(system, row) {
   const legacyFortMohave = system === 'Micrologic' && row.site === '1512' && posUsername(row.product) === '$18 unlimited'
-  return row.activity === 'new' && (row.tier !== null || legacyFortMohave) &&
+  return row.activity === 'new' && !(system === 'Micrologic' && isBeachesHouseAccount(row.product)) && (row.tier !== null || legacyFortMohave) &&
     (system === 'DRB' || (!!row.greeter && !kioskUsername(row.greeter) && !/^employee\b/.test(posUsername(row.product))))
 }
 
@@ -249,7 +250,7 @@ export async function classifyMembershipProducts(client, parsed) {
   const unknown = new Map()
   for (const row of activity) {
     const key = posUsername(row.product)
-    if (!key || tiers.has(key)) continue
+    if (!key || tiers.has(key) || parsed.system === 'Micrologic' && isBeachesHouseAccount(row.product)) continue
     const entry = unknown.get(key) ?? { product: row.product, quantities: {} }
     entry.quantities[row.activity] = (entry.quantities[row.activity] ?? 0) + (row.count ?? 1)
     unknown.set(key, entry)
