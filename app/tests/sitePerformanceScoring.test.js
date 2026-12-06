@@ -53,7 +53,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
   const Site = compile('SitePerformanceReport', {
-    ReportInformation, ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
+    ReportInformation, useCompanySiteLayout: () => ({}), ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
     completedBudgetReportPeriod,

@@ -54,6 +54,11 @@ export function normalizePreferences(saved, columns = KPI_COLUMNS, defaultSort =
     ? { col: saved.sort.col, dir: saved.sort.dir } : { col: defaultSort, dir: 'desc' }
   return { order, hidden, filters, sort }
 }
+export function companyLayoutFromPreferences(config) {
+  const { order, hidden, sort } = normalizePreferences(config, SITE_PREFERENCE_COLUMNS, 'rank')
+  return { order, hidden, sort }
+}
+
 export function readPreferences(storage, key, defaultSort, columns = KPI_COLUMNS) {
   try { return normalizePreferences(JSON.parse(storage?.getItem(key) || 'null'), columns, defaultSort) }
   catch { return normalizePreferences(null, columns, defaultSort) }

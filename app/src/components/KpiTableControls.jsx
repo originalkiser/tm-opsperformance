@@ -2,8 +2,17 @@ import { useState } from 'react'
 import { TEXT_OPERATORS, NUMBER_OPERATORS, PRESENCE_OPERATORS, activeFilter, moveColumn } from '../utils/performanceColumns.js'
 
 const control = 'rounded border border-gray-300 dark:border-tm-dark-border bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text p-2 min-h-[40px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal'
-export default function KpiTableControls({ columns, config, update, reset, unsaved }) {
+export default function KpiTableControls({ columns, config, update, reset, unsaved, saveCompanyLayout, companyDefault }) {
   const [announcement, setAnnouncement] = useState('')
+  const [publishing, setPublishing] = useState(false)
+  async function publish() {
+    setPublishing(true)
+    try {
+      await saveCompanyLayout(config)
+      setAnnouncement('Company default saved.')
+    } catch (error) { setAnnouncement(error.message) }
+    finally { setPublishing(false) }
+  }
   const ordered = config.order.map(key => columns.find(c => c.key === key)).filter(Boolean)
   const move = (key, before) => {
     update(previous => ({ ...previous, order: moveColumn(previous.order, key, before) }))
@@ -21,7 +30,8 @@ export default function KpiTableControls({ columns, config, update, reset, unsav
     <summary className="cursor-pointer font-brand font-semibold text-sm min-h-[32px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal">Columns &amp; filters</summary>
     <p className="text-xs my-2">Drag a column handle to reorder. Use move buttons on touch screens, or focus a handle and press Arrow Up/Down. Location stays first and visible. Filters compare displayed values. Percentage filters use percentage points (e.g. 25 for 25%). Hiding a column clears its filter.</p>
     <div className="flex flex-wrap gap-2 mb-3">
-      <button type="button" className={control} onClick={() => { reset(); setAnnouncement('Default columns, filters and sorting restored.') }}>Reset to Default</button>
+      <button type="button" className={control} onClick={() => { reset(); setAnnouncement('Default columns, filters and sorting restored.') }}>{companyDefault ? 'Reset Layout' : 'Reset to Default'}</button>
+      {saveCompanyLayout && <button type="button" className={control} disabled={publishing} onClick={publish}>Set Current Layout as Company Default</button>}
       <button type="button" className={control} onClick={() => update(previous => ({ ...previous, filters: {} }))}>Clear filters</button>
     </div>
     {unsaved && <p role="status" className="text-xs mb-2">Browser storage is unavailable. Preferences apply for this session only.</p>}

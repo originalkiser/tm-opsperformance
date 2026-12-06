@@ -1,3 +1,4 @@
+
 import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import React from 'react'
@@ -13,7 +14,7 @@ import { SCORE_LABELS, SCORE_WEIGHTS } from '../../src/utils/budgetScoring.js'
 
 export function memoryStorage() {
   const values = new Map()
-  return { values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }
+  return { values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }
 }
 const source = path => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
 function compile(text, bindings) {

@@ -18,6 +18,8 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Reports hierarchy
 
+To share a Site Performance layout, Super Admins can open **Columns & filters** and choose **Set Current Layout as Company Default**. This stores column visibility, order, and sorting. Date, site, market, and column filters stay personal.
+
 Scroll inside the report table to keep column headings visible. On wide tables, scroll sideways to see more columns while the location, employee or workbook stays visible where supported. On a phone, swipe inside the table. Expand **Report Information** for calculation notes, date rules and source explanations. Coverage and data warnings appear with the results.
 
 | Sidebar section | Subviews and controls |

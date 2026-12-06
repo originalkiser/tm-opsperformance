@@ -57,11 +57,11 @@ export default function SiteMetricTable({ data, locations, dateRange, title = 'S
 }
 
 // Shared compact, sortable presentation; source selection stays outside the table.
-export function PerformanceTable({ source, locations, dateRange, title = 'Site Performance', daily = false, netMembers = source.netMembers, budgetRows, tableId = daily ? 'dashboard-today' : title === 'MTD Performance' ? 'dashboard-mtd' : 'reports-sites' }) {
+export function PerformanceTable({ source, locations, dateRange, title = 'Site Performance', daily = false, netMembers = source.netMembers, budgetRows, companyLayout, tableId = daily ? 'dashboard-today' : title === 'MTD Performance' ? 'dashboard-mtd' : 'reports-sites' }) {
   const { user, profile } = useAuth()
   const consolidated = !!source.sites
   const preferences = useKpiTablePreferences(tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
-    consolidated ? SITE_PREFERENCE_COLUMNS : undefined)
+    consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
   const { config, update, reset } = preferences
   const sort = config.sort
   const toggleSort = col => update(previous => ({ ...previous, sort: { col, dir: previous.sort.col === col && previous.sort.dir === 'desc' ? 'asc' : 'desc' } }))
@@ -263,7 +263,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       {incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
       {showNet && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
       {netIncomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
-      <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} unsaved={preferences.unsaved} />
+      <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
       <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} locations. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
       <div className="ml-auto flex flex-wrap items-end gap-2">
