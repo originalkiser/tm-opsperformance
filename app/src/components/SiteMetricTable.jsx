@@ -72,7 +72,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
         : c.key === 'conversion' ? { ...c, ratio: true }
-          : c.key === 'opp' ? { ...c, label: 'Conversion Opportunities' }
+          : c.key === 'opp' ? { ...c, label: 'Retail Washes' }
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
   ] : baseColumns
@@ -104,7 +104,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       ...(budget && budget.entry?.current_reviews == null ? { gr: null } : {}),
       ...(budgetRows ? budgetValues(budget) : {}),
       ...(selected ? {
-        ...selected, site, leader,
+        ...selected, opp: selected.retailWashes, coverage: { ...selected.coverage, opp: selected.coverage.retailWashes }, site, leader,
         members: site.members, rating: site.rating,
         seller: leader ? leader.names.join(' / ') : null,
         revenuePct: site.showFinancialCutoff && selected.revenue != null && Number(budget?.target?.revenue_goal) > 0
@@ -130,8 +130,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const summarize = selected => {
     const ids = new Set(selected.map(r => r.id))
     const known = selected.map(r => r.nm).filter(v => v !== null)
-    return { ...(consolidated ? summarizeSitePerformance(selected.map(row => row.site))
-      : agg(dayData.filter(r => ids.has(r.location_id)))),
+    const metrics = consolidated ? summarizeSitePerformance(selected.map(row => row.site))
+      : agg(dayData.filter(r => ids.has(r.location_id)))
+    return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
+      coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
       incomplete: selected.some(r => r.missing || r.provisional),
       netIncomplete: showNet && selected.some(r => r.nm === null),
       netTotal: known.length ? known.reduce((sum, v) => sum + v, 0) : null }
@@ -142,7 +144,9 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const isSelectedMetric = c => consolidated && !c.budget && !['name', 'nm'].includes(c.key)
   const coverageLabel = (row, key) => {
     const coverage = row.coverage?.[key]
-    return coverage ? `${coverage.days}/${coverage.expected} location-days · ${coverage.sources.join(', ') || 'Unavailable'}` : ''
+    const through = ['netNewDaily', 'memberGrowthPct'].includes(key) && row.growthThrough
+      ? ` · through ${row.growthThrough}` : ''
+    return coverage ? `${coverage.days}/${coverage.expected} location-days · ${coverage.sources.join(', ') || 'Unavailable'}${through}` : ''
   }
   const selectedValue = (row, c, exporting = false) => {
     const value = row[c.key]
@@ -150,7 +154,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (c.key === 'seller') return `${value} · ${row.leader.count}${row.leader.provisional ? ' · Provisional' : ''}`
     if (c.money) return exporting ? Number(value.toFixed(2)) : displayMoney(value)
     if (c.type === 'percent') return pct1(value)
-    return exporting ? value : value.toLocaleString('en-US')
+    return exporting ? value : value.toLocaleString('en-US', { maximumFractionDigits: c.filterDecimals ?? 3 })
   }
   const exportValue = (r, c) => c.key === 'name' ? r.name + (r.missing ? ' (Unavailable)' : (r.provisional || r.site?.provisionalFinancial) ? ' (Provisional)' : '')
     : c.key === 'nm' ? r.nm ?? '' : isSelectedMetric(c) ? selectedValue(r, c, true)

@@ -19,7 +19,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
   const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, scoringLocations.length ? scoringLocations : locations)
   const range = dateRange
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
-  const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error)
+  const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error, true)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
   const posStart = range.start < POS_START ? POS_START : range.start
   const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
@@ -29,7 +29,8 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
   if (!sources || (supported && report.loading)) return <div className="flex justify-center py-12"><TmLoader /></div>
 
   const sites = buildSitePerformance({ ...sources, locations, range, includeProvisional: true, budgetRows: report.rows, budgetMode: supported ? 'mtd' : 'daily',
-    entries: supported && !report.error ? report.entries : sources.entries })
+    entries: supported && !report.error ? report.entries : sources.entries,
+    membershipEntries: sources.entries, openingMemberships: sources.openingMemberships })
   const imported = sites.reduce((total, site) => total + site.imported, 0)
   const expected = sites.reduce((total, site) => total + site.expected, 0)
   const sellers = Object.fromEntries(sites.map(site => {
@@ -43,7 +44,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     <ReportInformation>
     {supported ? <p className="text-gray-500">Morning reporting entry: {reportingDate}. Scores and ranks use completed data through {businessDate} across all eligible sites.</p>
       : <p className="text-gray-500">Budget scores and ranks are available for month-based reporting periods.</p>}
-    <p className="text-gray-500">DRB site metrics use the saved General Sales Report. ARM Plans Sold supplies membership sales, conversion and sales P-Mix. DRB employee attribution is separate. Financial checkpoints cover their full MTD period, with later daily financial records added once. Other Budget-enabled sites use Budget Tracker for shared metrics when no supported checkpoint exists. The table includes provisional financials through the selected dates when available. Each location shows its latest financial date. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates.</p>
+    <p className="text-gray-500">DRB site metrics use the saved General Sales Report. ARM Plans Sold supplies membership sales, conversion and sales P-Mix. DRB employee attribution is separate. Financial checkpoints cover their full MTD period, with later daily financial records added once. Other Budget-enabled sites use Budget Tracker for shared metrics when no supported checkpoint exists. The table includes provisional financials through the selected dates when available. Each location shows its latest financial date. * Partial coverage. † Includes Budget Tracker or Daily Log data. Revenue per car requires matching revenue and wash dates. Retail Washes subtracts member washes from total washes on matching dates. Net New Daily Members divides net membership change by days through the latest dated balance. Member Growth % divides that change by the opening active membership balance.</p>
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}

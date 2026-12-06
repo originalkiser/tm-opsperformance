@@ -116,6 +116,8 @@ Market entries require access to every included reporting location. The workspac
 | The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
 | Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
 
+Site Performance shows **Retail Washes**, **Net New Daily Members** and **Member Growth %**. The two growth columns use dated active membership balances from Budget Tracker. Hover or focus the coverage marker to check partial coverage.
+
 Site Performance includes the newest financial checkpoint in the selected period, including provisional results. Review the through date beside each location. Official scores and ranks use completed periods.
 
 Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.
