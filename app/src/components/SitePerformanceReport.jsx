@@ -1,3 +1,4 @@
+import useCompanySiteLayout from '../hooks/useCompanySiteLayout'
 import ProvisionalMtd from './ProvisionalMtd'
 import { provisionalPerformanceRows } from '../utils/posMtd'
 import ReportInformation from './ReportInformation'
@@ -16,6 +17,7 @@ import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.
 import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
+  const companyLayout = useCompanySiteLayout()
   const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, scoringLocations.length ? scoringLocations : locations)
   const range = { ...dateRange, end: businessDate }
   const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
@@ -50,7 +52,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     </ReportInformation>
     {[...sources.errors, report.error, report.goalError, net.error, membership?.error].filter(Boolean)
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
-    <PerformanceTable tableId="reports-sites" source={{ totals: [], notes: [], sites, sellers }}
+    <PerformanceTable companyLayout={companyLayout} tableId="reports-sites" source={{ totals: [], notes: [], sites, sellers }}
       netMembers={net.values} locations={locations} dateRange={range} budgetRows={supported ? report.rows : undefined} />
     <details className="mt-3 text-xs">
       <summary className="cursor-pointer font-semibold">Source details</summary>

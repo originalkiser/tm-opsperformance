@@ -40,3 +40,5 @@ Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read t
 ### Current financial performance
 
 Dashboard MTD and Reports → Site Performance show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.
+
+Site Performance starts with the company layout unless you have personalized it. In **Columns & filters**, **Reset Layout** restores the latest company default.

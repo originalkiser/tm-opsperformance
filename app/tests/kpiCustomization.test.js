@@ -171,3 +171,23 @@ test('Location alone stays identifiable and exportable without forcing a wide mo
  h.menu()[5].run();const spec=h.exports.at(-1).spec
  assert.deepEqual(spec.columns,[{label:'Location',type:'text'}]);assert.ok(spec.rows.every(r=>r.length===1));assert.equal(spec.totalsRow.length,1)
 })
+
+test('the Site Performance company layout excludes filters and reset restores the shared layout', () => {
+  const storage = memoryStorage()
+  const shared = columnUtilities.companyLayoutFromPreferences({
+    order:['name','rank','mw','tw'], hidden:['tw'], sort:{ col:'rank',dir:'asc' },
+    filters:{ mw:{op:'gt',value:'10'} }, sites:['a'], dateRange:{start:'2026-10-01'},
+  })
+  assert.deepEqual(Object.keys(shared),['order','hidden','sort'])
+  const initial = { ...props, daily:false, tableId:'reports-sites', source:props.source,
+    companyLayout:{layout:shared} }
+  const h = kpiCustomizationHarness(initial,storage)
+  assert.deepEqual(h.controls().config.hidden,['tw'])
+  assert.deepEqual(h.controls().config.filters,{})
+  update(h,current=>({...current,hidden:[],sort:{col:'mw',dir:'desc'}}))
+  assert.equal(h.controls().config.sort.col,'mw')
+  h.controls().reset()
+  assert.deepEqual(h.controls().config.sort,{col:'rank',dir:'asc'})
+  assert.equal(storage.getItem(preferenceKey('reports-sites','user-a')),null)
+  assert.deepEqual(h.controls().config.hidden,['tw'])
+})
