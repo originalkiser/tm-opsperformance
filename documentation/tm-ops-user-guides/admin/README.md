@@ -8,7 +8,7 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 | Workspace | Controls and purpose | Restrictions |
 |---|---|---|
-| Dashboard | Date, market/site scope and Customize controls. Expand sections, follow Site Health actions, review counts and overdue status in the Compliance site cards, open Checklist details for a site, or select Refresh. | Compliance reads saved records and distinguishes pending and overdue by deadline. Dashboard Site Health requires Admin view. |
+| Dashboard | Date, market/site scope and Customize controls. Expand sections, follow Site Health actions, review counts and overdue status in the Compliance site cards, open Checklist details for a site, or select Refresh. | Compliance counts three daily checklists Tuesday–Sunday and includes both weekly checklists on Monday. Early weekly completions appear under Checklist details. Budget Tracker and Ownership Log appear in Site Health. Dashboard Site Health requires Admin view. |
 | Site Entry | Use Daily Entry and its five possible tabs, Employees, Weekly Labor Planner, Manager Checklists and assigned management audit pages. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
 | Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
 | Reports | Collapse/expand sidebar; select a report, subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
