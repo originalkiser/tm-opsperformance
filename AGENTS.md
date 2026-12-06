@@ -13,5 +13,5 @@ For every TM Ops feature PR, update the affected Administrator and Store Manager
 ## DRB reporting source of truth
 
 - Use the saved General Sales Report for completed DRB site performance. General Sales → ARM Plans Sold is the authoritative site membership-sales quantity and the source for the conversion sales numerator and sold P-Mix. Military and Best Fam 10 are Best plans.
-- Use DRB membership transaction exports only for employee attribution. Never use their counts to substitute for, validate, or invalidate site performance. Differences in counts describe attribution coverage. Never create a transaction or require a reimport to force the counts to agree.
+- Use DRB membership transaction exports only for employee attribution and potential commission eligibility. The export contains sales associated with an entered employee ID. Sales made without an employee ID still count in the GSR, so different counts are expected. A count difference alone must never generate a reconciliation warning, imply missing transactions or an incomplete import, or trigger a reimport. Never substitute the export count for site sales or use it to validate site performance.
 - Keep live Daily Logs, manual Budget Tracker inputs and historical finalized snapshots distinct from official completed-day site figures. Preserve employee attribution and source history.

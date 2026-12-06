@@ -24,6 +24,8 @@
 
 ## Team Performance and Daily Entry
 
+- **DRB site sales and employee attribution.** ARM Plans Sold includes all site membership sales. The DRB membership export captures sales with an entered employee ID for attribution and potential commission eligibility. Its count can differ from the GSR without a missing transaction or import issue. Site sales, conversion, and sold P-Mix use GSR data, and the count difference alone requires no reconciliation or reimport.
+
 - **TM Ops Sales** sums Basic, Good, Better and Best attributable sales. **POS Verified Sales** is a separate reconciliation measure, and **Difference** is TM Ops Sales minus POS Verified Sales. The POS count can be incomplete or have unresolved identities.
 - Daily Log values are cumulative checkpoints. Employee reporting attributes the supported increase, with a preceding employee used for a missing name when supported within the same site-day. Missing or invalid attribution can leave a result provisional. Approved historical mappings resolve identities without rewriting the source row. Same names at different sites remain distinct.
 - **Team Conversion** is sales / positive opportunities. **Team P-Mix** is (Better + Best) / sales, shown as zero for a supported zero-sale case. **Total Points** is TM Ops Sales + Conversion percentage points + P-Mix percentage points. Only reliable qualifying rows receive official rank. Ties share rank. Unsupported opportunity formulas, invalid counts or missing data can disqualify a row.
@@ -41,4 +43,4 @@
 
 ## Leadership reporting dates
 
-DRB membership export counts describe employee attribution coverage. Site sales, conversion, and sold P-Mix are independent of those counts. Meeting accountability uses a Monday week key. Snapshot date windows reuse the POS-first Site Performance calculations and existing site-local completed business date. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
+Meeting accountability uses a Monday week key. Snapshot date windows reuse the POS-first Site Performance calculations and existing site-local completed business date. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
