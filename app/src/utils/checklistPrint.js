@@ -2,6 +2,19 @@ import { checklistTimestamp } from './checklistRules.js'
 
 export const printableChecklistKeys = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm', 'monthly_site_assessment', 'quarterly_safety_audit']
 
+export function checklistPdfFilename(row, locationLabel, locationName) {
+  const site = String(locationLabel || '').trim()
+  const number = site.match(/^\d+(?=\s|[-–—]|$)/)?.[0]
+  const withoutNumber = value => number && value.startsWith(number)
+    && /^[\s\-–—]|^$/.test(value.slice(number.length))
+    ? value.slice(number.length).replace(/^[\s\-–—]+/, '') : value
+  const name = withoutNumber(String(locationName || '').trim()) || withoutNumber(site) || 'Site'
+  const type = row.template_snapshot.name
+  return [number, name, type, row.period_date].filter(Boolean)
+    .map(part => part.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''))
+    .filter(Boolean).join('-') + '.pdf'
+}
+
 // The read API overlays a saved correction. Only its archived base revision is
 // official until that correction is submitted; never print the form's state.
 export async function loadOfficialChecklist(transport, id, signal) {

@@ -67,3 +67,7 @@ For each responsibility select **Complete**, **Action Required**, or **N/A**. Fo
 Wait for **Draft saved** before leaving. Finish every required response, draw and **Save signature**, then select **Submit signed checklist**. Final submissions are locked. Use **Submission history and audit trail** to review the saved signature and timestamps. Open **Corrective actions** to review follow-ups and record a resolution. Sign a checklist after documenting the required actions, even if site follow-up is still open.
 
 Use **View compliance report** to see your own active market assignments, filter periods, see overall and on-time compliance, expand details, or export CSV and Excel. The corrective-action panel separates overdue, open, and resolved issues. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.
+
+## Reviewing Manager Checklists
+
+Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.

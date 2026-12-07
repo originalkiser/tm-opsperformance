@@ -8,7 +8,7 @@ import ChecklistCamera from './ChecklistCamera'
 import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
-export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, admin = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
+export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
   const recoveryKey = record => transport ? `tm_checklist_draft_${transport.guest ? transport.recoveryKey : user?.id}_${record.id}_${rowRecoveryId(record)}` : `tm_checklist_draft_${user.id}_${record.id}`
   const cached = record => { try { return JSON.parse(sessionStorage.getItem(recoveryKey(record)) || 'null') } catch { return null } }
   const recovery = useRef(cached(initial))
@@ -273,10 +273,15 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   }
   function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...previous[id], [field]: value } })); setErrors({}) }
   function close() {
-    if (busy) return
+    if (busy || working.current) return
     if (!dirty || window.confirm('Close this draft? Unsaved answers can be recovered in this browser tab. Unsaved photos and drawings cannot.')) onClose()
   }
+  const backButton = <button type="button" disabled={busy} onClick={close}
+    className="min-h-11 rounded border border-tm-blue px-3 py-2 font-semibold text-tm-blue dark:border-tm-teal dark:text-tm-teal">
+    ← Back to Checklists
+  </button>
   return <section className="space-y-3 border rounded-xl p-3 sm:p-4 text-sm sm:text-base bg-white dark:bg-tm-dark-surface" aria-label="Checklist responses">
+    {backToChecklists && backButton}
     <h2 className="text-lg sm:text-xl font-bold">{row.template_snapshot.name} · {row.period_date}</h2>
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>
     {managementAudit && row.status === 'submitted' && !correcting && <p className="font-semibold">{managementAuditScoreText(row)}</p>}
@@ -346,13 +351,13 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {notice && <p role="status">{notice}</p>}
         {transport && staleVersion.current && <button disabled={busy} className="min-h-11 px-3 border rounded" onClick={reloadSaved}>Reload Latest Saved Version</button>}
       </div>
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+      <div className={backToChecklists ? 'flex flex-wrap gap-2' : 'grid grid-cols-[1fr_1fr_auto] gap-2'}>
       {(!readonly || (previewReadOnly && row.status === 'draft')) && <><button disabled={busy || staleVersion.current || previewReadOnly} className="min-h-11 px-2 sm:px-4 border rounded" onClick={() => action(() => save())}>Save Draft</button>
         <button disabled={busy || staleVersion.current || signatureDirty || !evidenceReady || previewReadOnly} className="min-h-11 px-2 sm:px-4 rounded bg-tm-teal text-tm-navy font-bold" onClick={() => {
           const problems = validateChecklist(items, answers, evidence, name, managementAudit); setErrors(problems)
           if (!Object.keys(problems).length && window.confirm(managementAudit ? 'Submit this management audit? Corrections close at the end of the assigned site-local month or quarter. Earlier submissions and evidence are preserved.' : weeklyTiming ? 'Submit for this original reporting week? Submissions after the Monday 11:59 p.m. site-local deadline are permanently Completed Late and cannot earn on-time compliance. Corrections close at that deadline. Earlier versions and evidence are preserved.' : transport ? 'Submit this checklist? Daily corrections close at the end of the assigned site-local day; weekly corrections close at midnight Monday after the assigned week. Earlier submissions and evidence are preserved. MonitorQA remains official.' : 'Submit this pilot checklist? Answers, photos and signature will be locked. MonitorQA remains official.')) action(() => save(true))
         }}>Submit</button></>}
-      <button disabled={busy} className="min-h-11 px-2 sm:px-4 border rounded" onClick={close}>Close</button>
+      {backToChecklists ? backButton : <button disabled={busy} className="min-h-11 px-2 sm:px-4 border rounded" onClick={close}>Close</button>}
       </div>
     </div>
   </section>

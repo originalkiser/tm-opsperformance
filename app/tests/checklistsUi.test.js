@@ -10,7 +10,7 @@ import { downloadChecklistEvidence, checklistUploadRejection } from '../src/util
 const template=checklistTemplates.find(t=>t.key==='midday')
 const libraryTemplate={...checklistTemplates[0],key:'monthly_site_assessment'} // Synthetic audit fixture exercises the preserved library/legacy upload path.
 const actor='00000000-0000-0000-0000-000000000002'
-function form({submitted=false,other=false,fail=false,slow=false,cached=null,cancelNavigation=false,templateData=template,uploadFail=false,attachFail=false,evidenceFiles=[],denied=false,slowEvidence=false,discardFail=false,slowDiscard=false,pending=false,admin=false,slowUpload=false,uploadError=null,saveError=null,attachError=null,liveStatus='draft',statusReadFail=false}={}) {
+function form({backToChecklists=false,submitted=false,other=false,fail=false,slow=false,cached=null,cancelNavigation=false,templateData=template,uploadFail=false,attachFail=false,evidenceFiles=[],denied=false,slowEvidence=false,discardFail=false,slowDiscard=false,pending=false,admin=false,slowUpload=false,uploadError=null,saveError=null,attachError=null,liveStatus='draft',statusReadFail=false}={}) {
  const row={id:'draft',created_by:other?'another':actor,location_id:'site',template_key:templateData.key,period_date:'2026-11-02',status:submitted?'submitted':pending?'discarding':'draft',revision:1,answers:{},manager_name:'',submitted_at:'2026-11-02T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',template_snapshot:{...templateData,timezone:'America/Los_Angeles'}}
  const storage=new Map(cached?[['tm_checklist_draft_'+actor+'_draft',JSON.stringify(cached)]]:[]),calls=[],events=new Map(),saved=[]
  const moves=[],revoked=[],urls=[]
@@ -29,7 +29,7 @@ function form({submitted=false,other=false,fail=false,slow=false,cached=null,can
   sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   window:browser,
   document:{addEventListener(){},removeEventListener(){}},
- },{initial:row,user:{id:actor},admin,locationLabel:'1000-Fictional',onClose(){calls.push({name:'closed'})},onSaved:s=>saved.push(s)})
+ },{initial:row,user:{id:actor},admin,backToChecklists,locationLabel:'1000-Fictional',onClose(){calls.push({name:'closed'})},onSaved:s=>saved.push(s)})
  return {...h,calls,saved,storage,events,browser,moves,revoked,urls,revoke:()=>{evidenceAllowed=false},finishEvidence:()=>resolveEvidence?.(),finishDiscard:()=>finishDiscard?.(),finishUpload:()=>finishUpload?.(),unblock:()=>unblock?.()}
 }
 const button=(h,label)=>h.find(n=>n.type==='button'&&n.props.children===label)
@@ -495,4 +495,20 @@ test('Store completion uses shared status on return without opening another owne
   assert.equal(h.all(n=>n.props['data-status']==='unknown').length,5)
   assert.ok(h.all(n=>n.type==='button'&&n.props.children==='Start checklist').every(n=>n.props.disabled))
   h.unmount()
+})
+
+test('both Back to Checklists buttons use the same unsaved-change guard', async () => {
+ for (const index of [0, 1]) {
+  const h = form({ backToChecklists: true, cancelNavigation: true })
+  await h.flush()
+  h.find(n => n.type === 'input' && n.props.value === 'No').props.onChange()
+  const buttons = h.all(n => n.type === 'button' && n.props.children === '← Back to Checklists')
+  assert.equal(buttons.length, 2)
+  buttons[index].props.onClick()
+  assert.equal(h.calls.length, 0)
+  h.browser.confirm = () => true
+  buttons[index].props.onClick()
+  assert.deepEqual(h.calls, [{ name: 'closed' }])
+  h.unmount()
+ }
 })

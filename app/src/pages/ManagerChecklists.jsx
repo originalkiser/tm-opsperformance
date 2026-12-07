@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import ChecklistAccessForm from '../components/ChecklistAccessForm'
 import ChecklistOpenWork from '../components/ChecklistOpenWork'
@@ -18,10 +18,17 @@ const auditKeys = ['monthly_site_assessment', 'quarterly_safety_audit']
 
 export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const { user, profile, locations, managerPreview } = useAuth()
+  const navigate = useNavigate()
+  const returning = useLocation().state?.checklistSelection
+  const retainedSite = !audit && locations.find(location => location.id === returning?.site)
+  const heading = useRef(null)
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   const admin = authorized && profile.role === 'admin'
   const [templates, setTemplates] = useState([]), [rows, setRows] = useState([])
-  const [site, setSite] = useState(audit ? '' : locations[0]?.id || ''), [date, setDate] = useState(''), [form, setForm] = useState(null)
+  const [site, setSite] = useState(audit ? '' : retainedSite?.id || locations[0]?.id || ''), [date, setDate] = useState(() => {
+    if (!retainedSite || !/^\d{4}-\d{2}-\d{2}$/.test(returning.date)) return ''
+    try { return returning.date <= localChecklistDate(retainedSite.timezone) ? returning.date : '' } catch { return '' }
+  }), [form, setForm] = useState(null)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
   const [siteStatus, setSiteStatus] = useState(null)
@@ -33,7 +40,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const selected = scope.find(location => location.id === site)
   let today = ''
   try { today = localChecklistDate(selected?.timezone) } catch { /* Invalid zones block starting a checklist. */ }
-  const previousDay = useRef({ site: '', today: '' })
+  const previousDay = useRef({ site, today })
   useEffect(() => {
     const previous = previousDay.current
     previousDay.current = { site, today }
@@ -137,11 +144,21 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
       } else if (current === request.current) setError(`${error.message} Nothing was retried automatically. Refresh to confirm the saved state.`)
     } finally { opening.current = false; if (current === request.current) setBusy(false) }
   }
+  function closeChecklist() {
+    if (audit) {
+      navigate('/checklists', { state: { checklistSelection: { site, date } } })
+      return
+    }
+    setForm(null)
+    load()
+    heading.current?.focus()
+  }
+
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert">Active checklist account required.</p></div>
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
     {!embedded && <NavBar />}
     <main className="max-w-5xl mx-auto p-4 space-y-5">
-      <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
+      <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit && !form ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit && !form ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
       {audit ? <p className="tm-checklists-notice rounded p-3">Choose an authorized location to start, resume, or review its current audit.</p>
         : <aside aria-label="Checklist announcement" className="flex items-start gap-3 rounded-lg border border-yellow-500 bg-yellow-300 p-4 font-bold text-slate-950 sm:p-5">
           <svg aria-hidden="true" className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -154,7 +171,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         </aside>}
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
-      {form ? <ChecklistAccessForm previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={() => { setForm(null); load() }} /> : <>
+      {form ? <ChecklistAccessForm backToChecklists previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={closeChecklist} /> : <>
         <div className="tm-checklists-filters flex flex-wrap gap-4">
           <label>Location<select aria-label="Checklist location" disabled={busy} value={site} onChange={event => {
             if (audit) { setTemplates([]); setRows([]); setExisting(null); setError('') }

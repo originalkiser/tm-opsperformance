@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import ChecklistPrintDocument from './ChecklistPrintDocument'
-import { loadOfficialChecklist, officialChecklistFingerprint, printableChecklistKeys } from '../utils/checklistPrint'
+import { checklistPdfFilename, loadOfficialChecklist, officialChecklistFingerprint, printableChecklistKeys } from '../utils/checklistPrint'
 
 export default function ChecklistPrintButton({ row, transport, locationLabel, locationName, disabled }) {
   const [preparing, setPreparing] = useState(false), [error, setError] = useState('')
@@ -13,8 +13,8 @@ export default function ChecklistPrintButton({ row, transport, locationLabel, lo
     if (active.current?.preparing) return
     active.current?.cleanup()
     const controller = new AbortController(), urls = []
-    let frame, root, disposed = false
-    const task = { preparing: true, cleanup() { if (disposed) return; disposed = true; controller.abort(); root?.unmount(); frame?.remove(); urls.forEach(url => URL.revokeObjectURL(url)); if (active.current === task) active.current = null } }
+    let frame, root, restoreTitle, disposed = false
+    const task = { preparing: true, cleanup() { if (disposed) return; disposed = true; controller.abort(); restoreTitle?.(); root?.unmount(); frame?.remove(); urls.forEach(url => URL.revokeObjectURL(url)); if (active.current === task) active.current = null } }
     active.current = task
     setPreparing(true); setError('')
     try {
@@ -33,7 +33,8 @@ export default function ChecklistPrintButton({ row, transport, locationLabel, lo
       frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:850px;height:1100px;border:0;'
       document.body.appendChild(frame)
       const doc = frame.contentDocument
-      doc.title = `${record.row.template_snapshot.name} · ${record.row.period_date}`
+      const filename = checklistPdfFilename(record.row, locationLabel, locationName)
+      doc.title = filename
       const mount = doc.createElement('div'); doc.body.appendChild(mount)
       root = createRoot(mount)
       flushSync(() => root.render(<ChecklistPrintDocument record={record} images={images} locationLabel={locationLabel} locationName={locationName} />))
@@ -44,6 +45,10 @@ export default function ChecklistPrintButton({ row, transport, locationLabel, lo
       if (officialChecklistFingerprint(record) !== officialChecklistFingerprint(latest)) throw new Error('The submitted checklist changed while preparing. Try printing again.')
       if (controller.signal.aborted) return
       frame.contentWindow.addEventListener('afterprint', () => task.cleanup(), { once: true })
+      // Some print dialogs derive the default filename from the containing tab.
+      const previousTitle = document.title
+      document.title = filename
+      restoreTitle = () => { if (document.title === filename) document.title = previousTitle }
       frame.contentWindow.focus()
       frame.contentWindow.print()
     } catch (error) {
