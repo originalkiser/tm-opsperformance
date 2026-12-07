@@ -15,6 +15,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Administration
 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
+- [Area Manager Compliance administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
 ### Am Entry
 

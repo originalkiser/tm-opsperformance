@@ -60,4 +60,10 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 
 ## Area Manager Compliance
 
-An active account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select **Daily**, **Weekly**, or **Monthly**, then choose a **Date**. Weekly progress is grouped Sunday through Saturday and Monthly uses calendar months. After reviewing the applicable sites and evidence, check each finished item. Changes save as you go. **View compliance report** shows your saved progress. Weekly includes GM 1:1 preparation and market recognition for Sara. Monthly includes Site Manager Scorecard review, coaching and accountability actions, and district recognition for Steven. Submit recognition through your existing workflow before checking the item.
+An active Store account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Weekly periods start on Sunday and Monthly periods use calendar months.
+
+For each responsibility select **Complete**, **Action Required**, or **N/A**. For Action Required, enter each site's corrective action details, location and follow-up date. For N/A, explain why the responsibility does not apply. Open the supporting evidence where available. **Open record and photos** uses your existing site record permissions.
+
+Wait for **Draft saved** before leaving. Finish every required response, draw and **Save signature**, then select **Submit signed checklist**. Final submissions are locked. Use **Submission history and audit trail** to review the saved signature and timestamps. Open **Corrective actions** to review follow-ups and record a resolution. Sign a checklist after documenting the required actions, even if site follow-up is still open.
+
+Use **View compliance report** to see your own active market assignments, filter periods, expand details, or export CSV and Excel. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.

@@ -7,7 +7,7 @@ import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import NavBar from '../components/NavBar'
 import ChecklistCompliance from './ChecklistCompliance'
-import { AreaManagerCompliance } from './AreaManagerCompliance'
+import { AreaManagerCompliance, useComplianceAccess } from './AreaManagerCompliance'
 import TmLoader from '../components/TmLoader'
 import DateSelector, { fmtDateRange, loadSavedDateRange, saveDateRange } from '../components/DateSelector'
 import { MarketMultiSelect, ShopMultiSelect } from '../components/FilterControls'
@@ -209,7 +209,7 @@ export default function Reports() {
     [allLocations],
   )
   const [dark] = useDarkModeCtx()
-  const canViewAreaCompliance = profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview
+  const complianceAccess = useComplianceAccess()
 
   // A "go to this report" link (e.g. from the Site Health card) arrives as
   // router state — { report, locationId } — and wins over the last-viewed
@@ -238,7 +238,7 @@ export default function Reports() {
       return Array.isArray(parsed) ? parsed : null
     } catch { return null }
   })
-  const [dateRange, setDateRange] = useState(() => loadSavedDateRange('tm_reports_date_range'))
+  const [dateRange, setDateRange] = useState(() => jumpTo?.dateRange || loadSavedDateRange('tm_reports_date_range'))
 
   // Per-report single-shop state
   const [snapshotLocId,  setSnapshotLocId]  = useState(() => locations[0]?.id || null)
@@ -249,7 +249,7 @@ export default function Reports() {
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
-  const availableReports = [...visibleReports, compliance, dailyEntry, ...(canViewAreaCompliance ? [areaCompliance] : [])]
+  const availableReports = [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || visibleReports.find(r => r.id === 'sites')
   const activeReport = report.id
   const sections = reportSections.filter(section => availableReports.some(view => view.id === section.id))
@@ -466,7 +466,7 @@ export default function Reports() {
 
           {/* Report content */}
           <div className="tm-reports-content px-3 py-2">
-            {activeReport === 'area_manager_compliance' && <AreaManagerCompliance key={profile.id} access={{ id: profile.id, admin: true, visible: true }} report />}
+            {activeReport === 'area_manager_compliance' && <AreaManagerCompliance key={complianceAccess.id} access={complianceAccess} report />}
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {activeReport === 'daily_entry_compliance' && <ChecklistCompliance key="daily-entry" embedded dailyEntry />}
             {/* Network Day View */}

@@ -9,6 +9,7 @@ const noop = () => null
 function reports(initial, location = {}) {
   const report = locationHelpHarness('pages/Reports', {
     useAuth: () => ({ profile: { role: 'admin', is_active: true }, locations: [{ id: 'site', ...location }] }),
+    useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
@@ -52,7 +53,7 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
     'Checklist Compliance', 'Daily Entry', 'Area Manager Compliance',
   ])
   complianceViews.props.children[2].props.onClick()
-  assert.ok(report.find(node => node.props.report === true && node.props.access?.admin))
+  assert.ok(report.find(node => node.props.report === true && node.props.access?.reviewer))
   report.unmount()
 })
 
