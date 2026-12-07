@@ -133,9 +133,10 @@ export async function readSitePerformanceDvt(client, locations, { start, end }, 
 }
 
 export function sitePerformanceDvtMetrics(site, range) {
-  return Object.fromEntries(Object.entries(sitePerformanceDvtKeys).map(([key, metric]) => [
-    key, selectReportingMetric({ authority: 'dvt', site, range, metric }),
-  ]))
+  return Object.fromEntries(Object.entries(sitePerformanceDvtKeys).map(([key, metric]) => {
+    const result = selectReportingMetric({ authority: 'dvt', site, range, metric })
+    return [key, { ...result, expectedDays: result.expectedDays ?? periodDays(range) }]
+  }))
 }
 
 export function combineSitePerformanceDvtMetrics(sites) {
@@ -162,7 +163,7 @@ export function dvtMetricCoverage(metric, formatProvisional = String) {
     provisional: 'Provisional only', missing: 'Official data missing', unavailable: 'Official data unavailable' }[metric.status]
   const coverage = metric.expectedDays ? ` · ${metric.coveredDays}/${metric.expectedDays} location-days` : ''
   const provisional = metric.provisionalDays
-    ? ` · Provisional separately: ${formatProvisional(metric.provisionalValue)} (${metric.provisionalDays} days)` : ''
+    ? ` · Provisional separately: ${formatProvisional(metric.provisionalValue)} (${metric.provisionalDays} ${metric.provisionalDays === 1 ? 'day' : 'days'})` : ''
   const monthly = metric.monthlyDays ? ` · ${metric.monthlyDays} days from monthly totals` : ''
   const missing = metric.missingDays ? ` · ${metric.missingDays} missing days` : ''
   const unavailableDays = (metric.unavailableDays || 0) + (metric.monthOnlyDays || 0)
