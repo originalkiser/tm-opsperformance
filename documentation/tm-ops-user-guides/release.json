@@ -1,8 +1,8 @@
 {
-  "version": "1.5",
-  "applicationRelease": "Manager Checklist print and review usability",
+  "version": "1.6",
+  "applicationRelease": "Official DVT data foundation",
   "applicationCommit": null,
   "whatsNew": [
-    "Save completed checklist and audit PDFs with descriptive site, checklist and date filenames. Back to Checklists returns to your selected site and date from either end of the form."
+    "Super Admins can validate and publish a dated company DVT workbook in the Import Center and review site coverage and publication history. Existing performance reports continue to use their established sources."
   ]
 }

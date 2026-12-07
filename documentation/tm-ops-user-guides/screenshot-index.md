@@ -32,6 +32,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Import Center
 
+- [Official DVT import and coverage desktop](admin/import-center/official-dvt-desktop.jpg)
 - [Budget workbook dialog desktop](admin/import-center/budget-workbook-dialog-desktop.jpg)
 - [Budget workbook dialog mobile](admin/import-center/budget-workbook-dialog-mobile.jpg)
 - [Gsr review desktop](admin/import-center/gsr-review-desktop.jpg)

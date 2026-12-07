@@ -71,3 +71,7 @@ Use **View compliance report** to see your own active market assignments, filter
 ## Reviewing Manager Checklists
 
 Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+
+## Official DVT foundation
+
+Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. Current performance reports retain their established sources until the reporting cutover is announced.
