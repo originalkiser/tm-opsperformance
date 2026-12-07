@@ -17,7 +17,7 @@ import { agg, thCls } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
-import { combineSitePerformanceDvtMetrics, dvtMetricCoverage, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority.js'
+import { combineSitePerformanceDvtMetrics, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 function SortIcon({ active, dir }) {
@@ -82,8 +82,11 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
   ] : baseColumns.map(c => dashboardRevenue && c.key === 'revenue' ? { ...c, budget: false, money: true } : c)
-  const allColumns = official ? columnsForSource.map(column => ['memberRevenue', 'rpc', 'comparison', 'revenuePct'].includes(column.key)
-    ? { ...column, label: column.label + ' (legacy)' } : column) : columnsForSource
+  const allColumns = official ? columnsForSource.map(column => {
+    if (column.key === 'revenuePct') return { ...column, budget: false }
+    if (['name', 'target', 'rpc'].includes(column.key) || Object.hasOwn(sitePerformanceDvtKeys, column.key)) return column
+    return { ...column, label: column.label + ' (legacy)' }
+  }) : columnsForSource
   const siteById = new Map(source.sites?.map(site => [site.location.id, site]))
   const columns = visibleColumns(allColumns, config)
   const budgetById = new Map((budgetRows || []).map(r => [r.loc.id, r]))
@@ -98,6 +101,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const selected = site && summarizeSitePerformance([site])
     const dvtSite = official?.byId.get(loc.id)
     const dvt = official && sitePerformanceDvtMetrics(dvtSite, dateRange)
+    const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dateRange)
+    if (dvt) Object.assign(dvt, sitePerformanceDvtRatios(dvt, dvtGoal))
     const financial = source.revenueBySite?.get(loc.id)
     const leader = source.sellers?.[loc.id]
     return {
@@ -124,7 +129,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       } : {}),
       ...(dvt ? {
         ...Object.fromEntries(Object.entries(dvt).map(([key, metric]) => [key, metric.value])),
-        dvt, dvtThrough: dvtSite?.completed_through,
+        dvt, dvtGoal, dvtThrough: dvtSite?.completed_through,
       } : {}),
       ...(dashboardRevenue ? { revenue: financial?.revenue ?? null, coverage: { revenue: financial?.coverage } } : {}),
       thresholds: loc.metric_thresholds,
@@ -159,6 +164,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       } }
     }
     const dvt = official && combineSitePerformanceDvtMetrics(selected.map(row => row.dvt))
+    if (dvt) {
+      const goal = selected.every(row => row.dvtGoal > 0) ? selected.reduce((sum, row) => sum + row.dvtGoal, 0) : null
+      Object.assign(dvt, sitePerformanceDvtRatios(dvt, goal))
+    }
     return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
       coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
       ...(dvt ? {
@@ -243,7 +252,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
       {officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
         <div className="text-xs font-normal text-[var(--tm-muted)]">
-          {dvtMetricCoverage(officialMetric, value => c.money ? displayMoney(value) : displayCount(value))}
+          {officialMetric.reason ? 'Unavailable' : dvtMetricCoverage(officialMetric, value => c.money ? displayMoney(value) : displayCount(value))}
         </div>}
       {!officialMetric && row[c.key] != null && (partial || fallback) &&
         <span tabIndex={0} title={title} aria-label={title}>{partial && ' *'}{fallback && ' †'}</span>}
