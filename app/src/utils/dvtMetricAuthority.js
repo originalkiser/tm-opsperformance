@@ -105,3 +105,89 @@ export async function readOfficialDvtComparison(client, locations, range) {
   return { snapshot: snapshots[0]?.snapshot, sourceAt: snapshots[0]?.published_source_at,
     byId: new Map(snapshots.flatMap(response => response.sites).map(site => [site.location_id, site])) }
 }
+
+// This allowlist deliberately excludes recurring revenue pending certification.
+export const sitePerformanceDvtKeys = {
+  revenue: 'revenue',
+  retailRevenue: 'retailRevenue',
+  tw: 'tw',
+  mw: 'mw',
+  opp: 'retailWashes',
+}
+
+export async function readSitePerformanceDvt(client, locations, { start, end }, enabled) {
+  const read = async (ids, setting) => {
+    const { data, error } = await client.rpc('site_performance_dvt', {
+      p_locations: ids, p_start: start, p_end: end,
+      ...(setting === undefined ? {} : { p_enabled: setting }),
+    })
+    if (error) throw new Error(error.message)
+    return data
+  }
+  const batches = Array.from({ length: Math.ceil(locations.length / 6) }, (_, index) => locations.slice(index * 6, index * 6 + 6))
+  const first = await read(batches[0], enabled)
+  const pages = first.enabled ? [first, ...await Promise.all(batches.slice(1).map(ids => read(ids)))] : [first]
+  if (pages.some(page => page.snapshot !== first.snapshot || page.published_at !== first.published_at || page.enabled !== first.enabled))
+    throw new Error('Site Performance authority changed while loading. Refresh the report.')
+  return { ...first, byId: new Map(pages.flatMap(page => page.sites).map(site => [site.location_id, site])) }
+}
+
+export function sitePerformanceDvtMetrics(site, range) {
+  return Object.fromEntries(Object.entries(sitePerformanceDvtKeys).map(([key, metric]) => {
+    const result = selectReportingMetric({ authority: 'dvt', site, range, metric })
+    return [key, { ...result, expectedDays: result.expectedDays ?? periodDays(range) }]
+  }))
+}
+
+export function combineSitePerformanceDvtMetrics(sites) {
+  return Object.fromEntries(Object.keys(sitePerformanceDvtKeys).map(key => {
+    const results = sites.map(site => site[key])
+    const count = field => results.reduce((total, metric) => total + (metric[field] ?? 0), 0)
+    const sum = field => exactSum(results.flatMap(metric => metric[field] == null ? [] : [
+      metric[field].toFixed(dvtRevenueAndWashMetrics[sitePerformanceDvtKeys[key]].currency ? 2 : 0),
+    ]))
+    const coveredDays = count('coveredDays')
+    const expectedDays = count('expectedDays')
+    const provisionalDays = count('provisionalDays')
+    const status = results.length && results.every(metric => metric.status === 'complete') ? 'complete'
+      : coveredDays ? 'partial' : provisionalDays ? 'provisional'
+        : results.some(metric => metric.status === 'missing') ? 'missing' : 'unavailable'
+    return [key, { value: sum('value'), status, coveredDays, expectedDays, provisionalDays,
+      provisionalValue: sum('provisionalValue'), monthlyDays: count('monthlyDays'), monthOnlyDays: count('monthOnlyDays'),
+      missingDays: count('missingDays'), unavailableDays: count('unavailableDays') }]
+  }))
+}
+
+export function dvtMetricCoverage(metric, formatProvisional = String) {
+  const status = { complete: 'Official completed', partial: 'Partial official coverage',
+    provisional: 'Provisional only', missing: 'Official data missing', unavailable: 'Official data unavailable' }[metric.status]
+  const coverage = metric.expectedDays ? ` · ${metric.coveredDays}/${metric.expectedDays} location-days` : ''
+  const provisional = metric.provisionalDays
+    ? ` · Provisional separately: ${formatProvisional(metric.provisionalValue)} (${metric.provisionalDays} ${metric.provisionalDays === 1 ? 'day' : 'days'})` : ''
+  const monthly = metric.monthlyDays ? ` · ${metric.monthlyDays} days from monthly totals` : ''
+  const missing = metric.missingDays ? ` · ${metric.missingDays} missing days` : ''
+  const unavailableDays = (metric.unavailableDays || 0) + (metric.monthOnlyDays || 0)
+  const unavailable = unavailableDays ? ` · ${unavailableDays} days unavailable at the selected grain` : ''
+  return status + coverage + monthly + provisional + missing + unavailable + (metric.reason ? ` · ${metric.reason}` : '')
+}
+
+export function sitePerformanceDvtGoal(metrics, target, range) {
+  const goal = Number(target?.revenue_goal)
+  return Number.isFinite(goal) && goal > 0 && target.target_month === range.start
+    && range.start.endsWith('-01') && range.start.slice(0, 7) === range.end.slice(0, 7)
+    && metrics.revenue.status === 'complete' && metrics.revenue.coveredDays === periodDays(range)
+    ? goal : null
+}
+
+export function sitePerformanceDvtRatios(metrics, goal) {
+  const { revenue, tw } = metrics
+  const rpc = revenue.status === 'complete' && tw.status === 'complete'
+    && revenue.coveredDays === tw.coveredDays && tw.value > 0 ? revenue.value / tw.value : null
+  const revenuePct = revenue.status === 'complete' && goal > 0 ? revenue.value / goal : null
+  const coverage = (value, reason) => ({ value, coveredDays: value == null ? 0 : revenue.coveredDays,
+    expectedDays: revenue.expectedDays, status: value == null ? 'unavailable' : 'complete', reason: value == null ? reason : '' })
+  return {
+    rpc: coverage(rpc, 'Requires completed revenue and washes for the same dates and positive washes.'),
+    revenuePct: coverage(revenuePct, 'Requires complete revenue from the first day of the goal month and an existing monthly goal.'),
+  }
+}

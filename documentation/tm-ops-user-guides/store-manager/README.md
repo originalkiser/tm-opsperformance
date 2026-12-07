@@ -46,15 +46,15 @@ Site Performance starts with the company layout unless you have personalized it.
 
 ### Current financial performance
 
-Dashboard MTD and Reports → Site Performance show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.
+Dashboard MTD and Site Performance in legacy mode show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.
 
 Site Performance shows **Retail Washes**, **Net New Daily Members** and **Member Growth %**. The two growth columns use dated active membership balances from Budget Tracker. Hover or focus the coverage marker to check partial coverage.
 
-Site Performance includes the newest financial checkpoint in the selected period, including provisional results. Review the through date beside each location. Official scores and ranks use completed periods.
+When Official DVT is enabled for Site Performance, the report and its exports use the published DVT for Total Revenue, Retail Revenue, Total Washes, Retail Washes, and Member Washes. Check the publication time and each location’s completed-through date. Completed totals exclude provisional values. Check each metric for partial, missing, or unavailable data. Whole historical months can use the published monthly total when complete daily results are unavailable. Revenue per car uses completed DVT revenue and washes for matching dates. Percentage of Monthly Revenue Goal uses completed DVT revenue from the first day of the goal month and the existing monthly goal. Columns marked legacy, including Member Revenue, scores, and rankings, continue using their established sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
 Micrologic site reports count verified blank $40 Unlimited Signups as Best. Beaches USA House Acct redemptions count as member washes, and its signups are excluded from sales and commissions.
 
-Validated imported POS financial data (DRB GSR and Micrologic financial reports) is authoritative throughout TM Ops for every comparable metric it supplies, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
+In reports using the established POS sources, validated DRB GSR and Micrologic financial results take precedence for comparable metrics, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
 

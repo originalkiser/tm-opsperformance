@@ -17,6 +17,7 @@ import { agg, thCls } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
+import { combineSitePerformanceDvtMetrics, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 function SortIcon({ active, dir }) {
@@ -63,6 +64,7 @@ export default function SiteMetricTable({ data, locations, dateRange, title = 'S
 export function PerformanceTable({ source, locations, dateRange, title = 'Site Performance', daily = false, netMembers = source.netMembers, budgetRows, companyLayout, tableId = daily ? 'dashboard-today' : title === 'MTD Performance' ? 'dashboard-mtd' : 'reports-sites' }) {
   const { user, profile } = useAuth()
   const consolidated = !!source.sites
+  const official = source.dvt
   const preferences = useKpiTablePreferences(tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
     consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
   const { config, update, reset } = preferences
@@ -72,7 +74,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const dashboardRevenue = !!source.revenueBySite
   const showNet = netMembers !== undefined
   const baseColumns = KPI_COLUMNS.filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key) || dashboardRevenue && c.key === 'revenue') && (c.key !== 'nm' || showNet))
-  const allColumns = consolidated ? [
+  const columnsForSource = consolidated ? [
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
         : c.key === 'conversion' ? { ...c, ratio: true }
@@ -80,6 +82,11 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
             : c.key === 'revenuePct' ? { ...c, label: '% of Monthly Revenue Goal' } : c),
     ...SITE_PERFORMANCE_COLUMNS,
   ] : baseColumns.map(c => dashboardRevenue && c.key === 'revenue' ? { ...c, budget: false, money: true } : c)
+  const allColumns = official ? columnsForSource.map(column => {
+    if (column.key === 'revenuePct') return { ...column, budget: false }
+    if (['name', 'target', 'rpc'].includes(column.key) || Object.hasOwn(sitePerformanceDvtKeys, column.key)) return column
+    return { ...column, label: column.label + ' (legacy)' }
+  }) : columnsForSource
   const siteById = new Map(source.sites?.map(site => [site.location.id, site]))
   const columns = visibleColumns(allColumns, config)
   const budgetById = new Map((budgetRows || []).map(r => [r.loc.id, r]))
@@ -92,6 +99,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const budget = budgetById.get(loc.id)
     const site = siteById.get(loc.id)
     const selected = site && summarizeSitePerformance([site])
+    const dvtSite = official?.byId.get(loc.id)
+    const dvt = official && sitePerformanceDvtMetrics(dvtSite, dateRange)
+    const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dateRange)
+    if (dvt) Object.assign(dvt, sitePerformanceDvtRatios(dvt, dvtGoal))
     const financial = source.revenueBySite?.get(loc.id)
     const leader = source.sellers?.[loc.id]
     return {
@@ -115,6 +126,10 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         revenuePct: selected.revenue != null && Number(budget?.target?.revenue_goal) > 0
           ? selected.revenue / Number(budget.target.revenue_goal) : null,
         missing: false,
+      } : {}),
+      ...(dvt ? {
+        ...Object.fromEntries(Object.entries(dvt).map(([key, metric]) => [key, metric.value])),
+        dvt, dvtGoal, dvtThrough: dvtSite?.completed_through,
       } : {}),
       ...(dashboardRevenue ? { revenue: financial?.revenue ?? null, coverage: { revenue: financial?.coverage } } : {}),
       thresholds: loc.metric_thresholds,
@@ -148,17 +163,27 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         sources: [...new Set(covered.flatMap(row => row.coverage.revenue.sources))],
       } }
     }
+    const dvt = official && combineSitePerformanceDvtMetrics(selected.map(row => row.dvt))
+    if (dvt) {
+      const goal = selected.every(row => row.dvtGoal > 0) ? selected.reduce((sum, row) => sum + row.dvtGoal, 0) : null
+      Object.assign(dvt, sitePerformanceDvtRatios(dvt, goal))
+    }
     return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
       coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
+      ...(dvt ? {
+        ...Object.fromEntries(Object.entries(dvt).map(([key, metric]) => [key, metric.value])),
+        dvt, dvtThrough: selected.map(row => row.dvtThrough).filter(Boolean).sort().at(-1),
+      } : {}),
       incomplete: selected.some(r => r.missing || r.provisional),
       netIncomplete: showNet && selected.some(r => r.nm === null),
       netTotal: known.length ? known.reduce((sum, v) => sum + v, 0) : null }
   }
   const totals = summarize(rows), filteredTotals = summarize(displayedRows)
-  const fullLabel = filtered ? (incomplete ? 'Full-data provisional subtotal' : 'Full-data totals') : incomplete ? 'Provisional subtotal' : 'Totals'
-  const filteredLabel = filteredTotals.incomplete ? 'Filtered provisional subtotal' : 'Filtered subtotal'
+  const fullLabel = official ? (filtered ? 'Full-data totals' : 'Totals') : filtered ? (incomplete ? 'Full-data provisional subtotal' : 'Full-data totals') : incomplete ? 'Provisional subtotal' : 'Totals'
+  const filteredLabel = !official && filteredTotals.incomplete ? 'Filtered provisional subtotal' : 'Filtered subtotal'
   const isSelectedMetric = c => consolidated && !c.budget && !['name', 'nm'].includes(c.key) || dashboardRevenue && c.key === 'revenue'
   const coverageLabel = (row, key) => {
+    if (row.dvt?.[key]) return dvtMetricCoverage(row.dvt[key])
     const coverage = row.coverage?.[key]
     const through = ['netNewDaily', 'memberGrowthPct'].includes(key) && row.growthThrough
       ? ` · through ${row.growthThrough}` : ''
@@ -172,7 +197,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (c.type === 'percent') return pct1(value)
     return exporting ? value : value.toLocaleString('en-US', { maximumFractionDigits: c.filterDecimals ?? 3 })
   }
-  const exportValue = (r, c) => c.key === 'name' ? r.name + (r.missing ? ' (Unavailable)' : (r.provisional || r.site?.provisionalFinancial) ? ' (Provisional)' : '')
+  const exportLabel = r => official ? r.name : r.name + (r.missing ? ' (Unavailable)' : (r.provisional || r.site?.provisionalFinancial) ? ' (Provisional)' : '')
+  const exportValue = (r, c) => c.key === 'name' ? exportLabel(r)
     : c.key === 'nm' ? r.nm ?? '' : isSelectedMetric(c) ? selectedValue(r, c, true)
       : c.budget ? budgetCell(r, c.key) : r.missing ? '' : r[c.key] ?? ''
   const totalValue = (summary, c, label) => c.key === 'name' ? label : c.key === 'nm' ? summary.netTotal ?? ''
@@ -180,11 +206,17 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const buildExport = (exportColumns, exportRows, summary, label, visible) => {
     const fields = exportColumns.flatMap(c => [
       { ...c, exportType: c.key === 'p_mix' ? 'pmix' : c.key === 'conversion' ? 'conv' : c.money ? 'money' : c.type !== 'number' || c.budget ? 'text' : 'num' },
-      ...(isSelectedMetric(c) && summary.coverage[c.key]
+      ...(isSelectedMetric(c) && (summary.dvt?.[c.key] || summary.coverage[c.key])
         ? [{ key: c.key, label: c.label + ' coverage', exportType: 'text', coverageField: true }] : []),
       ...(c.key === 'nm' ? [{ key: 'netThrough', label: 'Net Members through', exportType: 'text' }] : []),
       ...(consolidated && c.key === 'gr' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
     ])
+    if (official) fields.push(
+      { key: 'dvtPublished', label: 'Official DVT publication', exportType: 'text' },
+      { key: 'dvtThrough', label: 'DVT completed through', exportType: 'text' },
+    )
+    const exportField = (row, c) => c.key === 'dvtPublished' ? official.source_at
+      : c.key === 'dvtThrough' ? row.dvtThrough ?? '' : null
     return {
       filename: `${daily ? 'todays-performance' : title === 'MTD Performance' ? 'mtd-performance' : 'site-performance'}_${dateRange.start}_to_${dateRange.end}${visible ? '_visible' : ''}`,
       title,
@@ -194,18 +226,19 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       rows: exportRows.map(r => fields.map(c => {
         if (c.key === 'netThrough') return r.netStatus?.through ?? ''
         if (c.key === 'reviewThrough') return r.site?.reviewThrough ?? ''
-        return c.coverageField ? coverageLabel(r, c.key) : exportValue(r, c)
+        return exportField(r, c) ?? (c.coverageField ? coverageLabel(r, c.key) : exportValue(r, c))
       })),
       totalsRow: fields.map(c => {
         if (c.key === 'netThrough' || c.key === 'reviewThrough') return ''
-        return c.coverageField ? coverageLabel(summary, c.key) : totalValue(summary, c, label)
+        return exportField(summary, c) ?? (c.coverageField ? coverageLabel(summary, c.key) : totalValue(summary, c, label))
       }),
     }
   }
-  const exportSpec = buildExport(allColumns, fullSorted, totals, incomplete ? 'Provisional subtotal' : 'Totals', false)
+  const exportSpec = buildExport(allColumns, fullSorted, totals, fullLabel, false)
   const visibleExport = buildExport(columns, sorted, filteredTotals, filtered ? filteredLabel : fullLabel, true)
 
   const selectedCell = (row, c, cls) => {
+    const officialMetric = row.dvt?.[c.key]
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
     const fallback = coverage?.sources.some(source => /Budget Tracker|Daily Log/.test(source) && c.key !== 'target')
@@ -217,7 +250,11 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       className={`${cls} text-center dark:text-tm-dark-text`}>
       {selectedValue(row, c)}{c.key === 'gr' && row.site?.reviewThrough &&
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
-      {row[c.key] != null && (partial || fallback) &&
+      {officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
+        <div className="text-xs font-normal text-[var(--tm-muted)]">
+          {officialMetric.reason ? 'Unavailable' : dvtMetricCoverage(officialMetric, value => c.money ? displayMoney(value) : displayCount(value))}
+        </div>}
+      {!officialMetric && row[c.key] != null && (partial || fallback) &&
         <span tabIndex={0} title={title} aria-label={title}>{partial && ' *'}{fallback && ' †'}</span>}
     </td>
   }
@@ -225,7 +262,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const cell = (r, c) => {
     const { key, label } = c
     const cls = 'border border-gray-200 dark:border-tm-dark-border px-3 py-2.5'
-    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{r.site?.showFinancialCutoff && r.site.financialThrough &&
+    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{official && <div className="text-xs font-normal text-[var(--tm-muted)]">
+      DVT completed through {r.dvtThrough || 'unavailable'}</div>}{!official && r.site?.showFinancialCutoff && r.site.financialThrough &&
       <div className="text-xs font-normal text-[var(--tm-muted)]">Through {r.site.financialThrough}{r.site.provisionalFinancial && ' · Provisional'}</div>}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
       {!daily && r.missing && <div className="text-xs font-normal text-[var(--tm-muted)]">MTD unavailable</div>}
       {dashboard && !daily && !r.missing && r.provisional && <div className="text-xs font-normal text-[var(--tm-muted)]">Provisional data</div>}
@@ -280,7 +318,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         </dl>
       </div>}
       <BudgetSourceNote source={source} />
-      {incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
+      {official && <p className="mb-2 text-xs">Certified metric totals include completed official values only. Partial and provisional coverage is shown by metric.</p>}
+      {!official && incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
       {showNet && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
       {netIncomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
       <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
