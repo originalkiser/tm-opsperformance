@@ -21,8 +21,8 @@ import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembers
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
 const Placeholder = () => null
-function compile(name, globals, exportName = 'default') {
-  const source = readFileSync(new URL(`../src/components/${name}.jsx`, import.meta.url), 'utf8').replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
+function compile(name, globals, exportName = 'default', sourcePath = `components/${name}.jsx`) {
+  const source = readFileSync(new URL(`../src/${sourcePath}`, import.meta.url), 'utf8').replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
   const mod = { exports: {} }, bindings = { React, useState: React.useState, ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   return exportName === '*' ? mod.exports : mod.exports[exportName]
@@ -52,17 +52,20 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     REPORT_STATUS_CLS: colors.REPORT_STATUS_CLS, BudgetScoreDetails: details.default,
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
+  const useSitePerformanceReportData = compile('useSitePerformanceReportData', {
+    completedBudgetReportPeriod, buildSitePerformance,
+    useSitePerformanceSources: () => ({ records: data.records || [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
+    useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
+  }, 'default', 'hooks/useSitePerformanceReportData.js')
   const Site = compile('SitePerformanceReport', {
     ReportInformation, useCompanySiteLayout: () => ({}), ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
-    completedBudgetReportPeriod,
+    useSitePerformanceReportData,
     POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
-    topMembershipSeller, membershipCoverage, isDrbLocation, buildSitePerformance, summarizeSitePerformance,
-    useSitePerformanceSources: () => ({ records: data.records || [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
+    topMembershipSeller, membershipCoverage, isDrbLocation, summarizeSitePerformance,
     PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
     SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),
-    useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
   })
   return {
     rows,

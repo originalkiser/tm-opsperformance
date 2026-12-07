@@ -15,8 +15,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Administration
 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
+- [Area Manager Compliance administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
 ### Am Entry
+
+- [Area Manager Compliance desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
 - [Friday market performance and checklist compliance desktop](leadership/friday-market-performance-desktop.jpg)
@@ -39,6 +42,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Pos reports mobile](admin/import-center/pos-reports-mobile.jpg)
 
 ### Reports
+
+- [Area Manager Compliance report desktop](leadership/area-manager-compliance-report-desktop.jpg)
 
 - [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)
@@ -81,6 +86,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Resource library desktop](store-manager/resources/resource-library-desktop.jpg)
 
 ### Site Entry
+
+- [Area Manager Compliance mobile](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)

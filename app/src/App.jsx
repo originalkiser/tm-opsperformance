@@ -18,6 +18,7 @@ import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
 import AmEntry from './pages/AmEntry'
 import LeadershipWorkspace from './pages/LeadershipWorkspace'
+import { AreaManagerCompliancePage } from './pages/AreaManagerCompliance'
 import ManagerChecklists from './pages/ManagerChecklists'
 import ChecklistCompliance from './pages/ChecklistCompliance'
 import Resources from './pages/Resources'
@@ -99,6 +100,9 @@ function AccountApp() {
               path="/am-entry"
               element={<ProtectedRoute><ManagerRoute><AmEntry /></ManagerRoute></ProtectedRoute>}
             />
+            <Route path="/admin/area-manager-compliance" element={<ProtectedRoute><ManagerRoute><AreaManagerCompliancePage administration /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/reports/compliance/area-manager" element={<ProtectedRoute><AreaManagerCompliancePage report /></ProtectedRoute>} />
+            <Route path="/am-entry/leadership/compliance" element={<ProtectedRoute><AreaManagerCompliancePage /></ProtectedRoute>} />
             <Route path="/am-entry/leadership" element={<ProtectedRoute><LeadershipWorkspace /></ProtectedRoute>} />
             <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />

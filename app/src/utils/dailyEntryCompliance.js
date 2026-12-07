@@ -32,11 +32,11 @@ async function readEntries(client, locations, range, template, table, dateField,
   }
 }
 
-export async function fetchDailyEntryCompliance(client, locations, range, now = new Date()) {
+export async function fetchDailyEntryCompliance(client, locations, range, now = new Date(), includeBudgetTimestamp = false) {
   complianceRange('daily', range.start, range.end)
   const sites = locations.map(site => ({ ...site, local_today: localChecklistDate(site.timezone, now) }))
   const [budget, ownership] = await Promise.all([
-    readEntries(client, sites, range, dailyEntryTemplates[0], 'budget_daily_entries', 'entry_date', budgetFields),
+    readEntries(client, sites, range, dailyEntryTemplates[0], 'budget_daily_entries', 'entry_date', includeBudgetTimestamp ? budgetFields + ',updated_at' : budgetFields),
     readEntries(client, sites, range, dailyEntryTemplates[1], 'ownership_log_entries', 'log_date', 'location_id,log_date,submitted_at'),
   ])
   return { locations: sites, budget, ownership, generated_at: now.toISOString() }
