@@ -66,6 +66,7 @@ test('Site Performance totals retain zero, report gaps and separate provisional 
   assert.equal(summary.opp.value, 3)
   assert.equal(summary.revenue.value, 0)
   assert.equal(summary.revenue.status, 'partial')
+  assert.equal(summary.revenue.expectedDays, 3)
   assert.equal(summary.revenue.provisionalValue, 2.5)
   assert.equal(summary.retailRevenue.value, null)
   assert.equal(summary.memberRevenue, undefined)
