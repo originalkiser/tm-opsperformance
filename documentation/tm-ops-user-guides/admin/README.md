@@ -26,7 +26,7 @@ Scroll inside the report table to keep column headings visible. On wide tables, 
 
 | Sidebar section | Subviews and controls |
 |---|---|
-| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Completed DRB site metrics use GSRs. Budget Tracking retains its manual inputs. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Legacy DRB site metrics use GSRs. Budget Tracking retains its manual inputs. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
 | Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
@@ -156,7 +156,7 @@ When Official DVT is enabled for Site Performance, the report and its exports us
 
 Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.
 
-Validated imported POS financial data (DRB GSR and Micrologic financial reports) is authoritative throughout TM Ops for every comparable metric it supplies, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
+In reports using the established POS sources, validated DRB GSR and Micrologic financial results take precedence for comparable metrics, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
 
