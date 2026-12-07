@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { selectReportingMetric, summarizeDvtMetric } from '../src/utils/dvtMetricAuthority.js'
+import { combineSitePerformanceDvtMetrics, readSitePerformanceDvt, selectReportingMetric, sitePerformanceDvtMetrics, summarizeDvtMetric } from '../src/utils/dvtMetricAuthority.js'
 
 const daily = (date, value, extras) => ({ date, grain: 'daily', values: { T: value }, ...extras })
 const monthly = (date, value) => ({ date, grain: 'monthly', values: { T: value } })
@@ -53,4 +53,29 @@ test('authority is per metric and can return to legacy without filling official 
   assert.deepEqual(selectReportingMetric(args),{value:200,source:'legacy'})
   assert.equal(selectReportingMetric({...args,authority:'dvt'}).value,null)
   assert.deepEqual(selectReportingMetric({...args,metric:'employeeSales',authority:'dvt'}),{value:200,source:'legacy'})
+})
+
+test('Site Performance totals retain zero, report gaps and separate provisional values', () => {
+  const day = '2024-06-01'
+  const rows = [
+    site([daily(day, '0.00', { values: { T: '0.00', H: '10', F: '3', G: '7', R: '12.00' } })]),
+    site([daily(day, '2.50', { provisional: true })]),
+    undefined,
+  ].map(source => sitePerformanceDvtMetrics(source, range(day)))
+  const summary = combineSitePerformanceDvtMetrics(rows)
+  assert.equal(summary.opp.value, 3)
+  assert.equal(summary.revenue.value, 0)
+  assert.equal(summary.revenue.status, 'partial')
+  assert.equal(summary.revenue.provisionalValue, 2.5)
+  assert.equal(summary.retailRevenue.value, null)
+  assert.equal(summary.memberRevenue, undefined)
+})
+
+test('Site Performance reads reject batches from different publication states', async () => {
+  let response = 0
+  const client = { rpc: async () => ({ data: {
+    enabled: true, snapshot: 'same', published_at: String(response++), sites: [],
+  } }) }
+  await assert.rejects(readSitePerformanceDvt(client, Array.from({ length: 7 }, (_, index) => String(index)),
+    range('2024-06-01')), /changed while loading/)
 })
