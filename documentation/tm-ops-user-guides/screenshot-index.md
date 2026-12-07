@@ -53,6 +53,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
 - [Reports mobile](admin/reports/reports-mobile.jpg)
 - [Site performance desktop](admin/reports/site-performance-desktop.jpg)
+- [Official DVT Site Performance desktop](admin/reports/site-performance-dvt-desktop.jpg)
+- [Official DVT Site Performance mobile](admin/reports/site-performance-dvt-mobile.jpg)
 - [Team performance desktop](admin/reports/team-performance-desktop.jpg)
 
 ### Resources
