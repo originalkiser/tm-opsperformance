@@ -1,5 +1,6 @@
 import { checklistComplianceTotals, complianceTemplates, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { dailyEntryRows, dailyEntryTemplates } from '../utils/dailyEntryCompliance.js'
+import { summarizeOfficialPerformance, sitePerformanceDvtKeys } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export const marketColumns = [
@@ -27,16 +28,29 @@ export const siteLabel = ({ site_code, name }) => {
   return site ? `${site} - ${name}` : name
 }
 
-export function marketPerformanceRows(sites, range) {
+export function marketPerformanceRows(sites, range, authority) {
   function row(label, group, total = false) {
     const report = summarizeSitePerformance(group, { partialMembership: true })
     const availableBalances = group.filter(site => site.members != null && site.membersThrough >= range.start && site.membersThrough <= range.end)
     const keys = { growth: 'memberGrowthPct', netDaily: 'netNewDaily', comparison: 'availablePlanComparison', washRevenue: 'revenue' }
     const values = Object.fromEntries(marketColumns.map(([key]) => [key, report[keys[key] ?? key] ?? null]))
     values.members = availableBalances.length ? sum(availableBalances.map(site => site.members)) : null
+    const official = authority && summarizeOfficialPerformance(authority, group.map(site => site.location.id), range)
+    const officialKeys = { ...sitePerformanceDvtKeys, retailWashes: 'opp', members: 'members',
+      washRevenue: 'revenue', growth: 'memberGrowthPct', netDaily: 'netNewDaily' }
+    if (official) {
+      values.comparison = official.revenue.status === 'complete' && report.target > 0
+        && report.coverage.target.days === official.revenue.expectedDays
+        && report.coverage.target.expected === official.revenue.expectedDays && group.every(site => site.targetComplete)
+        ? (official.revenue.value - report.target) / report.target : null
+      for (const key of Object.keys(values)) {
+        if (Object.hasOwn(officialKeys, key)) values[key] = official[officialKeys[key]].value
+      }
+    }
     return {
       label, total, values,
-      partial: Object.keys(values).filter(key => values[key] != null && (key === 'members'
+      partial: Object.keys(values).filter(key => official && Object.hasOwn(officialKeys, key)
+        ? official[officialKeys[key]].status !== 'complete' : values[key] != null && (key === 'members'
         ? availableBalances.length < group.length || availableBalances.some(site => site.membersThrough < range.end)
         : report.coverage[keys[key] ?? key]?.days < report.coverage[keys[key] ?? key]?.expected)),
       provisional: group.some(site => site.provisionalFinancial),

@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
 import useBudgetReport from '../hooks/useBudgetReport'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { summarizeOfficialPerformance } from '../utils/dvtMetricAuthority'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
 import { fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance.js'
@@ -26,8 +28,13 @@ function CapturePeriod({ locations, range, capture, market }) {
   const useMtdBudget = market ? supported : month
   const budget = useBudgetReport(budgetSites, useMtdBudget ? (market ? reportingDate : shiftDate(range.end, 1)) : null)
   const sources = useSitePerformanceSources(locations, range, canReadPos, market && useMtdBudget && !budget.error, market, !canReadPos)
+  const authority = useSitePerformanceDvt(locations, range, profile?.id)
   useEffect(() => {
-    if (!sources || range.end < range.start || (useMtdBudget && budget.loading)) return
+    if (authority.error) {
+      capture(previous => previous?.sourceError ? previous : { ...range, rows: [], warnings: ['Official reporting source unavailable.'], sourceError: true })
+      return
+    }
+    if (!authority.data || !sources || range.end < range.start || (useMtdBudget && budget.loading)) return
     const sites = buildSitePerformance({
       ...sources, locations,
       range: { ...range, preset },
@@ -40,22 +47,23 @@ function CapturePeriod({ locations, range, capture, market }) {
     })
     const row = (label, list) => {
       const values = summarizeSitePerformance(list)
+      const official = authority.data.enabled && summarizeOfficialPerformance(authority.data, list.map(site => site.location.id), range)
       return {
-        label, values: Object.fromEntries(metrics.map(([key]) => [key, values[key] ?? null])),
+        label, values: Object.fromEntries(metrics.map(([key]) => [key, official ? official[key].value : values[key] ?? null])),
         imported: list.reduce((sum, site) => sum + site.imported, 0),
         expected: list.reduce((sum, site) => sum + site.expected, 0),
-        revenueDays: values.coverage.revenue.days,
+        revenueDays: official ? official.revenue.coveredDays : values.coverage.revenue.days,
       }
     }
     const warnings = [...sources.errors, ...(useMtdBudget && budget.error ? [budget.error] : [])]
-    const period = { ...range, warnings, rows: market
-      ? marketPerformanceRows(sites, range)
+    const period = { ...range, warnings, ...(authority.data.enabled ? { officialSourceAt: authority.data.source_at } : {}), rows: market
+      ? marketPerformanceRows(sites, range, authority.data.enabled ? authority.data : null)
       : [
       ...(sites.length > 1 ? [row('Market total', sites)] : []),
       ...sites.map(site => row(site.location.name, [site])),
     ] }
     capture(previous => JSON.stringify(previous) === JSON.stringify(period) ? previous : period)
-  }, [sources, locations, range, capture, preset, market, useMtdBudget, budget.loading, budget.rows, budget.entries, budget.error])
+  }, [sources, locations, range, capture, preset, market, useMtdBudget, budget.loading, budget.rows, budget.entries, budget.error, authority.data, authority.error])
   return null
 }
 
@@ -65,6 +73,7 @@ export function SnapshotView({ snapshot }) {
     {(snapshot.periods || []).map(period => ['market-v1', 'market-v2'].includes(snapshot.layout)
       ? <MarketPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
+      {period.officialSourceAt && <p className="text-sm">Official DVT · {new Date(period.officialSourceAt).toLocaleString()}</p>}
       {period.warnings.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
       <div className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-left text-sm">
@@ -74,7 +83,7 @@ export function SnapshotView({ snapshot }) {
           <tbody>{period.rows.map(row => <tr key={row.label} className="border-t border-slate-200 dark:border-tm-dark-border">
             <th scope="row" className="p-2 font-semibold">{row.label}</th>
             {metrics.map(([key, , format]) => <td className="p-2" key={key}>{row.values[key] == null ? '—' : format.format(row.values[key])}</td>)}
-            <td className="p-2">{row.imported}/{row.expected} POS · {row.revenueDays}/{row.expected} revenue days</td>
+            <td className="p-2">{!period.officialSourceAt && `${row.imported}/${row.expected} POS · `}{row.revenueDays}/{row.expected} revenue days</td>
           </tr>)}</tbody>
         </table>
       </div>
