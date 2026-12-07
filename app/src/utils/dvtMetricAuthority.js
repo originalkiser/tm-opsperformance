@@ -168,5 +168,26 @@ export function dvtMetricCoverage(metric, formatProvisional = String) {
   const missing = metric.missingDays ? ` · ${metric.missingDays} missing days` : ''
   const unavailableDays = (metric.unavailableDays || 0) + (metric.monthOnlyDays || 0)
   const unavailable = unavailableDays ? ` · ${unavailableDays} days unavailable at the selected grain` : ''
-  return status + coverage + monthly + provisional + missing + unavailable
+  return status + coverage + monthly + provisional + missing + unavailable + (metric.reason ? ` · ${metric.reason}` : '')
+}
+
+export function sitePerformanceDvtGoal(metrics, target, range) {
+  const goal = Number(target?.revenue_goal)
+  return Number.isFinite(goal) && goal > 0 && target.target_month === range.start
+    && range.start.endsWith('-01') && range.start.slice(0, 7) === range.end.slice(0, 7)
+    && metrics.revenue.status === 'complete' && metrics.revenue.coveredDays === periodDays(range)
+    ? goal : null
+}
+
+export function sitePerformanceDvtRatios(metrics, goal) {
+  const { revenue, tw } = metrics
+  const rpc = revenue.status === 'complete' && tw.status === 'complete'
+    && revenue.coveredDays === tw.coveredDays && tw.value > 0 ? revenue.value / tw.value : null
+  const revenuePct = revenue.status === 'complete' && goal > 0 ? revenue.value / goal : null
+  const coverage = (value, reason) => ({ value, coveredDays: value == null ? 0 : revenue.coveredDays,
+    expectedDays: revenue.expectedDays, status: value == null ? 'unavailable' : 'complete', reason: value == null ? reason : '' })
+  return {
+    rpc: coverage(rpc, 'Requires completed revenue and washes for the same dates and positive washes.'),
+    revenuePct: coverage(revenuePct, 'Requires complete revenue from the first day of the goal month and an existing monthly goal.'),
+  }
 }
