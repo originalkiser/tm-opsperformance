@@ -29,6 +29,10 @@ export const SITE_PERFORMANCE_COLUMNS = [
   { key: 'redeemMix', label: 'Member Redeem P-Mix', type: 'percent', ratio: true },
   { key: 'netNewDaily', label: 'Net New Daily Members', type: 'number', filterDecimals: 1 },
   { key: 'memberGrowthPct', label: 'Member Growth %', type: 'percent', ratio: true },
+  { key: 'opportunities', label: 'Conversion Opportunities', type: 'number', officialOnly: true },
+  { key: 'cancellations', label: 'Cancellations', type: 'number', officialOnly: true },
+  { key: 'declines', label: 'Declines', type: 'number', officialOnly: true },
+  { key: 'reactivations', label: 'Reactivations', type: 'number', officialOnly: true },
   { key: 'seller', label: 'Top Seller', type: 'text' },
 ]
 export const SITE_PREFERENCE_COLUMNS = [...KPI_COLUMNS, ...SITE_PERFORMANCE_COLUMNS]
