@@ -33,6 +33,7 @@ Scroll inside the report table to keep column headings visible. On wide tables, 
 | Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Edit scores in AM Entry, with site-level entry in Site Entry. |
 | Compliance → Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, **Dates and filters** and **Report Information** disclosures, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
 | Compliance → Daily Entry | Review completion for Budget Tracker and Ownership Log by site and date. Expand a site to see saved entries, drafts and overdue work. Disabled tools show N/A. Use the same date and status filters, detailed CSV and Excel workbook format as Checklist Compliance. In Excel, you can exclude selected dates from the summary and site sheets. |
+| Compliance → Area Manager Compliance | Select an account, frequency and date to view that account’s recorded checklist progress. |
 
 ## Administration directory
 
@@ -78,6 +79,14 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 ## Leadership Workspace
 
 Open **AM Entry → Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
+
+### Area Manager Compliance
+
+Open **Leadership Workspace → Area Manager Compliance**. Under **Assignment account**, verify the account's name and sign-in email, then select **Assign account**. Use **Remove assignment** to revoke its checklist access. Previous progress remains available to Admins after removal.
+
+An assigned reviewer selects **Daily**, **Weekly**, or **Monthly** and chooses a **Date**. Weekly dates select the Sunday–Saturday period containing that date. Monthly dates select the calendar month. Check a review item after completing the work across the sites you oversee. Progress saves as you check or clear each item. Review the 10 AM deadline in each site's local time. The three checklists record manual reviews and follow-up. Weekly includes preparing for GM 1:1 meetings and submitting market recognition to Sara. Monthly includes reviewing Site Manager Scorecards, establishing coaching and accountability actions, and submitting district recognition to Steven. Submit recognition through your existing workflow before checking the item.
+
+In **Reports → Compliance → Area Manager Compliance**, choose a **Report account**, frequency and date to view recorded progress. Assignments and progress entry are available in Leadership Workspace. Manager View hides the Admin report and assignment controls.
 
 ### Weekly GM 1:1
 

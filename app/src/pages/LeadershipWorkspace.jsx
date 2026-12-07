@@ -1,3 +1,4 @@
+import { useComplianceAccess } from './AreaManagerCompliance'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
@@ -97,6 +98,7 @@ const empty = { sites: [], markets: [], people: [], entries: [], actions: [], as
 
 export default function LeadershipWorkspace() {
   const { profile, locations, managerPreview } = useAuth()
+  const compliance = useComplianceAccess()
   const admin = profile?.role === 'admin' && !managerPreview
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin','store'].includes(profile.role)
   const zone = locations[0]?.timezone
@@ -160,6 +162,7 @@ export default function LeadershipWorkspace() {
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
+        {compliance.visible && <Link to="/am-entry/leadership/compliance" className="mt-2 inline-block py-2 text-sm font-semibold text-tm-teal underline">Area Manager Compliance</Link>}
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
       {!allowed ? <p role="alert">An active account is required.</p> : entry ? (

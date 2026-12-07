@@ -8,7 +8,7 @@ const noop = () => null
 
 function reports(initial, location = {}) {
   const report = locationHelpHarness('pages/Reports', {
-    useAuth: () => ({ profile: { role: 'admin' }, locations: [{ id: 'site', ...location }] }),
+    useAuth: () => ({ profile: { role: 'admin', is_active: true }, locations: [{ id: 'site', ...location }] }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
@@ -16,7 +16,7 @@ function reports(initial, location = {}) {
     fmtDateRange: () => 'December 1',
     NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
     BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop,
-    adminDestination: () => '/admin', ChecklistCompliance: noop, NetworkDayView: noop,
+    adminDestination: () => '/admin', ChecklistCompliance: noop, AreaManagerCompliance: noop, NetworkDayView: noop,
     TeamSalesTable: noop, DailyTrendsSection: noop, DayOfWeekSection: noop, MonthlyRollup: noop,
     TmLoader: noop, supabaseClient: {
       from: () => ({ select: () => ({ in: () => ({ gte: () => ({ lte: () => ({
@@ -31,7 +31,7 @@ function reports(initial, location = {}) {
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Checklist Compliance',
+    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
@@ -47,6 +47,12 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
   }
   report.find(node => node.props['data-report-id'] === 'checklist_compliance').props.onClick()
   assert.ok(report.find(node => node.props.embedded === true))
+  const complianceViews = report.find(node => node.props['aria-label'] === 'Compliance views')
+  assert.deepEqual(complianceViews.props.children.map(node => node.props.children), [
+    'Checklist Compliance', 'Daily Entry', 'Area Manager Compliance',
+  ])
+  complianceViews.props.children[2].props.onClick()
+  assert.ok(report.find(node => node.props.report === true && node.props.access?.admin))
   report.unmount()
 })
 
