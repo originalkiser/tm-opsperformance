@@ -234,5 +234,36 @@
       "Review daily and weekly checklist compliance for WTD on Friday or Last Week on Monday. Unscored pending weeks are excluded."
     ],
     "notes": []
+  },
+  {
+    "title": "Import an Official DVT snapshot",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Import Center and choose Official DVT.",
+      "Choose the authorized Excel copy and enter the original published date and time.",
+      "Validate workbook, review the changes and omissions, and publish the snapshot when confirmed.",
+      "Review site coverage and publication history. Keep current performance reports and manager entry workflows in use."
+    ],
+    "image": "admin/import-center/official-dvt-desktop.jpg",
+    "alt": "Official DVT upload and per-location coverage using synthetic sites.",
+    "notes": [
+      {
+        "x": 16,
+        "y": 21,
+        "label": "Official DVT tab"
+      },
+      {
+        "x": 39,
+        "y": 49,
+        "label": "Published source date and time"
+      },
+      {
+        "x": 16,
+        "y": 64,
+        "label": "Coverage for each DVT location"
+      }
+    ]
   }
 ]

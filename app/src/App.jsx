@@ -107,6 +107,7 @@ function AccountApp() {
             <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/monthly-budget" element={<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/import-center/official-dvt" element={<ProtectedRoute><ManagerRoute><ImportCenter officialDvt /></ManagerRoute></ProtectedRoute>} />
             <Route path="/daily-pos-import" element={<ProtectedRoute><ManagerRoute><DailyPosImport /></ManagerRoute></ProtectedRoute>} />
             <Route path="/sales-reconciliation" element={<ProtectedRoute><ManagerRoute><SalesReconciliation /></ManagerRoute></ProtectedRoute>} />
             {managementAudits.map(audit => <Route key={audit.key} path={audit.path}

@@ -52,3 +52,7 @@ Report date presets include Today, Yesterday when enabled, Monday-based Current 
 | Search returns no guide results | Clear the search or try the exact button name, metric acronym or a shorter task phrase. Use Contents to browse the full edition. |
 | A report shows partial coverage or a dash | Check the date range, site scope and Source details. Missing data, invalid inputs and a confirmed zero have different meanings. |
 | PDF download fails | Retry Download searchable PDF after the page finishes loading. Check browser download permissions. The online guide remains searchable in Resources. |
+
+## Official DVT
+
+Admins validate and publish dated workbook snapshots through Import Center. Month-only figures, daily figures, and provisional rows are tracked separately. Importing a workbook leaves the existing performance reports and site-entry workflows in place.

@@ -4,14 +4,16 @@ import NavBar from '../components/NavBar'
 import BudgetTargetsTable from '../components/BudgetTargetsTable'
 import EditAuditLog from '../components/EditAuditLog'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
+import OfficialDvtImport from './OfficialDvtImport'
 import PosImportCenter from './PosImportCenter'
 
 const tabs = [
   { to: '/pos-import-center', label: 'POS Reports' },
+  { to: '/import-center/official-dvt', label: 'Official DVT' },
   { to: '/import-center/monthly-budget', label: 'Monthly Budget & Goals' },
 ]
 
-export default function ImportCenter({ monthlyBudget = false } = {}) {
+export default function ImportCenter({ monthlyBudget = false, officialDvt = false } = {}) {
   const { profile, locations, managerPreview } = useAuth()
   const authorized = profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview
   const budgetLocations = useMemo(() => locations.filter(location => !location.exclude_from_reporting && location.show_budget_tracking), [locations])
@@ -28,7 +30,7 @@ export default function ImportCenter({ monthlyBudget = false } = {}) {
             {label}
           </NavLink>)}
         </nav>
-        {monthlyBudget ? <>
+        {officialDvt ? <OfficialDvtImport /> : monthlyBudget ? <>
           <section aria-label="Monthly Budget & Goals" className="rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
             <BudgetTargetsTable locations={budgetLocations} profile={profile} onSaved={() => setAuditRefresh(previous => previous + 1)} />
           </section>
