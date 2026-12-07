@@ -31,6 +31,11 @@ Choose a site and checklist period before opening a new or saved record. Opening
 
 Forms can show pass/fail, yes/no, N/A, text or other template-defined responses. Conditions can reveal follow-up fields, required explanation, add/remove evidence, camera/file chooser and signature controls. Use Save draft or Submit as offered. Open Work, review, print and history actions depend on the submission state. Authorized corrections and discard operations require the displayed confirmations. The app preserves period and template version context on historical records.
 
+
+Use **← Back to Checklists** at the top or bottom of a checklist to return to the Manager Checklists selection screen with the same site and date. The draft confirmation still appears if there are unsaved edits. **View Checklist Compliance** opens reporting.
+
+For a completed checklist or management audit, choose **Print / Save PDF**. The browser's Save as PDF dialog suggests a filename with the site number, site name, checklist type, and reporting date, such as `1520-Cleveland-Closing-Checklist-2026-12-06.pdf`. For weekly, monthly, and quarterly checklists, the filename uses the period start shown on the saved submission.
+
 Compliance controls select daily or weekly scope, date shortcut or manual range, market, site, status, excluded dates and detail expansion. Exports reflect the selected reporting scope. A submission may be complete, late, pending, overdue, missing or in progress depending on the view and deadline.
 
 ## Resources and reports

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { loadOfficialChecklist, officialChecklistFingerprint, checklistPrintPeriod, printTimestamp, printableChecklistKeys } from '../src/utils/checklistPrint.js'
+import { loadOfficialChecklist, officialChecklistFingerprint, checklistPdfFilename, checklistPrintPeriod, printTimestamp, printableChecklistKeys } from '../src/utils/checklistPrint.js'
 import { isChecklistItemActive, validateChecklist } from '../src/utils/checklistRules.js'
 import { weeklyPmTemplate } from '../src/utils/weeklyPmTemplate.js'
 const item={id:'q',section:'Inspection',text:'Original saved question',options:['Passed','Failed'],failure_values:['Failed'],type:'passfail',photo_required:true}
@@ -63,4 +63,14 @@ test('multi-page Weekly PM includes every original saved question and print-safe
  const html=render({...record,row:{...row,template_snapshot:{...weeklyPmTemplate,timezone:'America/Chicago'},answers:{}}})
  assert.equal((html.match(/class="item"/g)||[]).length,weeklyPmTemplate.definition.length)
  assert.match(html,/break-inside: avoid/);assert.match(html,/max-height: 175mm/);assert.match(html,/@page/)
+})
+
+test('all checklist PDF names use the site number, name, saved type and period date', () => {
+ const names = ['Opening Checklist', 'Mid-Day Checklist', 'Closing Checklist', 'Weekly Manager Administrative Checklist',
+  'Weekly PM Checklist', 'Monthly Site Assessment', 'Quarterly Safety Audit']
+ printableChecklistKeys.forEach((key, index) => {
+  const saved = { ...row, template_key: key, period_date: '2026-12-06', template_snapshot: { name: names[index] } }
+  assert.equal(checklistPdfFilename(saved, '1520-Cleveland', '1520 - Cleveland'), `1520-Cleveland-${names[index].replaceAll(' ', '-')}-2026-12-06.pdf`)
+ })
+ assert.equal(checklistPdfFilename(row, '1520-Cleveland', 'St. Johns / North'), '1520-St-Johns-North-Original-Checklist-2026-11-09.pdf')
 })

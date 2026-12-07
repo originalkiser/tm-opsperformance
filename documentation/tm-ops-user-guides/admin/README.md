@@ -143,3 +143,7 @@ Micrologic financial uploads apply the approved blank $40 Best and Beaches USA H
 Validated imported POS financial data (DRB GSR and Micrologic financial reports) is authoritative throughout TM Ops for every comparable metric it supplies, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
+
+## Reviewing Manager Checklists
+
+Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.

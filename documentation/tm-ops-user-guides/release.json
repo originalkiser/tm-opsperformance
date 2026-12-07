@@ -1,8 +1,8 @@
 {
-  "version": "1.4",
-  "applicationRelease": "Daily and MTD POS financial imports",
+  "version": "1.5",
+  "applicationRelease": "Manager Checklist print and review usability",
   "applicationCommit": null,
   "whatsNew": [
-    "Import original daily or MTD financial workbooks from DRB and Micrologic in the same Import Center. Current-day results appear separately as provisional. Completed checkpoints update site performance without counting overlapping daily records twice."
+    "Save completed checklist and audit PDFs with descriptive site, checklist and date filenames. Back to Checklists returns to your selected site and date from either end of the form."
   ]
 }
