@@ -1,3 +1,6 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { officialDailyPerformance, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
 import ProvisionalMtd from './ProvisionalMtd'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import { agg } from '../utils/insightsHelpers.js'
@@ -61,6 +64,11 @@ function fmtDay(dateStr) {
 }
 
 export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportunitiesFormula = 'detailed', metricThresholds, budgetLocation }) {
+  const { profile } = useDisplayAuth()
+  const range = { start: dateStart, end: dateEnd }
+  const { data: authority, error } = useSitePerformanceDvt(budgetLocation ? [budgetLocation] : [], range, profile?.id)
+  const dvt = authority?.enabled ? sitePerformanceDvtMetrics(authority.byId.get(locationId), range) : null
+  const dvtDays = dvt ? officialDailyPerformance(authority, [locationId], range) : null
   const [logs, setLogs]       = useState([])
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
@@ -71,9 +79,9 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
   const selected = authoritative ? agg(selectedRows) : null
   const financial = source.financialInputs?.get(locationId)
   const checkpointCounts = { total_washes: financial?.tw, member_washes: financial?.mw, memberships_sold: financial?.ms }
-  const officialConversion = selected ? selected.conversion : financial?.conversion ? pct(...financial.conversion.value)
+  const officialConversion = dvt ? (dvt.conversion.value == null ? '' : pct(dvt.conversion.value, 1)) : selected ? selected.conversion : financial?.conversion ? pct(...financial.conversion.value)
     : budgetMtd ? pct(budgetMtd.memberships_sold, budgetMtd.opportunities) : ''
-  const officialPmix = selected ? selected.p_mix : financial?.p_mix ? pct(...financial.p_mix.value)
+  const officialPmix = dvt ? (dvt.p_mix.value == null ? '' : pct(dvt.p_mix.value, 1)) : selected ? selected.p_mix : financial?.p_mix ? pct(...financial.p_mix.value)
     : budgetMtd ? pct(budgetMtd.better + budgetMtd.best, budgetMtd.memberships_sold) : ''
 
   useEffect(() => { fetchData() }, [locationId, dateStart, dateEnd])
@@ -119,7 +127,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     logs.filter(l => l.employee_name?.trim().toLowerCase() === emp.toLowerCase())
 
   const activeDays = allDates.filter(
-    d => logs.some(l => l.log_date === d) || source.daily.some(r => r.log_date === d) || d === today
+    d => dvtDays?.has(d) || logs.some(l => l.log_date === d) || source.daily.some(r => r.log_date === d) || d === today
   )
 
   const asOfTime = (dateStr) => {
@@ -154,7 +162,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return toInt(r[field])
   }
 
-  if (loading || source.loading) return (
+  if (error) return <p role="alert">The performance source could not be loaded.</p>
+  if (loading || source.loading || budgetLocation && !authority) return (
     <div className="py-12 flex items-center justify-center">
       <TmLoader />
     </div>
@@ -214,9 +223,10 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   const CountTable = ({ title, accentClass, field }) => {
     const empCellVal  = (d, emp) => deltaVal(getEmpDayTotal(d, emp), field)
-    const shopCellVal = (d) => source.active && getDayShopRow(d)?.[field] == null && (authoritative || !getDayShopRow(d)) ? null : shopVal(getDayShopRow(d), field)
+    const dvtKey = { total_washes: 'tw', member_washes: 'mw', memberships_sold: 'ms' }[field]
+    const shopCellVal = (d) => dvt && dvtKey ? dvtDays.get(d)?.[dvtKey].value ?? null : source.active && getDayShopRow(d)?.[field] == null && (authoritative || !getDayShopRow(d)) ? null : shopVal(getDayShopRow(d), field)
     const empColTotal = (emp)    => activeDays.reduce((s, d) => s + empCellVal(d, emp), 0)
-    const grandTotal = authoritative
+    const grandTotal = dvt && dvtKey ? dvt[dvtKey].value : authoritative
       ? selectedRows.some(row => row[field] != null) ? selectedRows.reduce((n, row) => n + shopVal(row, field), 0) : null
       : checkpointCounts[field]?.value ?? (source.active ? (budgetMtd ? shopVal(budgetMtd, field) : null) : activeDays.reduce((s, d) => s + shopCellVal(d), 0))
 
@@ -275,6 +285,10 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     }
 
     const shopDayConv = (dateStr) => {
+      if (dvt) {
+        const value = dvtDays.get(dateStr)?.conversion.value
+        return value == null ? '' : pct(value, 1)
+      }
       if (authoritative) return agg(source.daily.filter(row => row.log_date === dateStr)).conversion
       const r = getDayShopRow(dateStr)
       if (!r) return ''
@@ -340,8 +354,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
               <TotalRow
                 cells={activeEmployees.map(emp => empColConv(emp))}
                 extraCells={[{
-                  val: source.active ? (officialConversion || '—') : pct(grMS, grOpp),
-                  cls: convTotalsCls(source.active ? officialConversion : pct(grMS, grOpp), metricThresholds),
+                  val: dvt || source.active ? (officialConversion || '—') : pct(grMS, grOpp),
+                  cls: convTotalsCls(dvt || source.active ? officialConversion : pct(grMS, grOpp), metricThresholds),
                 }]}
               />
             </tbody>
@@ -363,6 +377,10 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     }
 
     const shopDayPmix = (dateStr) => {
+      if (dvt) {
+        const value = dvtDays.get(dateStr)?.p_mix.value
+        return value == null ? '' : pct(value, 1)
+      }
       if (authoritative) return agg(source.daily.filter(row => row.log_date === dateStr)).p_mix
       const r = getDayShopRow(dateStr)
       if (!r) return ''
@@ -418,8 +436,8 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
               <TotalRow
                 cells={activeEmployees.map(emp => empColPmix(emp))}
                 extraCells={[{
-                  val: source.active ? (officialPmix || '—') : pct(grPrem, grMS),
-                  cls: pmixTotalsCls(source.active ? officialPmix : pct(grPrem, grMS), metricThresholds),
+                  val: (dvt || source.active) ? (officialPmix || '—') : pct(grPrem, grMS),
+                  cls: pmixTotalsCls(dvt || source.active ? officialPmix : pct(grPrem, grMS), metricThresholds),
                 }]}
               />
             </tbody>
@@ -433,10 +451,11 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   return (
     <div>
-      {!!source.provisionalCheckpoints?.length && <ProvisionalMtd rows={source.provisionalCheckpoints}
+      {!dvt && !!source.provisionalCheckpoints?.length && <ProvisionalMtd rows={source.provisionalCheckpoints}
         locations={budgetLocation ? [budgetLocation] : []} />}
-      <BudgetSourceNote source={source} daily />
-      {source.active && <p className="text-xs text-gray-700 dark:text-gray-200 mb-3">Shop totals use supported POS reports first. Daily shop rows use dated inputs. Hourly and employee columns remain Daily Log based. Missing daily shop values are unavailable.</p>}
+      {dvt ? <p className="text-xs mb-2">Official DVT shop totals · {new Date(authority.source_at).toLocaleString()} · Employee results retain their existing sources.</p>
+        : <BudgetSourceNote source={source} daily />}
+      {!dvt && source.active && <p className="text-xs text-gray-700 dark:text-gray-200 mb-3">Shop totals use supported POS reports first. Daily shop rows use dated inputs. Hourly and employee columns remain Daily Log based. Missing daily shop values are unavailable.</p>}
       <div className="flex items-center gap-3 mb-6">
         <span className="bg-tm-blue text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest">
           {allDates.length <= 7 ? 'WK' : allDates.length <= 31 ? 'MTH' : 'RNG'}

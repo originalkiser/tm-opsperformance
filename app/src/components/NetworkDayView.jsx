@@ -1,3 +1,6 @@
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { businessToday } from '../utils/dashboardPerformance'
+import { sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import { agg } from '../utils/insightsHelpers.js'
 import useReportNetMembers from '../hooks/useReportNetMembers'
@@ -180,11 +183,15 @@ function HourlyTable({ rows, thresholds, formula }) {
 
 // ── Shop card ─────────────────────────────────────────────────────────────────
 
-function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals }) {
-  const hasData    = rows.length > 0 || !!dailyTotals
-  const stats = dailyTotals ? { totTW: dailyTotals.tw, totMW: dailyTotals.mw, totMS: dailyTotals.ms,
+function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, official }) {
+  const hasData    = rows.length > 0 || !!dailyTotals || !!official
+  const legacy = dailyTotals ? { totTW: dailyTotals.tw, totMW: dailyTotals.mw, totMS: dailyTotals.ms,
     totGR: dailyTotals.gr, pMix: dailyTotals.p_mix || '—', conv: dailyTotals.conversion || '—' }
     : hasData ? shopStats(rows, location.opportunities_formula) : null
+  const membership = official?.nm ?? net
+  const stats = official ? { ...legacy, totTW: official.tw.value, totMW: official.mw.value, totMS: official.ms.value,
+    pMix: official.p_mix.value == null ? '—' : `${(100 * official.p_mix.value).toFixed(1)}%`,
+    conv: official.conversion.value == null ? '—' : `${(100 * official.conversion.value).toFixed(1)}%` } : legacy
   const thresholds = location.metric_thresholds
 
   const lastUpdated = rows.length && stats
@@ -193,9 +200,9 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals }) {
     : null
 
   const STATS = [
-    { label: 'Total Washes',  value: fmtNum(stats?.totTW) || (dailyTotals ? '0' : '—') },
-    { label: 'Member Washes', value: fmtNum(stats?.totMW) || (dailyTotals ? '0' : '—') },
-    { label: 'Memberships',   value: fmtNum(stats?.totMS) || (dailyTotals ? '0' : '—') },
+    { label: 'Total Washes',  value: stats?.totTW?.toLocaleString() ?? '—' },
+    { label: 'Member Washes', value: stats?.totMW?.toLocaleString() ?? '—' },
+    { label: 'Memberships',   value: stats?.totMS?.toLocaleString() ?? '—' },
     { label: 'Google',        value: fmtNum(stats?.totGR)  || '—' },
     { label: 'P-Mix', value: stats?.pMix ?? '—', textCls: pmixTextCls(stats?.pMix, thresholds) },
     { label: 'Conv',  value: stats?.conv ?? '—', textCls: convTextCls(stats?.conv, thresholds) },
@@ -237,9 +244,9 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals }) {
         </div>
       )}
 
-      <div className={`px-4 py-2 text-sm font-semibold ${netMembersCls(net?.value)}`}>
-        Daily Net Members: {net?.value == null ? '—' : net.value.toLocaleString('en-US')}
-        {net?.through && <span className="block text-[10px] font-normal">Last entry: {new Date(`${net.through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>}
+      <div className={`px-4 py-2 text-sm font-semibold ${netMembersCls(membership?.value)}`}>
+        Daily Net Members: {membership?.value == null ? '—' : membership.value.toLocaleString('en-US')}
+        {membership?.through && <span className="block text-[10px] font-normal">{official ? 'Through' : 'Last entry'}: {new Date(`${membership.through}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</span>}
       </div>
       {/* Expand toggle */}
       <div className="flex justify-end px-4 py-1.5">
@@ -295,6 +302,9 @@ export default function NetworkDayView({ locations: locProp, date: dateProp }) {
 
   const net = useReportNetMembers(locations, { start: selectedDate, end: selectedDate }, false)
   const performance = useBudgetPerformance(logs, locations, { start: selectedDate, end: selectedDate, preset: 'custom' })
+  const { profile } = useAuth()
+  const completedSites = locations.filter(site => selectedDate < businessToday(site))
+  const { data: authority, error: authorityError } = useSitePerformanceDvt(completedSites, { start: selectedDate, end: selectedDate }, profile?.id)
   const dateStr   = selectedDate
   const dateLabel = formatDateLabel(dateStr)
 
@@ -334,6 +344,8 @@ export default function NetworkDayView({ locations: locProp, date: dateProp }) {
 
   return (
     <div>
+      {authority?.enabled && <p className="mb-2 text-xs">Completed dates use Official DVT. Hourly and employee activity retain their existing sources.</p>}
+      {authorityError && <p role="alert">The completed reporting source is unavailable.</p>}
       {/* Day selector */}
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm">
@@ -365,13 +377,15 @@ export default function NetworkDayView({ locations: locProp, date: dateProp }) {
       {net.error && <p role="alert" className="text-sm text-red-600">{net.error}</p>}
       {/* Cards grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {loading
+        {loading || completedSites.length > 0 && !authority && !authorityError
           ? locations.map(loc => <SkeletonCard key={loc.id} name={loc.name} />)
-          : locations.map(loc => (
+          : authorityError ? null : locations.map(loc => (
               <ShopCard
                 key={loc.id}
                 location={loc}
-                dailyTotals={performance.authoritativeSites?.has(loc.id)
+                official={completedSites.some(site => site.id === loc.id) && authority?.enabled
+                      ? sitePerformanceDvtMetrics(authority.byId.get(loc.id), { start: selectedDate, end: selectedDate }) : null}
+                    dailyTotals={performance.authoritativeSites?.has(loc.id)
                   ? agg(performance.daily.filter(row => row.location_id === loc.id)) : null}
                 rows={rowsByLoc[loc.id] || []}
                 net={net.values[loc.id]}

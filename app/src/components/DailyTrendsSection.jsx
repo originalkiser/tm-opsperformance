@@ -1,3 +1,6 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { officialDailyPerformance } from '../utils/dvtMetricAuthority'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
 import { useState } from 'react'
@@ -13,26 +16,33 @@ const TEAL   = '#8ECFCB'
 const ORANGE = '#ea580c'
 
 export default function DailyTrendsSection({ logs, dark, locations, selected, onSelectedChange, dateRange }) {
-  const source = useBudgetPerformance(logs, selected === null ? locations : locations.filter(l => selected.includes(l.id)), dateRange)
+  const { profile } = useDisplayAuth()
+  const selectedLocs = selected === null ? locations : locations.filter(l => selected.includes(l.id))
+  const source = useBudgetPerformance(logs, selectedLocs, dateRange)
+  const { data: authority, error } = useSitePerformanceDvt(selectedLocs, dateRange, profile?.id)
+  const official = authority?.enabled ? officialDailyPerformance(authority, selectedLocs.map(site => site.id), dateRange) : null
   const chartData = (() => {
     const dateMap = {}
     for (const row of source.daily) (dateMap[row.log_date] ||= []).push(row)
+    for (const date of official?.keys() ?? []) dateMap[date] ??= []
     return Object.entries(dateMap)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, rows]) => {
         const d = new Date(date + 'T00:00:00')
         const { tw, mw, ms, convN, pmixN } = agg(rows)
         const gr = rows.some(r => r.google_reviews == null) ? null : agg(rows).gr
-        return { label: `${d.getMonth() + 1}/${d.getDate()}`, tw, mw, ms, gr,
-          conversion: convN, pmix: pmixN }
+        const actual = official?.get(date)
+        return { label: `${d.getMonth() + 1}/${d.getDate()}`,
+          tw: official ? actual?.tw.value ?? null : tw,
+          mw: official ? actual?.mw.value ?? null : mw,
+          ms: official ? actual?.ms.value ?? null : ms, gr: rows.length ? gr : null,
+          conversion: official ? actual?.conversion.value == null ? null : 100 * actual.conversion.value : convN,
+          pmix: official ? actual?.p_mix.value == null ? null : 100 * actual.p_mix.value : rows.length ? pmixN : null }
 
       })
   })()
 
   const navyColor    = dark ? '#D6E4F0' : '#1A3555'
-  const selectedLocs = selected === null
-    ? locations
-    : locations.filter(l => selected.includes(l.id))
   const trendLocation = selectedLocs.length === 1 ? selectedLocs[0] : null
   const shopsLabel = selectedLocs.length === locations.length
     ? 'All Sites'
@@ -46,7 +56,7 @@ export default function DailyTrendsSection({ logs, dark, locations, selected, on
   const trendsSpec = {
     filename: `daily-trends_${dateRange.start}_to_${dateRange.end}`,
     title:    'Daily Trends',
-    subtitle: `${shopsLabel} — ${fmtDateRange(dateRange.start, dateRange.end)}`,
+    subtitle: `${shopsLabel} — ${fmtDateRange(dateRange.start, dateRange.end)}${official ? ' · Official DVT' : ''}`,
     charts: [
       { title: 'Daily Memberships Sold', dataKey: 'ms',         type: 'bar',  color: '#8ECFCB' },
       { title: 'Daily Conversion %',     dataKey: 'conversion', type: 'line', isPct: true, colorFn: convColorFn },
@@ -73,9 +83,11 @@ export default function DailyTrendsSection({ logs, dark, locations, selected, on
     ]),
   }
 
+  if (selectedLocs.length && !authority) return <p role={error ? 'alert' : 'status'}>{error ? 'Reporting source unavailable.' : 'Loading daily trends…'}</p>
   return (
     <div>
-      <BudgetSourceNote source={source} daily />
+      {official ? <p className="mb-2 text-xs">Official DVT · {new Date(authority.source_at).toLocaleString()}.</p>
+        : <BudgetSourceNote source={source} daily />}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <span className="text-sm text-gray-500 dark:text-tm-dark-muted">{shopsLabel}</span>
         <div className="flex items-center gap-2">

@@ -1,3 +1,6 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { combineSitePerformanceDvtMetrics, officialDailyPerformance, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
 import { useState, useMemo } from 'react'
@@ -28,6 +31,9 @@ function ChevronIcon({ open }) {
 }
 
 export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
+  const { profile } = useDisplayAuth()
+  const { data: authority, error } = useSitePerformanceDvt(locations, dateRange, profile?.id)
+  const dvt = authority?.enabled ? authority : null
   const source = useBudgetPerformance(logs, locations, dateRange)
   const [showTotals, setShowTotals]   = useState(false)
   const [expandedDow, setExpandedDow] = useState(null)
@@ -43,7 +49,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
   }
 
   const { dowStats, shopDowStats, empDowStats, hourlyDowRaw, hourlyAllRaw, dowDates, totalDates } = useMemo(() => {
-    if (!logs.length && !source.daily.length) return { dowStats: {}, shopDowStats: {}, empDowStats: {}, hourlyDowRaw: {}, hourlyAllRaw: {}, dowDates: {}, totalDates: 0 }
+    if (!logs.length && !source.daily.length && !dvt) return { dowStats: {}, shopDowStats: {}, empDowStats: {}, hourlyDowRaw: {}, hourlyAllRaw: {}, dowDates: {}, totalDates: 0 }
 
     // Group raw hourly rows by location+date for employee delta calc
     const locDateGroups = {}
@@ -54,7 +60,16 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
     })
 
     // One row per (location, date) for shop-level aggregation
-    const dayTotals = source.daily
+    const legacyDays = new Map(source.daily.map(row => [row.location_id + ':' + row.log_date, row]))
+    const dates = dvt ? [...new Set([...source.daily.map(row => row.log_date),
+      ...officialDailyPerformance(dvt, locations.map(site => site.id), dateRange).keys()])] : []
+    const dayTotals = dvt ? locations.flatMap(site => {
+      const series = officialDailyPerformance(dvt, [site.id], dateRange)
+      return dates.map(date => ({
+        ...legacyDays.get(site.id + ':' + date), location_id: site.id, log_date: date,
+        dvt: series.get(date) ?? sitePerformanceDvtMetrics(undefined, { start: date, end: date }),
+      }))
+    }) : source.daily
 
     // Count unique dates per DOW
     const dowDates = {}
@@ -93,14 +108,22 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
     const makeStat = (raw, count) => {
       const n = Math.max(count, 1)
       const ratios = agg(raw.activity)
+      const official = dvt && combineSitePerformanceDvtMetrics(raw.activity.map(row => row.dvt))
+      const tw = official ? official.tw.value : raw.tw
+      const mw = official ? official.mw.value : raw.mw
+      const ms = official ? official.ms.value : raw.ms
+      const pmix = official ? official.p_mix.value == null ? null : official.p_mix.value * 100 : ratios.pmixN
+      const conversion = official ? official.conversion.value == null ? null : official.conversion.value * 100 : ratios.convN
+      const avg = (value, metric) => value == null || (official && metric.status !== 'complete') ? null : Math.round(value / n)
       return {
         ...raw,
         count:      n,
-        avgTw:      Math.round(raw.tw  / n),
-        avgMw:      Math.round(raw.mw  / n),
-        avgMs:      Math.round(raw.ms  / n),
+        tw, mw, ms,
+        avgTw:      avg(tw, official?.tw),
+        avgMw:      avg(mw, official?.mw),
+        avgMs:      avg(ms, official?.ms),
         avgGr:      raw.gr == null ? null : Math.round(raw.gr / n),
-        p_mix: ratios.p_mix, conversion: ratios.conversion, pmixN: ratios.pmixN, convN: ratios.convN,
+        p_mix: official ? pmix == null ? '' : pmix.toFixed(1) + '%' : ratios.p_mix, conversion: official ? conversion == null ? '' : conversion.toFixed(1) + '%' : ratios.conversion, pmixN: pmix, convN: conversion,
       }
     }
 
@@ -184,7 +207,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
     const totalDates = new Set(dayTotals.map(r => r.log_date)).size
 
     return { dowStats, shopDowStats, empDowStats, hourlyDowRaw, hourlyAllRaw, dowDates, totalDates }
-  }, [source.daily, logs, locations])
+  }, [source.daily, logs, locations, dvt, dateRange])
 
   const navyColor = dark ? '#D6E4F0' : '#1A3555'
 
@@ -277,13 +300,15 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
     rows: hourlyAllChartData.map(r => [r.label, r.tw, r.mw, r.opp, r.ms]),
   }
 
+  if (locations.length && !authority) return <p role={error ? 'alert' : 'status'}>{error ? 'Reporting source unavailable.' : 'Loading performance…'}</p>
   if (!Object.keys(dowStats).length) return (
     <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-4">No data for this period.<BudgetSourceNote source={source} daily /></div>
   )
 
   return (
     <div>
-      <BudgetSourceNote source={source} daily />
+      {dvt ? <p className="text-xs mb-2">Official DVT · {new Date(dvt.source_at).toLocaleString()} · Incomplete coverage can suppress averages. Hourly and employee results retain their existing sources.</p>
+        : <BudgetSourceNote source={source} daily />}
       <p className="text-xs text-gray-700 dark:text-gray-200 mb-2">Employee and hourly breakdowns use Daily Logs.</p>
       {/* Avg / Total toggle + export */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
