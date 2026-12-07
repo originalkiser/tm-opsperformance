@@ -49,11 +49,15 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 
 ## Official DVT workbook imports
 
-Open **Import Center → Official DVT** with an active Admin account. In desktop Excel, use **File → Save a Copy → On My Mac** on the company DVT. Choose that .xlsx and enter the **Published date and time** of the source version in your local time. Use the original publication time shown by the workbook owner or SharePoint version history.
+Open **Import Center → Official DVT** with an active Super Admin account. In desktop Excel, use **File → Save a Copy → On My Mac** on the company DVT. Choose that .xlsx and enter the **Published date and time** of the source version in your local time. Use the original publication time shown by the workbook owner or SharePoint version history.
 
 Select **Validate workbook**. Review new, changed, unchanged and missing periods and any removed metric values. The importer stops on unexpected layouts and unresolved location matches. If omissions are expected, acknowledge them before you **Publish snapshot**. Use **Discard staged import** if the file or totals are wrong. Publishing changes the active DVT copy in its own data layer.
 
 Review each site's workbook cutoff and days with both washes and revenue under **Location freshness and coverage**. Monthly figures are shown separately. A provisional row is a current-day row or a row after the site cutoff. **Grain pending** counts historical rows held for a daily versus monthly decision. **Publication history** lists source versions, and **Restore snapshot** requires an earlier snapshot and a rollback reason.
+
+Before the first import, use **Initialize DVT roster** with the approved company site list. Enter one site number per line and add ,historical after a closed site with no TM Ops location. Include a reason for the initial approval.
+
+Before importing a workbook that includes a new acquisition, confirm it already exists as a uniquely mapped TM Ops location. Under **Approved DVT roster**, enter the four-digit site number and a reason, then select **Approve DVT site**. The next workbook must match the updated roster.
 
 The current performance reports continue to use their established sources until a separate cutover. Manager entries, goals, user access, compliance and audit workflows continue as before.
 

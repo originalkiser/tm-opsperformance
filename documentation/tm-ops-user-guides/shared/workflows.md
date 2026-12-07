@@ -55,4 +55,4 @@ Report date presets include Today, Yesterday when enabled, Monday-based Current 
 
 ## Official DVT
 
-Admins validate and publish dated workbook snapshots through Import Center. Month-only figures, daily figures, and provisional rows are tracked separately. Importing a workbook leaves the existing performance reports and site-entry workflows in place.
+Super Admins validate and publish dated workbook snapshots through Import Center. Month-only figures, daily figures, and provisional rows are tracked separately. Importing a workbook leaves the existing performance reports and site-entry workflows in place.

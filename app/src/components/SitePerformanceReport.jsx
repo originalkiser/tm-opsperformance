@@ -1,3 +1,6 @@
+import { lazy, Suspense, useState } from 'react'
+import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
+import useOfficialDvtAccess from '../hooks/useOfficialDvtAccess'
 import ReportInformation from './ReportInformation'
 import useReportNetMembers from '../hooks/useReportNetMembers'
 import useCompanySiteLayout from '../hooks/useCompanySiteLayout'
@@ -11,6 +14,22 @@ import { POS_START } from '../utils/posImportStorage.js'
 import { isPosReportingLocation } from '../utils/posPerformance.js'
 import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
+
+const DvtSiteComparison = import.meta.env.DEV ? lazy(() => import('./DvtSiteComparison')) : null
+
+function DevelopmentDvtPreview({ sites, range, canReadPos }) {
+  const { profile } = useAuth()
+  const allowed = useOfficialDvtAccess(canReadPos ? profile?.id : null)
+  const [open, setOpen] = useState(false)
+  if (!allowed) return null
+  return <div className="my-3">
+    <button type="button" className="rounded border px-3 py-2 text-sm font-semibold" aria-expanded={open}
+      onClick={() => setOpen(value => !value)}>{open ? 'Close DVT comparison' : 'Compare with Official DVT'}</button>
+    {open && <Suspense fallback={<p role="status">Opening DVT comparison…</p>}>
+      <DvtSiteComparison sites={sites} range={range} />
+    </Suspense>}
+  </div>
+}
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
   const companyLayout = useCompanySiteLayout()
@@ -44,6 +63,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
       .map(message => <p key={message} role="status" className="mb-2 text-xs text-amber-800 dark:text-amber-300">{message}</p>)}
     <PerformanceTable companyLayout={companyLayout} tableId="reports-sites" source={{ totals: [], notes: [], sites, sellers }}
       netMembers={net.values} locations={locations} dateRange={range} budgetRows={supported ? report.rows : undefined} />
+    {import.meta.env.DEV && <DevelopmentDvtPreview sites={sites} range={range} canReadPos={canReadPos} />}
     <details className="mt-3 text-xs">
       <summary className="cursor-pointer font-semibold">Source details</summary>
       {sites.map(site => {

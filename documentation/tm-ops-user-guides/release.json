@@ -3,6 +3,6 @@
   "applicationRelease": "Official DVT data foundation",
   "applicationCommit": null,
   "whatsNew": [
-    "Admins can validate and publish a dated company DVT workbook in the Import Center and review site coverage and publication history. Existing performance reports continue to use their established sources."
+    "Super Admins can validate and publish a dated company DVT workbook in the Import Center and review site coverage and publication history. Existing performance reports continue to use their established sources."
   ]
 }

@@ -2,6 +2,23 @@ create schema dvt_private;
 revoke all on schema dvt_private from public, anon, authenticated;
 grant usage on schema dvt_private to authenticated;
 
+-- The installation roster is data. Additional sites are approved individually.
+create table dvt_private.expected_sites (
+  site_code text primary key check (site_code ~ '^[0-9]{4}$'),
+  historical_only boolean not null default false,
+  added_at timestamptz not null default clock_timestamp(),
+  added_by uuid,
+  reason text
+);
+alter table dvt_private.expected_sites enable row level security;
+-- Keep the preview off even if this foundation is installed outside development.
+create table dvt_private.preview_settings (
+  singleton boolean primary key default true check (singleton),
+  enabled boolean not null default false
+);
+insert into dvt_private.preview_settings default values;
+alter table dvt_private.preview_settings enable row level security;
+
 create table dvt_private.snapshots (
   id uuid primary key default gen_random_uuid(),
   actor uuid not null,
@@ -97,21 +114,60 @@ declare
   location_ids uuid[];
   unresolved text[] := array[]::text[];
   summary jsonb;
-  historical_only_codes constant text[] := array['1504','1505','1506','1507','1510','1513','1514'];
-  expected_codes text[] := string_to_array('1504 1505 1506 1507 1508 1509 1510 1511 1512 1513 1514 1515 1516 1517 1518 1519 1520 1521 1522 1524 1525 1526 1527 1528 1529 1530 1531 1532', ' ');
+  expected_codes text[];
+  reason_arg text;
+  first_date date;
+  last_date date;
 begin
-  if actor_id is null or not exists (
-    select 1 from public.user_profiles p where p.id = actor_id and p.role = 'admin'
-      and p.is_active is true and p.deleted_at is null
-  ) then raise exception 'Active Admin access is required' using errcode = '42501'; end if;
+  if p_action = 'access' then
+    return jsonb_build_object('allowed', configuration_private.is_super_admin(actor_id));
+  end if;
+  if not configuration_private.is_super_admin(actor_id) then
+    raise exception 'Super Admin access is required' using errcode = '42501';
+  end if;
 
-  if p_action in ('begin','batch','publish','rollback','abandon') then
+  if p_action in ('begin','batch','publish','rollback','abandon','add_site','initialize_roster') then
     perform pg_advisory_xact_lock(98351171);
+  end if;
+  select array_agg(site_code order by site_code) into expected_codes from dvt_private.expected_sites;
+  if p_action = 'initialize_roster' then
+    if expected_codes is not null then raise exception 'The approved DVT roster is already initialized'; end if;
+    reason_arg := nullif(btrim(p_request->>'reason'),'');
+    if reason_arg is null or length(reason_arg)>500
+      or jsonb_typeof(p_request->'sites') is distinct from 'array'
+      or jsonb_array_length(p_request->'sites') not between 1 and 200 then
+      raise exception 'Supply an approved roster and a reason';
+    end if;
+    if exists (
+      select 1 from jsonb_to_recordset(p_request->'sites') as r(code text,historical_only boolean)
+      left join public.locations l on split_part(l.site_code,'-',1)=r.code
+      group by r.code,r.historical_only
+      having r.code is null or r.code !~ '^[0-9]{4}$' or r.historical_only is null
+        or count(l.id) <> case when r.historical_only then 0 else 1 end
+    ) then raise exception 'Check the site codes and existing location matches in the approved roster'; end if;
+    insert into dvt_private.expected_sites(site_code,historical_only,added_by,reason)
+      select r.code,r.historical_only,actor_id,reason_arg
+      from jsonb_to_recordset(p_request->'sites') as r(code text,historical_only boolean);
+    return '{}'::jsonb;
+  end if;
+  if p_action = 'add_site' then
+    if expected_codes is null then raise exception 'Initialize the approved DVT roster first'; end if;
+
+    site_arg := p_request->>'site';
+    reason_arg := nullif(btrim(p_request->>'reason'),'');
+    if site_arg is null or site_arg !~ '^[0-9]{4}$' or reason_arg is null or length(reason_arg) > 500 then
+      raise exception 'Supply a four-digit DVT site number and a reason';
+    end if;
+    if (select count(*) from public.locations l where split_part(l.site_code,'-',1) = site_arg) <> 1 then
+      raise exception 'Add the site to the TM Ops location roster and resolve any duplicates first';
+    end if;
+    insert into dvt_private.expected_sites(site_code,added_by,reason) values(site_arg,actor_id,reason_arg);
+    return jsonb_build_object('site', site_arg);
   end if;
   select h.snapshot_id into current_id from dvt_private.publication_history h order by h.id desc limit 1;
 
   if p_action = 'status' then
-    return jsonb_build_object('current', current_id, 'history', coalesce((
+    return jsonb_build_object('roster', coalesce(to_jsonb(expected_codes), '[]'::jsonb), 'current', current_id, 'history', coalesce((
       select jsonb_agg(to_jsonb(h) order by h.id desc) from (
         select p.id, p.action, p.reason, p.occurred_at, p.snapshot_id, s.source_at, s.file_name
         from dvt_private.publication_history p join dvt_private.snapshots s on s.id = p.snapshot_id
@@ -140,7 +196,41 @@ begin
     ), '[]'::jsonb));
   end if;
 
+  if p_action = 'comparison' then
+    if not exists (select 1 from dvt_private.preview_settings where enabled) then
+      raise exception 'The development DVT comparison is disabled' using errcode = '42501';
+    end if;
+    first_date := (p_request->>'start')::date;
+    last_date := (p_request->>'end')::date;
+    if first_date is null or last_date is null or first_date > last_date or last_date - first_date > 12000 then
+      raise exception 'Supply a valid reporting date range';
+    end if;
+    if jsonb_typeof(p_request->'locations') is distinct from 'array' or
+        jsonb_array_length(p_request->'locations') not between 1 and 60 then
+      raise exception 'Supply the selected locations for the comparison';
+    end if;
+    return jsonb_build_object('snapshot',current_id, 'published_source_at',(
+      select source_at from dvt_private.snapshots where id=current_id
+    ), 'sites',coalesce((
+      select jsonb_agg(jsonb_build_object('location_id',x.location_id,'takeover',x.takeover,
+        'cutoff',x.cutoff,'closed',x.closed_in_workbook,'periods',coalesce((
+          select jsonb_agg(jsonb_build_object('date',r.period_end,'grain',r.grain,'provisional',r.provisional,
+            'values', jsonb_build_object('T',r.metrics->>'T','S',r.metrics->>'S','R',r.metrics->>'R',
+              'H',r.metrics->>'H','F',r.metrics->>'F','G',r.metrics->>'G'),
+            'invalid',r.invalid_columns) order by r.period_end)
+          from dvt_private.periods r where r.snapshot_id=x.snapshot_id and r.site_code=x.site_code
+            and ((r.grain='daily' and r.period_end between first_date and last_date)
+              or (r.grain='monthly' and r.period_end between first_date
+                and (date_trunc('month',last_date::timestamp) + interval '1 month - 1 day')::date))
+        ),'[]'::jsonb)) order by x.site_code)
+      from dvt_private.snapshot_sites x join public.locations l on l.id=x.location_id
+      where x.snapshot_id=current_id and not coalesce(l.exclude_from_reporting,false)
+        and x.location_id in (select value::uuid from jsonb_array_elements_text(p_request->'locations'))
+    ),'[]'::jsonb));
+  end if;
+
   if p_action = 'begin' then
+    if expected_codes is null then raise exception 'Initialize the approved DVT roster before importing'; end if;
     select s.id into published_id from dvt_private.snapshots s
       where s.sha256 = p_request->>'sha256' and status = 'published';
     if found then return jsonb_build_object('duplicate', true, 'id', published_id); end if;
@@ -155,13 +245,13 @@ begin
     end if;
     if jsonb_typeof(p_request->'sites') is distinct from 'array' or
       (select array_agg(x->>'code' order by x->>'code') from jsonb_array_elements(p_request->'sites') x)
-        is distinct from expected_codes then raise exception 'Expected the verified roster of 28 DVT sites'; end if;
+        is distinct from expected_codes then raise exception 'Workbook site roster differs from the approved DVT roster'; end if;
 
     for site in select value from jsonb_array_elements(p_request->'sites') loop
       select array_agg(l.id order by l.id) into location_ids from public.locations l
         where split_part(l.site_code,'-',1) = site->>'code';
       if coalesce(cardinality(location_ids),0) <> 1 and not (
-        location_ids is null and site->>'code' = any(historical_only_codes) and (site->>'closed')::boolean is true
+        location_ids is null and exists (select 1 from dvt_private.expected_sites e where e.site_code = site->>'code' and e.historical_only) and (site->>'closed')::boolean is true
       ) then
         unresolved := array_append(unresolved, site->>'code');
       end if;
@@ -244,6 +334,10 @@ begin
       select 1 from dvt_private.snapshot_sites s where s.snapshot_id = id_arg and
         (select count(*) from dvt_private.periods r where r.snapshot_id = id_arg and r.site_code = s.site_code) <> s.expected_records
     ) then raise exception 'Snapshot is incomplete'; end if;
+    if (select array_agg(site_code order by site_code) from dvt_private.snapshot_sites where snapshot_id=id_arg)
+        is distinct from expected_codes then
+      raise exception 'The approved site roster changed. Validate the workbook again';
+    end if;
     summary := dvt_private.preview(id_arg,current_id);
     if p_action = 'preview' then return summary || jsonb_build_object('baseline', current_id); end if;
     if current_id is distinct from (p_request->>'baseline')::uuid then

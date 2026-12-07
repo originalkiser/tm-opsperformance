@@ -4,7 +4,6 @@ import { siteHeaders } from './dvtLayout.js'
 
 export const DVT_LAYOUT = 'dvt-2026-12-v1'
 const supportTabs = ['DATA', 'Weekly Recap', 'Mid-Day Stats', 'Weekend Push', 'ReviewResponseFeed', 'Finance-Credit&Cash']
-const requiredSites = '1504 1505 1506 1507 1508 1509 1510 1511 1512 1513 1514 1515 1516 1517 1518 1519 1520 1521 1522 1524 1525 1526 1527 1528 1529 1530 1531 1532'.split(' ')
 const excluded = new Set('A B BD BE BI BJ BK DX'.split(' '))
 const metricColumns = Object.keys(siteHeaders).filter(column => !excluded.has(column))
 const numericPattern = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?$/
@@ -79,7 +78,7 @@ async function sheetRows(zip, path, strings, visit) {
   })
 }
 
-export async function parseDvtWorkbook(buffer, capturedDate, progress = () => {}) {
+export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, progress = () => {}) {
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(capturedDate)) throw new Error('A valid published snapshot date is required')
   if (buffer.byteLength > 90_000_000) throw new Error('Choose a DVT .xlsx workbook under 90 MB')
   const digest = await crypto.subtle.digest('SHA-256', buffer)
@@ -105,8 +104,12 @@ export async function parseDvtWorkbook(buffer, capturedDate, progress = () => {}
   const absent = supportTabs.filter(name => !tabs.has(name))
   if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + unexpected.join(', ') + '; missing: ' + absent.join(', '))
   const codes = new Set(siteTabs.map(siteCode))
-  if (siteTabs.length !== requiredSites.length || codes.size !== requiredSites.length || requiredSites.some(code => !codes.has(code)))
-    throw new Error('Site tab roster differs from the verified 28 locations. Found: ' + [...codes].sort().join(', '))
+  if (!Array.isArray(approvedSites) || !approvedSites.length) throw new Error('Approved DVT roster is unavailable')
+  const missing = approvedSites.filter(code => !codes.has(code))
+  const added = [...codes].filter(code => !approvedSites.includes(code))
+  if (missing.length || added.length || siteTabs.length !== codes.size) {
+    throw new Error(`Unexpected DVT site roster. Missing: ${missing.join(', ') || 'none'}; new: ${added.join(', ') || 'none'}. Check for duplicate tabs or approve an acquisition before importing.`)
+  }
 
   if (zip.file('xl/sharedStrings.xml')) {
     let inString = false, inText = false, value = ''

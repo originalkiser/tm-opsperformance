@@ -4,6 +4,7 @@ import NavBar from '../components/NavBar'
 import BudgetTargetsTable from '../components/BudgetTargetsTable'
 import EditAuditLog from '../components/EditAuditLog'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
+import useOfficialDvtAccess from '../hooks/useOfficialDvtAccess'
 import OfficialDvtImport from './OfficialDvtImport'
 import PosImportCenter from './PosImportCenter'
 
@@ -16,6 +17,7 @@ const tabs = [
 export default function ImportCenter({ monthlyBudget = false, officialDvt = false } = {}) {
   const { profile, locations, managerPreview } = useAuth()
   const authorized = profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview
+  const dvtAccess = useOfficialDvtAccess(authorized ? profile.id : null)
   const budgetLocations = useMemo(() => locations.filter(location => !location.exclude_from_reporting && location.show_budget_tracking), [locations])
   const [auditRefresh, setAuditRefresh] = useState(0)
 
@@ -25,12 +27,12 @@ export default function ImportCenter({ monthlyBudget = false, officialDvt = fals
       <h1 className="text-2xl font-bold">Import Center</h1>
       {authorized ? <>
         <nav aria-label="Import Center" className="flex flex-wrap gap-2">
-          {tabs.map(({ to, label }) => <NavLink key={to} to={to} end
+          {tabs.filter(({ label }) => label !== 'Official DVT' || dvtAccess).map(({ to, label }) => <NavLink key={to} to={to} end
             className="inline-flex min-h-11 items-center rounded-md border border-current px-3 text-sm font-semibold aria-[current=page]:bg-tm-teal aria-[current=page]:text-tm-navy">
             {label}
           </NavLink>)}
         </nav>
-        {officialDvt ? <OfficialDvtImport /> : monthlyBudget ? <>
+        {officialDvt ? (dvtAccess ? <OfficialDvtImport /> : <p role="status">Official DVT requires Super Admin access.</p>) : monthlyBudget ? <>
           <section aria-label="Monthly Budget & Goals" className="rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
             <BudgetTargetsTable locations={budgetLocations} profile={profile} onSaved={() => setAuditRefresh(previous => previous + 1)} />
           </section>

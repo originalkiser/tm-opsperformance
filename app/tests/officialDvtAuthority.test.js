@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { selectReportingMetric, summarizeDvtMetric } from '../src/utils/dvtMetricAuthority.js'
+
+const daily = (date, value, extras) => ({ date, grain: 'daily', values: { T: value }, ...extras })
+const monthly = (date, value) => ({ date, grain: 'monthly', values: { T: value } })
+const range = (start, end = start) => ({ start, end })
+const site = periods => ({ takeover: '2024-01-01', cutoff: '2024-12-30', periods })
+const total = (source, dates) => summarizeDvtMetric(source, dates, 'revenue')
+
+test('monthly totals replace overlapping daily slices only for complete months in scope', () => {
+  const source = site([monthly('2024-02-29', '90.30'), daily('2024-02-28', '2.10'), daily('2024-03-01', '3.20')])
+  const combined = total(source, range('2024-02-01', '2024-03-01'))
+  assert.equal(combined.value,93.5)
+  assert.equal(combined.monthlyDays,29)
+  assert.equal(combined.status,'complete')
+  const partial = total(source, range('2024-02-15','2024-03-01'))
+  assert.equal(partial.value,5.3)
+  assert.equal(partial.coveredDays,2)
+  assert.equal(partial.status,'partial')
+  assert.equal(partial.monthOnlyDays,14)
+  assert.equal(total(source,range('2024-02-17')).status,'unavailable')
+  assert.equal(total({...source,takeover:'2024-02-03'},range('2024-02-01','2024-02-29')).value,2.1)
+})
+
+test('fully covered daily records take precedence over overlapping month totals', () => {
+  const days = Array.from({length:29},(_,i)=>daily('2024-02-'+String(i+1).padStart(2,'0'),'1.10'))
+  assert.equal(total(site([...days,monthly('2024-02-29','500')]),range('2024-02-01','2024-02-29')).value,31.9)
+})
+
+test('zero, blank, invalid and provisional values retain distinct coverage', () => {
+  const source = site([
+    daily('2024-12-28','0.00'), daily('2024-12-29',null,{invalid:['T']}),
+    daily('2024-12-30',null), daily('2024-12-31','-0.45',{provisional:true}),
+  ])
+  assert.equal(total(source,range('2024-12-28')).value,0)
+  assert.equal(total(source,range('2024-12-29')).status,'unavailable')
+  assert.equal(total(source,range('2024-12-30')).status,'missing')
+  const pending=total(source,range('2024-12-31'))
+  assert.equal(pending.status,'provisional')
+  assert.equal(pending.value,null)
+  assert.equal(pending.provisionalValue,-0.45)
+  const full=total(source,range('2024-12-28','2024-12-31'))
+  assert.equal(full.status,'partial')
+  assert.equal(full.missingDays,1)
+  assert.equal(full.unavailableDays,1)
+  assert.equal(full.provisionalDays,1)
+  assert.equal(total({...source,closed:true},range('2024-12-31')).status,'unavailable')
+})
+
+test('authority is per metric and can return to legacy without filling official gaps', () => {
+  const args={metric:'revenue',legacy:{value:200},site:site([]),range:range('2024-01-01')}
+  assert.deepEqual(selectReportingMetric(args),{value:200,source:'legacy'})
+  assert.equal(selectReportingMetric({...args,authority:'dvt'}).value,null)
+  assert.deepEqual(selectReportingMetric({...args,metric:'employeeSales',authority:'dvt'}),{value:200,source:'legacy'})
+})

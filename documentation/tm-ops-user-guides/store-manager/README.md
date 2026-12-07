@@ -74,4 +74,4 @@ Open a saved checklist or management audit from **Manager Checklists**. Use **â†
 
 ## Official DVT foundation
 
-Official DVT uploads are an Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. Current performance reports retain their established sources until the reporting cutover is announced.
+Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. Current performance reports retain their established sources until the reporting cutover is announced.

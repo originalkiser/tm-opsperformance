@@ -22,6 +22,9 @@ export default function OfficialDvtImport() {
   const [preview, setPreview] = useState(null)
   const [acceptedMissing, setAcceptedMissing] = useState(false)
   const [rollback, setRollback] = useState('')
+  const [initialRoster, setInitialRoster] = useState('')
+  const [newSite, setNewSite] = useState('')
+  const [siteReason, setSiteReason] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState('')
@@ -50,7 +53,7 @@ export default function OfficialDvtImport() {
       const parts = Object.fromEntries(easternDate.formatToParts(publishedAt).map(({ type, value }) => [type, value]))
       const sourceDate = [parts.year, parts.month, parts.day].join('-')
       const { parseDvtWorkbook } = await import('../utils/dvtWorkbook')
-      const workbook = await parseDvtWorkbook(await file.arrayBuffer(), sourceDate,
+      const workbook = await parseDvtWorkbook(await file.arrayBuffer(), sourceDate, status?.roster,
         (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
       const draft = await request('begin', {
         sha256: workbook.sha256, layout: workbook.layout, file_name: file.name,
@@ -88,7 +91,7 @@ export default function OfficialDvtImport() {
           <input className={field} type="datetime-local" required value={sourceTime} disabled={!!busy || !!preview}
             onChange={event => setSourceTime(event.target.value)} />
         </label>
-        <button className={button} disabled={!!busy || !!preview || !file || !sourceTime}>Validate workbook</button>
+        <button className={button} disabled={!!busy || !!preview || !file || !sourceTime || !status?.roster?.length}>Validate workbook</button>
       </form>
       <p role="status">{busy || message}</p>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
@@ -132,6 +135,56 @@ export default function OfficialDvtImport() {
           </tr>)}</tbody>
         </table></div>}
     </section>
+    {status?.roster?.length === 0 && <section className={section}>
+      <h3 className="font-bold">Initialize approved DVT roster</h3>
+      <p>Enter one approved site number per line. Add ,historical after a closed site that has no TM Ops location.</p>
+      <form className="grid max-w-xl gap-3" onSubmit={event => {
+        event.preventDefault()
+        run('Initializing approved DVT roster…', async () => {
+          const lines = initialRoster.trim().split(/\r?\n/).map(line => line.trim())
+          if (lines.some(line => !/^\d{4}(,historical)?$/.test(line))) throw new Error('Check the site number and historical format on each line.')
+          const sites = lines.map(line => ({ code: line.slice(0, 4), historical_only: line.endsWith(',historical') }))
+          await request('initialize_roster', { sites, reason: siteReason })
+          setStatus(await request('status'))
+          setInitialRoster('')
+          setSiteReason('')
+          setMessage('Approved DVT roster initialized.')
+        })
+      }}>
+        <label className="grid gap-1">Initial approved sites
+          <textarea className={field} value={initialRoster} onChange={event => setInitialRoster(event.target.value)} required />
+        </label>
+        <label className="grid gap-1">Roster change reason
+          <input className={field} value={siteReason} maxLength={500} onChange={event => setSiteReason(event.target.value)} required />
+        </label>
+        <button className={button} disabled={!!busy || !initialRoster.trim() || !siteReason.trim()}>Initialize DVT roster</button>
+      </form>
+    </section>}
+    {status?.roster?.length > 0 && <section className={section}>
+      <h3 className="font-bold">Approved DVT roster</h3>
+      <p>{status.roster.length} sites · {status.roster.join(', ')}</p>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+        event.preventDefault()
+        run('Approving DVT site…', async () => {
+          await request('add_site', { site: newSite, reason: siteReason })
+          setStatus(await request('status'))
+          setNewSite('')
+          setSiteReason('')
+          setMessage('Site approved for future DVT imports.')
+        })
+      }}>
+        <label className="grid gap-1">New DVT site number
+          <input className={field} value={newSite} inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+            onChange={event => setNewSite(event.target.value)} required />
+        </label>
+        <label className="grid gap-1">Roster change reason
+          <input className={field} value={siteReason} maxLength={500} onChange={event => setSiteReason(event.target.value)} required />
+        </label>
+        <button className={button} disabled={!!busy || !!preview || !/^\d{4}$/.test(newSite) || !siteReason.trim()}>
+          Approve DVT site
+        </button>
+      </form>
+    </section>}
     {!!status?.history.length && <section className={section}>
       <h3 className="font-bold">Publication history</h3>
       <ul className="space-y-1 text-sm">{status.history.map(item => <li key={item.id}>
