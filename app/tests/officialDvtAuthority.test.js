@@ -69,7 +69,7 @@ test('Site Performance totals retain zero, report gaps and separate provisional 
   assert.equal(summary.revenue.expectedDays, 3)
   assert.equal(summary.revenue.provisionalValue, 2.5)
   assert.equal(summary.retailRevenue.value, null)
-  assert.equal(summary.memberRevenue, undefined)
+  assert.equal(summary.memberRevenue.value, 12)
 })
 
 test('Site Performance reads reject batches from different publication states', async () => {
@@ -99,4 +99,24 @@ test('DVT ratios use completed matching periods and a goal for the same month', 
   const partialRevenue = {...complete,revenue:{...complete.revenue,status:'partial',coveredDays:1}}
   assert.equal(sitePerformanceDvtGoal(partialRevenue,target,period),null)
   assert.equal(sitePerformanceDvtRatios(partialRevenue,goal).revenuePct.value,null)
+})
+
+
+test('conversion uses published daily values and matched period counts; membership uses exact balances', () => {
+  const source = site([
+    daily('2024-05-31', '0', { values: { CX: '100' } }),
+    daily('2024-06-01', '0', { values: { CR: '2', BF: '4', CV: '5E-1', CO: '0', CP: '1', CX: '101' } }),
+    daily('2024-06-02', '0', { values: { CR: '5', BF: '20', CV: '0.25', CO: '2', CP: '0', CX: '104' } }),
+  ])
+  const day = sitePerformanceDvtMetrics(source, range('2024-06-01'))
+  const period = sitePerformanceDvtMetrics(source, range('2024-06-01', '2024-06-02'))
+  assert.equal(day.conversion.value, 0.5)
+  assert.equal(period.conversion.value, 7 / 24)
+  assert.equal(period.members.value, 104)
+  assert.equal(period.nm.value, 4)
+  assert.equal(period.p_mix.value, 3 / 7)
+  assert.equal(combineSitePerformanceDvtMetrics([day, period]).p_mix.value, 4 / 9)
+  assert.equal(period.netNewDaily.value, 2)
+  assert.equal(period.memberGrowthPct.value, 0.04)
+  assert.equal(combineSitePerformanceDvtMetrics([day, period]).conversion.value, 9 / 28)
 })
