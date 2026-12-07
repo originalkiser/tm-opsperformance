@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ChecklistSignature from '../components/ChecklistSignature'
-import { canSubmit } from './areaManagerComplianceScoring'
+import { actionStatusLabels, canSubmit, timingLabels } from './areaManagerComplianceScoring'
 import AreaComplianceHistory from './AreaComplianceHistory'
 import AreaComplianceEvidence from './AreaComplianceEvidence'
 import { control, periodFor, readCompliance, statuses, timeLabel, writeCompliance } from './areaManagerCompliance'
@@ -148,9 +148,15 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
       {data.questions.map(question => {
         const { id } = question
         const answer = answers[id] || {}
+        const timing = data.timing?.[id]
+        const upcoming = Date.parse(timing?.opens_at) > Date.now()
+        const recorded = saved?.answers?.[id]
         return <li key={id} className="space-y-2 py-3">
-          <fieldset className="space-y-2" disabled={!editable}>
+          <fieldset className="space-y-2" disabled={!editable || upcoming}>
             <legend className="font-semibold">{question.text}</legend>
+            {timing && <p className="text-sm">Review due {timeLabel(timing.due_at, assignment.timezone)}
+              {upcoming && ` · Opens ${timeLabel(timing.opens_at, assignment.timezone)}. Reload after it opens.`}
+              {recorded?.timing_status && ` · ${timingLabels[recorded.timing_status]}`}</p>}
             <label className="flex flex-col gap-1">Response
               <select className={control + ' w-full max-w-xs'} value={answer.status || ''} onChange={event => change(id, 'status', event.target.value)}>
                 <option value="">Select a response</option>
@@ -163,7 +169,7 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
             {answer.status === 'action_required' && <IssueFields answer={answer} sites={data.sites} editable={editable}
               change={issues => change(id, 'actions', issues)} />}
           </fieldset>
-          {saved?.answers?.[id]?.answered_at && <p className="text-sm">Recorded {timeLabel(saved.answers[id].answered_at, assignment.timezone)}</p>}
+          {recorded?.completed_at && <p className="text-sm">Review completed {timeLabel(recorded.completed_at, assignment.timezone)}</p>}
           <AreaComplianceEvidence source={question.evidence} assignment={assignment} sites={data.sites}
             cadence={cadence} period={period} localToday={data.today} />
         </li>
@@ -229,7 +235,7 @@ function CorrectiveActions({ actions, assignment, onResolved, disabled }) {
     <summary className="cursor-pointer font-bold">Corrective actions ({actions.filter(item => !item.resolved_at).length} open)</summary>
     {!actions.length && <p>No corrective actions recorded.</p>}
     <ul>{actions.map(item => <li key={item.id} className="space-y-2 border-b py-3">
-      <p><strong>{item.location}</strong> · {item.resolved_at ? 'Resolved' : 'Open'} · Follow up {item.follow_up_on} · Review {item.period_start}</p>
+      <p><strong>{item.location}</strong> · {actionStatusLabels[item.status]} · Follow up {item.follow_up_on} · Review {item.period_start}</p>
       <p>{item.details}</p>
       {item.resolved_at && <p>{item.resolution} · {timeLabel(item.resolved_at, assignment.timezone)}</p>}
       {!item.resolved_at && !assignment.ends_before && selected !== item.id && <button className={control} disabled={disabled} onClick={() => { setSelected(item.id); setResolution(''); setError('') }}>Record resolution</button>}

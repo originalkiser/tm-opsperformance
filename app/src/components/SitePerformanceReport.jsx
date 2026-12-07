@@ -1,36 +1,30 @@
 import ReportInformation from './ReportInformation'
 import useReportNetMembers from '../hooks/useReportNetMembers'
-import useBudgetReport from '../hooks/useBudgetReport'
 import useCompanySiteLayout from '../hooks/useCompanySiteLayout'
-import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
+import useSitePerformanceReportData from '../hooks/useSitePerformanceReportData'
 import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { PerformanceTable } from './SiteMetricTable'
 import { fmtDateRange } from './DateSelector'
 import TmLoader from './TmLoader'
-import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
 import { isDrbLocation } from '../utils/dailyPosImport.js'
 import { POS_START } from '../utils/posImportStorage.js'
 import { isPosReportingLocation } from '../utils/posPerformance.js'
 import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
-import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance.js'
+import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
   const companyLayout = useCompanySiteLayout()
-  const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, scoringLocations.length ? scoringLocations : locations)
   const range = dateRange
-  const report = useBudgetReport(scoringLocations, supported ? reportingDate : null)
-  const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !report.error, true)
+  const { report, sources, sites, reportingDate, businessDate, supported } =
+    useSitePerformanceReportData(locations, scoringLocations, range, canReadPos)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
   const posStart = range.start < POS_START ? POS_START : range.start
   const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
   const membership = usePosMembershipReport(sellerLocations, posStart, range.end, true)
 
   if (!locations.length) return <p className="text-sm">No locations match the selected filters.</p>
-  if (!sources || (supported && report.loading)) return <div className="flex justify-center py-12"><TmLoader /></div>
+  if (!sites) return <div className="flex justify-center py-12"><TmLoader /></div>
 
-  const sites = buildSitePerformance({ ...sources, locations, range, includeProvisional: true, budgetRows: report.rows, budgetMode: supported ? 'mtd' : 'daily',
-    entries: supported && !report.error ? report.entries : sources.entries,
-    membershipEntries: sources.entries, openingMemberships: sources.openingMemberships })
   const imported = sites.reduce((total, site) => total + site.imported, 0)
   const expected = sites.reduce((total, site) => total + site.expected, 0)
   const sellers = Object.fromEntries(sites.map(site => {

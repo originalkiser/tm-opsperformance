@@ -60,10 +60,10 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 
 ## Area Manager Compliance
 
-An active Store account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Weekly periods start on Sunday and Monthly periods use calendar months.
+An active Store account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
 
 For each responsibility select **Complete**, **Action Required**, or **N/A**. For Action Required, enter each site's corrective action details, location and follow-up date. For N/A, explain why the responsibility does not apply. Open the supporting evidence where available. **Open record and photos** uses your existing site record permissions.
 
 Wait for **Draft saved** before leaving. Finish every required response, draw and **Save signature**, then select **Submit signed checklist**. Final submissions are locked. Use **Submission history and audit trail** to review the saved signature and timestamps. Open **Corrective actions** to review follow-ups and record a resolution. Sign a checklist after documenting the required actions, even if site follow-up is still open.
 
-Use **View compliance report** to see your own active market assignments, filter periods, expand details, or export CSV and Excel. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.
+Use **View compliance report** to see your own active market assignments, filter periods, see overall and on-time compliance, expand details, or export CSV and Excel. The corrective-action panel separates overdue, open, and resolved issues. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.

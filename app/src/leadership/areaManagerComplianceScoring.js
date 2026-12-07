@@ -1,19 +1,37 @@
+export const actionStatusLabels = { open: 'Open', overdue: 'Overdue', resolved: 'Resolved' }
+export const timingLabels = { on_time: 'On time', late: 'Late', overdue: 'Overdue', pending: 'Pending', upcoming: 'Upcoming', na: 'N/A' }
+
+export function responsibilityTiming(row, question) {
+  const answer = row.answers?.[question.id]
+  const timing = row.timing?.[question.id]
+  if (row.submitted_at && answer?.status === 'na') return 'na'
+  if (row.submitted_at && answer?.timing_status) return answer.timing_status
+  if (timing?.opens_at && Date.parse(row.as_of) < Date.parse(timing.opens_at)) return 'upcoming'
+  return timing?.due_at && Date.parse(row.as_of) >= Date.parse(timing.due_at) || !row.pending ? 'overdue' : 'pending'
+}
+
 export function score(row) {
-  if (!row.submitted_at) return { credited: 0, expected: row.pending ? 0 : row.questions.length }
-  const relevant = row.questions.filter(question => row.answers?.[question.id]?.status !== 'na')
-  return {
-    expected: relevant.length,
-    credited: relevant.filter(question => ['complete', 'action_required'].includes(row.answers?.[question.id]?.status)).length,
+  const scores = { onTime: 0, late: 0, credited: 0, expected: 0 }
+  for (const question of row.questions) {
+    const status = responsibilityTiming(row, question)
+    if (['na', 'pending', 'upcoming'].includes(status)) continue
+    scores.expected++
+    if (status === 'on_time') scores.onTime++
+    if (status === 'late') scores.late++
   }
+  scores.credited = scores.onTime + scores.late
+  return scores
 }
 
 export const percent = ({ credited, expected }) => expected ? (100 * credited / expected).toFixed(1) + '%' : '—'
+export const onTimePercent = ({ onTime, expected }) => percent({ credited: onTime, expected })
 
 export function addScores(rows) {
   return rows.reduce((total, row) => {
     const value = score(row)
-    return { expected: total.expected + value.expected, credited: total.credited + value.credited }
-  }, { expected: 0, credited: 0 })
+    return { expected: total.expected + value.expected, credited: total.credited + value.credited,
+      onTime: total.onTime + value.onTime, late: total.late + value.late }
+  }, { expected: 0, credited: 0, onTime: 0, late: 0 })
 }
 
 export function canSubmit(questions, answers) {

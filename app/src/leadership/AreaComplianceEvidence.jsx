@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ChecklistForm from '../components/ChecklistForm'
 import { useAuth } from '../contexts/AuthContext'
-import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
+import useSitePerformanceReportData from '../hooks/useSitePerformanceReportData'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue'
+import { weeklyPeriodStart } from '../utils/checklistRules'
 import { complianceStatusLabels } from '../utils/checklistCompliance'
 import { dailyEntryRows, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
-import { buildSitePerformance, summarizeSitePerformance } from '../utils/sitePerformance'
+import { summarizeSitePerformance } from '../utils/sitePerformance'
 import { control, readCompliance, timeLabel } from './areaManagerCompliance'
 
 const checklistLabels = { opening: 'Opening', midday: 'Mid-Day', closing: 'Closing', weekly: 'Manager Administrative', weekly_pm: 'PM' }
@@ -51,7 +52,7 @@ function Entries({ sites, period }) {
   const range = { start: period, end: period }
   useEffect(() => {
     let active = true
-    fetchDailyEntryCompliance(supabase, allowedSites, range).then(result => {
+    fetchDailyEntryCompliance(supabase, allowedSites, range, new Date(), true).then(result => {
       if (active) setData(result)
     }).catch(failure => { if (active) setError(failure.message) })
     return () => { active = false }
@@ -63,9 +64,17 @@ function Entries({ sites, period }) {
     {data && dailyEntryRows(data, range).map(row => <div key={row.site.id} className="border-b p-2">
       <strong>{row.site.name}</strong>
       <ul>{row.cells.map(cell => {
-        const entry = cell.key === 'ownership' ? data.ownership.find(value => value.location_id === row.site.id) : null
+        const ownership = cell.key === 'ownership'
+        const entry = (ownership ? data.ownership : data.budget).find(value => value.location_id === row.site.id)
+        const timestamp = ownership ? entry?.submitted_at : entry?.updated_at
+        const localTimestamp = timestamp && new Intl.DateTimeFormat('sv-SE', { timeZone: row.site.timezone,
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(timestamp))
+        const recordedBeforeCutoff = localTimestamp && localTimestamp < period + ' 10:00'
+        const cutoff = ownership ? recordedBeforeCutoff ? 'On time' : 'Late'
+          : recordedBeforeCutoff ? 'Saved complete before cutoff' : 'First completion time unverified'
         return <li key={cell.key}>{cell.label} · {complianceStatusLabels[cell.displayStatus]}
-          {entry?.submitted_at && ` · Submitted ${timeLabel(entry.submitted_at, row.site.timezone)}`}
+          {cell.status === 'submitted' && <>{' · '}{timestamp ? cutoff : 'First completion time unverified'}</>}
+          {timestamp && ` · ${ownership ? 'Submitted' : 'Last saved'} ${timeLabel(timestamp, row.site.timezone)}`}
         </li>
       })}</ul>
     </div>)}
@@ -101,11 +110,15 @@ function Checklists({ source, assignment, sites, cadence, period }) {
     {!records && !error && <p role="status">Loading checklist records…</p>}
     {records && sites.map(site => <div key={site.id} className="border-b p-2">
       <strong>{site.name}</strong>
-      <ul>{keys.map(key => {
-        const row = records.find(value => value.location_id === site.id && value.template_key === key)
-        return <li key={key}>{checklistLabels[key]} · {row?.submitted_at ? `Submitted ${timeLabel(row.submitted_at, site.timezone)}` : row ? 'In progress' : 'No saved record'}
-          {row?.can_open && row.submitted_at && <button className={control + ' ml-2'} onClick={() => open(row.id)}>Open record and photos</button>}
-        </li>
+      <ul>{keys.flatMap(key => {
+        const dates = source === 'shifts' ? [key === 'opening' ? period : shiftDate(period, -1)]
+          : [...new Set([weeklyPeriodStart(shiftDate(period, -5)), weeklyPeriodStart(shiftDate(period, 2))])]
+        return dates.map(recordDate => {
+          const row = records.find(value => value.location_id === site.id && value.template_key === key && value.period_date === recordDate)
+          return <li key={key + recordDate}>{checklistLabels[key]} · {recordDate} · {row?.submitted_at ? `Submitted ${timeLabel(row.submitted_at, site.timezone)}` : row ? 'In progress' : 'No saved record'}
+            {row?.can_open && row.submitted_at && <button className={control + ' ml-2'} onClick={() => open(row.id)}>Open record and photos</button>}
+          </li>
+        })
       })}</ul>
     </div>)}
     {record && <ChecklistForm key={record.id} initial={record} user={user} previewReadOnly
@@ -115,12 +128,14 @@ function Checklists({ source, assignment, sites, cadence, period }) {
 
 function Performance({ sites, range }) {
   const { profile } = useAuth()
-  const sources = useSitePerformanceSources(sites, range, false, false, false, true)
-  if (!sources) return <p role="status">Loading site performance…</p>
-  const rows = buildSitePerformance({ ...sources, locations: sites, range, budgetRows: [] })
+  const visibleSites = sites.filter(site => profile?.role === 'admin' || site.id === profile?.location_id)
+  const { sources, report, sites: rows } = useSitePerformanceReportData(visibleSites,
+    visibleSites.filter(site => site.show_budget_tracking), range, profile?.role === 'admin')
+  if (!rows) return <p role="status">Loading site performance…</p>
   const number = value => value == null ? '—' : value.toLocaleString()
   return <div className="space-y-2 py-2">
-    <p>Business dates {range.start}–{range.end} · {sources.errors.length ? 'Some sources are unavailable.' : 'Available site reporting sources.'}</p>
+    <p>Business dates {range.start}–{range.end} · {sources?.errors.length || report.error ? 'Some sources are unavailable.' : 'Site Performance reporting sources.'}</p>
+    {visibleSites.length < sites.length && <p>Some market sites require existing Site Performance access.</p>}
     {rows.map(row => {
       const metrics = summarizeSitePerformance([row])
       return <div className="border-b p-2" key={row.location.id}>

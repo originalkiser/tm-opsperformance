@@ -33,6 +33,7 @@ create table am_compliance_private.reviews (
   version_id uuid not null references am_compliance_private.versions(id),
   period_start date not null,
   due_at timestamptz not null,
+  timing jsonb not null,
   answers jsonb not null default '{}',
   revision integer not null default 0,
   created_at timestamptz not null default now(),
@@ -96,6 +97,36 @@ returns timestamptz language sql stable set search_path = '' as $$
     else start_on + v.deadline_day - 1 end) + v.deadline_time) at time zone zone
 $$;
 
+-- A market-wide morning review is due by the first enabled site's 10 AM local cutoff.
+-- Retain the absolute times on the review so reassignment or site time-zone edits
+-- cannot reclassify a recorded response.
+create function am_compliance_private.question_timing(
+  v am_compliance_private.versions, a am_compliance_private.assignments, period_start date
+) returns jsonb
+language sql stable set search_path = '' as $$
+  select coalesce(jsonb_object_agg(question->>'id', jsonb_build_object(
+    'opens_at', (period_start + case when question->>'schedule'='tuesday' then 2 else 0 end)::timestamp
+      at time zone a.timezone,
+    'due_at', case question->>'schedule'
+      when 'morning' then coalesce((
+        select min((period_start + time '10:00') at time zone l.timezone)
+        from public.locations l
+        where l.market=a.market and l.exclude_from_reporting is not true
+          and (l.show_budget_tracking or l.show_ownership_tools)
+          and exists(select from pg_catalog.pg_timezone_names tz where tz.name=l.timezone)
+      ), (period_start + time '10:00') at time zone a.timezone)
+      when 'sunday_monday' then (period_start + 2)::timestamp at time zone a.timezone
+      when 'tuesday' then (period_start + 3)::timestamp at time zone a.timezone
+      else am_compliance_private.deadline(v,period_start,a.timezone) end
+  )), '{}') from jsonb_array_elements(v.questions) q(question)
+$$;
+
+create function am_compliance_private.action_status(resolved_at timestamptz, follow_up_on date, zone text)
+returns text language sql stable set search_path = '' as $$
+  select case when resolved_at is not null then 'resolved'
+    when follow_up_on < (now() at time zone zone)::date then 'overdue' else 'open' end
+$$;
+
 create function am_compliance_private.review_json(r am_compliance_private.reviews) returns jsonb
 language sql stable set search_path = '' as $$
   select to_jsonb(r) - 'signature'
@@ -150,7 +181,8 @@ begin
         from generate_series(0,to_day-from_day) g(n)
       ), occurrences as (
         select a.id, a.account_id, p.name, a.market, a.timezone, d.first_day,
-          am_compliance_private.deadline(v,d.first_day,a.timezone) due_at,
+          coalesce(r.due_at,am_compliance_private.deadline(v,d.first_day,a.timezone)) due_at,
+          coalesce(r.timing,am_compliance_private.question_timing(v,a,d.first_day)) timing,
           coalesce(snapshot.questions,v.questions) questions, r.id review_id,
           r.answers,r.completed_at,r.submitted_at,r.updated_at,r.revision
         from am_compliance_private.assignments a
@@ -169,10 +201,39 @@ begin
           and (a.ends_before is null or (am_compliance_private.deadline(v,d.first_day,a.timezone) at time zone a.timezone)::date < a.ends_before or r.id is not null)
       )
       select jsonb_agg(to_jsonb(o) || jsonb_build_object(
-        'cadence',selected_cadence,'pending',o.submitted_at is null and now()<=o.due_at,
-        'actions',coalesce((select jsonb_agg(to_jsonb(ac) || jsonb_build_object('location',l.name) order by question_id, sequence)
-          from am_compliance_private.actions ac join public.locations l on l.id=ac.location_id where ac.review_id=o.review_id),'[]')
+        'cadence',selected_cadence,'pending',o.submitted_at is null and now()<=o.due_at,'as_of',now(),
+        'submission_timing',case when o.submitted_at is not null
+          then case when o.submitted_at<=o.due_at then 'on_time' else 'late' end end,
+        'actions',coalesce((select jsonb_agg(to_jsonb(ac) || jsonb_build_object('location',l.name,'status',am_compliance_private.action_status(ac.resolved_at,ac.follow_up_on,coalesce(tz.name,o.timezone))) order by question_id, sequence)
+          from am_compliance_private.actions ac join public.locations l on l.id=ac.location_id
+          left join pg_catalog.pg_timezone_names tz on tz.name=l.timezone where ac.review_id=o.review_id),'[]')
       ) order by o.first_day desc,o.market,o.name) from occurrences o
+    ),'[]');
+  end if;
+
+  if mode = 'action_report' then
+    if from_day is null or to_day is null or not isfinite(from_day) or not isfinite(to_day)
+      or to_day < from_day or to_day-from_day > 91 then
+      raise exception 'Choose an action reporting range of up to 92 days' using errcode='22023';
+    end if;
+    return coalesce((
+      select jsonb_agg(to_jsonb(items) order by case items.status when 'overdue' then 0 when 'open' then 1 else 2 end,
+        items.follow_up_on,items.name,items.id)
+      from (
+        select ac.*, a.market, p.name, l.name as location, r.period_start, v.cadence,
+          am_compliance_private.action_status(ac.resolved_at,ac.follow_up_on,coalesce(tz.name,a.timezone)) status
+        from am_compliance_private.actions ac
+        join am_compliance_private.reviews r on r.id=ac.review_id
+        join am_compliance_private.versions v on v.id=r.version_id
+        join am_compliance_private.assignments a on a.id=r.assignment_id
+        join public.user_profiles p on p.id=a.account_id
+        join public.locations l on l.id=ac.location_id
+        left join pg_catalog.pg_timezone_names tz on tz.name=l.timezone
+        where (role_name='reviewer' or (a.account_id=actor and a.ends_before is null))
+          and (selected_market is null or a.market=selected_market)
+          and (payload->>'account' is null or a.account_id=(payload->>'account')::uuid)
+          and (ac.resolved_at is null or (ac.resolved_at at time zone coalesce(tz.name,a.timezone))::date between from_day and to_day)
+      ) items
     ),'[]');
   end if;
 
@@ -182,9 +243,11 @@ begin
   end if;
   local_day := (now() at time zone assignment.timezone)::date;
   if mode = 'actions' then
-    return coalesce((select jsonb_agg(to_jsonb(ac) || jsonb_build_object('location',l.name,'period_start',r.period_start)
+    return coalesce((select jsonb_agg(to_jsonb(ac) || jsonb_build_object('location',l.name,'period_start',r.period_start,
+      'status',am_compliance_private.action_status(ac.resolved_at,ac.follow_up_on,coalesce(tz.name,assignment.timezone)))
       order by ac.resolved_at nulls first,ac.follow_up_on,ac.id) from am_compliance_private.actions ac
       join am_compliance_private.reviews r on r.id=ac.review_id join public.locations l on l.id=ac.location_id
+      left join pg_catalog.pg_timezone_names tz on tz.name=l.timezone
       where r.assignment_id=assignment.id), '[]');
   end if;
   if selected_period is null or not isfinite(selected_period) then raise exception 'Invalid reporting period' using errcode='22023'; end if;
@@ -217,11 +280,13 @@ begin
         s.template_key='opening' and s.period_date=selected_period or
         s.template_key in ('midday','closing') and s.period_date=selected_period-1
       )) or (selected_cadence='weekly' and s.template_key in ('weekly','weekly_pm')
-        and s.period_date=checklist_private.period_start('weekly',selected_period+2)))), '[]');
+        and s.period_date in (checklist_private.period_start('weekly',selected_period+2),
+          checklist_private.period_start('weekly',selected_period-5))))), '[]');
   end if;
   if mode = 'workspace' then
     return jsonb_build_object(
-      'period',selected_period,'today',local_day,'questions',version.questions,
+      'period',selected_period,'today',local_day,'questions',version.questions,'as_of',now(),
+      'timing',coalesce(review.timing,am_compliance_private.question_timing(version,assignment,selected_period)),
       'due_at',coalesce(review.due_at,am_compliance_private.deadline(version,selected_period,assignment.timezone)),
       'editable',assignment.account_id=actor and assignment.ends_before is null
         and selected_period between am_compliance_private.period(selected_cadence,assignment.starts_on) and local_day
@@ -259,6 +324,10 @@ declare
   questions_in jsonb := payload->'questions';
   question jsonb;
   answer jsonb;
+  current_answer jsonb;
+  previous_answer jsonb;
+  item_timing jsonb;
+  item_valid boolean;
   result jsonb := '{}';
   normalized jsonb := '{}';
   item_id text;
@@ -319,6 +388,9 @@ begin
           or coalesce(item->>'evidence','') not in ('', 'performance')
           and not (selected_cadence='daily' and item->>'evidence' in ('shifts','entries','prior_performance'))
           and not (selected_cadence='weekly' and item->>'evidence' in ('admin','pm'))
+          or coalesce(item->>'schedule','period') <> 'period'
+          and not (selected_cadence='daily' and item->>'schedule'='morning')
+          and not (selected_cadence='weekly' and item->>'schedule' in ('sunday_monday','tuesday'))
       ) then raise exception 'Enter 1–50 valid checklist questions' using errcode='22023'; end if;
       perform pg_advisory_xact_lock(hashtext('am-compliance:' || selected_cadence));
       if exists(select from am_compliance_private.versions where cadence=selected_cadence and effective_on>=start_on) then
@@ -326,7 +398,7 @@ begin
       end if;
       insert into am_compliance_private.versions(cadence,effective_on,questions,deadline_day,deadline_time,published_by)
       select selected_cadence,start_on,jsonb_agg(jsonb_build_object('id',idx,'text',btrim(q->>'text'),
-        'evidence',coalesce(q->>'evidence','')) order by idx),deadline_day_in,(payload->>'deadline_time')::time,actor
+        'evidence',coalesce(q->>'evidence',''),'schedule',coalesce(q->>'schedule','period')) order by idx),deadline_day_in,(payload->>'deadline_time')::time,actor
       from jsonb_array_elements(questions_in) with ordinality t(q,idx) returning * into version;
       insert into am_compliance_private.audit(actor_id,event,data) values(actor,'version published',to_jsonb(version));
     end if;
@@ -363,8 +435,9 @@ begin
   if version.id is null or jsonb_typeof(answers_in) is distinct from 'object' or pg_column_size(answers_in)>260000 then
     raise exception 'Invalid checklist answers' using errcode='22023';
   end if;
-  insert into am_compliance_private.reviews(assignment_id,version_id,period_start,due_at)
-  values(assignment.id,version.id,start_on,am_compliance_private.deadline(version,start_on,assignment.timezone))
+  insert into am_compliance_private.reviews(assignment_id,version_id,period_start,due_at,timing)
+  values(assignment.id,version.id,start_on,am_compliance_private.deadline(version,start_on,assignment.timezone),
+    am_compliance_private.question_timing(version,assignment,start_on))
   on conflict (assignment_id,period_start,version_id) do nothing;
   select * into review from am_compliance_private.reviews
     where assignment_id=assignment.id and version_id=version.id and period_start=start_on for update;
@@ -375,10 +448,16 @@ begin
   for question in select value from jsonb_array_elements(version.questions) loop
     item_id := question->>'id';
     answer := answers_in->item_id;
+    previous_answer := review.answers->item_id;
+    item_timing := review.timing->item_id;
+    item_valid := true;
     status_name := nullif(answer->>'status','');
     notes := case when status_name='na' then nullif(btrim(answer->>'details'),'') end;
     if status_name is not null and status_name not in ('complete','action_required','na') then
       raise exception 'Invalid checklist response' using errcode='22023';
+    end if;
+    if status_name is not null and event_time < (item_timing->>'opens_at')::timestamptz then
+      raise exception 'This responsibility is not open yet' using errcode='22023';
     end if;
     if length(notes)>4000 then raise exception 'Invalid N/A explanation' using errcode='22023'; end if;
     normalized_issues := '[]';
@@ -388,7 +467,7 @@ begin
         raise exception 'Invalid corrective actions' using errcode='22023';
       end if;
       if jsonb_array_length(issues)>20 then raise exception 'A response can contain up to 20 corrective actions'; end if;
-      if jsonb_array_length(issues)=0 then all_answered := false; end if;
+      if jsonb_array_length(issues)=0 then item_valid := false; end if;
       for issue in select value from jsonb_array_elements(issues) loop
         if jsonb_typeof(issue) is distinct from 'object' then
           raise exception 'Invalid corrective action' using errcode='22023';
@@ -403,19 +482,31 @@ begin
           raise exception 'Corrective action location must belong to the assigned market' using errcode='42501';
         end if;
         if nullif(btrim(issue->>'details'),'') is null or location is null or follow_up is null then
-          all_answered := false;
+          item_valid := false;
         end if;
         normalized_issues := normalized_issues || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
           'details',nullif(btrim(issue->>'details'),''),'location_id',location,'follow_up_on',follow_up)));
       end loop;
     end if;
-    if status_name is null or (status_name='na' and notes is null) then all_answered := false; end if;
+    if status_name is null or (status_name='na' and notes is null) then item_valid := false; end if;
+    all_answered := all_answered and item_valid;
     if status_name is not null then
-      normalized := normalized || jsonb_build_object(item_id,jsonb_strip_nulls(jsonb_build_object(
-        'status',status_name,'details',notes,
-        'actions',case when status_name='action_required' then normalized_issues end,
-        'answered_at',case when review.answers->item_id->>'status'=status_name
-          then coalesce((review.answers->item_id->>'answered_at')::timestamptz,event_time) else event_time end)));
+      current_answer := jsonb_strip_nulls(jsonb_build_object('status',status_name,'details',notes,
+        'actions',case when status_name='action_required' then normalized_issues end));
+      normalized := normalized || jsonb_build_object(item_id,
+        current_answer || jsonb_strip_nulls(jsonb_build_object(
+          'answered_at',case when previous_answer->>'status'=status_name
+            then coalesce((previous_answer->>'answered_at')::timestamptz,event_time) else event_time end,
+          'completed_at',case when item_valid then case
+            when (previous_answer - 'answered_at' - 'completed_at' - 'timing_status') = current_answer
+              then coalesce((previous_answer->>'completed_at')::timestamptz,event_time)
+            else event_time end end,
+          'timing_status',case when item_valid then case when
+            (case when (previous_answer - 'answered_at' - 'completed_at' - 'timing_status') = current_answer
+              then coalesce((previous_answer->>'completed_at')::timestamptz,event_time)
+              else event_time end) < (item_timing->>'due_at')::timestamptz
+            then 'on_time' else 'late' end end
+        )));
     end if;
   end loop;
   if mode='submit' then
@@ -483,8 +574,8 @@ grant execute on function public.read_area_manager_compliance(jsonb), public.wri
 
 -- The original draft migration has not shipped. Default templates form version one.
 insert into am_compliance_private.versions(cadence,effective_on,questions,deadline_day,deadline_time) values
-  ('daily',date '2000-01-01',$questions$[{"id": 1, "text": "Verify current-day Opening and prior-day Mid-Day and Closing checklists. Review all photos and address concerns.", "evidence": "shifts"}, {"id": 2, "text": "Verify Budget Tracker and Ownership Log completion before 10 AM site-local time, accuracy and alignment.", "evidence": "entries"}, {"id": 3, "text": "Review previous day's hourly scorecards for completeness and accuracy.", "evidence": "prior_performance"}, {"id": 4, "text": "Monitor live hourly scorecards, sustained performance dips, employee sales and GM presence. Address underperformance.", "evidence": "performance"}, {"id": 5, "text": "Verify schedule adherence, late arrivals, early departures and unapproved labor hours.", "evidence": ""}, {"id": 6, "text": "Review new damage claims and contact the applicable sites promptly.", "evidence": ""}, {"id": 7, "text": "Verify damage claim compliance with established webinar standards.", "evidence": ""}]$questions$::jsonb,1,time '23:59:59'),
-  ('weekly',date '2000-01-01',$questions$[{"id": 1, "text": "Sunday/Monday: Verify GM minimum 45 hours and schedule adherence.", "evidence": ""}, {"id": 2, "text": "Tuesday: Review Manager Administrative Checklist completion, accuracy and photos.", "evidence": "admin"}, {"id": 3, "text": "Tuesday: Review PM Checklist completion, accuracy, photos and alignment with the most recent site audit.", "evidence": "pm"}, {"id": 4, "text": "Before GM 1:1 calls: Gather performance data, review previous commitments and establish action plans.", "evidence": ""}, {"id": 5, "text": "Identify a deserving market team member and submit recognition to Sara.", "evidence": ""}]$questions$::jsonb,7,time '23:59:59'),
+  ('daily',date '2000-01-01',$questions$[{"id": 1, "text": "Verify current-day Opening and prior-day Mid-Day and Closing checklists. Review all photos and address concerns.", "evidence": "shifts"}, {"id": 2, "text": "Verify Budget Tracker and Ownership Log completion before 10 AM site-local time, accuracy and alignment.", "evidence": "entries", "schedule": "morning"}, {"id": 3, "text": "Review previous day's hourly scorecards for completeness and accuracy.", "evidence": "prior_performance"}, {"id": 4, "text": "Monitor live hourly scorecards, sustained performance dips, employee sales and GM presence. Address underperformance.", "evidence": "performance"}, {"id": 5, "text": "Verify schedule adherence, late arrivals, early departures and unapproved labor hours.", "evidence": ""}, {"id": 6, "text": "Review new damage claims and contact the applicable sites promptly.", "evidence": ""}, {"id": 7, "text": "Verify damage claim compliance with established webinar standards.", "evidence": ""}]$questions$::jsonb,1,time '23:59:59'),
+  ('weekly',date '2000-01-01',$questions$[{"id": 1, "text": "Sunday/Monday: Verify GM minimum 45 hours and schedule adherence.", "evidence": "", "schedule": "sunday_monday"}, {"id": 2, "text": "Tuesday: Review Manager Administrative Checklist completion, accuracy and photos.", "evidence": "admin", "schedule": "tuesday"}, {"id": 3, "text": "Tuesday: Review PM Checklist completion, accuracy, photos and alignment with the most recent site audit.", "evidence": "pm", "schedule": "tuesday"}, {"id": 4, "text": "Before GM 1:1 calls: Gather performance data, review previous commitments and establish action plans.", "evidence": ""}, {"id": 5, "text": "Identify a deserving market team member and submit recognition to Sara.", "evidence": ""}]$questions$::jsonb,7,time '23:59:59'),
   ('monthly',date '2000-01-01',$questions$[{"id": 1, "text": "Review Site Manager Scorecards, evaluate trends and establish coaching and accountability actions.", "evidence": "performance"}, {"id": 2, "text": "Identify district standout locations and notable wins and submit recognition to Steven.", "evidence": ""}]$questions$::jsonb,31,time '23:59:59');
 
 notify pgrst,'reload schema';

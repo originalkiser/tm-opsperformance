@@ -79,6 +79,8 @@ function TemplateEditor({ current, cadence, busy, save }) {
   const [day, setDay] = useState(() => current?.deadline_day || 1)
   const [time, setTime] = useState(() => current?.deadline_time || '23:59:59')
   const lastDay = { daily: 1, weekly: 7, monthly: 31 }[cadence]
+  const schedules = { period: 'Checklist deadline', ...(cadence === 'daily' ? { morning: 'Before 10 AM at all enabled sites' } : {}),
+    ...(cadence === 'weekly' ? { sunday_monday: 'Sunday or Monday', tuesday: 'Tuesday' } : {}) }
   const sources = { daily: ['', 'shifts', 'entries', 'performance', 'prior_performance'], weekly: ['', 'admin', 'pm', 'performance'], monthly: ['', 'performance'] }[cadence]
   function update(id, key, value) {
     setQuestions(previous => previous.map(question => question.id === id ? { ...question, [key]: value } : question))
@@ -108,6 +110,11 @@ function TemplateEditor({ current, cadence, busy, save }) {
           <label className="flex flex-col gap-1">Supporting data
             <select className={control} value={question.evidence} onChange={event => update(question.id, 'evidence', event.target.value)}>
               {sources.map(id => <option key={id} value={id}>{evidenceLabels[id]}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">Responsibility deadline
+            <select className={control} value={question.schedule || 'period'} onChange={event => update(question.id, 'schedule', event.target.value)}>
+              {Object.entries(schedules).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
           <button type="button" className={control} onClick={() => setQuestions(previous => previous.filter(item => item.id !== question.id))}>Remove question</button>
