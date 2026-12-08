@@ -17,7 +17,7 @@ import { isPosReportingLocation } from '../utils/posPerformance.js'
 import { membershipCoverage, topMembershipSeller } from '../utils/posMembership.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
-export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos }) {
+export default function SitePerformanceReport({ locations, scoringLocations, dateRange, canReadPos, storeReporting = false }) {
   const companyLayout = useCompanySiteLayout()
   const { profile } = useAuth()
   const range = dateRange
@@ -42,7 +42,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     }
   }
   const { report, sources, sites, reportingDate, businessDate, supported } =
-    useSitePerformanceReportData(locations, scoringLocations, range, canReadPos, latestCompleted)
+    useSitePerformanceReportData(locations, scoringLocations, range, canReadPos, latestCompleted, storeReporting)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
   const posStart = range.start < POS_START ? POS_START : range.start
   const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
