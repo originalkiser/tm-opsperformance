@@ -18,7 +18,7 @@ import { agg, thCls } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
-import { combineSitePerformanceDvtMetrics, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
+import { combineSitePerformanceDvtMetrics, completedDvtRange, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 function SortIcon({ active, dir }) {
@@ -115,13 +115,14 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const byLoc   = {}
   dayData.forEach(r => { ;(byLoc[r.location_id] = byLoc[r.location_id] || []).push(r) })
 
+  const dvtRange = official && completedDvtRange(dateRange, official)
   const rows = locations.map(loc => {
     const budget = budgetById.get(loc.id)
     const site = siteById.get(loc.id)
     const selected = site && summarizeSitePerformance([site])
     const dvtSite = official?.byId.get(loc.id)
-    const dvt = official && sitePerformanceDvtMetrics(dvtSite, dateRange)
-    const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dateRange)
+    const dvt = official && sitePerformanceDvtMetrics(dvtSite, dvtRange)
+    const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dvtRange)
     const dvtTarget = dvt && site?.targetComplete && selected.coverage.target.days === dvt.revenue.expectedDays
       && dvt.revenue.expectedDays === selected.coverage.target.expected ? selected.target : null
     if (dvt) Object.assign(dvt, sitePerformanceDvtRatios(dvt, dvtGoal, dvtTarget))

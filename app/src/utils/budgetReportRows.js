@@ -4,24 +4,27 @@ import { scoreBudgetLocations } from './budgetScoring.js'
 import { reportedRevenuePace } from './budgetRevenueReporting.js'
 import { yesterdayMetrics, mtdMetrics, membershipStatus, membershipPace, toDateStr } from './budgetMath.js'
 import { reportCash, reportMetricFormatting } from './budgetReportFormatting.js'
-import { commonReportingToday, completedCutoff } from './budgetPerformanceSource.js'
+import { commonReportingToday } from './budgetPerformanceSource.js'
 import { revenueDisplayPlan } from './budgetDisplay.js'
 
 // Report filters are business dates. Budget entries are keyed by the following morning.
+// A range that runs past the last completed business date is reported through that date.
 export function budgetReportPeriod(range, today = toDateStr(new Date())) {
   const completed = shiftDate(today, -1)
-  const businessDate = !range || (range.preset === 'month_to_date' && range.end > completed)
-    ? completed : range.end
+  const future = !range || range.end > completed
+  const businessDate = future ? completed : range.end
   const reportingDate = shiftDate(businessDate, 1)
   const month = revenueMonthStart(businessDate)
   const supported = reportingDate <= today && budgetMonthStart(reportingDate) === month
-    && (!range || (range.start === month && !['custom', 'today', 'yesterday'].includes(range.preset)))
+    && (!range || (range.start === month && !['today', 'yesterday'].includes(range.preset) && (future || range.preset !== 'custom')))
   return { reportingDate, businessDate, supported }
 }
 
-export function completedBudgetReportPeriod(range, locations, now = new Date()) {
-  const today = commonReportingToday(locations, now)
-  return budgetReportPeriod(range ? { ...range, end: completedCutoff(range, today) } : null, today)
+// completedThrough: latest completed official (DVT) business date, when DVT is the source.
+export function completedBudgetReportPeriod(range, locations, now = new Date(), completedThrough = null) {
+  let today = commonReportingToday(locations, now)
+  if (completedThrough && completedThrough < shiftDate(today, -1)) today = shiftDate(completedThrough, 1)
+  return budgetReportPeriod(range, today)
 }
 
 export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals, financialMtd, financialDaily }, reportingDate) {

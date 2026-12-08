@@ -25,7 +25,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
   const [changingSource, setChangingSource] = useState(false)
   const [changeFailed, setChangeFailed] = useState(false)
   const official = authority?.enabled ? authority : null
-  const latestCompleted = official && [...official.byId.values()].map(site => site.completed_through).filter(Boolean).sort().at(-1)
+  const latestCompleted = official?.completed_through
   async function changeSource() {
     const enable = !authority.enabled
     if (!window.confirm(enable ? 'Use Official DVT for supported performance reports?'
@@ -42,7 +42,7 @@ export default function SitePerformanceReport({ locations, scoringLocations, dat
     }
   }
   const { report, sources, sites, reportingDate, businessDate, supported } =
-    useSitePerformanceReportData(locations, scoringLocations, range, canReadPos)
+    useSitePerformanceReportData(locations, scoringLocations, range, canReadPos, latestCompleted)
   const net = useReportNetMembers(locations, range, supported ? reportingDate : null)
   const posStart = range.start < POS_START ? POS_START : range.start
   const sellerLocations = canReadPos ? locations.filter(isPosReportingLocation) : []
