@@ -77,3 +77,7 @@ Open a saved checklist or management audit from **Manager Checklists**. Use **�
 ## Official DVT foundation
 
 Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. The Dashboard identifies the active Official DVT publication and latest completed business date. Its Today’s Performance section continues to show live activity.
+
+## During a GM 1:1
+
+Your meeting leader can open site reports and last week’s commitments directly in the GM 1:1. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
