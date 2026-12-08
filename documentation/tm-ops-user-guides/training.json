@@ -242,9 +242,9 @@
     ],
     "steps": [
       "Open Import Center and choose Official DVT.",
-      "Choose the authorized Excel copy and enter the original published date and time.",
-      "Validate workbook, review the changes and omissions, and publish the snapshot when confirmed.",
-      "Review site coverage and publication history. Keep current performance reports and manager entry workflows in use."
+      "Compare SharePoint Version history with Newest published source. Download or save a local copy when SharePoint has a newer version.",
+      "Enter the source timestamp, select the copy, and validate. Review changes and omissions before publishing site metrics, ratings, and reviews together.",
+      "Review Synchronization status, site coverage, and Publication history."
     ],
     "image": "admin/import-center/official-dvt-desktop.jpg",
     "alt": "Official DVT upload and per-location coverage using synthetic sites.",
