@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 const field = 'rounded border border-slate-400 bg-transparent p-2'
@@ -6,12 +6,7 @@ const button = 'min-h-11 rounded border border-current px-3 py-2 font-semibold d
 const section = 'space-y-3 rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
 const easternDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
 const formatDate = value => new Date(value).toLocaleString()
-const summaryLabels = { received: 'Received', new: 'New', changed: 'Changed', unchanged: 'Unchanged', missing: 'Missing periods', missing_values: 'Missing values' }
 const batchSize = 250
-const syncPhases = { retrieval: 'SharePoint check', validation: 'Validation', publication: 'Publication' }
-const syncOutcomes = { failed: 'Failed', unchanged: 'Unchanged', validated: 'Ready for review', published: 'Published' }
-const syncHistoryWarning = 'TM Ops could not confirm the synchronization history. Refresh to check the latest recorded result.'
-
 async function request(action, payload) {
   const { data, error } = await supabase.rpc('official_dvt_import', { p_action: action, p_request: payload ?? {} })
   if (error) throw new Error(error.message)
@@ -25,11 +20,9 @@ async function syncRequest(action, payload = {}) {
 }
 
 export default function OfficialDvtImport() {
+  const fileInput = useRef(null)
   const [file, setFile] = useState(null)
-  const [coverageError, setCoverageError] = useState(false)
   const [status, setStatus] = useState(null)
-  const [syncStatus, setSyncStatus] = useState(null)
-  const [syncWarning, setSyncWarning] = useState('')
   const [staged, setStaged] = useState(null)
   const [preview, setPreview] = useState(null)
   const [acceptedMissing, setAcceptedMissing] = useState(false)
@@ -46,10 +39,8 @@ export default function OfficialDvtImport() {
     let active = true
     request('resume').then(data => { if (active) setStaged(current => current ?? data) })
       .catch(() => {})
-    request('status').then(data => { if (active) setStatus(data) })
-      .catch(() => { if (active) setCoverageError(true) })
-    syncRequest('status').then(data => { if (active) setSyncStatus(data) })
-      .catch(() => { if (active) setSyncWarning(syncHistoryWarning) })
+    request('overview').then(data => { if (active) setStatus(data) })
+      .catch(() => { if (active) setError('Import status is unavailable. Refresh to check the active publication.') })
     return () => { active = false }
   }, [])
 
@@ -61,51 +52,36 @@ export default function OfficialDvtImport() {
     finally { setBusy('') }
   }
 
-  async function refreshSyncStatus() {
-    try {
-      setSyncStatus(await syncRequest('status'))
-      setSyncWarning('')
-    } catch {
-      setSyncWarning(syncHistoryWarning)
-    }
-  }
-
   async function tracked(phase, source_at, action) {
     const { id } = await syncRequest('start', { phase, source_at })
     let result
     try {
       result = await action()
     } catch (failure) {
-      try {
-        await syncRequest('finish', { id, outcome: 'failed' })
-        await refreshSyncStatus()
-      } catch {
-        setSyncWarning(syncHistoryWarning)
-      }
+      await syncRequest('finish', { id, outcome: 'failed' }).catch(() => {})
       throw failure
     }
-    try {
-      await syncRequest('finish', { id, ...result })
-      await refreshSyncStatus()
-    } catch {
-      setSyncWarning(syncHistoryWarning)
-    }
+    await syncRequest('finish', { id, outcome: result.outcome, snapshot: result.snapshot }).catch(() => {})
+    return result
   }
 
-  const newestTime = syncStatus?.newest_source_at
-
-  async function recordCheck(outcome) {
-    await run('Recording SharePoint check…', async () => {
-      await syncRequest('retrieval', { outcome, source_at: outcome === 'unchanged' ? newestTime : null })
-      await refreshSyncStatus()
-      setMessage(outcome === 'unchanged' ? 'No newer workbook to import.' : 'SharePoint retrieval failure recorded.')
+  async function publish(draft, comparison, allowMissing = false) {
+    setBusy('Publishing DVT…')
+    await tracked('publication', draft.source_at, async () => {
+      await request('publish', {
+        id: draft.id, baseline: comparison.baseline, comparison_token: comparison.comparison_token,
+        allow_missing: allowMissing,
+      })
+      return { outcome: 'published', snapshot: draft.id }
     })
-  }
-
-  async function loadCoverage() {
-    setCoverageError(false)
-    try { setStatus(await request('status')) }
-    catch { setCoverageError(true) }
+    setPreview(null)
+    setStaged(null)
+    setMessage('DVT imported successfully.')
+    try {
+      setStatus(await request('overview'))
+    } catch {
+      setMessage('DVT imported successfully. Refresh to see the latest completed business date.')
+    }
   }
 
   async function compareSnapshot(draft) {
@@ -120,20 +96,32 @@ export default function OfficialDvtImport() {
       setBusy(`Comparing staged locations (${result.compared}/${result.total})…`)
       result = await request('preview', { id: draft.id })
     }
-    setPreview({ id: draft.id, sourceAt: draft.source_at, ...result })
-    return { outcome: 'validated', snapshot: draft.id }
+    return { outcome: 'validated', snapshot: draft.id, comparison: result }
+  }
+
+  async function completeImport(draft, comparison) {
+    if (comparison.missing || comparison.missing_values) {
+      setPreview({ draft, comparison })
+      return
+    }
+    await publish(draft, comparison)
   }
 
   async function prepare(event) {
     event.preventDefault()
-    if (!file) return
-    await run('Reading workbook…', async () => {
+    if (!file && !staged) return
+    await run(file ? 'Reading workbook…' : 'Resuming staged import…', async () => {
+      if (!file) {
+        const result = await tracked('validation', staged.source_at, () => compareSnapshot(staged))
+        await completeImport(staged, result.comparison)
+        return
+      }
       const { parseDvtWorkbook, readDvtSourceTime } = await import('../utils/dvtWorkbook')
       const bytes = await file.arrayBuffer()
       const sourceAt = await readDvtSourceTime(bytes)
       const parts = Object.fromEntries(easternDate.formatToParts(new Date(sourceAt)).map(({ type, value }) => [type, value]))
       const sourceDate = [parts.year, parts.month, parts.day].join('-')
-      await tracked('validation', sourceAt, async () => {
+      const result = await tracked('validation', sourceAt, async () => {
         const workbook = await parseDvtWorkbook(bytes, sourceDate, status?.roster,
           (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
         const draft = await request('begin', {
@@ -147,7 +135,7 @@ export default function OfficialDvtImport() {
         })
         if (reviewError) throw new Error(reviewError.message)
         if (draft.duplicate) {
-          setMessage('Review aggregates verified for this published workbook. Existing site records and publication history are intact.')
+          setMessage('This workbook was already imported.')
           return { outcome: 'unchanged', snapshot: draft.id }
         }
         for (const [index, site] of workbook.sites.entries()) {
@@ -158,12 +146,13 @@ export default function OfficialDvtImport() {
         }
         const stagedDraft = { id: draft.id, source_at: sourceAt, file_name: file.name }
         setStaged(stagedDraft)
-        return compareSnapshot(stagedDraft)
+        setFile(null)
+        if (fileInput.current) fileInput.current.value = ''
+        return { ...await compareSnapshot(stagedDraft), draft: stagedDraft }
       })
+      if (result.comparison) await completeImport(result.draft, result.comparison)
     })
   }
-
-  const hasMissing = Boolean(preview?.missing || preview?.missing_values)
   const priorSnapshots = [...new Map(status?.history
     .filter(item => item.snapshot_id !== status.current)
     .map(item => [item.snapshot_id, item]) ?? []).values()]
@@ -171,99 +160,34 @@ export default function OfficialDvtImport() {
   return <div className="space-y-3">
     <section className={section}>
       <h2 className="text-lg font-bold">Official DVT</h2>
-      <p>Download the official workbook from SharePoint and select the .xlsx copy. TM Ops reads the source timestamp from the file.</p>
-      {newestTime && <p>Newest published source: <time dateTime={newestTime}>{formatDate(newestTime)}</time></p>}
+      <p>Latest successful import: {status?.published_at ? formatDate(status.published_at) : 'Unavailable'}</p>
+      <p>Latest completed business date: {status?.completed_date ?? 'Unavailable'}</p>
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-0 max-w-full gap-1">DVT workbook
-          <input className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
-            onChange={event => setFile(event.target.files[0] ?? null)} />
+        <label className="grid min-w-0 max-w-full gap-1">Choose workbook
+          <input ref={fileInput} className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx"
+            disabled={!!busy || !!preview} onChange={event => setFile(event.target.files[0] ?? null)} />
         </label>
-        <button className={button} disabled={!!busy || !!preview || !file}>Validate workbook</button>
+        <button className={button} disabled={!!busy || !!preview || (!file && !staged)}>Import DVT</button>
       </form>
-      {staged && !preview && <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button} disabled={!!busy}
-          onClick={() => run('Resuming import review…', () => tracked('validation', staged.source_at, () => compareSnapshot(staged)))}>
-          Resume import review
-        </button>
-        <span>{staged.file_name} · {formatDate(staged.source_at)}</span>
-      </div>}
-      <p className="text-sm">Validation checks the approved roster, workbook hash, ratings, and reviews.</p>
-      <div className="flex flex-wrap gap-2">
-        {newestTime && <button type="button" className={button} disabled={!!busy || !!preview}
-          onClick={() => recordCheck('unchanged')}>Record no newer version</button>}
-        <button type="button" className={button} disabled={!!busy || !!preview}
-          onClick={() => recordCheck('failed')}>Record retrieval failure</button>
-      </div>
-      {newestTime && <p className="text-sm">Use Record no newer version after confirming SharePoint still shows the published version.</p>}
+      {staged && !file && !preview && <p>Ready to resume: {staged.file_name}</p>}
       <p role="status">{busy || message}</p>
-      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {staged && 'Choose Import DVT to retry the staged workbook.'}</p>}
     </section>
-    {preview && <section className={section} aria-label="Review DVT import">
-      <h3 className="font-bold">Review DVT import</h3>
-      <p>Workbook source · {formatDate(preview.sourceAt)}</p>
-      <dl className="flex flex-wrap gap-5">
-        {Object.entries(summaryLabels).map(([key, title]) => <div key={key}>
-          <dt>{title}</dt><dd className="font-semibold">{preview[key]?.toLocaleString()}</dd>
-        </div>)}
-      </dl>
-      {hasMissing && <label className="flex gap-2">
+    {preview && <section className={section} aria-label="DVT import data omissions">
+      <h3 className="font-bold">Review data omissions</h3>
+      <p>This workbook omits {preview.comparison.missing.toLocaleString()} existing periods and {preview.comparison.missing_values.toLocaleString()} existing metric values.</p>
+      <label className="flex gap-2">
         <input type="checkbox" checked={acceptedMissing} onChange={event => setAcceptedMissing(event.target.checked)} />
-        I reviewed the omissions. Publish this snapshot with the missing data recorded as unavailable.
-      </label>}
+        I reviewed the omissions and accept the missing data.
+      </label>
       <div className="flex flex-wrap gap-2">
-        <button className={button} disabled={!!busy || (hasMissing && !acceptedMissing)}
-          onClick={() => run('Publishing snapshot…', async () => {
-            await tracked('publication', preview.sourceAt, async () => {
-              await request('publish', { id: preview.id, baseline: preview.baseline, comparison_token: preview.comparison_token, allow_missing: acceptedMissing })
-              setPreview(null)
-              setStaged(null)
-              setMessage('DVT snapshot published in the data layer.')
-              return { outcome: 'published', snapshot: preview.id }
-            })
-            await loadCoverage()
-          })}>Publish snapshot</button>
-        <button className={button} disabled={!!busy} onClick={() => run('Retrying import comparison…',
-          () => tracked('validation', preview.sourceAt, () => compareSnapshot({ id: preview.id, source_at: preview.sourceAt })))}>
-          Retry comparison
-        </button>
-        <button className={button} disabled={!!busy} onClick={() => run('Discarding staged import…', async () => {
-          await request('abandon', { id: preview.id })
-          setPreview(null)
-          setStaged(null)
-        })}>Discard staged import</button>
+        <button className={button} disabled={!!busy || !acceptedMissing}
+          onClick={() => run('Publishing DVT…', () => publish(preview.draft, preview.comparison, true))}>Import with omissions</button>
+        <button className={button} disabled={!!busy} onClick={() => { setPreview(null); setAcceptedMissing(false) }}>Back</button>
       </div>
     </section>}
-    <section className={section}>
-      <h3 className="font-bold">Synchronization status</h3>
-      {syncWarning && <p role="alert">{syncWarning}</p>}
-      {syncStatus?.active && <p>
-        Active source {formatDate(syncStatus.active.source_at)} · Activated {formatDate(syncStatus.active.published_at)}
-        {' · '}{syncStatus.active.review_last_day
-          ? `Ratings and reviews: ${syncStatus.active.review_first_day} to ${syncStatus.active.review_last_day}`
-          : 'Ratings and reviews unavailable'}
-      </p>}
-      {syncStatus && (syncStatus.attempts.length
-        ? <ul className="space-y-1 text-sm">{syncStatus.attempts.map(attempt => <li key={attempt.id}>
-          {formatDate(attempt.finished_at ?? attempt.started_at)} · {syncPhases[attempt.phase]} · {syncOutcomes[attempt.outcome] ?? 'No result recorded'}
-          {attempt.source_at && ` · Source ${formatDate(attempt.source_at)}`}
-        </li>)}</ul>
-        : <p>No synchronization attempts recorded.</p>)}
-    </section>
-    <section className={section}>
-      <h3 className="font-bold">Location freshness and coverage</h3>
-      {coverageError && <button type="button" className={button} onClick={loadCoverage}>Retry loading coverage</button>}
-      {!status?.current ? <p>{status ? 'No published DVT snapshots.' : 'DVT snapshot status is unavailable.'}</p> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-          <thead><tr>{['Location','Workbook through','Latest day with washes and revenue','Days with washes and revenue','Monthly','Provisional','Grain pending'].map(label =>
-            <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
-          <tbody>{status.coverage.map(site => <tr key={site.site_code} className="border-t">
-            <th scope="row" className="p-2">{site.sheet}{site.historical_only || site.exclude_from_reporting ? ' (historical only)' : ''}</th>
-            <td className="p-2">{site.cutoff}</td><td className="p-2">{site.last_complete_day ?? 'Unavailable'}</td>
-            <td className="p-2">{site.days_with_washes_and_revenue} / {site.expected_days}</td>
-            <td className="p-2">{site.monthly}</td><td className="p-2">{site.provisional}</td><td className="p-2">{site.unclassified}</td>
-          </tr>)}</tbody>
-        </table></div>}
-    </section>
+    <details className={section}>
+      <summary className="cursor-pointer font-semibold">Publication history and administration</summary>
     {status?.roster?.length === 0 && <section className={section}>
       <h3 className="font-bold">Initialize approved DVT roster</h3>
       <p>Enter one approved site number per line. Add ,historical after a closed site that has no TM Ops location.</p>
@@ -274,7 +198,7 @@ export default function OfficialDvtImport() {
           if (lines.some(line => !/^\d{4}(,historical)?$/.test(line))) throw new Error('Check the site number and historical format on each line.')
           const sites = lines.map(line => ({ code: line.slice(0, 4), historical_only: line.endsWith(',historical') }))
           await request('initialize_roster', { sites, reason: siteReason })
-          setStatus(await request('status'))
+          setStatus(await request('overview'))
           setInitialRoster('')
           setSiteReason('')
           setMessage('Approved DVT roster initialized.')
@@ -296,7 +220,7 @@ export default function OfficialDvtImport() {
         event.preventDefault()
         run('Approving DVT site…', async () => {
           await request('add_site', { site: newSite, reason: siteReason })
-          setStatus(await request('status'))
+          setStatus(await request('overview'))
           setNewSite('')
           setSiteReason('')
           setMessage('Site approved for future DVT imports.')
@@ -324,7 +248,7 @@ export default function OfficialDvtImport() {
         event.preventDefault()
         run('Restoring snapshot…', async () => {
           await request('rollback', { id: rollback, reason })
-          setStatus(await request('status'))
+          setStatus(await request('overview'))
           setRollback('')
           setReason('')
           setMessage('The earlier DVT snapshot is active.')
@@ -342,5 +266,6 @@ export default function OfficialDvtImport() {
         <button className={button} disabled={!!busy || !!preview || !rollback || !reason.trim()}>Restore snapshot</button>
       </form>}
     </section>}
+    </details>
   </div>
 }
