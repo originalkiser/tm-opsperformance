@@ -1,8 +1,8 @@
 {
-  "version": "1.7",
-  "applicationRelease": "Site Performance Official DVT cutover",
+  "version": "1.8",
+  "applicationRelease": "Official DVT performance reporting",
   "applicationCommit": null,
   "whatsNew": [
-    "Site Performance and its exports can use official DVT revenue and wash metrics, with publication and coverage details. Super Admins can restore the previous report source independently of DVT publications."
+    "Supported performance reports and exports use published DVT revenue, wash, conversion, and membership values. Existing goals, scores, and operational records keep their roles."
   ]
 }

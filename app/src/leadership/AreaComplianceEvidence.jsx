@@ -8,6 +8,8 @@ import { shiftDate } from '../utils/budgetRevenue'
 import { weeklyPeriodStart } from '../utils/checklistRules'
 import { complianceStatusLabels } from '../utils/checklistCompliance'
 import { dailyEntryRows, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { summarizeOfficialPerformance, dvtMetricCoverage } from '../utils/dvtMetricAuthority'
 import { summarizeSitePerformance } from '../utils/sitePerformance'
 import { control, readCompliance, timeLabel } from './areaManagerCompliance'
 
@@ -131,17 +133,23 @@ function Performance({ sites, range }) {
   const visibleSites = sites.filter(site => profile?.role === 'admin' || site.id === profile?.location_id)
   const { sources, report, sites: rows } = useSitePerformanceReportData(visibleSites,
     visibleSites.filter(site => site.show_budget_tracking), range, profile?.role === 'admin')
-  if (!rows) return <p role="status">Loading site performance…</p>
+  const authority = useSitePerformanceDvt(visibleSites, range, profile?.id)
+  if (!visibleSites.length) return <p>Some market sites require existing Site Performance access.</p>
+  if (authority.error) return <p role="alert">The performance reporting source is unavailable.</p>
+  if (!rows || !authority.data) return <p role="status">Loading site performance…</p>
   const number = value => value == null ? '—' : value.toLocaleString()
   return <div className="space-y-2 py-2">
     <p>Business dates {range.start}–{range.end} · {sources?.errors.length || report.error ? 'Some sources are unavailable.' : 'Site Performance reporting sources.'}</p>
     {visibleSites.length < sites.length && <p>Some market sites require existing Site Performance access.</p>}
     {rows.map(row => {
-      const metrics = summarizeSitePerformance([row])
+      const official = authority.data.enabled ? summarizeOfficialPerformance(authority.data, [row.location.id], range) : null
+      const legacy = summarizeSitePerformance([row])
+      const metrics = official ? Object.fromEntries(Object.entries(official).map(([key, metric]) => [key, metric.value])) : legacy
       return <div className="border-b p-2" key={row.location.id}>
         <strong>{row.location.name}</strong> · Washes {number(metrics.tw)} · Memberships {number(metrics.ms)}
         {' · '}Conversion {metrics.conversion == null ? '—' : (100 * metrics.conversion).toFixed(1) + '%'}
-        {metrics.coverage.tw.sources.length > 0 && <p className="text-sm">{metrics.coverage.tw.sources.join(', ')}</p>}
+        {official ? <p className="text-sm">{dvtMetricCoverage(official.tw)}</p>
+          : legacy.coverage.tw.sources.length > 0 && <p className="text-sm">{legacy.coverage.tw.sources.join(', ')}</p>}
         {profile?.role === 'admin'
           ? <Link className="underline" to="/reports" state={{ report: 'sites', locationId: row.location.id, dateRange: range }}>Open Site Performance</Link>
           : <Link className="underline" to="/insights">Open Dashboard</Link>}

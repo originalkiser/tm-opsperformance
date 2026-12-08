@@ -55,7 +55,7 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
     const revenue = scoringResult.revenueResult
     const historicalRevenue = scoringResult.historicalRevenue
     const rev    = reportedRevenuePace(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
-    const mem    = membershipStatus(entry?.mtd_membership_actual, target?.membership_goal, reportingDate)
+    const mem    = membershipStatus(official?.dvt ? official.dvt.members.value : entry?.mtd_membership_actual, target?.membership_goal, reportingDate)
     const memPace = membershipPace(entry?.mtd_membership_actual, target?.starting_members, target?.membership_daily_growth, reportingDate)
     const plan = revenueDisplayPlan(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
     const formatting = reportMetricFormatting(entry, target, loc, reportingDate, plan, rev.reported)
@@ -79,7 +79,24 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
       if (day.conversion) formatting.yesterdayConversion = reportThresholdStatus(yst.conversion, 'conv_yellow', loc.metric_thresholds, day.conversion.complete)
       if (day.p_mix) formatting.yesterdayPmix = reportThresholdStatus(yst.pmix, 'pmix_green', loc.metric_thresholds, day.p_mix.complete)
     }
+    if (official?.dvt) {
+      mtd.conversion = official.dvt.conversion.value
+      mtd.plansSold = official.dvt.ms.value
+      mtd.pmix = official.dvt.p_mix.value
+      formatting.mtdPmix = reportThresholdStatus(mtd.pmix, 'pmix_green', loc.metric_thresholds, official.dvt.p_mix.status === 'complete')
+      formatting.membershipOnTrack = official.dvt.nm.status !== 'complete' ? null
+        : membershipPace(official.dvt.members.value, official.dvt.nm.opening, target?.membership_daily_growth, reportingDate).onTrack
+      formatting.mtdAvailable = true
+      formatting.mtdConversion = reportThresholdStatus(mtd.conversion, 'conv_yellow', loc.metric_thresholds, official.dvt.conversion.status === 'complete')
+    }
+    if (day?.dvt) {
+      yst.conversion = day.dvt.conversion.value
+      yst.pmix = day.dvt.p_mix.value
+      formatting.yesterdayPmix = reportThresholdStatus(yst.pmix, 'pmix_green', loc.metric_thresholds, day.dvt.p_mix.status === 'complete')
+      formatting.yesterdayAvailable = true
+      formatting.yesterdayConversion = reportThresholdStatus(yst.conversion, 'conv_yellow', loc.metric_thresholds, day.dvt.conversion.status === 'complete')
+    }
     const cash = reportCash(entry, reportingDate)
-    return { loc, target, entry, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }
+    return { loc, target, entry, official: official?.dvt, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }
   })
 }

@@ -46,6 +46,7 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     && count(entry.mtd_redemptions) != null && Number(entry.mtd_redemptions) <= Number(entry.mtd_washes) && budgetWashOverrides(entry.mtd_wash_overrides, location) != null
   const rows = eligible.map(loc => {
     const financialInputs = financialMtd.get(loc.id)
+    const official = financialInputs?.dvt
     const issues = [], componentIssues = {}, componentSources = {}
     const problem = (key, message) => { componentIssues[key] = message; issues.push(message) }
     const targetRows = targets.filter(t => t.location_id === loc.id && t.target_month === month)
@@ -87,7 +88,14 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
       revenueSourceError = error.message
       revenue = { complete: false, total: null, recordedTotal: null, missingDates: [], throughDate: businessDate, startingBalance: null }
     }
-    if (financialInputs?.revenue) {
+    if (official) {
+      const source = official.revenue
+      const value = source.status === 'complete' ? source.value : null
+      revenue = { complete: value != null, total: value, recordedTotal: value,
+        throughDate: businessDate, startingBalance: null, source: 'Official DVT', missingDates: [] }
+      historical = null
+      revenueSourceError = null
+    } else if (financialInputs?.revenue) {
       const input = financialInputs.revenue
       revenue = { complete: true, total: input.value / 100, recordedTotal: input.value / 100,
         throughDate: input.through, startingBalance: null, source: input.source, missingDates: [] }
@@ -112,23 +120,36 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     const ratingEntry = pick('rating', e => number(e.current_rating) != null && Number(e.current_rating) <= 5)
     let metrics = conversionEntry ? mtdMetrics(conversionEntry, loc) : null
     let pmixMetrics = pmixEntry ? mtdMetrics(pmixEntry, loc) : null
-    if (financialInputs?.conversion) {
+    if (official) {
+      metrics = { conversion: official.conversion.status === 'complete' ? official.conversion.value : null }
+      componentSources.conversion = { source: 'Official DVT', throughDate: businessDate }
+      componentSources.washes = { source: 'Official DVT', throughDate: businessDate }
+      componentSources.growth = { source: 'Official DVT', throughDate: official.nm.through }
+    } else if (financialInputs?.conversion) {
       const [sales, opportunities] = financialInputs.conversion.value
       metrics = { conversion: opportunities > 0 ? sales / opportunities : null }
       componentSources.conversion = { source: financialInputs.conversion.source, throughDate: financialInputs.conversion.through }
     }
-    if (financialInputs?.p_mix) {
+    if (official) {
+      pmixMetrics = official.p_mix.status === 'complete'
+        ? { plansSold: official.ms.value, pmix: official.p_mix.value } : null
+      componentSources.pmix = { source: 'Official DVT', throughDate: businessDate }
+    } else if (financialInputs?.p_mix) {
       const [premium, sales] = financialInputs.p_mix.value
       pmixMetrics = { plansSold: sales, pmix: sales > 0 ? premium / sales : null }
       componentSources.pmix = { source: financialInputs.p_mix.source, throughDate: financialInputs.p_mix.through }
     }
-    if (financialInputs?.tw) componentSources.washes = { source: financialInputs.tw.source, throughDate: financialInputs.tw.through }
+    if (!official && financialInputs?.tw) componentSources.washes = { source: financialInputs.tw.source, throughDate: financialInputs.tw.through }
     const conversionGoal = number(loc.metric_thresholds?.conv_yellow ?? DEFAULT_THRESHOLDS.conv_yellow)
     const pmixGoal = number(loc.metric_thresholds?.pmix_green ?? DEFAULT_THRESHOLDS.pmix_green)
     const currentMembers = count(memberEntry?.mtd_membership_actual), baseline = count(target?.starting_members), dailyGrowth = number(target?.membership_daily_growth)
-    const growth = currentMembers != null && baseline != null ? currentMembers - baseline : null
+    const growth = official ? (official.nm.status === 'complete' && official.nm.start === month ? official.nm.value : null)
+      : currentMembers != null && baseline != null ? currentMembers - baseline : null
     const expectedGrowth = dailyGrowth != null ? dailyGrowth * elapsed : null
-    const goal = number(target?.revenue_goal), rating = number(ratingEntry?.current_rating), ratingGoal = number(target?.desired_rating)
+    const goal = number(target?.revenue_goal), ratingGoal = number(target?.desired_rating)
+    const rating = official ? (official.rating?.status === 'complete' ? official.rating.value : null) : number(ratingEntry?.current_rating)
+    if (official) componentSources.rating = { source: 'Official DVT', throughDate: businessDate,
+      provisional: official.rating?.status !== 'complete' }
     const expectedRevenue = usesReportedMtd(reportingDate)
       ? revenueDisplayPlan(revenue, historical, goal, reportingDate, dailyGoals, loc.id).expected
       : goal != null ? Math.round(goal * 100 * elapsed / daysInMonth(reportingDate)) / 100 : null
@@ -144,17 +165,18 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     if (scoringRevenue == null) problem('revenue', 'No supported MTD revenue source; 0 points')
     if (components.conversion == null) problem('conversion', 'Conversion target/data unavailable or no retail opportunities; 0 points')
     if (components.pmix == null) problem('pmix', 'P-Mix target or tier counts unavailable; 0 points')
-    if (!washEntry && !financialInputs?.tw) problem('washes', 'MTD wash count unavailable; 0 points')
+    if (official ? official.tw.status !== 'complete' : !washEntry && !financialInputs?.tw) problem('washes', 'MTD wash count unavailable; 0 points')
     if (components.revenuePlan == null) problem('revenuePlan', 'Revenue-to-plan unavailable: missing revenue/positive goal or no elapsed days; 0 points')
-    if (target?.membership_goal === null && baseline == null) problem('growth', 'Membership baseline pending; growth category unavailable')
+    if (!official && target?.membership_goal === null && baseline == null) problem('growth', 'Membership baseline pending; growth category unavailable')
     else if (components.growth == null) problem('growth', expectedGrowth === 0 ? 'Expected net growth is zero; 0 points (no division by zero)' : 'Current members, month-start members or net-growth target unavailable; 0 points')
     if (components.rating == null) problem('rating', 'Rating or rating target missing/invalid (valid range 0–5); 0 points')
     const oldMetrics = mtdMetrics(latest, loc), oldYesterday = yesterdayMetrics(latest, loc)
     const oldMem = membershipStatus(latest?.mtd_membership_actual, target?.membership_goal, reportingDate)
     const oldScore = latest ? computeScore({ yesterdayConv: oldYesterday.conversion, mtdConv: oldMetrics.conversion, mtdPmix: oldMetrics.pmix, membershipProgressRatio: oldMem.progressRatio, currentRating: latest.current_rating }) : null
     return { id: loc.id, site: loc.name, entry, loc, reportingDate, businessDate, lastEntryDate: latest?.entry_date ?? null,
-      membershipPending: target?.membership_goal === null && baseline == null, oldScore, oldDate: latest?.entry_date, components, componentIssues, componentSources, issues,
-      candidate: true, target, financialInputs, revenueResult: revenue, historicalRevenue: historical ?? null, revenueSourceError, revenue: revenueReady ? revenue.total : null, scoringRevenue, washes: financialInputs?.tw?.value ?? (washEntry ? Number(washEntry.mtd_washes) : null),
+      membershipPending: !official && target?.membership_goal === null && baseline == null, oldScore, oldDate: latest?.entry_date, components, componentIssues, componentSources, issues,
+      candidate: true, target, financialInputs, revenueResult: revenue, historicalRevenue: historical ?? null, revenueSourceError, revenue: revenueReady ? revenue.total : null, scoringRevenue, washes: official ? (official.tw.status === 'complete' ? official.tw.value : null)
+        : financialInputs?.tw?.value ?? (washEntry ? Number(washEntry.mtd_washes) : null),
       reportedRevenue: reported.amount, reportedThrough: reported.throughDate, provisionalRevenue: reported.provisional,
       growth, expectedGrowth, expectedRevenue, conversionGoal, pmixGoal,
       completeness: { entryPresent: !!entry, dailyEntryComplete, missingEntryFields,
