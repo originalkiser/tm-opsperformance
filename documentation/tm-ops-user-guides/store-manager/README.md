@@ -12,7 +12,7 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 | Site Entry → Employees | Select a site, search the roster and use status filters. Add or edit employee names and review active/inactive records. Employee pickers on Daily Log use the active roster. | Store roster actions are scoped to authorized locations. Historical mappings, duplicate consolidation and administrative corrections have separate gate and history controls. |
 | Site Entry → Weekly Labor Planner | Select site and week, view budget and staffing inputs, open Staffing settings, generate, edit, save or reload a draft, and print. Review warnings, coverage and totals. | Draft generation and editing depend on available roster and approved inputs. Manager Preview on an Admin account is read-only. |
 | Site Entry → Manager Checklists | Select location, checklist and period. Start or resume, open drafts or submissions, provide responses, evidence and signatures, save or submit and review results. Use scheduled audit links for Monthly Site Assessment or Quarterly Safety Audit where assigned. | Access depends on active assignment and template availability. Current drafts and previous submissions show different actions. |
-| Manager Checklists → View Checklist Compliance | Select Daily/Weekly, choose a date shortcut or open **Dates and filters**, expand site details and export. Scroll inside the results to keep the headers in view. Open **Report Information** for scoring and reporting date rules. | Store scope applies even through the direct URL. The primary Reports workspace is reserved for Admins. |
+| Manager Checklists → View Checklist Compliance | Select Daily/Weekly, choose a date shortcut or open **Dates and filters**, expand site details and export. Scroll inside the results to keep the headers in view. Open **Report Information** for scoring and reporting date rules. | Store scope applies even through the direct URL. Store Managers can open Site Performance from Reports. |
 | Daily Entry completion | Save the complete Budget Tracker daily entry and submit the Ownership Log when enabled for your site. Administrators can review these two items in Reports → Compliance → Daily Entry. |
 | Resources | Browse categories/folders, search and open a PDF. Use available viewer, download, and navigation controls. | Active Store accounts can access published resources. Catalog organization and document administration require Admin access. |
 | Menu | Account information, Appearance (System/Light/Dark), Settings, Help and Sign Out. | Settings and recovery actions depend on account state. The Admin-to-Manager view switch belongs to eligible Admin accounts. |
@@ -24,6 +24,8 @@ Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read t
 In newer Friday briefings, the performance snapshot covers Sunday through scheduled Friday. Partial and provisional figures are labeled. Expand your location for the daily and weekly completion details saved with the briefing.
 
 ## Store Manager operating cadence
+
+Open **Reports → Site Performance** and choose **All Sites** for company comparisons or **My Location** for your assigned site. Use the date menu for historical presets or **Custom Range**. The report shows official supported site metrics, scores and rankings where available. Sort by a column heading, use **Columns & filters** to adjust the view, and use the export controls to download the selected report. Company reporting access does not change your Site Entry permissions.
 
 Site Performance starts with the company layout unless you have personalized it. In **Columns & filters**, **Reset Layout** restores the latest company default.
 
@@ -72,7 +74,9 @@ Use **View compliance report** to see your own active market assignments, filter
 
 ## Reviewing Manager Checklists
 
-Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+In **Site Entry → Manager Checklists**, select a historical **Checklist date**. Open a submitted Opening, Mid-Day, Closing, Weekly Administrative, or Weekly PM checklist from **Checklist submission review**. You can read the submitted answers and comments and view the associated photos and signatures at your assigned site. Reviewing a submission from another author does not give you permission to edit it.
+
+Open any existing assigned management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 ## Official DVT foundation
 
