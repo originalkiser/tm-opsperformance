@@ -60,8 +60,15 @@ export default function OfficialDvtImport() {
         source_at: publishedAt.toISOString(), source_date: sourceDate,
         sites: workbook.sites.map(({ periods, ...site }) => ({ ...site, expected: periods.length })),
       })
-      if (draft.duplicate) { setMessage('This exact workbook was already published. No records changed.'); return }
       if (draft.unmatched) throw new Error('Unmatched or ambiguous TM Ops location codes: ' + draft.unmatched.join(', '))
+      const { error: reviewError } = await supabase.rpc('attach_official_dvt_reviews', {
+        p_snapshot: draft.id, p_sha256: workbook.sha256, p_days: workbook.reviews,
+      })
+      if (reviewError) throw new Error(reviewError.message)
+      if (draft.duplicate) {
+        setMessage('Review aggregates verified for this published workbook. Existing site records and publication history are intact.')
+        return
+      }
       for (const [index, site] of workbook.sites.entries()) {
         setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)
         for (let offset = 0; offset < site.periods.length; offset += batchSize) {
