@@ -153,8 +153,8 @@ export default function OfficialDvtImport() {
           <input className={field} type="datetime-local" step="1" required value={sourceTime} disabled={!!busy || !!preview}
             onChange={event => setSourceTime(event.target.value)} />
         </label>
-        <label className="grid gap-1">DVT workbook
-          <input className={field} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
+        <label className="grid min-w-0 max-w-full gap-1">DVT workbook
+          <input className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
             onChange={event => setFile(event.target.files[0] ?? null)} />
         </label>
         <button className={button} disabled={!!busy || !!preview || !file || !validSourceTime || !status?.roster?.length}>Validate workbook</button>
