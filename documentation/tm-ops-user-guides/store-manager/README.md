@@ -1,6 +1,6 @@
 # Store Manager inventory
 
-Dashboard MTD Performance uses completed business dates and your reporting scope. For supported metrics, saved DRB GSRs and Micrologic financial reports take precedence. Budget Tracker or Daily Log fills gaps where eligible.
+Dashboard MTD Performance uses completed business dates and your reporting scope. When Official DVT is enabled, the active publication supplies supported completed metrics. Today’s Performance and employee attribution keep their existing operational sources.
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
@@ -76,4 +76,4 @@ Open a saved checklist or management audit from **Manager Checklists**. Use **�
 
 ## Official DVT foundation
 
-Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. Current performance reports retain their established sources until the reporting cutover is announced.
+Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. The Dashboard identifies the active Official DVT publication and latest completed business date. Its Today’s Performance section continues to show live activity.
