@@ -154,7 +154,7 @@ Super Admins can open **Site Performance reporting source** in the report. After
 
 When Official DVT is enabled, Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the published workbook for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 
-Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
+Review counts and ratings use the workbook’s review feed. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
 Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.
 
@@ -165,3 +165,5 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 ## Reviewing Manager Checklists
 
 Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+
+To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.
