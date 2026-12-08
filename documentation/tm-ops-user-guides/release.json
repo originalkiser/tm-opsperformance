@@ -1,8 +1,9 @@
 {
-  "version": "1.8",
-  "applicationRelease": "Official DVT performance reporting",
+  "version": "1.9",
+  "applicationRelease": "Store Manager site reporting and checklist review",
   "applicationCommit": null,
   "whatsNew": [
-    "Supported performance reports and exports use published DVT revenue, wash, conversion, and membership values. Existing goals, scores, and operational records keep their roles."
+    "Store Managers can compare all reporting sites in Site Performance and filter to their assigned location.",
+    "Store Managers can review and print submitted operational checklists for their assigned site, including historical photos and signatures."
   ]
 }
