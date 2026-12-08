@@ -36,3 +36,9 @@ Meeting accountability uses a Monday week key. Monday Market Recap reports the p
 - [Leadership accountability on desktop](accountability-desktop.jpg)
 
 These captures use synthetic training data.
+
+## During the meeting
+
+Discuss Market Meeting updates and priorities before the performance and compliance snapshot. Confirm action items at the end.
+
+In a GM 1:1, expand the supporting report under a question to stay in the meeting. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
