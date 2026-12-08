@@ -29,8 +29,5 @@ export default function BudgetScoreDetails({ result, compact = false }) {
       {result.completeness.incompleteReportingDates?.length > 0 && <p>Incomplete/ambiguous reporting dates: {result.completeness.incompleteReportingDates.join(', ')}.</p>}
       {result.completeness.missingEntryFields?.length > 0 && <p>Missing entry fields: {result.completeness.missingEntryFields.join(', ')}.</p>}
     </details>
-    {compact && result.issues.length > 0 && <div className="text-[10px] font-normal text-amber-800 dark:text-amber-300">
-      {result.membershipPending ? 'Baseline pending' : 'Incomplete reporting'}
-    </div>}
   </div>
 }
