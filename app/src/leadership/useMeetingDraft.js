@@ -4,12 +4,15 @@ export default function useMeetingDraft(entry, draft, ready, save) {
   const persisted = useRef(entry)
   const retry = useRef(null)
   const saving = useRef(false)
+  const paused = useRef(false)
+  const timer = useRef(null)
+  const [deletePending, setDeletePending] = useState(false)
   const [state, setState] = useState({ status: 'idle' })
   const dirty = draft !== persisted.current && draft !== state.savedDraft
   const pending = dirty || state.status === 'saving'
 
   const persist = useCallback(async (value, snapshot, status = 'draft') => {
-    if (saving.current) return false
+    if (saving.current || paused.current) return false
     saving.current = true
     setState(previous => ({ ...previous, status: 'saving', error: '' }))
     try {
@@ -42,11 +45,11 @@ export default function useMeetingDraft(entry, draft, ready, save) {
   }, [save])
 
   useEffect(() => {
-    if (entry.status !== 'draft' || !ready || !dirty || state.status === 'saving' ||
+    if (entry.status !== 'draft' || deletePending || !ready || !dirty || state.status === 'saving' ||
         (state.status === 'failed' && state.failedDraft === draft)) return
-    const timer = setTimeout(() => persist(draft, persisted.current.meeting_date === draft.meeting_date ? persisted.current.snapshot || {} : {}), 650)
-    return () => clearTimeout(timer)
-  }, [draft, entry.status, ready, dirty, state.status, state.failedDraft, persist])
+    timer.current = setTimeout(() => persist(draft, persisted.current.meeting_date === draft.meeting_date ? persisted.current.snapshot || {} : {}), 650)
+    return () => clearTimeout(timer.current)
+  }, [draft, entry.status, ready, dirty, deletePending, state.status, state.failedDraft, persist])
 
   useEffect(() => {
     if (entry.status !== 'draft' || !pending) return
@@ -69,5 +72,18 @@ export default function useMeetingDraft(entry, draft, ready, save) {
     }
   }, [entry.status, pending])
 
-  return { ...state, dirty, pending, persist }
+  function pauseForDelete() {
+    if (saving.current) return false
+    paused.current = true
+    clearTimeout(timer.current)
+    setDeletePending(true)
+    return true
+  }
+
+  function resumeAfterDeleteCancel() {
+    paused.current = false
+    setDeletePending(false)
+  }
+
+  return { ...state, dirty, pending, persist, pauseForDelete, resumeAfterDeleteCancel }
 }

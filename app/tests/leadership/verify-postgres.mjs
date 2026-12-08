@@ -9,6 +9,8 @@ await db.exec(await readFile(new URL('../../supabase/migrations/20261203232239_l
 
 await db.exec(await readFile(new URL('../../supabase/migrations/20261208010236_leadership_live_meeting_drafts.sql', path), 'utf8'))
 
+await db.exec(await readFile(new URL('../../supabase/migrations/20261208133749_leadership_delete_drafts.sql', path), 'utf8'))
+
 const user = n => `00000000-0000-4000-8000-00000000000${n}`
 const location = n => `10000000-0000-4000-8000-00000000000${n}`
 const week = '2026-11-30'
@@ -72,5 +74,57 @@ await actor(7)
 assert.equal((await read()).sites.length,0)
 await actor(1)
 assert.equal((await read()).sites.length,3)
+const deleteDraft = id => call('leadership_delete_draft', id)
+await assert.rejects(() => deleteDraft(approved.id), /already been finalized/)
+await assert.rejects(() => deleteDraft(monday.id), /already been finalized/)
+await assert.rejects(() => deleteDraft(friday.id), /already been finalized/)
+const nextWeek = '2026-12-07'
+const readNext = () => call('leadership_workspace', nextWeek)
+await actor(2)
+const first = {
+  kind:'one_on_one', meeting_date:nextWeek, scheduled_time:'09:00', location_id:location(1), gm_id:user(4),
+  reviewer_id:user(3), status:'draft', coaching:{challenges:'Private draft'}, actions:[{action:'Partial action'}],
+  draft_opened_at:(await readNext()).draft_opened_at, save_token:crypto.randomUUID(),
+}
+const firstDraft = await save(first)
+assert.equal(firstDraft.can_delete,true)
+assert.equal((await readNext()).entries[0].can_delete,true)
+await actor(4)
+await assert.rejects(() => deleteDraft(firstDraft.id), /permission/)
+await actor(7)
+await assert.rejects(() => deleteDraft(firstDraft.id), /unavailable/)
+await actor(3)
+assert.equal((await open(firstDraft.id)).can_delete,true)
+await deleteDraft(firstDraft.id)
+await assert.rejects(() => open(firstDraft.id), /unavailable/)
+await actor(2)
+await assert.rejects(() => save(first), /no longer available/)
+await assert.rejects(() => save({...first, save_token:crypto.randomUUID()}), /workspace changed/)
+await assert.rejects(() => save({...first, id:firstDraft.id, revision:firstDraft.revision}), /unavailable/)
+const replacement = await save({...first, draft_opened_at:(await readNext()).draft_opened_at, save_token:crypto.randomUUID()})
+assert.notEqual(replacement.id,firstDraft.id)
+await actor(1)
+await deleteDraft(replacement.id)
+
+await actor(3)
+for (const [kind, date] of [['monday',nextWeek],['friday','2026-12-11']]) {
+  const draft = await save({kind,meeting_date:date,market:'North',status:'draft',actions:[{action:'Partial'}],
+    draft_opened_at:(await readNext()).draft_opened_at,save_token:crypto.randomUUID()})
+  await actor(1)
+  await deleteDraft(draft.id)
+  await actor(3)
+  assert.equal((await readNext()).entries.some(row=>row.id===draft.id), false)
+  assert.equal((await save({kind,meeting_date:date,market:'North',status:'draft',
+    draft_opened_at:(await readNext()).draft_opened_at})).status,'draft')
+}
+await actor(4)
+assert.equal((await read()).actions[0].id,gm.actions[0].id)
+await db.exec('reset role')
+const audit = await db.query('select kind,deleted_by from leadership_private.draft_deletions')
+assert.equal(audit.rows.length,4)
+assert.equal(audit.rows.filter(r=>r.kind==='one_on_one').length,2)
+assert.equal(audit.rows.filter(r=>r.deleted_by===user(3)).length,1)
+assert.equal((await db.query('select count(*)::int as count from leadership_private.coaching where entry_id=$1',[firstDraft.id])).rows[0].count,0)
+assert.equal((await db.query('select count(*)::int as count from leadership_private.draft_actions where entry_id=$1',[firstDraft.id])).rows[0].count,0)
 await db.close()
 console.log('Leadership PostgreSQL permissions, history, scope, publishing, action completion and acknowledge checks passed.')

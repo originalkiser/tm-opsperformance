@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue.js'
 import NavBar from '../components/NavBar'
+import DeleteDraftButton from '../leadership/DeleteDraftButton'
 import LeadershipEditor, { ActionsList, button, field, panel, primary } from '../leadership/LeadershipEditor'
 import { SnapshotView } from '../leadership/MeetingSnapshot'
 import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } from '../leadership/meetingModel.js'
@@ -144,7 +145,7 @@ export default function LeadershipWorkspace() {
 
   function newEntry() {
     show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
-      reviewer_id: profile.id, coaching: {}, body: {}, actions: [] })
+      reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, coaching: {}, body: {}, actions: [] })
   }
 
   const saveMeeting = useCallback(async value => {
@@ -157,6 +158,15 @@ export default function LeadershipWorkspace() {
     }
     return saved
   }, [])
+
+  async function deleteDraft(id) {
+    await withViewWrite(() => rpc('leadership_delete_draft', { p_id: id }))
+    setData(current => ({ ...current, entries: current.entries.filter(row => row.id !== id) }))
+    if (entry?.id === id || entry?.status === 'draft') setEntry(null)
+    setError('')
+    setLoadedWeek(null)
+    setRefresh(value => value + 1)
+  }
 
   function confirmAction(name, id) {
     return run(async () => {
@@ -185,6 +195,7 @@ export default function LeadershipWorkspace() {
           }}
           recordRecap={id => run(async () => show(await withViewWrite(() => rpc('leadership_record_recap_sent', { p_id: id }))))}
           completeAction={id => confirmAction('leadership_complete_action', id)}
+          deleteDraft={admin ? deleteDraft : undefined}
           save={saveMeeting} />
       ) : <>
         <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
@@ -211,9 +222,12 @@ export default function LeadershipWorkspace() {
           {!listing.length && <p className="text-sm">No records for this week.</p>}
           <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">{listing.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} · {row.status}</span>
-            {row.can_open && <button className={button} disabled={busy} onClick={() => run(async () => show(await rpc('leadership_open_entry', { p_id: row.id })))}>
-              {row.status === 'draft' ? 'Resume draft' : 'View record'}
-            </button>}
+            <div className="flex flex-wrap gap-2">
+              {row.can_open && <button className={button} disabled={busy} onClick={() => run(async () => show(await rpc('leadership_open_entry', { p_id: row.id })))}>
+                {row.status === 'draft' ? 'Resume draft' : 'View record'}
+              </button>}
+              {admin && row.status === 'draft' && row.can_delete && <DeleteDraftButton disabled={busy} onDelete={() => deleteDraft(row.id)} />}
+            </div>
           </li>)}</ul>
         </section>}
       </>}
