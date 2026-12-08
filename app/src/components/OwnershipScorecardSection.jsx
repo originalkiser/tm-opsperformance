@@ -33,7 +33,7 @@ const monthLabel = (monthStr) =>
 
 const emptyForm = () => ({ manager_name: '', ...Object.fromEntries(CATEGORIES.map(c => [c.key, ''])) })
 
-const totalScore = (row) => CATEGORIES.reduce((s, c) => s + (Number(row?.[c.key]) || 0), 0)
+export const totalScore = (row) => CATEGORIES.reduce((s, c) => s + (Number(row?.[c.key]) || 0), 0)
 const pctOf = (row) => row ? Math.round(totalScore(row) / MAX_TOTAL * 100) : null
 const pctLabel = (row) => { const p = pctOf(row); return p == null ? '—' : `${p}%` }
 
