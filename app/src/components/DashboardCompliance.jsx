@@ -4,6 +4,8 @@ import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 import { fetchChecklistCompliance } from '../utils/checklistCompliance.js'
 import { complianceDateRange, dashboardComplianceRows } from '../utils/dashboardCompliance.js'
 
+const OPEN_STORAGE_KEY = 'tm_section_open_compliance'
+
 const statusLabels = { complete: 'Complete', pending: 'Pending', overdue: 'Overdue' }
 const statusStyles = {
   complete: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
@@ -23,6 +25,14 @@ async function loadCompliance(range) {
 }
 
 export default function DashboardCompliance({ locations }) {
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(OPEN_STORAGE_KEY) === 'true' } catch { return false }
+  })
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    try { localStorage.setItem(OPEN_STORAGE_KEY, String(next)) } catch {}
+  }
   const [now, setNow] = useState(() => new Date())
   const [result, setResult] = useState(null)
   const [refresh, setRefresh] = useState(0)
@@ -51,12 +61,26 @@ export default function DashboardCompliance({ locations }) {
   const rows = current?.data ? dashboardComplianceRows(sites, current.data, now) : []
   const completed = rows.reduce((sum, row) => sum + row.completed, 0)
   const expected = rows.reduce((sum, row) => sum + row.expected, 0)
-  return <section aria-labelledby="dashboard-compliance" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-tm-dark-border dark:bg-tm-dark-surface">
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="dashboard-compliance" className="font-brand text-base font-bold text-tm-navy dark:text-tm-teal">Compliance</h2>
-      {!!rows.length && <span className="text-sm font-semibold tabular-nums">{completed}/{expected} network tasks complete</span>}
+  return <section aria-labelledby="dashboard-compliance" className="tm-dashboard-section bg-white dark:bg-tm-dark-surface rounded-xl shadow-md dark:border dark:border-tm-dark-border overflow-hidden">
+    <button type="button" aria-expanded={open} aria-controls="dashboard-compliance-body" onClick={toggle}
+      className="tm-dashboard-section-heading w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-tm-dark-card transition-colors">
+      <div className="flex flex-wrap items-center gap-3 text-left">
+        <span id="dashboard-compliance" className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-tm-blue">COMPLIANCE</span>
+        <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">
+          {rows.length ? `${completed}/${expected} network tasks complete` : 'Site checklist compliance'}
+        </span>
+      </div>
+      <span className="tm-dashboard-section-chevron text-gray-400 dark:text-tm-dark-muted">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}>
+          <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd"/>
+        </svg>
+      </span>
+    </button>
+    <div id="dashboard-compliance-body" hidden={!open} className="tm-dashboard-section-body px-4 pb-5 pt-4 sm:px-5 border-t border-gray-100 dark:border-tm-dark-border">
+    {open && <>
+    <div className="flex justify-end">
       <button type="button" className="rounded border px-3 py-1 text-xs font-semibold dark:border-tm-dark-border" onClick={() => setRefresh(value => value + 1)}>Refresh</button>
-    </header>
+    </div>
     {!sites.length ? <p className="mt-2 text-sm">No reporting locations in this selection.</p>
       : !range || current?.error ? <p role="alert" className="mt-2 text-sm">Compliance unavailable. Verify site time zones, saved records, and the closure calendar.</p>
         : !current ? <p role="status" className="mt-2 text-sm">Loading compliance…</p>
@@ -84,5 +108,7 @@ export default function DashboardCompliance({ locations }) {
               </DashboardSiteCard>
             })}
           </DashboardSiteGrid>}
+    </>}
+    </div>
   </section>
 }
