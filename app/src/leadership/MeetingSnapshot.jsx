@@ -16,7 +16,7 @@ import { meetingRanges } from './meetingModel.js'
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const number = new Intl.NumberFormat('en-US')
-const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms', 'Membership sales', number], ['rpc', 'RPC', money]]
+const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms', 'Membership sales', number], ['rpc', 'RPC', money], ['gr', 'Reviews', number], ['rating', 'Review Rating', number]]
 
 function CapturePeriod({ locations, range, capture, market }) {
   const { profile } = useAuth()

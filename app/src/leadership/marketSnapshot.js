@@ -17,6 +17,8 @@ export const marketColumns = [
   ['comparison', 'vs Plan %', 'percent'],
   ['tw', 'Total Washes'],
   ['members', 'Active Members'],
+  ['gr', 'Reviews'],
+  ['rating', 'Review Rating', 'average'],
   ['growth', 'Members Growth %', 'percent'],
   ['netDaily', 'Net New Daily Members', 'average'],
   ['conversion', 'Conversion Rate', 'percent'],
@@ -37,7 +39,7 @@ export function marketPerformanceRows(sites, range, authority) {
     values.members = availableBalances.length ? sum(availableBalances.map(site => site.members)) : null
     const official = authority && summarizeOfficialPerformance(authority, group.map(site => site.location.id), range)
     const officialKeys = { ...sitePerformanceDvtKeys, retailWashes: 'opp', members: 'members',
-      washRevenue: 'revenue', growth: 'memberGrowthPct', netDaily: 'netNewDaily' }
+      washRevenue: 'revenue', gr: 'gr', rating: 'rating', growth: 'memberGrowthPct', netDaily: 'netNewDaily' }
     if (official) {
       values.comparison = official.revenue.status === 'complete' && report.target > 0
         && report.coverage.target.days === official.revenue.expectedDays
