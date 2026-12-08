@@ -67,7 +67,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         return
       }
       const start = date ? checklistPeriod({ cadence: 'weekly' }, date) : '9999-01-01'
-      const readRows = () => { const query = supabase.from('checklist_submissions').select('*'); return managerPreview ? query.eq('location_id', site) : query }
+      const readRows = () => { const query = supabase.from('checklist_submissions').select('*'); return sharedStatus || managerPreview ? query.eq('location_id', site) : query }
       const results = await Promise.all([
         supabase.from('checklist_templates').select('*'),
         readRows().in('template_key', displayOrder).gte('period_date', start).lte('period_date', date || start).order('created_at'),
@@ -209,16 +209,16 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           </section>
         }))}</div></div>)}
         {!audit && site && <ChecklistOpenWork key={site} locationId={site} onOpen={record => open(null, record)} disabled={busy} />}
-        {admin && !audit && <>
+        {!audit && <>
           <h2 className="tm-checklist-review-heading font-bold text-lg">Checklist submission review</h2>
           <p>Existing records for the selected period, including available weekly carryover. New-policy weekly due dates are shown above; earlier periods retain their original behavior.</p>
-          <ChecklistSubmissionReview key={`operational:${site}:${date}:${user.id}:${managerPreview}`} label="Operational checklist submissions" records={rows.filter(record => !auditKeys.includes(record.template_key))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
-          {rows.some(record => auditKeys.includes(record.template_key)) && <section aria-label="Management audit submission review">
+          <ChecklistSubmissionReview key={`operational:${site}:${date}:${user.id}:${managerPreview}`} label="Operational checklist submissions" records={rows.filter(record => displayOrder.includes(record.template_key) && (admin || (record.location_id === site && record.status === 'submitted')))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
+          {admin && rows.some(record => auditKeys.includes(record.template_key)) && <section aria-label="Management audit submission review">
             <h2 className="tm-checklist-review-heading font-bold text-lg">Management audit submission review</h2>
             <p>Saved audits for the selected calendar month and quarter.</p>
             <ChecklistSubmissionReview key={`audits:${site}:${date}:${user.id}:${managerPreview}`} label="Management audit submissions" showAuditScores records={rows.filter(record => auditKeys.includes(record.template_key))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
           </section>}
-          {!managerPreview && <Link to={`/admin?${new URLSearchParams({ category: 'checklists', ...(site ? { site } : {}) })}`}
+          {admin && !managerPreview && <Link to={`/admin?${new URLSearchParams({ category: 'checklists', ...(site ? { site } : {}) })}`}
             className="inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold">Manage checklist configuration</Link>}
         </>}
       </>}
