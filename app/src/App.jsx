@@ -59,6 +59,13 @@ function ManagerRoute({ children }) {
   return profile.role === 'admin' && !managerPreview ? children : <Navigate to="/" replace />
 }
 
+function ReportsRoute() {
+  const { profile, managerPreview } = useAuth()
+  const allowed = !managerPreview && (profile?.role === 'admin'
+    || (profile?.role === 'store' && profile.is_active === true && !profile.deleted_at))
+  return allowed ? <Reports /> : <Navigate to="/" replace />
+}
+
 function VersionWatcher() {
   const updateAvailable = useVersionCheck()
   return updateAvailable ? <UpdateBanner /> : null
@@ -90,7 +97,7 @@ function AccountApp() {
             />
             <Route
               path="/reports"
-              element={<ProtectedRoute><ManagerRoute><Reports /></ManagerRoute></ProtectedRoute>}
+              element={<ProtectedRoute><ReportsRoute /></ProtectedRoute>}
             />
             <Route
               path="/admin"
@@ -104,7 +111,7 @@ function AccountApp() {
             <Route path="/reports/compliance/area-manager" element={<ProtectedRoute><AreaManagerCompliancePage report /></ProtectedRoute>} />
             <Route path="/am-entry/leadership/compliance" element={<ProtectedRoute><AreaManagerCompliancePage /></ProtectedRoute>} />
             <Route path="/am-entry/leadership" element={<ProtectedRoute><LeadershipWorkspace /></ProtectedRoute>} />
-            <Route path="/pos-performance" element={<ProtectedRoute><ManagerRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/pos-performance" element={<ProtectedRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/monthly-budget" element={<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/official-dvt" element={<ProtectedRoute><ManagerRoute><ImportCenter officialDvt /></ManagerRoute></ProtectedRoute>} />
