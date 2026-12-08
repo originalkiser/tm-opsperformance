@@ -1,5 +1,66 @@
 begin;
 
+create table dvt_private.review_feeds (
+  snapshot_id uuid primary key references dvt_private.snapshots(id),
+  attached_by uuid not null,
+  attached_at timestamptz not null default clock_timestamp(),
+  first_day date not null,
+  last_day date not null,
+  sites jsonb not null
+);
+alter table dvt_private.review_feeds enable row level security;
+revoke all on table dvt_private.review_feeds from public, anon, authenticated;
+
+-- Keep only site-date star counts. The original verified snapshot and its
+-- numeric site-tab records remain immutable.
+create function public.attach_official_dvt_reviews(p_snapshot uuid, p_sha256 text, p_days jsonb)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  snapshot dvt_private.snapshots%rowtype;
+  earliest date;
+  latest_date date;
+  by_site jsonb;
+begin
+  if not coalesce(configuration_private.is_super_admin(auth.uid()), false) then
+    raise exception 'Super Admin access required' using errcode = '42501';
+  end if;
+  select * into snapshot from dvt_private.snapshots s where s.id = p_snapshot for update;
+  if not found or snapshot.sha256 is distinct from p_sha256
+      or not (snapshot.status = 'published' or (snapshot.status = 'staged' and snapshot.actor = auth.uid())) then
+    raise exception 'Review feed must match its authorized workbook snapshot';
+  end if;
+  if jsonb_typeof(p_days) is distinct from 'array' or jsonb_array_length(p_days) not between 1 and 40000 then
+    raise exception 'Invalid review feed size';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_days) day
+    where jsonb_typeof(day->'counts') is distinct from 'array' or jsonb_array_length(day->'counts') <> 5
+      or (day->>'date')::date is null or (day->>'date')::date > snapshot.source_date
+      or not exists (select 1 from dvt_private.snapshot_sites s where s.snapshot_id = p_snapshot and s.site_code = day->>'code')
+      or exists (select 1 from jsonb_array_elements_text(day->'counts') n where n is null or n !~ '^[0-9]{1,6}$')
+  ) or exists (select 1 from jsonb_array_elements(p_days) day group by day->>'code', (day->>'date')::date having count(*) > 1) then
+    raise exception 'Invalid, duplicate, or unmapped review aggregates';
+  end if;
+
+  select min(first_review), max(latest), jsonb_object_agg(site, counts_by_day)
+    into earliest, latest_date, by_site
+  from (
+    select value->>'code' site, min((value->>'date')::date) as first_review,
+      max((value->>'date')::date) latest, jsonb_object_agg(value->>'date', value->'counts') counts_by_day
+    from jsonb_array_elements(p_days) group by value->>'code'
+  ) grouped;
+  insert into dvt_private.review_feeds values (p_snapshot, auth.uid(), clock_timestamp(), earliest, latest_date, by_site)
+    on conflict (snapshot_id) do nothing;
+  if not exists (select 1 from dvt_private.review_feeds f where f.snapshot_id = p_snapshot
+    and f.first_day = earliest and f.last_day = latest_date and f.sites = by_site) then
+    raise exception 'Review feed already exists with different values';
+  end if;
+end;
+$$;
+revoke all on function public.attach_official_dvt_reviews(uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.attach_official_dvt_reviews(uuid, text, jsonb) to authenticated;
+
 create function dvt_private.report_official_metrics(
   p_locations uuid[], p_start date, p_end date, p_enabled boolean, p_company_counts boolean
 ) returns jsonb
@@ -47,6 +108,10 @@ begin
     'sites', case when use_dvt then coalesce((
       select jsonb_agg(jsonb_build_object(
         'location_id', x.location_id,
+        'reviews', case when rf.snapshot_id is not null and (reporting_role <> 'store' or l.id = assigned_location) then
+          jsonb_build_object('start', rf.first_day, 'end', least(rf.last_day, publication.source_date - 1), 'days',
+            coalesce((select jsonb_object_agg(key, value) from jsonb_each(rf.sites->x.site_code)
+              where key between p_start::text and p_end::text), '{}'::jsonb)) end,
         'takeover', case when reporting_role <> 'store' or l.id = assigned_location then x.takeover else p_start + 1 end,
         'cutoff', case when reporting_role <> 'store' or l.id = assigned_location then x.cutoff else p_end end,
         'closed', (reporting_role <> 'store' or l.id = assigned_location) and x.closed_in_workbook, 'completed_through', case when reporting_role <> 'store' or l.id = assigned_location then (
@@ -77,6 +142,7 @@ begin
         ), '[]'::jsonb)
       ) order by x.site_code)
       from dvt_private.snapshot_sites x join public.locations l on l.id = x.location_id
+      left join dvt_private.review_feeds rf on rf.snapshot_id = x.snapshot_id
       cross join lateral (select case when reporting_role <> 'store' or l.id = assigned_location then
         array['T','S','H','F','G','R','CR','CS','CT','CU','BF','CV','CX','CO','CP']
         else array['H','F','G','CR','BF','CV','CO','CP'] end as columns) allowed
