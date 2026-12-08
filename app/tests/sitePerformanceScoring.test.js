@@ -106,7 +106,9 @@ test('missing, stale, provisional and invalid Budget records have numeric scores
   const result = reports(data)
   assertParity(result)
   assert.ok(result.rows.every(r => Number.isInteger(r.rank) && Number.isFinite(r.score)))
-  assert.match(result.site, /Incomplete reporting/)
+  // Table cells no longer carry a status label; the issues stay in the expandable score details.
+  for (const html of [result.budget, result.site]) assert.doesNotMatch(html, /Incomplete reporting/)
+  assert.match(result.site, /missing reporting date/)
   assert.doesNotMatch(result.site, /Provisional preview|Unranked|no official score/)
 })
 
@@ -307,7 +309,6 @@ test('zero-data eligible locations display official 0.0 and a numeric rank in bo
   assert.doesNotMatch(html,/Unranked|Provisional preview|no official score/)
   assert.match(html,/Last entry: None this month/)
   assert.match(html,/Official score: 0.0 \/ 100 · Rank: 1/)
-  assert.match(html,/Incomplete reporting/)
  }
  const siteRows=rowsOf(result.site).filter(row=>plain(row[0]).startsWith('Site '))
  for(const row of siteRows){assert.equal(plain(row[8]),'1');assert.match(plain(row[16]),/^0.0/)}
