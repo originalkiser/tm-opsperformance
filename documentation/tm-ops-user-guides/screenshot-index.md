@@ -27,6 +27,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
 - [Market Meeting agenda desktop](leadership/market-meeting-agenda-desktop.jpg)
 - [GM 1:1 previous commitments desktop](leadership/gm-one-on-one-commitments-desktop.jpg)
+- [Delete a saved meeting draft desktop](leadership/delete-meeting-draft-desktop.jpg)
 
 ### Dashboard
 
