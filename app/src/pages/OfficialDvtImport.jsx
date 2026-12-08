@@ -8,9 +8,18 @@ const easternDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_Yo
 const formatDate = value => new Date(value).toLocaleString()
 const summaryLabels = { received: 'Received', new: 'New', changed: 'Changed', unchanged: 'Unchanged', missing: 'Missing periods', missing_values: 'Missing values' }
 const batchSize = 250
+const syncPhases = { retrieval: 'SharePoint check', validation: 'Validation', publication: 'Publication' }
+const syncOutcomes = { failed: 'Failed', unchanged: 'Unchanged', validated: 'Ready for review', published: 'Published' }
+const syncHistoryWarning = 'TM Ops could not confirm the synchronization history. Refresh to check the latest recorded result.'
 
 async function request(action, payload) {
   const { data, error } = await supabase.rpc('official_dvt_import', { p_action: action, p_request: payload ?? {} })
+  if (error) throw new Error(error.message)
+  return data
+}
+
+async function syncRequest(action, payload = {}) {
+  const { data, error } = await supabase.rpc('official_dvt_sync_attempt', { p_action: action, p_request: payload })
   if (error) throw new Error(error.message)
   return data
 }
@@ -19,6 +28,8 @@ export default function OfficialDvtImport() {
   const [file, setFile] = useState(null)
   const [sourceTime, setSourceTime] = useState('')
   const [status, setStatus] = useState(null)
+  const [syncStatus, setSyncStatus] = useState(null)
+  const [syncWarning, setSyncWarning] = useState('')
   const [preview, setPreview] = useState(null)
   const [acceptedMissing, setAcceptedMissing] = useState(false)
   const [rollback, setRollback] = useState('')
@@ -34,6 +45,8 @@ export default function OfficialDvtImport() {
     let active = true
     request('status').then(data => { if (active) setStatus(data) })
       .catch(failure => { if (active) setError(failure.message) })
+    syncRequest('status').then(data => { if (active) setSyncStatus(data) })
+      .catch(() => { if (active) setSyncWarning(syncHistoryWarning) })
     return () => { active = false }
   }, [])
 
@@ -45,11 +58,55 @@ export default function OfficialDvtImport() {
     finally { setBusy('') }
   }
 
+  async function refreshSyncStatus() {
+    try {
+      setSyncStatus(await syncRequest('status'))
+      setSyncWarning('')
+    } catch {
+      setSyncWarning(syncHistoryWarning)
+    }
+  }
+
+  async function tracked(phase, source_at, action) {
+    const { id } = await syncRequest('start', { phase, source_at })
+    let result
+    try {
+      result = await action()
+    } catch (failure) {
+      try {
+        await syncRequest('finish', { id, outcome: 'failed' })
+        await refreshSyncStatus()
+      } catch {
+        setSyncWarning(syncHistoryWarning)
+      }
+      throw failure
+    }
+    try {
+      await syncRequest('finish', { id, ...result })
+      await refreshSyncStatus()
+    } catch {
+      setSyncWarning(syncHistoryWarning)
+    }
+  }
+
+  const checkedTime = new Date(sourceTime)
+  const validSourceTime = Number.isFinite(+checkedTime) && checkedTime <= new Date()
+  const newestTime = syncStatus?.newest_source_at
+  const sameOrOlder = !!newestTime && validSourceTime && checkedTime <= new Date(newestTime)
+
+  async function recordCheck(outcome) {
+    await run('Recording SharePoint check…', async () => {
+      await syncRequest('retrieval', { outcome, source_at: validSourceTime ? checkedTime.toISOString() : null })
+      await refreshSyncStatus()
+      setMessage(outcome === 'unchanged' ? 'No newer workbook to import.' : 'SharePoint retrieval failure recorded.')
+    })
+  }
+
   async function prepare(event) {
     event.preventDefault()
-    await run('Reading workbook…', async () => {
-      const publishedAt = new Date(sourceTime)
-      if (!file || !Number.isFinite(+publishedAt) || publishedAt > new Date()) throw new Error('Choose a workbook and enter its published date and time.')
+    if (!file || !validSourceTime) return
+    const publishedAt = checkedTime
+    await run('Reading workbook…', () => tracked('validation', publishedAt.toISOString(), async () => {
       const parts = Object.fromEntries(easternDate.formatToParts(publishedAt).map(({ type, value }) => [type, value]))
       const sourceDate = [parts.year, parts.month, parts.day].join('-')
       const { parseDvtWorkbook } = await import('../utils/dvtWorkbook')
@@ -67,7 +124,7 @@ export default function OfficialDvtImport() {
       if (reviewError) throw new Error(reviewError.message)
       if (draft.duplicate) {
         setMessage('Review aggregates verified for this published workbook. Existing site records and publication history are intact.')
-        return
+        return { outcome: 'unchanged', snapshot: draft.id }
       }
       for (const [index, site] of workbook.sites.entries()) {
         setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)
@@ -76,8 +133,9 @@ export default function OfficialDvtImport() {
         }
       }
       setAcceptedMissing(false)
-      setPreview({ id: draft.id, ...await request('preview', { id: draft.id }) })
-    })
+      setPreview({ id: draft.id, sourceAt: publishedAt.toISOString(), ...await request('preview', { id: draft.id }) })
+      return { outcome: 'validated', snapshot: draft.id }
+    }))
   }
 
   const hasMissing = Boolean(preview?.missing || preview?.missing_values)
@@ -88,18 +146,27 @@ export default function OfficialDvtImport() {
   return <div className="space-y-3">
     <section className={section}>
       <h2 className="text-lg font-bold">Official DVT</h2>
-      <p>Save a local copy of the company workbook in Excel. Select the .xlsx file and enter the published version’s timestamp in your local time.</p>
+      <p>In SharePoint, open <strong>Version history</strong> for the DVT workbook. Compare the latest version’s timestamp with TM Ops before downloading. For a newer version, use SharePoint <strong>Download</strong> or desktop Excel <strong>Save a Copy</strong>.</p>
+      {newestTime && <p>Newest published source: <time dateTime={newestTime}>{formatDate(newestTime)}</time></p>}
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1">DVT workbook
-          <input className={field} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
-            onChange={event => setFile(event.target.files[0] ?? null)} />
-        </label>
         <label className="grid gap-1">Published date and time
-          <input className={field} type="datetime-local" required value={sourceTime} disabled={!!busy || !!preview}
+          <input className={field} type="datetime-local" step="1" required value={sourceTime} disabled={!!busy || !!preview}
             onChange={event => setSourceTime(event.target.value)} />
         </label>
-        <button className={button} disabled={!!busy || !!preview || !file || !sourceTime || !status?.roster?.length}>Validate workbook</button>
+        <label className="grid min-w-0 max-w-full gap-1">DVT workbook
+          <input className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
+            onChange={event => setFile(event.target.files[0] ?? null)} />
+        </label>
+        <button className={button} disabled={!!busy || !!preview || !file || !validSourceTime || !status?.roster?.length}>Validate workbook</button>
       </form>
+      <p className="text-sm">Use the source version’s timestamp converted to your local time. The importer checks the workbook hash and includes ratings and reviews.</p>
+      <div className="flex flex-wrap gap-2">
+        {sameOrOlder && <button type="button" className={button} disabled={!!busy || !!preview}
+          onClick={() => recordCheck('unchanged')}>Record no newer version</button>}
+        <button type="button" className={button} disabled={!!busy || !!preview}
+          onClick={() => recordCheck('failed')}>Record retrieval failure</button>
+      </div>
+      {sameOrOlder && <p>The source timestamp is already covered. Download only if you need to verify the existing workbook or attach its review data.</p>}
       <p role="status">{busy || message}</p>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
     </section>
@@ -117,10 +184,13 @@ export default function OfficialDvtImport() {
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={!!busy || (hasMissing && !acceptedMissing)}
           onClick={() => run('Publishing snapshot…', async () => {
-            await request('publish', { id: preview.id, baseline: preview.baseline, allow_missing: acceptedMissing })
-            setPreview(null)
+            await tracked('publication', preview.sourceAt, async () => {
+              await request('publish', { id: preview.id, baseline: preview.baseline, allow_missing: acceptedMissing })
+              setPreview(null)
+              setMessage('DVT snapshot published in the data layer.')
+              return { outcome: 'published', snapshot: preview.id }
+            })
             setStatus(await request('status'))
-            setMessage('DVT snapshot published in the data layer.')
           })}>Publish snapshot</button>
         <button className={button} disabled={!!busy} onClick={() => run('Discarding staged import…', async () => {
           await request('abandon', { id: preview.id })
@@ -128,6 +198,22 @@ export default function OfficialDvtImport() {
         })}>Discard staged import</button>
       </div>
     </section>}
+    <section className={section}>
+      <h3 className="font-bold">Synchronization status</h3>
+      {syncWarning && <p role="alert">{syncWarning}</p>}
+      {syncStatus?.active && <p>
+        Active source {formatDate(syncStatus.active.source_at)} · Activated {formatDate(syncStatus.active.published_at)}
+        {' · '}{syncStatus.active.review_last_day
+          ? `Ratings and reviews: ${syncStatus.active.review_first_day} to ${syncStatus.active.review_last_day}`
+          : 'Ratings and reviews unavailable'}
+      </p>}
+      {syncStatus && (syncStatus.attempts.length
+        ? <ul className="space-y-1 text-sm">{syncStatus.attempts.map(attempt => <li key={attempt.id}>
+          {formatDate(attempt.finished_at ?? attempt.started_at)} · {syncPhases[attempt.phase]} · {syncOutcomes[attempt.outcome] ?? 'No result recorded'}
+          {attempt.source_at && ` · Source ${formatDate(attempt.source_at)}`}
+        </li>)}</ul>
+        : <p>No synchronization attempts recorded.</p>)}
+    </section>
     <section className={section}>
       <h3 className="font-bold">Location freshness and coverage</h3>
       {!status?.current ? <p>{status ? 'No published DVT snapshots.' : 'DVT snapshot status is unavailable.'}</p> :

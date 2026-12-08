@@ -4,6 +4,8 @@
 
 ## Site Performance
 
+When Official DVT reporting is enabled, the active publication supplies supported completed revenue, washes, memberships, conversion, membership sales P-Mix, ratings, and reviews. Reports display missing and provisional coverage separately. Employee attribution, intraday activity, assigned operating goals, and metrics outside the DVT use their established sources. The POS and Budget Tracker rules below describe legacy reporting and metrics outside the official workbook.
+
 | Metrics | Calculation and source |
 |---|---|
 | Total Washes, Member Washes, Memberships Sold | DRB completed site metrics use saved GSRs. ARM Plans Sold supplies membership sales. Other Budget-enabled sites use the Budget Tracking checkpoint or dated entries. |
@@ -56,4 +58,4 @@ An open business date or source evidence of a partial cutoff keeps the workbook 
 
 Micrologic daily and MTD financial imports classify blank Unlimited Signup lines with a printed $40 unit price as Best. Beaches USA House Acct remains in the financial source and its redemptions count as member washes. Its signups do not enter membership sales, conversion, sold P-Mix, or employee credit. Its redemptions are Non-Tier for redemption P-Mix.
 
-Validated imported POS financial data (DRB GSR and Micrologic financial reports) is authoritative throughout TM Ops for every comparable metric it supplies, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
+Validated imported POS financial data (DRB GSR and Micrologic financial reports) is the preferred source for comparable legacy metrics, including valid zeros. Use the newest compatible MTD checkpoint, then daily POS data for uncovered dates. Use manual Budget Tracker or Daily Log values only where the metric has no authoritative source for that interval. Keep provisional values out of completed-only scoring, preserve finalized snapshots, and never derive employee credit or daily breakdowns from a cumulative site report.
