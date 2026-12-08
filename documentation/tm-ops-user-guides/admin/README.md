@@ -169,3 +169,7 @@ In a GM 1:1, expand the supporting report under a question to stay in the meetin
 ### Delete a saved meeting draft
 
 Authorized leadership users can select **Delete Draft** next to **Resume draft** in the meeting list or next to **Back to workspace** in the saved draft. Choose **Cancel** to keep the draft. Confirm **Delete Draft** to permanently remove the draft and its saved notes and action items. The workspace returns to the same week and meeting category. Completed meetings, published briefings, and commitments carried forward from earlier meetings remain available.
+
+## Store Manager reporting access
+
+Active Store Managers can compare company site-level metrics in **Reports → Site Performance**. Submitted operational checklist review is limited to their assigned site. Admin report, correction, and configuration permissions follow the existing rules.
