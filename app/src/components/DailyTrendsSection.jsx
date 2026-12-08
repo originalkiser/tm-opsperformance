@@ -35,7 +35,7 @@ export default function DailyTrendsSection({ logs, dark, locations, selected, on
         return { label: `${d.getMonth() + 1}/${d.getDate()}`,
           tw: official ? actual?.tw.value ?? null : tw,
           mw: official ? actual?.mw.value ?? null : mw,
-          ms: official ? actual?.ms.value ?? null : ms, gr: rows.length ? gr : null,
+          ms: official ? actual?.ms.value ?? null : ms, gr: official ? actual?.gr.value ?? null : rows.length ? gr : null,
           conversion: official ? actual?.conversion.value == null ? null : 100 * actual.conversion.value : convN,
           pmix: official ? actual?.p_mix.value == null ? null : 100 * actual.p_mix.value : rows.length ? pmixN : null }
 

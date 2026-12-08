@@ -64,7 +64,7 @@ export default function SiteMetricTable({ data, locations, dateRange, title = 'S
   return <>
     {official && <p className="mb-2 text-xs">Official DVT · {new Date(official.source_at).toLocaleString()} · Completed business dates through {period.end}</p>}
     {!official && <ProvisionalMtd rows={source.provisionalCheckpoints} locations={locations} />}
-    <PerformanceTable source={official ? { ...source, dvt: official } : source} locations={locations} dateRange={official ? period : dateRange} title={title} netMembers={netMembers} tableId={tableId} />
+    <PerformanceTable source={official ? { ...source, dvt: official, keepCompanyGoogleReviews: companyRead } : source} locations={locations} dateRange={official ? period : dateRange} title={title} netMembers={netMembers} tableId={tableId} />
   </>
 }
 
@@ -73,6 +73,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const { user, profile } = useAuth()
   const consolidated = !!source.sites
   const official = source.dvt
+  const keepCompanyGoogleReviews = source.keepCompanyGoogleReviews
   const preferences = useKpiTablePreferences(tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
     consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
   const { config, update, reset } = preferences
@@ -93,6 +94,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const allColumns = official ? columnsForSource.map(column => {
     if (['score', 'rank'].includes(column.key)) return column
     if (column.key === 'memberRevenue') return { ...column, label: 'Recurring Revenue' }
+    if (column.key === 'rating') return { ...column, label: 'Review Rating', budget: false, filterDecimals: 2 }
+    if (column.key === 'gr') return keepCompanyGoogleReviews ? column : { ...column, label: 'Reviews' }
     if (column.key === 'members') return { ...column, budget: false, label: 'Active Members' }
     if (['conversion', 'p_mix'].includes(column.key)) return { ...column, ratio: true }
     if (dashboard && column.key === 'opp') return { ...column, label: 'Conversion Opportunities' }
@@ -143,7 +146,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         missing: false,
       } : {}),
       ...(dvt ? {
-        ...Object.fromEntries(Object.entries(dvt).map(([key, metric]) => [key, metric.value])),
+        ...Object.fromEntries(Object.entries(dvt).filter(([key]) => key !== 'gr' || !keepCompanyGoogleReviews).map(([key, metric]) => [key, metric.value])),
         ...(dashboard ? { opp: dvt.opportunities.value, missing: false } : {}),
         dvt, dvtGoal, dvtTarget, dvtThrough: dvtSite?.completed_through,
       } : {}),
@@ -188,7 +191,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
       coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
       ...(dvt ? {
-        ...Object.fromEntries(Object.entries(dvt).map(([key, metric]) => [key, metric.value])),
+        ...Object.fromEntries(Object.entries(dvt).filter(([key]) => key !== 'gr' || !keepCompanyGoogleReviews).map(([key, metric]) => [key, metric.value])),
         ...(dashboard ? { opp: dvt.opportunities.value, missing: false } : {}),
         dvt, dvtThrough: selected.map(row => row.dvtThrough).filter(Boolean).sort().at(-1),
       } : {}),
@@ -199,7 +202,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const totals = summarize(rows), filteredTotals = summarize(displayedRows)
   const fullLabel = official ? (filtered ? 'Full-data totals' : 'Totals') : filtered ? (incomplete ? 'Full-data provisional subtotal' : 'Full-data totals') : incomplete ? 'Provisional subtotal' : 'Totals'
   const filteredLabel = !official && filteredTotals.incomplete ? 'Filtered provisional subtotal' : 'Filtered subtotal'
-  const isSelectedMetric = c => official && (Object.hasOwn(sitePerformanceDvtKeys, c.key) || c.key === 'nm') || consolidated && !c.budget && c.key !== 'name' && (c.key !== 'nm' || official) || dashboardRevenue && c.key === 'revenue'
+  const isSelectedMetric = c => official && (!keepCompanyGoogleReviews || c.key !== 'gr') && (Object.hasOwn(sitePerformanceDvtKeys, c.key) || ['nm', 'gr', 'rating'].includes(c.key)) || consolidated && !c.budget && c.key !== 'name' && (c.key !== 'nm' || official) || dashboardRevenue && c.key === 'revenue'
   const coverageLabel = (row, key) => {
     if (row.dvt?.[key]) return dvtMetricCoverage(row.dvt[dashboard && key === 'opp' ? 'opportunities' : key], ['conversion', 'p_mix'].includes(key) ? pct1 : String)
     const coverage = row.coverage?.[key]
@@ -227,7 +230,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       ...(isSelectedMetric(c) && (summary.dvt?.[c.key] || summary.coverage[c.key])
         ? [{ key: c.key, label: c.label + ' coverage', exportType: 'text', coverageField: true }] : []),
       ...(c.key === 'nm' ? [{ key: 'netThrough', label: 'Net Members through', exportType: 'text' }] : []),
-      ...(consolidated && c.key === 'gr' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
+      ...(consolidated && !official && c.key === 'gr' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
     ])
     if (official) fields.push(
       { key: 'dvtPublished', label: 'Official DVT publication', exportType: 'text' },
@@ -260,13 +263,13 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
     const fallback = coverage?.sources.some(source => /Budget Tracker|Daily Log/.test(source) && c.key !== 'target')
-    const title = c.key === 'gr' && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
+    const title = c.key === 'gr' && !official && row.site?.reviewThrough ? `Budget Tracker MTD reviews through ${row.site.reviewThrough}`
       : c.key === 'seller' && row.leader
       ? `${row.leader.verified}/${row.site.expected} supported attribution days · ${row.leader.unresolved} unresolved attributions`
-      : c.key === 'gr' && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
+      : c.key === 'gr' && !official && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
     return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={title}
       className={`${cls} text-center dark:text-tm-dark-text`}>
-      {selectedValue(row, c)}{c.key === 'gr' && row.site?.reviewThrough &&
+      {selectedValue(row, c)}{c.key === 'gr' && !official && row.site?.reviewThrough &&
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
       {officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
         <div className="text-xs font-normal text-[var(--tm-muted)]">

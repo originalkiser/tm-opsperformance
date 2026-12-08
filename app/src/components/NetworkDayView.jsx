@@ -189,7 +189,7 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, offici
     totGR: dailyTotals.gr, pMix: dailyTotals.p_mix || '—', conv: dailyTotals.conversion || '—' }
     : hasData ? shopStats(rows, location.opportunities_formula) : null
   const membership = official?.nm ?? net
-  const stats = official ? { ...legacy, totTW: official.tw.value, totMW: official.mw.value, totMS: official.ms.value,
+  const stats = official ? { ...legacy, totTW: official.tw.value, totMW: official.mw.value, totMS: official.ms.value, totGR: official.gr.value,
     pMix: official.p_mix.value == null ? '—' : `${(100 * official.p_mix.value).toFixed(1)}%`,
     conv: official.conversion.value == null ? '—' : `${(100 * official.conversion.value).toFixed(1)}%` } : legacy
   const thresholds = location.metric_thresholds
@@ -203,7 +203,7 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, offici
     { label: 'Total Washes',  value: stats?.totTW?.toLocaleString() ?? '—' },
     { label: 'Member Washes', value: stats?.totMW?.toLocaleString() ?? '—' },
     { label: 'Memberships',   value: stats?.totMS?.toLocaleString() ?? '—' },
-    { label: 'Google',        value: fmtNum(stats?.totGR)  || '—' },
+    { label: official ? 'Reviews' : 'Google',        value: fmtNum(stats?.totGR)  || '—' },
     { label: 'P-Mix', value: stats?.pMix ?? '—', textCls: pmixTextCls(stats?.pMix, thresholds) },
     { label: 'Conv',  value: stats?.conv ?? '—', textCls: convTextCls(stats?.conv, thresholds) },
   ]

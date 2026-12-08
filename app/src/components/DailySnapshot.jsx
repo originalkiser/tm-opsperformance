@@ -51,7 +51,7 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
   const latest    = shopTotals(rows)
   const totTW     = dvt ? dvt.tw.value : selected ? selected.tw : toInt(latest?.total_washes)
   const totMW     = dvt ? dvt.mw.value : selected ? selected.mw : toInt(latest?.member_washes)
-  const totGR     = toInt(latest?.google_reviews)
+  const totGR     = dvt ? dvt.gr.value : toInt(latest?.google_reviews)
   const totBasic  = toInt(latest?.basic)
   const totGood   = toInt(latest?.good)
   const totBetter = toInt(latest?.better)
@@ -187,7 +187,7 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
       { label: 'Total Washes',     value: dvt ? totTW?.toLocaleString() ?? '—' : fmtNum(totTW) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
       { label: 'Member Washes',    value: dvt ? totMW?.toLocaleString() ?? '—' : fmtNum(totMW) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
       { label: 'Memberships Sold', value: dvt ? totMS?.toLocaleString() ?? '—' : fmtNum(totMS) || (selected ? '0' : '—'), bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
-      { label: 'Google Reviews',   value: fmtNum(totGR)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
+      { label: dvt ? 'Reviews' : 'Google Reviews',   value: fmtNum(totGR)  || '—', bg: C.tealLight,      bdr: C.tealBorder,      fg: C.tealText          },
       { label: 'Conversion',       value: totConv,        bg: convBg(totConv),  bdr: convBdr(totConv),  fg: convFg(totConv)     },
       { label: 'P-Mix',            value: totPmix,        bg: pmixBg(totPmix),  bdr: pmixBdr(totPmix),  fg: pmixFg(totPmix)    },
     ]
@@ -343,7 +343,7 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
             { label: 'Total Washes',     value: dvt ? totTW?.toLocaleString() ?? '—' : fmtNum(totTW) || (selected ? '0' : '—') },
             { label: 'Member Washes',    value: dvt ? totMW?.toLocaleString() ?? '—' : fmtNum(totMW) || (selected ? '0' : '—') },
             { label: 'Memberships Sold', value: dvt ? totMS?.toLocaleString() ?? '—' : fmtNum(totMS) || (selected ? '0' : '—') },
-            { label: 'Google Reviews',   value: fmtNum(totGR)  || '—' },
+            { label: dvt ? 'Reviews' : 'Google Reviews',   value: fmtNum(totGR)  || '—' },
             { label: 'Conversion',       value: totConv, metricCls: convCls(totConv, metricThresholds) },
             { label: 'P-Mix',            value: totPmix, metricCls: pmixCls(totPmix, metricThresholds) },
           ].map(({ label, value, metricCls }) => (

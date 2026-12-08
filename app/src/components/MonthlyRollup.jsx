@@ -223,7 +223,7 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
 
   const CountTable = ({ title, accentClass, field }) => {
     const empCellVal  = (d, emp) => deltaVal(getEmpDayTotal(d, emp), field)
-    const dvtKey = { total_washes: 'tw', member_washes: 'mw', memberships_sold: 'ms' }[field]
+    const dvtKey = { total_washes: 'tw', member_washes: 'mw', memberships_sold: 'ms', google_reviews: 'gr' }[field]
     const shopCellVal = (d) => dvt && dvtKey ? dvtDays.get(d)?.[dvtKey].value ?? null : source.active && getDayShopRow(d)?.[field] == null && (authoritative || !getDayShopRow(d)) ? null : shopVal(getDayShopRow(d), field)
     const empColTotal = (emp)    => activeDays.reduce((s, d) => s + empCellVal(d, emp), 0)
     const grandTotal = dvt && dvtKey ? dvt[dvtKey].value : authoritative

@@ -118,11 +118,11 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
       return {
         ...raw,
         count:      n,
-        tw, mw, ms,
+        tw, mw, ms, gr: official ? official.gr.value : raw.gr,
         avgTw:      avg(tw, official?.tw),
         avgMw:      avg(mw, official?.mw),
         avgMs:      avg(ms, official?.ms),
-        avgGr:      raw.gr == null ? null : Math.round(raw.gr / n),
+        avgGr:      avg(official ? official.gr.value : raw.gr, official?.gr),
         p_mix: official ? pmix == null ? '' : pmix.toFixed(1) + '%' : ratios.p_mix, conversion: official ? conversion == null ? '' : conversion.toFixed(1) + '%' : ratios.conversion, pmixN: pmix, convN: conversion,
       }
     }
