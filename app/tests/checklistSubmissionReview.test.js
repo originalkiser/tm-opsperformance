@@ -35,16 +35,17 @@ test('empty result has no invented locations; unknown metadata retains accessibl
  const h=fixture({records:[record('x','unknown','submitted')]});assert.match(text(buttons(h).at(-1)),/Unknown site.*1 record · 1 submitted/);h.unmount()
 })
 
-test('page keeps operational/audit records separate and review UI Admin-only',async()=>{
+test('page exposes only assigned-site submitted operational checklists to Store Managers',async()=>{
  const {checklistPeriod,completionStatus}=await import('../src/utils/checklistRules.js')
  const {legacyWeeklyPeriods}=await import('./helpers/weeklyDeadlineFixture.js')
  for(const role of ['admin','store']){
-  const saved=[{...record('op','a','submitted'),template_key:'opening',period_date:'2026-11-16'},{...record('audit','a','submitted'),template_key:'monthly_site_assessment',period_date:'2026-11-01'}]
+  const saved=[{...record('op','a','submitted'),template_key:'opening',period_date:'2026-11-16'},{...record('audit','a','submitted'),template_key:'monthly_site_assessment',period_date:'2026-11-01'},{...record('draft','a','draft'),template_key:'midday'},{...record('other','b','submitted'),template_key:'closing'}]
   const calls=[];const client={async rpc(name,args){calls.push(name);if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};return {data:name==='checklist_weekly_periods'?legacyWeeklyPeriods(args):{can_edit_templates:false}}},from(table){let keys=[];return {select(){return this},in(_key,value){keys=value;return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:table==='checklist_templates'?[]:saved.filter(row=>keys.includes(row.template_key))}).then(resolve)}}}}
   const h=locationHelpHarness('pages/ManagerChecklists',{useAuth:()=>({user:{id:'fictional'},profile:{role,is_active:true},locations:[{...locations[0],timezone:'America/New_York'}]}),supabase:client,checklistPeriod,completionStatus,localChecklistDate:()=> '2026-11-16',NavBar:()=>null,Link:()=>null,ChecklistOpenWork:()=>null,ChecklistAccessForm:()=>null})
   await h.flush();const sections=h.all(n=>['Operational checklist submissions','Management audit submissions'].includes(n.props?.label))
-  assert.equal(sections.length,role==='admin'?2:0)
-  if(role==='admin'){assert.deepEqual(sections[0].props.records.map(r=>r.id),['op']);assert.deepEqual(sections[1].props.records.map(r=>r.id),['audit']);await sections[0].props.onOpen(saved[0]);await h.flush();assert.equal(h.find(n=>n.props?.initial===saved[0])?.props.initial,saved[0])}
+  assert.equal(sections.length,role==='admin'?2:1)
+  assert.deepEqual(sections[0].props.records.map(r=>r.id),role==='admin'?['op','draft','other']:['op'])
+  if(role==='admin'){assert.deepEqual(sections[1].props.records.map(r=>r.id),['audit']);await sections[0].props.onOpen(saved[0]);await h.flush();assert.equal(h.find(n=>n.props?.initial===saved[0])?.props.initial,saved[0])}
   assert.ok(calls.every(name=>['configuration_capabilities','checklist_weekly_periods','checklist_occurrence_status'].includes(name)));h.unmount()
  }
 })
