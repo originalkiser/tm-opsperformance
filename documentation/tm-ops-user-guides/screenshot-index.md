@@ -25,6 +25,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Friday market performance and checklist compliance desktop](leadership/friday-market-performance-desktop.jpg)
 - [Leadership accountability desktop](leadership/accountability-desktop.jpg)
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
+- [Market Meeting agenda desktop](leadership/market-meeting-agenda-desktop.jpg)
+- [GM 1:1 previous commitments desktop](leadership/gm-one-on-one-commitments-desktop.jpg)
 
 ### Dashboard
 
