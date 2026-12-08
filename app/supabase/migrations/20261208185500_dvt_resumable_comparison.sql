@@ -121,6 +121,21 @@ begin
     return case when found then jsonb_build_object('id',snapshot.id,'source_at',snapshot.source_at,'file_name',snapshot.file_name) else null end;
   end if;
 
+  if p_action = 'overview' then
+    return jsonb_build_object(
+      'current',current_id,
+      'published_at',(select max(published_at) from dvt_private.snapshots where status='published'),
+      'completed_date',(select max(x.cutoff) from dvt_private.snapshot_sites x
+         join public.locations l on l.id=x.location_id
+         where x.snapshot_id=current_id and not coalesce(l.exclude_from_reporting,false) and not x.closed_in_workbook),
+      'roster',coalesce(to_jsonb(expected_codes),'[]'::jsonb),
+      'history',coalesce((select jsonb_agg(to_jsonb(h) order by h.id desc) from (
+        select p.id,p.action,p.reason,p.occurred_at,p.snapshot_id,s.source_at,s.file_name
+        from dvt_private.publication_history p join dvt_private.snapshots s on s.id=p.snapshot_id
+        order by p.id desc limit 30
+      ) h),'[]'::jsonb));
+  end if;
+
   if p_action = 'status' then
     return jsonb_build_object('roster', coalesce(to_jsonb(expected_codes), '[]'::jsonb), 'current', current_id, 'history', coalesce((
       select jsonb_agg(to_jsonb(h) order by h.id desc) from (
