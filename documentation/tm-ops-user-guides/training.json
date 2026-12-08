@@ -242,9 +242,9 @@
     ],
     "steps": [
       "Open Import Center and choose Official DVT.",
-      "Compare SharePoint Version history with Newest published source. Download a local copy when SharePoint has a newer version.",
-      "Select the copy and validate. TM Ops reads the source timestamp from the workbook. Review changes and omissions before publishing site metrics, ratings, and reviews together.",
-      "Review Synchronization status, site coverage, and Publication history."
+      "Choose the downloaded Excel workbook and select Import DVT.",
+      "Watch the import progress and verify the latest completed business date. Review omissions only if prompted.",
+      "Expand Publication history and administration to review prior publications or restore an earlier snapshot."
     ],
     "image": "admin/import-center/official-dvt-desktop.jpg",
     "alt": "Official DVT synchronization and coverage using synthetic data.",

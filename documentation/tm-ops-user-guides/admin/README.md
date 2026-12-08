@@ -49,17 +49,9 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 
 ## Official DVT workbook imports
 
-Open **Import Center → Official DVT** with an active Super Admin account. In the authenticated Edge window, open the company DVT’s **Version history** from its SharePoint file menu. Compare the latest timestamp with **Newest published source** in TM Ops. If the timestamp is already covered, use **Record no newer version**. Otherwise, use **Download** in SharePoint and select the .xlsx copy. TM Ops reads the timestamp saved inside the workbook. If the workbook has no valid timestamp, download a fresh copy from SharePoint. Use **Record retrieval failure** if you could not get the copy.
+Open **Import Center → Official DVT** with an active Super Admin account. Select the downloaded Excel workbook and choose **Import DVT**. TM Ops reads the timestamp, validates the workbook, and publishes it when validation passes. If an import was interrupted after staging, choose **Import DVT** to continue with the staged workbook. If TM Ops reports omissions, review them before accepting the missing data.
 
-Select **Validate workbook**. TM Ops checks the file hash and stages the site metrics and review feed together. Review new, changed, unchanged and missing periods and any removed metric values. The importer stops on unexpected layouts and unresolved location matches. If omissions are expected, acknowledge them before you **Publish snapshot**. Use **Discard staged import** if the file or totals are wrong. Publishing changes the active DVT copy in its own data layer.
-
-**Synchronization status** shows the active source timestamp, review coverage and recent results. An unsuccessful attempt leaves reporting on the active publication. Review each site's workbook cutoff and days with both washes and revenue under **Location freshness and coverage**. Monthly figures are shown separately. A provisional row is a current-day row or a row after the site cutoff. **Grain pending** counts historical rows held for a daily versus monthly decision. **Publication history** lists source versions, and **Restore snapshot** requires an earlier snapshot and a rollback reason.
-
-Before the first import, use **Initialize DVT roster** with the approved company site list. Enter one site number per line and add ,historical after a closed site with no TM Ops location. Include a reason for the initial approval.
-
-Before importing a workbook that includes a new acquisition, confirm it already exists as a uniquely mapped TM Ops location. Under **Approved DVT roster**, enter the four-digit site number and a reason, then select **Approve DVT site**. The next workbook must match the updated roster.
-
-Where Official DVT reporting is enabled, supported completed metrics use the active publication. Live activity, employee attribution, manager entries, goals, permissions, compliance and audit workflows continue to use their established sources.
+The tab shows the latest successful import and completed business date. Expand **Publication history and administration** to see prior publications, restore a snapshot, or manage the approved site roster.
 
 ## Import Center and correction workflows
 
