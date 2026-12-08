@@ -120,3 +120,17 @@ test('conversion uses published daily values and matched period counts; membersh
   assert.equal(period.memberGrowthPct.value, 0.04)
   assert.equal(combineSitePerformanceDvtMetrics([day, period]).conversion.value, 9 / 28)
 })
+
+
+test('review counts are zero only inside the retained period and ratings weight every review', () => {
+  const feed = (days) => ({ start: '2024-06-01', end: '2024-06-02', days })
+  const a = { ...site([]), reviews: feed({ '2024-06-01': [1, 0, 0, 0, 2] }) }
+  const b = { ...site([]), reviews: feed({ '2024-06-02': [0, 0, 0, 0, 1] }) }
+  const period = range('2024-06-01', '2024-06-02')
+  const stats = combineSitePerformanceDvtMetrics([a,b].map(s => sitePerformanceDvtMetrics(s, period)))
+  assert.equal(stats.gr.value, 4)
+  assert.equal(stats.rating.value, 4)
+  assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).gr.value, 0)
+  assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).rating.value, null)
+  assert.equal(sitePerformanceDvtMetrics(a, range('2024-05-31')).gr.value, null)
+})
