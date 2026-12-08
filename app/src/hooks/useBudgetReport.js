@@ -11,9 +11,9 @@ import { buildBudgetReportRows } from '../utils/budgetReportRows.js'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 
 // Filters affect display, never the competitive pool. No partial/failed reads.
-export default function useBudgetReport(locations, reportingDate) {
+export default function useBudgetReport(locations, reportingDate, storeReporting = false) {
   const ids = locations.filter(l => l.show_budget_tracking && !l.exclude_from_reporting).map(l => l.id).sort().join(',')
-  const key = `${ids}:${reportingDate}`
+  const key = `${ids}:${reportingDate}:${storeReporting}`
   const [state, setState] = useState({ key: null, targets: [], entries: [], balances: [], dailyGoals: [], goalError: '', error: '' })
   const reload = useRef(() => {})
   useEffect(() => {
@@ -23,7 +23,9 @@ export default function useBudgetReport(locations, reportingDate) {
       try {
         const locIds = ids ? ids.split(',') : []
         const [targetResult, entries, balances, goals, checkpoints, records, authority] = locIds.length && reportingDate ? await Promise.all([
-          supabase.from('budget_targets').select('*').in('location_id', locIds).eq('target_month', budgetMonthStart(reportingDate)),
+          storeReporting
+            ? supabase.rpc('site_performance_goals', { p_locations: locIds, p_month: budgetMonthStart(reportingDate) })
+            : supabase.from('budget_targets').select('*').in('location_id', locIds).eq('target_month', budgetMonthStart(reportingDate)),
           fetchRevenueEntries(supabase, locIds, reportingDate),
           fetchStartingBalances(supabase, locIds, reportingDate),
           fetchDailyRevenueGoals(supabase, locIds, reportingDate)
@@ -59,17 +61,6 @@ export default function useBudgetReport(locations, reportingDate) {
         if (active && request === generation) setState({ key, targets: targetResult.data || [], entries, balances, dailyGoals: goals.data, goalError: [goals.error, checkpoints.error, records.error].filter(Boolean).join(' '),
           financialMtd, financialDaily, error: '' })
       } catch {
-        if (authority?.enabled) {
-          const start = budgetMonthStart(reportingDate)
-          for (const id of locIds) {
-            const site = authority.byId.get(id)
-            const apply = (map, range) => map.set(id, {
-              ...map.get(id), dvt: sitePerformanceDvtMetrics(site, range),
-            })
-            apply(financialMtd, { start, end })
-            apply(financialDaily, { start: end, end })
-          }
-        }
         if (active && request === generation) setState({ key, targets: [], entries: [], balances: [], dailyGoals: [], goalError: '', error: 'Unable to load the report. Revenue totals and pace are unavailable; please reload.' })
       }
     }

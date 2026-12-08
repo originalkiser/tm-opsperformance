@@ -12,6 +12,7 @@ import TmLoader from '../components/TmLoader'
 import DateSelector, { fmtDateRange, loadSavedDateRange, saveDateRange } from '../components/DateSelector'
 import { MarketMultiSelect, ShopMultiSelect } from '../components/FilterControls'
 import NetworkDayView from '../components/NetworkDayView'
+import { loadCompanyReportingLocations } from '../utils/dashboardMtdRead'
 import SitePerformanceReport from '../components/SitePerformanceReport'
 import TeamSalesTable from '../components/TeamSalesTable'
 import DailyTrendsSection from '../components/DailyTrendsSection'
@@ -249,9 +250,26 @@ export default function Reports() {
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
-  const availableReports = [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
+  const availableReports = profile?.role === 'store'
+    ? visibleReports.filter(view => view.id === 'sites')
+    : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || visibleReports.find(r => r.id === 'sites')
   const activeReport = report.id
+  const storePerformance = profile?.role === 'store' && profile.is_active === true && !profile.deleted_at && !managerPreview
+  const [performanceScope, setPerformanceScope] = useState('all')
+  const [companySites, setCompanySites] = useState(null)
+  const [companySitesError, setCompanySitesError] = useState(false)
+  const [companySitesRetry, setCompanySitesRetry] = useState(0)
+  useEffect(() => {
+    if (!storePerformance || activeReport !== 'sites') return
+    let active = true
+    setCompanySitesError(false)
+    loadCompanyReportingLocations(supabase).then(sites => {
+      if (active) setCompanySites({ profileId: profile.id, sites })
+    }).catch(() => { if (active) setCompanySitesError(true) })
+    return () => { active = false }
+  }, [storePerformance, activeReport, profile?.id, companySitesRetry])
+  const performanceSites = companySites?.profileId === profile?.id ? companySites?.sites : null
   const sections = reportSections.filter(section => availableReports.some(view => view.id === section.id))
   const section = sections.find(section => section.views.includes(activeReport))
   const sectionViews = section.views.map(id => availableReports.find(view => view.id === id)).filter(Boolean)
@@ -440,7 +458,7 @@ export default function Reports() {
                   />
                 )}
                 {/* Multi-filters */}
-                {report.filterNeeds.markets && markets.length > 0 && (
+                {!(storePerformance && activeReport === 'sites') && report.filterNeeds.markets && markets.length > 0 && (
                   <MarketMultiSelect
                     markets={markets}
                     selected={selectedMarkets}
@@ -451,9 +469,17 @@ export default function Reports() {
                     }}
                   />
                 )}
-                {report.filterNeeds.shops === true && marketLocations.length > 1 && (
+                {!(storePerformance && activeReport === 'sites') && report.filterNeeds.shops === true && marketLocations.length > 1 && (
                   <ShopMultiSelect locations={marketLocations} selected={selectedShops} onChange={setSelectedShops} />
                 )}
+                {storePerformance && activeReport === 'sites' && <label className="flex flex-wrap items-center gap-2">
+                  <span>Location scope</span>
+                  <select value={performanceScope} onChange={event => setPerformanceScope(event.target.value)}
+                    className="min-h-11 rounded border bg-white px-2 text-slate-900 dark:bg-tm-dark-card dark:text-tm-dark-text">
+                    <option value="all">All Sites</option>
+                    <option value="mine">My Location</option>
+                  </select>
+                </label>}
                 {!section.views.includes('checklist_compliance') && <DateSelector
                   dateRange={dateRange}
                   includeYesterday
@@ -477,8 +503,15 @@ export default function Reports() {
             {/* Site Performance */}
             {activeReport === 'sites' && (
               <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
-                <SitePerformanceReport locations={visibleLocations} scoringLocations={budgetLocations} dateRange={dateRange}
-                  canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />
+                {storePerformance && !performanceSites ? (companySitesError
+                  ? <p role="alert">Reporting locations could not be loaded. <button type="button" className="underline"
+                    onClick={() => setCompanySitesRetry(value => value + 1)}>Retry</button></p>
+                  : <TmLoader />)
+                  : <SitePerformanceReport
+                    locations={storePerformance ? (performanceScope === 'all' ? performanceSites : locations) : visibleLocations}
+                    scoringLocations={storePerformance ? performanceSites.filter(site => site.show_budget_tracking) : budgetLocations}
+                    dateRange={dateRange} storeReporting={storePerformance}
+                    canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />}
               </div>
             )}
 
