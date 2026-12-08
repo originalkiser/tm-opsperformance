@@ -42,3 +42,7 @@ These captures use synthetic training data.
 Discuss Market Meeting updates and priorities before the performance and compliance snapshot. Confirm action items at the end.
 
 In a GM 1:1, expand the supporting report under a question to stay in the meeting. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
+
+### Delete a saved meeting draft
+
+Authorized leadership users can select **Delete Draft** next to **Resume draft** in the meeting list or next to **Back to workspace** in the saved draft. Choose **Cancel** to keep the draft. Confirm **Delete Draft** to permanently remove the draft and its saved notes and action items. The workspace returns to the same week and meeting category. Completed meetings, published briefings, and commitments carried forward from earlier meetings remain available.
