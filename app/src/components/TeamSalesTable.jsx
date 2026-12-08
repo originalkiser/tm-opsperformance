@@ -72,7 +72,7 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   const [sort, setSort] = useState({ col: 'rank', dir: 'asc' })
   const toggleSort = col => setSort(s => ({ col, dir: s.col === col && s.dir === 'desc' ? 'asc' : 'desc' }))
 
-  if (mappingState.error) return <div role="alert">Historical mappings could not be verified: {mappingState.error} <button onClick={() => setMappingReload(n => n + 1)}>Reload mappings</button></div>
+  if (mappingState.error) return <div role="alert">Historical mappings could not be verified: {mappingState.error} <button type="button" onClick={() => setMappingReload(n => n + 1)}>Reload mappings</button></div>
   if (mappingState.key !== mappingKey) return <p role="status">Loading approved employee mappings…</p>
   if (!dataComplete) return <p role="alert" className="text-sm text-red-600">Team Sales data is incomplete or still loading. Reload the report before scoring.</p>
 
@@ -147,7 +147,7 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     {identities?.incomplete && <p role="status" className="text-xs mb-2">Some roster identities could not be verified.</p>}
     <ReportInformation>
     <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
-    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules. <button className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button></p>
+    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules. <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button></p>
     <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
     <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
     </ReportInformation>
