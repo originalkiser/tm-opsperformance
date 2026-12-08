@@ -61,8 +61,12 @@ export default function SiteMetricTable({ data, locations, dateRange, title = 'S
     {authority.error ? 'The completed performance source could not be loaded.' : 'Loading completed performance…'}
   </p>
   const official = authority.data?.enabled ? authority.data : null
+  const completedThrough = official && [...official.byId.values()]
+    .map(site => site.completed_through)
+    .filter(Boolean)
+    .sort().at(-1)
   return <>
-    {official && <p className="mb-2 text-xs">Official DVT · {new Date(official.source_at).toLocaleString()} · Completed business dates through {period.end}</p>}
+    {official && <p className="mb-2 text-xs">Official DVT · {new Date(official.source_at).toLocaleString()} · Latest completed business date {completedThrough ? (completedThrough < period.end ? completedThrough : period.end) : 'unavailable'}</p>}
     {!official && <ProvisionalMtd rows={source.provisionalCheckpoints} locations={locations} />}
     <PerformanceTable source={official ? { ...source, dvt: official, keepCompanyGoogleReviews: companyRead } : source} locations={locations} dateRange={official ? period : dateRange} title={title} netMembers={netMembers} tableId={tableId} />
   </>
@@ -338,7 +342,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
           </div>)}
         </dl>
       </div>}
-      <BudgetSourceNote source={source} />
+      {!official && <BudgetSourceNote source={source} />}
       {official && <p className="mb-2 text-xs">Certified metric totals include completed official values only. Partial and provisional coverage is shown by metric.</p>}
       {!official && incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
       {showNet && !official && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
