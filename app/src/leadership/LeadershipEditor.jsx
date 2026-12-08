@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import DeleteDraftButton from './DeleteDraftButton'
 import useMeetingDraft from './useMeetingDraft'
 import MeetingSupport, { PreviousMeeting, supportForQuestion } from './MeetingSupport'
 import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
@@ -77,7 +78,7 @@ export function ActionsList({ actions, people, today, complete, busy }) {
   </ul>
 }
 
-export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap, completeAction }) {
+export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap, completeAction, deleteDraft }) {
   const [draft, setDraft] = useState(entry)
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
@@ -103,6 +104,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     (gmMeeting ? !!draft.gm_id && !!draft.scheduled_time :
       new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
   const autosave = useMeetingDraft(entry, draft, ready, save)
+  const savedDraft = autosave.saved || entry
   const scopeLocked = locked || !!entry.id || !!autosave.saved?.id || autosave.status === 'saving'
   const support = !locked && scoped.length === 1 && draft.meeting_date
     ? { sites: scoped, date: draft.meeting_date, viewer } : null
@@ -142,7 +144,12 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
-      <button type="button" className={button} onClick={leave} disabled={busy || autosave.status === 'saving'}>Back to workspace</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} onClick={leave} disabled={busy || autosave.status === 'saving'}>Back to workspace</button>
+        {!locked && savedDraft.id && savedDraft.can_delete && deleteDraft && <DeleteDraftButton
+          disabled={busy || autosave.status === 'saving'} beforeOpen={autosave.pauseForDelete}
+          onCancel={autosave.resumeAfterDeleteCancel} onDelete={() => deleteDraft(savedDraft.id)} />}
+      </div>
     </div>
     {!locked && <p className="sticky top-0 z-10 rounded bg-tm-cream px-2 py-1 text-sm dark:bg-tm-dark-bg" role={autosave.status === 'failed' ? 'alert' : 'status'}>
       {autosave.status === 'saving' ? 'Saving draft…'
