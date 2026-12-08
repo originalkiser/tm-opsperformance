@@ -30,6 +30,7 @@ export default function OfficialDvtImport() {
   const [status, setStatus] = useState(null)
   const [syncStatus, setSyncStatus] = useState(null)
   const [syncWarning, setSyncWarning] = useState('')
+  const [staged, setStaged] = useState(null)
   const [preview, setPreview] = useState(null)
   const [acceptedMissing, setAcceptedMissing] = useState(false)
   const [rollback, setRollback] = useState('')
@@ -43,6 +44,8 @@ export default function OfficialDvtImport() {
 
   useEffect(() => {
     let active = true
+    request('resume').then(data => { if (active) setStaged(current => current ?? data) })
+      .catch(() => {})
     request('status').then(data => { if (active) setStatus(data) })
       .catch(() => { if (active) setCoverageError(true) })
     syncRequest('status').then(data => { if (active) setSyncStatus(data) })
@@ -105,6 +108,22 @@ export default function OfficialDvtImport() {
     catch { setCoverageError(true) }
   }
 
+  async function compareSnapshot(draft) {
+    setAcceptedMissing(false)
+    setPreview(null)
+    setBusy('Comparing staged locations…')
+    let result = await request('preview', { id: draft.id })
+    while (!result.comparison_token) {
+      if (!Number.isInteger(result.compared) || result.compared >= result.total) {
+        throw new Error('Import comparison did not return valid progress.')
+      }
+      setBusy(`Comparing staged locations (${result.compared}/${result.total})…`)
+      result = await request('preview', { id: draft.id })
+    }
+    setPreview({ id: draft.id, sourceAt: draft.source_at, ...result })
+    return { outcome: 'validated', snapshot: draft.id }
+  }
+
   async function prepare(event) {
     event.preventDefault()
     if (!file) return
@@ -137,9 +156,9 @@ export default function OfficialDvtImport() {
             await request('batch', { id: draft.id, site: site.code, periods: site.periods.slice(offset, offset + batchSize) })
           }
         }
-        setAcceptedMissing(false)
-        setPreview({ id: draft.id, sourceAt, ...await request('preview', { id: draft.id }) })
-        return { outcome: 'validated', snapshot: draft.id }
+        const stagedDraft = { id: draft.id, source_at: sourceAt, file_name: file.name }
+        setStaged(stagedDraft)
+        return compareSnapshot(stagedDraft)
       })
     })
   }
@@ -161,6 +180,13 @@ export default function OfficialDvtImport() {
         </label>
         <button className={button} disabled={!!busy || !!preview || !file}>Validate workbook</button>
       </form>
+      {staged && !preview && <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={button} disabled={!!busy}
+          onClick={() => run('Resuming import review…', () => tracked('validation', staged.source_at, () => compareSnapshot(staged)))}>
+          Resume import review
+        </button>
+        <span>{staged.file_name} · {formatDate(staged.source_at)}</span>
+      </div>}
       <p className="text-sm">Validation checks the approved roster, workbook hash, ratings, and reviews.</p>
       <div className="flex flex-wrap gap-2">
         {newestTime && <button type="button" className={button} disabled={!!busy || !!preview}
@@ -188,16 +214,22 @@ export default function OfficialDvtImport() {
         <button className={button} disabled={!!busy || (hasMissing && !acceptedMissing)}
           onClick={() => run('Publishing snapshot…', async () => {
             await tracked('publication', preview.sourceAt, async () => {
-              await request('publish', { id: preview.id, baseline: preview.baseline, allow_missing: acceptedMissing })
+              await request('publish', { id: preview.id, baseline: preview.baseline, comparison_token: preview.comparison_token, allow_missing: acceptedMissing })
               setPreview(null)
+              setStaged(null)
               setMessage('DVT snapshot published in the data layer.')
               return { outcome: 'published', snapshot: preview.id }
             })
             await loadCoverage()
           })}>Publish snapshot</button>
+        <button className={button} disabled={!!busy} onClick={() => run('Retrying import comparison…',
+          () => tracked('validation', preview.sourceAt, () => compareSnapshot({ id: preview.id, source_at: preview.sourceAt })))}>
+          Retry comparison
+        </button>
         <button className={button} disabled={!!busy} onClick={() => run('Discarding staged import…', async () => {
           await request('abandon', { id: preview.id })
           setPreview(null)
+          setStaged(null)
         })}>Discard staged import</button>
       </div>
     </section>}
