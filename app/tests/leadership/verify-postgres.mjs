@@ -7,6 +7,8 @@ const path = new URL('./', import.meta.url)
 await db.exec(await readFile(new URL('workspace_postgres.sql', path), 'utf8'))
 await db.exec(await readFile(new URL('../../supabase/migrations/20261203232239_leadership_workspace.sql', path), 'utf8'))
 
+await db.exec(await readFile(new URL('../../supabase/migrations/20261208010236_leadership_live_meeting_drafts.sql', path), 'utf8'))
+
 const user = n => `00000000-0000-4000-8000-00000000000${n}`
 const location = n => `10000000-0000-4000-8000-00000000000${n}`
 const week = '2026-11-30'
@@ -24,12 +26,19 @@ assert.deepEqual((await read()).sites.map(site => site.id), [location(1)])
 assert.deepEqual((await read()).markets, [])
 await assert.rejects(() => save({kind:'monday',meeting_date:week,market:'North',status:'complete',snapshot}), /scope/)
 await assert.rejects(() => db.query('select * from leadership_private.coaching'), /permission denied/)
-const draft = await save({kind:'one_on_one',meeting_date:'2026-12-03',scheduled_time:'09:00',
+const initial = {kind:'one_on_one',meeting_date:'2026-12-03',scheduled_time:'09:00',
   location_id:location(1),gm_id:user(4), status:'draft', coaching:{ interviews:'2',coaching:'Private coaching marker' },
-  body:{summary:'Confirm training dates'},actions:[{action:'Schedule coaching',target:'One session',owner_id:user(4),due_date:'2026-12-07'}]})
+  body:{summary:'Confirm training dates'},actions:[{action:'Schedule coaching'}],save_token:user(8)}
+const draft = await save(initial)
 assert.equal(draft.status,'draft')
+assert.deepEqual((await open(draft.id)).actions, initial.actions)
+assert.equal((await save(initial)).id, draft.id)
 assert.equal((await read()).actions.length,0)
-const approved = await save({...draft,snapshot,status:'complete'})
+await assert.rejects(() => save({...draft,snapshot,status:'complete'}), /outside the meeting scope|null value/)
+const updated = await save({...draft, save_token:user(9), actions:[{action:'Schedule coaching',target:'One session',owner_id:user(4),due_date:'2026-12-07'}]})
+assert.equal(updated.revision,draft.revision + 1)
+await assert.rejects(() => save({...draft,save_token:null}), /draft changed/)
+const approved = await save({...updated,snapshot,status:'complete'})
 assert.equal(approved.status,'complete')
 await assert.rejects(() => save({...approved,status:'draft'}), /finalized/)
 const recap = await call('leadership_record_recap_sent',approved.id)
