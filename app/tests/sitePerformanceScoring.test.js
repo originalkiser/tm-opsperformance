@@ -58,7 +58,8 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
   }, 'default', 'hooks/useSitePerformanceReportData.js')
   const Site = compile('SitePerformanceReport', {
-    ReportInformation, useCompanySiteLayout: () => ({}), ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
+    ReportInformation, useCompanySiteLayout: () => ({}), useAuth: () => ({ profile: { id: 'p' } }),
+    useSitePerformanceDvt: () => ({ data: { enabled: false }, refresh() {} }), ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
     fmtDateRange: (start, end) => `${start} – ${end}`,
     useReportNetMembers: () => ({values: undefined}),
     useSitePerformanceReportData,
@@ -129,9 +130,9 @@ test('site/market display filtering never changes the competitive pool or an exi
   assert.deepEqual(selected.pools.sitePool.pool, data.locations)
 })
 
-test('periods align on morning entry date; future and non-MTD ranges cannot fabricate Budget scores', () => {
+test('periods align on morning entry date; non-MTD ranges cannot fabricate Budget scores', () => {
   assert.deepEqual(budgetReportPeriod(dateRange, date), { reportingDate: date, businessDate: '2026-10-02', supported: true })
-  for (const range of [{ start: '2026-10-02', end: date }, { start: '2026-09-01', end: date }, { start: '2026-10-01', end: '2026-10-04' }]) assert.equal(budgetReportPeriod(range, date).supported, false)
+  for (const range of [{ start: '2026-10-02', end: date }, { start: '2026-09-01', end: date }]) assert.equal(budgetReportPeriod(range, date).supported, false)
   const result = reports(fixture(), undefined, { start: '2026-10-02', end: date })
   assert.match(result.site, /Budget scores and ranks are available for month-based reporting periods/)
   assert.match(result.budget, /Budget scoring requires a completed business-date range/)
@@ -503,4 +504,20 @@ test('both report tabs use the same completed business date at a timezone and mo
   const sites = [{ timezone: 'America/New_York' }, { timezone: 'America/Phoenix' }]
   assert.deepEqual(completedBudgetReportPeriod(range, sites, new Date('2026-12-01T05:30:00Z')),
     { reportingDate: '2026-11-30', businessDate: '2026-11-29', supported: false })
+})
+
+test('a range ending in the future is scored through the last completed business date', () => {
+  const expected = { reportingDate: '2026-12-07', businessDate: '2026-12-06', supported: true }
+  for (const preset of ['custom', 'month_to_date', undefined]) {
+    assert.deepEqual(budgetReportPeriod({ preset, start: '2026-12-01', end: '2026-12-31' }, '2026-12-07'), expected)
+  }
+  // Past custom ranges stay literal and unscored.
+  assert.equal(budgetReportPeriod({ preset: 'custom', start: '2026-12-01', end: '2026-12-03' }, '2026-12-07').supported, false)
+  // Official DVT completed through Dec 6 while the calendar says Dec 7: score through Dec 6.
+  const now = new Date('2026-12-08T18:00:00Z')
+  const locations = [{ timezone: 'America/New_York' }]
+  assert.equal(completedBudgetReportPeriod({ preset: 'custom', start: '2026-12-01', end: '2026-12-31' }, locations, now).businessDate, '2026-12-07')
+  assert.deepEqual(completedBudgetReportPeriod({ preset: 'custom', start: '2026-12-01', end: '2026-12-31' }, locations, now, '2026-12-06'), expected)
+  // A later DVT date never extends past the calendar's completed date.
+  assert.equal(completedBudgetReportPeriod({ preset: 'month_to_date', start: '2026-12-01', end: '2026-12-08' }, locations, now, '2026-12-09').businessDate, '2026-12-07')
 })

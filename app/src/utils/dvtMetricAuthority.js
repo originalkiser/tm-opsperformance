@@ -166,7 +166,16 @@ export async function readSitePerformanceDvt(client, locations, { start, end }, 
   const pages = first.enabled ? [first, ...await Promise.all(batches.slice(1).map(ids => read(ids)))] : [first]
   if (pages.some(page => page.snapshot !== first.snapshot || page.published_at !== first.published_at || page.enabled !== first.enabled))
     throw new Error('Site Performance authority changed while loading. Refresh the report.')
-  return { ...first, byId: new Map(pages.flatMap(page => page.sites).map(site => [site.location_id, site])) }
+  const sites = pages.flatMap(page => page.sites ?? [])
+  return { ...first, byId: new Map(sites.map(site => [site.location_id, site])),
+    completed_through: sites.map(site => site.completed_through).filter(Boolean).sort().at(-1) ?? null }
+}
+
+// Dates after the latest completed official business date are not published yet.
+// They fall outside the reporting window; they are not missing days.
+export function completedDvtRange(range, authority) {
+  const through = authority?.completed_through
+  return through && range.end > through && through >= range.start ? { ...range, end: through } : range
 }
 
 export function sitePerformanceDvtMetrics(site, range) {

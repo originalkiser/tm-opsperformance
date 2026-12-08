@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { combineSitePerformanceDvtMetrics, readSitePerformanceDvt, selectReportingMetric, sitePerformanceDvtGoal, sitePerformanceDvtMetrics, sitePerformanceDvtRatios, summarizeDvtMetric } from '../src/utils/dvtMetricAuthority.js'
+import { combineSitePerformanceDvtMetrics, completedDvtRange, readSitePerformanceDvt, selectReportingMetric, sitePerformanceDvtGoal, sitePerformanceDvtMetrics, sitePerformanceDvtRatios, summarizeDvtMetric } from '../src/utils/dvtMetricAuthority.js'
 
 const daily = (date, value, extras) => ({ date, grain: 'daily', values: { T: value }, ...extras })
 const monthly = (date, value) => ({ date, grain: 'monthly', values: { T: value } })
@@ -133,4 +133,47 @@ test('review counts are zero only inside the retained period and ratings weight 
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).gr.value, 0)
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).rating.value, null)
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-05-31')).gr.value, null)
+})
+
+test('a selected range ending in the future uses completed official dates only', () => {
+  const source = { ...site([
+    daily('2024-05-31', '0', { values: { CX: '100' } }),
+    daily('2024-06-01', '25', { values: { T: '25', H: '5', CX: '101' } }),
+    daily('2024-06-02', '35', { values: { T: '35', H: '5', CX: '103' } }),
+  ]), completed_through: '2024-06-02' }
+  const authority = { completed_through: '2024-06-02' }
+  const month = completedDvtRange(range('2024-06-01', '2024-06-30'), authority)
+  assert.deepEqual(month, range('2024-06-01', '2024-06-02'))
+  const metrics = sitePerformanceDvtMetrics(source, month)
+  assert.equal(metrics.revenue.status, 'complete')
+  assert.equal(metrics.revenue.value, 60)
+  assert.equal(metrics.revenue.missingDays, 0)
+  const goal = sitePerformanceDvtGoal(metrics, { target_month: '2024-06-01', revenue_goal: '300' }, month)
+  assert.equal(goal, 300) // full-month goal is preserved
+  const ratios = sitePerformanceDvtRatios(metrics, goal)
+  assert.equal(ratios.rpc.value, 6)
+  assert.equal(ratios.revenuePct.value, 0.2)
+  assert.equal(metrics.nm.value, 3)
+  assert.equal(metrics.nm.status, 'complete')
+  assert.equal(metrics.memberGrowthPct.value, 0.03)
+  // A window entirely after the completed date, or an unknown date, is left alone.
+  assert.deepEqual(completedDvtRange(range('2024-06-05', '2024-06-30'), authority), range('2024-06-05', '2024-06-30'))
+  assert.deepEqual(completedDvtRange(range('2024-06-01', '2024-06-30'), {}), range('2024-06-01', '2024-06-30'))
+  // Past ranges are unchanged.
+  assert.deepEqual(completedDvtRange(range('2024-06-01'), authority), range('2024-06-01'))
+})
+
+test('a genuine gap is reported as missing, never as zero', () => {
+  const source = site([daily('2024-06-01', '25'), daily('2024-06-03', '35')])
+  const result = summarizeDvtMetric(source, completedDvtRange(range('2024-06-01', '2024-06-30'), { completed_through: '2024-06-03' }), 'revenue')
+  assert.equal(result.status, 'partial')
+  assert.equal(result.missingDays, 1)
+  assert.equal(result.value, 60)
+})
+
+test('Site Performance read reports the latest completed official date', async () => {
+  const client = { rpc: async () => ({ data: { enabled: true, snapshot: 1, published_at: 'x',
+    sites: [{ location_id: 'a', completed_through: '2024-06-05' }, { location_id: 'b', completed_through: '2024-06-06' }, { location_id: 'c', completed_through: null }] } }) }
+  const result = await readSitePerformanceDvt(client, ['a', 'b', 'c'], range('2024-06-01', '2024-06-30'))
+  assert.equal(result.completed_through, '2024-06-06')
 })
