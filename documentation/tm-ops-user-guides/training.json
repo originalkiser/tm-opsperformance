@@ -243,7 +243,7 @@
     "steps": [
       "Open Import Center and choose Official DVT.",
       "Compare SharePoint Version history with Newest published source. Download a local copy when SharePoint has a newer version.",
-      "Select the copy and validate. TM Ops reads the source timestamp from the workbook. Review changes and omissions before publishing site metrics, ratings, and reviews together.",
+      "Select the copy and validate. TM Ops reads the source timestamp from the workbook. If the comparison is interrupted, select Resume import review. Review changes and omissions before publishing site metrics, ratings, and reviews together.",
       "Review Synchronization status, site coverage, and Publication history."
     ],
     "image": "admin/import-center/official-dvt-desktop.jpg",
