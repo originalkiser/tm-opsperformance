@@ -78,6 +78,22 @@ async function sheetRows(zip, path, strings, visit) {
   })
 }
 
+export async function readDvtSourceTime(buffer) {
+  if (buffer.byteLength > 90_000_000) throw new Error('Choose a DVT .xlsx workbook under 90 MB')
+  const zip = await JSZip.loadAsync(buffer)
+  let modified = '', reading = false
+  await readXml(zip, 'docProps/core.xml', 65_536, parser => {
+    parser.on('opentag', ({ name }) => { if (name === 'dcterms:modified') reading = true })
+    parser.on('text', value => { if (reading) modified += value })
+    parser.on('closetag', ({ name }) => { if (name === 'dcterms:modified') reading = false })
+  })
+  const time = Date.parse(modified)
+  if (!/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(modified) || !Number.isFinite(time) || time > Date.now()) {
+    throw new Error('Could not read a valid save timestamp from the workbook. Use Download in SharePoint to get a fresh copy.')
+  }
+  return new Date(time).toISOString()
+}
+
 export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, progress = () => {}) {
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(capturedDate)) throw new Error('A valid published snapshot date is required')
   if (buffer.byteLength > 90_000_000) throw new Error('Choose a DVT .xlsx workbook under 90 MB')
@@ -104,10 +120,9 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
   const absent = supportTabs.filter(name => !tabs.has(name))
   if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + unexpected.join(', ') + '; missing: ' + absent.join(', '))
   const codes = new Set(siteTabs.map(siteCode))
-  if (!Array.isArray(approvedSites) || !approvedSites.length) throw new Error('Approved DVT roster is unavailable')
-  const missing = approvedSites.filter(code => !codes.has(code))
-  const added = [...codes].filter(code => !approvedSites.includes(code))
-  if (missing.length || added.length || siteTabs.length !== codes.size) {
+  const missing = approvedSites?.filter(code => !codes.has(code)) ?? []
+  const added = approvedSites ? [...codes].filter(code => !approvedSites.includes(code)) : []
+  if (!siteTabs.length || missing.length || added.length || siteTabs.length !== codes.size) {
     throw new Error(`Unexpected DVT site roster. Missing: ${missing.join(', ') || 'none'}; new: ${added.join(', ') || 'none'}. Check for duplicate tabs or approve an acquisition before importing.`)
   }
 

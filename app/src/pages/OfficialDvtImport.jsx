@@ -26,7 +26,7 @@ async function syncRequest(action, payload = {}) {
 
 export default function OfficialDvtImport() {
   const [file, setFile] = useState(null)
-  const [sourceTime, setSourceTime] = useState('')
+  const [coverageError, setCoverageError] = useState(false)
   const [status, setStatus] = useState(null)
   const [syncStatus, setSyncStatus] = useState(null)
   const [syncWarning, setSyncWarning] = useState('')
@@ -44,7 +44,7 @@ export default function OfficialDvtImport() {
   useEffect(() => {
     let active = true
     request('status').then(data => { if (active) setStatus(data) })
-      .catch(failure => { if (active) setError(failure.message) })
+      .catch(() => { if (active) setCoverageError(true) })
     syncRequest('status').then(data => { if (active) setSyncStatus(data) })
       .catch(() => { if (active) setSyncWarning(syncHistoryWarning) })
     return () => { active = false }
@@ -89,53 +89,59 @@ export default function OfficialDvtImport() {
     }
   }
 
-  const checkedTime = new Date(sourceTime)
-  const validSourceTime = Number.isFinite(+checkedTime) && checkedTime <= new Date()
   const newestTime = syncStatus?.newest_source_at
-  const sameOrOlder = !!newestTime && validSourceTime && checkedTime <= new Date(newestTime)
 
   async function recordCheck(outcome) {
     await run('Recording SharePoint check…', async () => {
-      await syncRequest('retrieval', { outcome, source_at: validSourceTime ? checkedTime.toISOString() : null })
+      await syncRequest('retrieval', { outcome, source_at: outcome === 'unchanged' ? newestTime : null })
       await refreshSyncStatus()
       setMessage(outcome === 'unchanged' ? 'No newer workbook to import.' : 'SharePoint retrieval failure recorded.')
     })
   }
 
+  async function loadCoverage() {
+    setCoverageError(false)
+    try { setStatus(await request('status')) }
+    catch { setCoverageError(true) }
+  }
+
   async function prepare(event) {
     event.preventDefault()
-    if (!file || !validSourceTime) return
-    const publishedAt = checkedTime
-    await run('Reading workbook…', () => tracked('validation', publishedAt.toISOString(), async () => {
-      const parts = Object.fromEntries(easternDate.formatToParts(publishedAt).map(({ type, value }) => [type, value]))
+    if (!file) return
+    await run('Reading workbook…', async () => {
+      const { parseDvtWorkbook, readDvtSourceTime } = await import('../utils/dvtWorkbook')
+      const bytes = await file.arrayBuffer()
+      const sourceAt = await readDvtSourceTime(bytes)
+      const parts = Object.fromEntries(easternDate.formatToParts(new Date(sourceAt)).map(({ type, value }) => [type, value]))
       const sourceDate = [parts.year, parts.month, parts.day].join('-')
-      const { parseDvtWorkbook } = await import('../utils/dvtWorkbook')
-      const workbook = await parseDvtWorkbook(await file.arrayBuffer(), sourceDate, status?.roster,
-        (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
-      const draft = await request('begin', {
-        sha256: workbook.sha256, layout: workbook.layout, file_name: file.name,
-        source_at: publishedAt.toISOString(), source_date: sourceDate,
-        sites: workbook.sites.map(({ periods, ...site }) => ({ ...site, expected: periods.length })),
-      })
-      if (draft.unmatched) throw new Error('Unmatched or ambiguous TM Ops location codes: ' + draft.unmatched.join(', '))
-      const { error: reviewError } = await supabase.rpc('attach_official_dvt_reviews', {
-        p_snapshot: draft.id, p_sha256: workbook.sha256, p_days: workbook.reviews,
-      })
-      if (reviewError) throw new Error(reviewError.message)
-      if (draft.duplicate) {
-        setMessage('Review aggregates verified for this published workbook. Existing site records and publication history are intact.')
-        return { outcome: 'unchanged', snapshot: draft.id }
-      }
-      for (const [index, site] of workbook.sites.entries()) {
-        setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)
-        for (let offset = 0; offset < site.periods.length; offset += batchSize) {
-          await request('batch', { id: draft.id, site: site.code, periods: site.periods.slice(offset, offset + batchSize) })
+      await tracked('validation', sourceAt, async () => {
+        const workbook = await parseDvtWorkbook(bytes, sourceDate, status?.roster,
+          (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
+        const draft = await request('begin', {
+          sha256: workbook.sha256, layout: workbook.layout, file_name: file.name,
+          source_at: sourceAt, source_date: sourceDate,
+          sites: workbook.sites.map(({ periods, ...site }) => ({ ...site, expected: periods.length })),
+        })
+        if (draft.unmatched) throw new Error('Unmatched or ambiguous TM Ops location codes: ' + draft.unmatched.join(', '))
+        const { error: reviewError } = await supabase.rpc('attach_official_dvt_reviews', {
+          p_snapshot: draft.id, p_sha256: workbook.sha256, p_days: workbook.reviews,
+        })
+        if (reviewError) throw new Error(reviewError.message)
+        if (draft.duplicate) {
+          setMessage('Review aggregates verified for this published workbook. Existing site records and publication history are intact.')
+          return { outcome: 'unchanged', snapshot: draft.id }
         }
-      }
-      setAcceptedMissing(false)
-      setPreview({ id: draft.id, sourceAt: publishedAt.toISOString(), ...await request('preview', { id: draft.id }) })
-      return { outcome: 'validated', snapshot: draft.id }
-    }))
+        for (const [index, site] of workbook.sites.entries()) {
+          setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)
+          for (let offset = 0; offset < site.periods.length; offset += batchSize) {
+            await request('batch', { id: draft.id, site: site.code, periods: site.periods.slice(offset, offset + batchSize) })
+          }
+        }
+        setAcceptedMissing(false)
+        setPreview({ id: draft.id, sourceAt, ...await request('preview', { id: draft.id }) })
+        return { outcome: 'validated', snapshot: draft.id }
+      })
+    })
   }
 
   const hasMissing = Boolean(preview?.missing || preview?.missing_values)
@@ -146,32 +152,29 @@ export default function OfficialDvtImport() {
   return <div className="space-y-3">
     <section className={section}>
       <h2 className="text-lg font-bold">Official DVT</h2>
-      <p>In SharePoint, open <strong>Version history</strong> for the DVT workbook. Compare the latest version’s timestamp with TM Ops before downloading. For a newer version, use SharePoint <strong>Download</strong> or desktop Excel <strong>Save a Copy</strong>.</p>
+      <p>Download the official workbook from SharePoint and select the .xlsx copy. TM Ops reads the source timestamp from the file.</p>
       {newestTime && <p>Newest published source: <time dateTime={newestTime}>{formatDate(newestTime)}</time></p>}
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1">Published date and time
-          <input className={field} type="datetime-local" step="1" required value={sourceTime} disabled={!!busy || !!preview}
-            onChange={event => setSourceTime(event.target.value)} />
-        </label>
         <label className="grid min-w-0 max-w-full gap-1">DVT workbook
           <input className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx" required disabled={!!busy || !!preview}
             onChange={event => setFile(event.target.files[0] ?? null)} />
         </label>
-        <button className={button} disabled={!!busy || !!preview || !file || !validSourceTime || !status?.roster?.length}>Validate workbook</button>
+        <button className={button} disabled={!!busy || !!preview || !file}>Validate workbook</button>
       </form>
-      <p className="text-sm">Use the source version’s timestamp converted to your local time. The importer checks the workbook hash and includes ratings and reviews.</p>
+      <p className="text-sm">Validation checks the approved roster, workbook hash, ratings, and reviews.</p>
       <div className="flex flex-wrap gap-2">
-        {sameOrOlder && <button type="button" className={button} disabled={!!busy || !!preview}
+        {newestTime && <button type="button" className={button} disabled={!!busy || !!preview}
           onClick={() => recordCheck('unchanged')}>Record no newer version</button>}
         <button type="button" className={button} disabled={!!busy || !!preview}
           onClick={() => recordCheck('failed')}>Record retrieval failure</button>
       </div>
-      {sameOrOlder && <p>The source timestamp is already covered. Download only if you need to verify the existing workbook or attach its review data.</p>}
+      {newestTime && <p className="text-sm">Use Record no newer version after confirming SharePoint still shows the published version.</p>}
       <p role="status">{busy || message}</p>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
     </section>
     {preview && <section className={section} aria-label="Review DVT import">
       <h3 className="font-bold">Review DVT import</h3>
+      <p>Workbook source · {formatDate(preview.sourceAt)}</p>
       <dl className="flex flex-wrap gap-5">
         {Object.entries(summaryLabels).map(([key, title]) => <div key={key}>
           <dt>{title}</dt><dd className="font-semibold">{preview[key]?.toLocaleString()}</dd>
@@ -190,7 +193,7 @@ export default function OfficialDvtImport() {
               setMessage('DVT snapshot published in the data layer.')
               return { outcome: 'published', snapshot: preview.id }
             })
-            setStatus(await request('status'))
+            await loadCoverage()
           })}>Publish snapshot</button>
         <button className={button} disabled={!!busy} onClick={() => run('Discarding staged import…', async () => {
           await request('abandon', { id: preview.id })
@@ -216,6 +219,7 @@ export default function OfficialDvtImport() {
     </section>
     <section className={section}>
       <h3 className="font-bold">Location freshness and coverage</h3>
+      {coverageError && <button type="button" className={button} onClick={loadCoverage}>Retry loading coverage</button>}
       {!status?.current ? <p>{status ? 'No published DVT snapshots.' : 'DVT snapshot status is unavailable.'}</p> :
         <div className="overflow-x-auto"><table className="w-full text-left text-sm">
           <thead><tr>{['Location','Workbook through','Latest day with washes and revenue','Days with washes and revenue','Monthly','Provisional','Grain pending'].map(label =>
