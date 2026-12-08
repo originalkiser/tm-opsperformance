@@ -1,5 +1,5 @@
 import { useComplianceAccess } from './AreaManagerCompliance'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -12,7 +12,7 @@ import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } 
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args)
-  if (error) throw new Error(error.message)
+  if (error) throw Object.assign(new Error(error.message), { code: error.code })
   return data
 }
 
@@ -147,6 +147,17 @@ export default function LeadershipWorkspace() {
       reviewer_id: profile.id, coaching: {}, body: {}, actions: [] })
   }
 
+  const saveMeeting = useCallback(async value => {
+    const saved = await withViewWrite(() => rpc('leadership_save_entry', { p_payload: value }))
+    if (value.status !== 'draft') {
+      setDate(saved.meeting_date)
+      setEditorKey(key => key + 1)
+      setEntry(saved)
+      setRefresh(count => count + 1)
+    }
+    return saved
+  }, [])
+
   function confirmAction(name, id) {
     return run(async () => {
       await withViewWrite(() => rpc(name, { p_id: id }))
@@ -167,14 +178,14 @@ export default function LeadershipWorkspace() {
       {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
       {!allowed ? <p role="alert">An active account is required.</p> : entry ? (
         <LeadershipEditor key={editorKey} entry={entry} sites={sites} data={data} viewer={profile}
-          today={today} busy={busy} close={() => setEntry(null)}
-          recordRecap={id => run(async () => show(await withViewWrite(() => rpc('leadership_record_recap_sent', { p_id: id }))))}
-          save={value => run(async () => {
-            const saved = await withViewWrite(() => rpc('leadership_save_entry', { p_payload: value }))
-            setDate(saved.meeting_date)
-            show(saved)
+          today={today} busy={busy} close={saved => {
+            if (saved?.meeting_date) setDate(saved.meeting_date)
+            setEntry(null)
             setRefresh(count => count + 1)
-          })} />
+          }}
+          recordRecap={id => run(async () => show(await withViewWrite(() => rpc('leadership_record_recap_sent', { p_id: id }))))}
+          completeAction={id => confirmAction('leadership_complete_action', id)}
+          save={saveMeeting} />
       ) : <>
         <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
           <input type="date" className={field} value={date} onChange={event => {

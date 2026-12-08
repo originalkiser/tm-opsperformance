@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import useMeetingDraft from './useMeetingDraft'
+import MeetingSupport, { PreviousMeeting, supportForQuestion } from './MeetingSupport'
 import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
 import { actionGuidance, agenda, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
 
@@ -7,10 +9,10 @@ export const button = 'inline-flex min-h-11 items-center justify-center rounded-
 export const primary = button + ' bg-tm-teal text-tm-navy'
 export const panel = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
 
-function Input({ label, value = '', change, type, children, required }) {
+function Input({ label, value = '', change, type, children, required, disabled }) {
   return <label className="grid gap-1 text-sm font-semibold">{label}
     {children
-      ? <select className={field} value={value ?? ''} onChange={event => change(event.target.value)} required={required}>{children}</select>
+      ? <select disabled={disabled} className={field} value={value ?? ''} onChange={event => change(event.target.value)} required={required}>{children}</select>
       : type === 'notes'
         ? <textarea className={field} rows={3} maxLength={2500} value={value ?? ''} onChange={event => change(event.target.value)} required={required} />
         : <input className={field} type={type ?? 'text'} min={type === 'number' ? 0 : undefined}
@@ -25,7 +27,7 @@ function Person({ label, people, value, change, required = true }) {
   </Input>
 }
 
-function PrivateAgenda({ coaching, set }) {
+function PrivateAgenda({ coaching, set, support }) {
   return <section className={panel + ' space-y-4'} aria-labelledby="coaching-title">
     <div><h3 id="coaching-title" className="text-lg font-bold">Private discussion and coaching</h3>
       <p className="text-sm">Only the record creator and assigned reviewer can open these responses.</p></div>
@@ -37,11 +39,15 @@ function PrivateAgenda({ coaching, set }) {
     </fieldset>
     {agenda.map(([title, fields]) => <fieldset key={title} className="grid gap-3">
       <legend className="mb-2 font-bold">{title}</legend>
-      {fields.map(([key, label, type]) => type === 'yesno'
-        ? <Input key={key} label={label} value={coaching[key]} change={value => set(key, value)}>
-          <option value="">Not answered</option><option>Yes</option><option>No</option>
-        </Input>
-        : <Input key={key} label={label} type={type === 'count' ? 'number' : 'notes'} value={coaching[key]} change={value => set(key, value)} />)}
+      {fields.map(([key, label, type]) => <div key={key} className="min-w-0">
+        {type === 'yesno'
+          ? <Input label={label} value={coaching[key]} change={value => set(key, value)}>
+            <option value="">Not answered</option><option>Yes</option><option>No</option>
+          </Input>
+          : <Input label={label} type={type === 'count' ? 'number' : 'notes'} value={coaching[key]} change={value => set(key, value)} />}
+        {support && <MeetingSupport kind={supportForQuestion[key]} {...support} />}
+      </div>)}
+      {title.startsWith('7.') && support && <p className="text-sm">Use the site’s existing claim records to confirm each claim and corrective action with the GM.</p>}
       {title.startsWith('7.') && [1, 2, 3].map(index => <fieldset key={index} className="grid gap-2 sm:grid-cols-3">
         <legend className="text-sm font-semibold">Claim {index}</legend>
         {['Open Claim', 'What Went Wrong', 'Corrective Action Taken'].map(label =>
@@ -71,7 +77,7 @@ export function ActionsList({ actions, people, today, complete, busy }) {
   </ul>
 }
 
-export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap }) {
+export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap, completeAction }) {
   const [draft, setDraft] = useState(entry)
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
@@ -90,9 +96,33 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
   const recap = gmMeeting ? recapEmail(draft, {
     gm: lookup(draft.gm_id, 'GM'), site: scoped[0]?.name || 'Location', reviewer: lookup(draft.reviewer_id, viewer.name || 'Leadership'),
-  }, [...draft.actions, ...carry].map(action => ({ ...action, owner: lookup(action.owner_id, 'Assigned owner') }))) : ''
+  }, [...draft.actions.filter(action => action.action?.trim() && action.target?.trim() && action.owner_id && action.due_date), ...carry].map(action => ({ ...action, owner: lookup(action.owner_id, 'Assigned owner') }))) : ''
   const updateAction = (index, field, value) => set('actions', draft.actions.map((action, i) => i === index ? { ...action, [field]: value } : action))
   const canFinish = !!snapshot?.periods?.length && !!scoped.length
+  const ready = !!scoped.length && !!draft.meeting_date && !!draft.reviewer_id &&
+    (gmMeeting ? !!draft.gm_id && !!draft.scheduled_time :
+      new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
+  const autosave = useMeetingDraft(entry, draft, ready, save)
+  const scopeLocked = locked || !!entry.id || !!autosave.saved?.id || autosave.status === 'saving'
+  const support = !locked && scoped.length === 1 && draft.meeting_date
+    ? { sites: scoped, date: draft.meeting_date, viewer } : null
+
+  const briefing = <section className={panel + ' grid gap-3'}>
+    <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
+    {sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
+      value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
+  </section>
+
+  async function leave() {
+    if (!locked && autosave.pending) {
+      if (ready && await autosave.persist(draft, snapshot || {})) {
+        close(draft)
+        return
+      }
+      if (!window.confirm('This meeting has unsaved changes. Leave the meeting?')) return
+    }
+    close(autosave.saved || entry)
+  }
 
   async function copy() {
     try {
@@ -105,17 +135,25 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
 
   return <form className="space-y-4" onSubmit={event => {
     event.preventDefault()
-    const status = event.nativeEvent.submitter?.value || 'draft'
+    const status = event.nativeEvent.submitter?.value
+    if (!['draft', 'published', 'complete'].includes(status)) return
     if (status !== 'draft' && !canFinish) return
-    save({ ...draft, status, snapshot: snapshot || {} })
+    if (ready) autosave.persist(draft, snapshot || {}, status)
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
-      <button type="button" className={button} onClick={close} disabled={busy}>Back to workspace</button>
+      <button type="button" className={button} onClick={leave} disabled={busy || autosave.status === 'saving'}>Back to workspace</button>
     </div>
+    {!locked && <p className="sticky top-0 z-10 rounded bg-tm-cream px-2 py-1 text-sm dark:bg-tm-dark-bg" role={autosave.status === 'failed' ? 'alert' : 'status'}>
+      {autosave.status === 'saving' ? 'Saving draft…'
+        : autosave.status === 'failed' ? 'Draft save failed. ' + autosave.error
+        : autosave.dirty && !ready ? 'Complete the meeting details to start autosave.'
+        : autosave.dirty ? 'Unsaved changes…'
+        : entry.id || autosave.saved ? 'Draft saved.' : 'Autosave starts after your first edit.'}
+    </p>}
     <fieldset disabled={locked || busy} className={panel + ' grid min-w-0 gap-3 sm:grid-cols-2'}>
       <legend className="px-2 font-bold">Meeting details</legend>
-      <Input label={gmMeeting ? 'Site / Location' : 'Market'} required
+      <Input label={gmMeeting ? 'Site / Location' : 'Market'} required disabled={scopeLocked}
         value={gmMeeting ? draft.location_id : draft.market} change={value => {
           if (gmMeeting) setDraft(previous => ({ ...previous, location_id: value, gm_id: '' }))
           else set('market', value)
@@ -131,6 +169,11 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       </>}
       <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
     </fieldset>
+    {!gmMeeting && <fieldset disabled={locked || busy} className="min-w-0">{briefing}</fieldset>}
+    {gmMeeting && support && <section className={panel}>
+      <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
+        carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
+    </section>}
     {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
       <h3 className="font-bold">Performance and coverage snapshot</h3>
       {locked ? <SnapshotView snapshot={draft.snapshot} /> :
@@ -138,12 +181,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           setCapture={setCapture} scopeKey={scopeKey} />}
     </section>}
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
-      {gmMeeting && <PrivateAgenda coaching={draft.coaching} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
-      <section className={panel + ' grid gap-3'}>
-        <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
-        {sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
-          value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
-      </section>
+      {gmMeeting && <PrivateAgenda coaching={draft.coaching} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
+      {gmMeeting && briefing}
       <section className={panel + ' space-y-3'}>
         <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
         {gmMeeting && <p className="text-sm">{actionGuidance}</p>}
@@ -159,7 +198,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
       </section>
     </fieldset>
-    {!!carry.length && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
+    {!!carry.length && (!gmMeeting || !support) && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
       <ActionsList actions={carry} people={data.people} today={today} />
     </section>}
     {gmMeeting && <section className={panel + ' space-y-2'}>
@@ -170,8 +209,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       <p role="status" className="text-sm">{copyStatus}</p>
     </section>}
     {!locked && <div className="flex flex-wrap gap-2">
-      <button className={button} type="submit" value="draft" disabled={busy}>Save draft</button>
-      <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || !canFinish}>
+      <button className={button} type="submit" value="draft" formNoValidate disabled={busy || !ready || autosave.status === 'saving'}>Save draft</button>
+      <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || !canFinish || !ready || autosave.status === 'saving'}>
         {draft.kind === 'friday' ? 'Publish briefing' : 'Complete meeting'}
       </button>
     </div>}

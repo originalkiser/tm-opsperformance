@@ -167,3 +167,9 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.
+
+## Live Leadership Workspace meetings
+
+Discuss Market Meeting updates and priorities before the performance and compliance snapshot. Confirm action items at the end.
+
+In a GM 1:1, expand the supporting report under a question to stay in the meeting. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
