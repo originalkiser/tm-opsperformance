@@ -143,10 +143,13 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     const conversionGoal = number(loc.metric_thresholds?.conv_yellow ?? DEFAULT_THRESHOLDS.conv_yellow)
     const pmixGoal = number(loc.metric_thresholds?.pmix_green ?? DEFAULT_THRESHOLDS.pmix_green)
     const currentMembers = count(memberEntry?.mtd_membership_actual), baseline = count(target?.starting_members), dailyGrowth = number(target?.membership_daily_growth)
-    const growth = official ? (official.nm.status === 'complete' ? official.nm.value : null)
+    const growth = official ? (official.nm.status === 'complete' && official.nm.start === month ? official.nm.value : null)
       : currentMembers != null && baseline != null ? currentMembers - baseline : null
     const expectedGrowth = dailyGrowth != null ? dailyGrowth * elapsed : null
-    const goal = number(target?.revenue_goal), rating = number(ratingEntry?.current_rating), ratingGoal = number(target?.desired_rating)
+    const goal = number(target?.revenue_goal), ratingGoal = number(target?.desired_rating)
+    const rating = official ? (official.rating?.status === 'complete' ? official.rating.value : null) : number(ratingEntry?.current_rating)
+    if (official) componentSources.rating = { source: 'Official DVT', throughDate: businessDate,
+      provisional: official.rating?.status !== 'complete' }
     const expectedRevenue = usesReportedMtd(reportingDate)
       ? revenueDisplayPlan(revenue, historical, goal, reportingDate, dailyGoals, loc.id).expected
       : goal != null ? Math.round(goal * 100 * elapsed / daysInMonth(reportingDate)) / 100 : null

@@ -174,7 +174,7 @@ export function sitePerformanceDvtMetrics(site, range) {
     const result = selectReportingMetric({ authority: 'dvt', site, range, metric })
     return [key, { ...result, expectedDays: result.expectedDays ?? periodDays(range) }]
   }))
-  return { ...metrics, ...dvtBalances(site, range) }
+  return { ...metrics, ...dvtBalances(site, range), ...dvtReviews(site, range) }
 }
 
 const balanceFields = ['members', 'nm', 'netNewDaily', 'memberGrowthPct']
@@ -201,9 +201,35 @@ function dvtBalances(site, range) {
   }
 }
 
+function dvtReviews(site, range) {
+  const feed = site?.reviews
+  const expectedDays = periodDays(range)
+  const start = feed && dateMax(dateMax(range.start, feed.start), site.takeover)
+  const end = feed && dateMin(dateMin(range.end, feed.end), site.closed ? site.cutoff : range.end)
+  const coveredDays = start && start <= end ? periodDays({ start, end }) : 0
+  let count = 0, stars = 0
+  for (const [date, counts] of Object.entries(feed?.days ?? {})) {
+    if (date < start || date > end) continue
+    counts.forEach((n, index) => { count += n; stars += n * (index + 1) })
+  }
+  const status = !coveredDays ? 'unavailable' : coveredDays === expectedDays ? 'complete' : 'partial'
+  const common = { status, coveredDays, expectedDays, reviewCount: count, stars }
+  return {
+    gr: { ...common, value: coveredDays ? count : null },
+    rating: { ...common, value: count ? stars / count : null },
+  }
+}
+
 export function combineSitePerformanceDvtMetrics(sites) {
-  return Object.fromEntries([...Object.keys(sitePerformanceDvtKeys), ...balanceFields].map(key => {
+  return Object.fromEntries([...Object.keys(sitePerformanceDvtKeys), ...balanceFields, 'gr', 'rating'].map(key => {
     const results = sites.map(site => site[key])
+    if (key === 'gr' || key === 'rating') {
+      const sum = field => results.reduce((total, metric) => total + metric[field], 0)
+      const coveredDays = sum('coveredDays'), expectedDays = sum('expectedDays')
+      const count = sum('reviewCount')
+      return [key, { coveredDays, expectedDays, value: key === 'gr' ? (coveredDays ? count : null) : (count ? sum('stars') / count : null),
+        status: !coveredDays ? 'unavailable' : coveredDays === expectedDays ? 'complete' : 'partial' }]
+    }
     if (balanceFields.includes(key)) {
       const matched = results.length > 0 && results.every(row => row.value != null && row.through === results[0].through && (key === 'members' || row.start === results[0].start))
       const add = field => results.reduce((total, metric) => total + metric[field], 0)

@@ -137,6 +137,27 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
   })
   if (roster.size !== codes.size || [...codes].some(code => !roster.has(code))) throw new Error('DATA roster does not match site tabs')
 
+  const reviewDays = new Map()
+  await sheetRows(zip, path('ReviewResponseFeed'), strings, (row, cells) => {
+    if (row === 9 && (cells.A?.text !== 'Store Number' || cells.B?.text !== 'Review Date' || cells.I?.text !== 'Rating'))
+      throw new Error('Unexpected review feed columns')
+    if (row < 10 || !cells.B?.text) return
+    const code = cells.A?.text
+    const date = serialDate(Math.floor(Number(cells.B.text)))
+    const stars = Number(cells.I?.text)
+    if (!codes.has(code) || !date || date > capturedDate || !Number.isInteger(stars) || stars < 1 || stars > 5)
+      throw new Error('Invalid store, review date, or rating in review feed row ' + row)
+    const key = code + ':' + date
+    const counts = reviewDays.get(key) ?? [0, 0, 0, 0, 0]
+    counts[stars - 1]++
+    reviewDays.set(key, counts)
+  })
+  const reviews = [...reviewDays].map(([key, counts]) => {
+    const [code, date] = key.split(':')
+    return { code, date, counts }
+  })
+  if (!reviews.length) throw new Error('The official workbook review feed has no rated records.')
+
   const sites = []
   for (const sheet of siteTabs) {
     const code = siteCode(sheet)
@@ -187,5 +208,5 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
     sites.push({ code, sheet, ...meta, cutoff, periods })
     progress(sites.length, siteTabs.length)
   }
-  return { sha256, layout: DVT_LAYOUT, sites }
+  return { sha256, layout: DVT_LAYOUT, sites, reviews }
 }
