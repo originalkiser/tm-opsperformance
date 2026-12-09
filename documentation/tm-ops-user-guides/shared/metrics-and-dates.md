@@ -4,7 +4,22 @@
 
 ## Site Performance
 
-When Official DVT reporting is enabled, the active publication supplies supported completed revenue, washes, memberships, conversion, membership sales P-Mix, ratings, and reviews. Reports display missing and provisional coverage separately. Employee attribution, intraday activity, assigned operating goals, and metrics outside the DVT use their established sources. The POS and Budget Tracker rules below describe legacy reporting and metrics outside the official workbook.
+The active official DVT publication supplies completed site metrics. The report cuts off the selected period at the latest completed DVT business date. Site Performance shows coverage in **Source details**. Employee attribution, live operations, and configured targets use their established sources.
+
+| Site Performance metric | Source and calculation |
+| --- | --- |
+| Total, retail and recurring revenue | DVT T, S and R, respectively. |
+| Total, member and retail washes | DVT H, G and F, respectively. |
+| Memberships sold, reactivations, cancellations and declines | DVT CR, CS, CT and CU, respectively. |
+| Opportunities and conversion | DVT BF gives opportunities. Daily conversion uses CV. Period conversion divides CR sales by BF opportunities. |
+| Sold, retail and member-redeem P-Mix | Better plus Best divided by the corresponding total. DVT CO+CP over CR, BU+BV over BW, and DN+DO over BX, respectively. |
+| Active members and membership growth | DVT CX on the final completed date. Growth subtracts the prior-day opening balance. Daily growth divides the difference by the period length, and growth percentage divides by the opening balance. Growth requires both balances. |
+| Revenue per car | Total DVT revenue divided by total DVT washes over matching dates. |
+| Revenue Target and vs Target | Configured daily goals summed over the completed reporting dates. The comparison measures actual revenue above or below that cumulative target. |
+| % of Monthly Revenue Goal and MTD Goal % | Actual revenue or elapsed daily goals, respectively, divided by the configured full-month goal. |
+| Expected Growth, score and rank | Configured membership growth targets and existing weighted scoring over the eligible reporting sites. |
+| Review count and rating | Published aggregate review counts by star. The review feed date follows its own schedule. |
+| Top Seller | Employee-attributed POS sales. The DVT site totals lack employee-level attribution. |
 
 | Metrics | Calculation and source |
 |---|---|

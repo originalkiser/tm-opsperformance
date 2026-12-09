@@ -43,6 +43,10 @@ export const PRESENCE_OPERATORS = [['missing', 'Is missing'], ['present', 'Has a
 export function preferenceKey(tableId, userId) {
   return `tm_kpi_columns_v1:${encodeURIComponent(userId || 'anonymous')}:${encodeURIComponent(tableId)}`
 }
+export const MIN_COLUMN_WIDTH = 64
+export const MAX_COLUMN_WIDTH = 480
+export const clampColumnWidth = width => Math.max(MIN_COLUMN_WIDTH, Math.min(MAX_COLUMN_WIDTH, Math.round(width)))
+
 export function normalizePreferences(saved, columns = KPI_COLUMNS, defaultSort = 'tw') {
   const keys = columns.map(c => c.key), valid = new Set(keys)
   const order = ['name', ...new Set((Array.isArray(saved?.order) ? saved.order : keys).filter(k => valid.has(k) && k !== 'name'))]
@@ -58,11 +62,16 @@ export function normalizePreferences(saved, columns = KPI_COLUMNS, defaultSort =
   }
   const sort = valid.has(saved?.sort?.col) && ['asc', 'desc'].includes(saved.sort.dir)
     ? { col: saved.sort.col, dir: saved.sort.dir } : { col: defaultSort, dir: 'desc' }
-  return { order, hidden, filters, sort }
+  const widths = {}
+  for (const key of keys) {
+    const width = saved?.widths?.[key]
+    if (Number.isFinite(width)) widths[key] = clampColumnWidth(width)
+  }
+  return { order, hidden, filters, sort, ...(Object.keys(widths).length ? { widths } : {}) }
 }
 export function companyLayoutFromPreferences(config) {
-  const { order, hidden, sort } = normalizePreferences(config, SITE_PREFERENCE_COLUMNS, 'rank')
-  return { order, hidden, sort }
+  const { order, hidden, sort, widths } = normalizePreferences(config, SITE_PREFERENCE_COLUMNS, 'rank')
+  return { order, hidden, sort, ...(widths ? { widths } : {}) }
 }
 
 export function readPreferences(storage, key, defaultSort, columns = KPI_COLUMNS) {

@@ -24,7 +24,12 @@ export function budgetReportPeriod(range, today = toDateStr(new Date())) {
 export function completedBudgetReportPeriod(range, locations, now = new Date(), completedThrough = null) {
   let today = commonReportingToday(locations, now)
   if (completedThrough && completedThrough < shiftDate(today, -1)) today = shiftDate(completedThrough, 1)
-  return budgetReportPeriod(range, today)
+  const period = budgetReportPeriod(range, today)
+  if (completedThrough && range?.start === revenueMonthStart(period.businessDate)
+      && !['today', 'yesterday'].includes(range.preset)) {
+    return budgetReportPeriod({ ...range, preset: 'month_to_date' }, today)
+  }
+  return period
 }
 
 export function buildBudgetReportRows({ locations, targets, entries: dailyEntries, balances: startingBalances, dailyGoals, financialMtd, financialDaily }, reportingDate) {
@@ -59,7 +64,9 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
     const historicalRevenue = scoringResult.historicalRevenue
     const rev    = reportedRevenuePace(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
     const mem    = membershipStatus(official?.dvt ? official.dvt.members.value : entry?.mtd_membership_actual, target?.membership_goal, reportingDate)
-    const memPace = membershipPace(entry?.mtd_membership_actual, target?.starting_members, target?.membership_daily_growth, reportingDate)
+    const memPace = official?.dvt
+      ? membershipPace(official.dvt.members.value, official.dvt.nm.opening, target?.membership_daily_growth, reportingDate)
+      : membershipPace(entry?.mtd_membership_actual, target?.starting_members, target?.membership_daily_growth, reportingDate)
     const plan = revenueDisplayPlan(revenue, historicalRevenue, target?.revenue_goal, reportingDate, dailyGoals, loc.id)
     const formatting = reportMetricFormatting(entry, target, loc, reportingDate, plan, rev.reported)
     if (official?.conversion || official?.p_mix) {

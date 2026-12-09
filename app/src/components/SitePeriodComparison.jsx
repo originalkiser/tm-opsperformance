@@ -24,7 +24,7 @@ function loadPreferences(key) {
 
 function PeriodData({ index, signature, snapshot, publishedAt, locations, scoringLocations, range, profileId, canReadPos, storeReporting, onResult }) {
   const authority = useSitePerformanceDvt(locations, range, profileId)
-  const { sites, sources, report } = useSitePerformanceReportData(locations, scoringLocations, range, canReadPos, range.end, storeReporting)
+  const { sites, sources, report } = useSitePerformanceReportData(locations, scoringLocations, range, canReadPos, range.end, storeReporting, true)
   useEffect(() => {
     if (authority.error || (authority.data && (authority.data.snapshot !== snapshot || authority.data.published_at !== publishedAt))) onResult(index, { signature, error:true })
     else if (authority.data && sites && !report.loading) {
@@ -53,7 +53,7 @@ function MetricTable({ groups, metrics, count, label }) {
           return <tr key={metric.key} className="border-b dark:border-tm-dark-border">
             <th scope="row" className="p-2 font-medium">{metric.label}</th>
             {cells.map((entry,i) => <td key={i} className="whitespace-nowrap p-2 text-right">
-              {formatComparisonValue(entry?.value,metric)}{entry?.value == null && entry?.status && <span className="sr-only"> {entry.status}</span>}{entry?.status === 'partial' && <span title={entry.source === 'legacy' ? 'Partial legacy coverage' : 'Partial official coverage'}> *</span>}
+              {formatComparisonValue(entry?.value,metric)}{entry?.value == null && entry?.status && <span className="sr-only"> {entry.status}</span>}{entry?.status === 'partial' && <span title={'Partial official coverage'}> *</span>}
             </td>)}
             {cells.slice(1).map((entry,i) => {
               const { delta, relative } = periodVariance(cells[0]?.value, entry?.value, metric.percent)

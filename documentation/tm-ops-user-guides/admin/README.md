@@ -22,13 +22,13 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Reports hierarchy
 
-To share a Site Performance layout, Super Admins can open **Columns & filters** and choose **Set Current Layout as Company Default**. This stores column visibility, order, and sorting. Date, site, market, and column filters stay personal.
+To share a Site Performance layout, Super Admins can open **Columns & filters** and choose **Set Current Layout as Company Default**. This stores column widths, visibility, order, and sorting. Date, site, market, and column filters stay personal.
 
 Scroll inside the report table to keep column headings visible. On wide tables, scroll sideways to see more columns while the location, employee or workbook stays visible where supported. On a phone, swipe inside the table. Expand **Report Information** for calculation notes, date rules and source explanations. Coverage and data warnings appear with the results.
 
 | Sidebar section | Subviews and controls |
 |---|---|
-| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Legacy DRB site metrics use GSRs. Budget Tracking retains its manual inputs. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
+| Site Performance | Site Performance and enabled Budget Tracking. Select date and location scope, open Columns & filters, configure column visibility/order and comparisons, sort via header or mobile selector, select a score for its details, open Source details, or use Export. Budget Tracking retains its manual inputs. Budget Tracking retains budget rankings, pace and the Administration cash-management shortcut. |
 | Team Performance | Team Sales and Monthly Rollup. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
@@ -142,11 +142,11 @@ Market entries require access to every included reporting location. The workspac
 | The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
 | Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
 
-Site Performance shows **Retail Washes**, **Net New Daily Members** and **Member Growth %**. The two growth columns use dated active membership balances from Budget Tracker. Hover or focus the coverage marker to check partial coverage.
+Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
 
-Super Admins can open **Site Performance reporting source** in the report. After release verification and approval, use **Enable Official DVT reporting**. To revert supported performance reports and exports, choose **Restore legacy reporting sources**. This action leaves the active DVT snapshot and publication history intact.
+Site Performance reads the active official DVT publication. The report header shows the latest completed DVT business date and the latest review date. Review updates follow their own schedule.
 
-When Official DVT is enabled, Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the published workbook for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
+Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 
 Review counts and ratings use the workbook’s review feed. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
@@ -175,6 +175,12 @@ Authorized leadership users can select **Delete Draft** next to **Resume draft**
 ## Store Manager reporting access
 
 Active Store Managers can compare company site-level metrics in **Reports → Site Performance**. Submitted operational checklist review is limited to their assigned site. Admin report, correction, and configuration permissions follow the existing rules.
+
+### Reporting dates and column widths
+
+Site Performance calculates through the latest completed official DVT business date within your selection. Revenue Target sums the configured daily goals for the completed dates. % of Monthly Revenue Goal uses the configured full-month goal. The review date reflects the latest available review feed.
+
+Drag a column heading’s right edge to resize it. Double-click the edge to AutoFit. Headings wrap and the table scrolls horizontally on narrow screens. **Reset Layout** restores company default widths, order, visibility, and sort.
 
 ### Compare periods in Site Performance
 

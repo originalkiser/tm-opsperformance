@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KPI_COLUMNS, normalizePreferences, preferenceKey, readPreferences, savePreferences, moveColumn, visibleColumns, filterRows, columnValue, compareRows, activeFilter } from '../src/utils/performanceColumns.js'
+import { companyLayoutFromPreferences, KPI_COLUMNS, normalizePreferences, preferenceKey, readPreferences, savePreferences, moveColumn, visibleColumns, filterRows, columnValue, compareRows, activeFilter } from '../src/utils/performanceColumns.js'
 import { memoryStorage } from './helpers/kpiCustomizationHarness.js'
 
 const column=key=>KPI_COLUMNS.find(c=>c.key===key)
@@ -66,4 +66,11 @@ test('filters match displayed percent/currency/score precision without changing 
   assert.deepEqual(filterRows([values],[column(key)],{[key]:{op:'eq',value:display}}),[values])
  }
  assert.ok(compareRows({...values,name:'Z',score:74.96},{...values,name:'A',score:74.95},column('score'),'desc')<0)
+})
+
+
+test('column widths survive personal and company layout normalization', () => {
+  const config = normalizePreferences({ widths: { name: 200, tw: 40, mw: 800, bogus: 150, ms: '170' } })
+  assert.deepEqual(config.widths, { name: 200, tw: 64, mw: 480 })
+  assert.deepEqual(companyLayoutFromPreferences(config).widths, config.widths)
 })
