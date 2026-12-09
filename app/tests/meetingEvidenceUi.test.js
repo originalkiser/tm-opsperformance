@@ -45,10 +45,26 @@ test('weekly GM snapshot groups the shared metric values and keeps historical sn
   }
   assert.match(current, /2026-12-01 through 2026-12-08/)
   assert.match(current, /\$86,115\.37/)
-  assert.match(current, /-26\.4%/)
+  assert.match(current, /text-red-600[^>]+>-26\.4%/)
+  const varianceMarkup = value => render({ layout: 'gm-performance-v1', periods: [{
+    ...period, rows: [{ ...period.rows[0], values: { ...period.rows[0].values, comparison: value } }],
+  }] }).match(/Revenue vs\. Goal \(%\)<\/dt><dd class="([^"]*)">([^<]*)/).slice(1)
+  assert.match(varianceMarkup(.125)[0], /text-green-700/)
+  assert.equal(varianceMarkup(.125)[1], '12.5%')
+  for (const [value, formatted] of [[0, '0.0%'], [null, '—']]) {
+    const [className, content] = varianceMarkup(value)
+    assert.doesNotMatch(className, /text-(?:red|green)/)
+    assert.equal(content, formatted)
+  }
   assert.match(current, /text-yellow-600[^>]+>8\.3%/)
   const historical = render({ periods: [period] })
   assert.match(historical, /Coverage/)
   assert.match(historical, /\$63,358\.73/)
   assert.doesNotMatch(historical, /Revenue Performance/)
+  const MarketPerformance = ({ period }) => period.label
+  const MarketReportInformation = () => 'Market report information'
+  const recap = locationHelpHarness('leadership/MeetingSnapshot',
+    { ...globals, MarketPerformance, MarketReportInformation },
+    { snapshot: { layout: 'market-v2', periods: [{ ...period, label: 'Last Week' }, period] } }, 'SnapshotView')
+  assert.deepEqual(recap.all(node => node.type === MarketPerformance).map(node => node.props.period.label), ['Last Week', 'MTD'])
 })

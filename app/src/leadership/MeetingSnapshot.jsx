@@ -26,7 +26,7 @@ const gmGroups = [
     ['mw', 'Member Washes'], ['p_mix', 'Membership Sold P-Mix', 'pmix'], ['conversion', 'Conversion %', 'conversion'],
   ]],
   ['Revenue Performance', [
-    ['revenue', 'Total Revenue', 'money'], ['target', 'Revenue Goal', 'money'], ['comparison', 'Revenue vs. Goal (%)', 'percent'],
+    ['revenue', 'Total Revenue', 'money'], ['target', 'Revenue Goal', 'money'], ['comparison', 'Revenue vs. Goal (%)', 'variance'],
   ]],
   ['Membership Health', [
     ['members', 'Current Active Members'], ['memberGrowthPct', 'Member Growth %', 'percent'],
@@ -79,8 +79,13 @@ function GmPerformance({ period }) {
             {fields.map(([key, name, type]) => {
               const value = row.values[key]
               const formatted = value == null ? '—' : type === 'money' ? money.format(value) : type ? pct1(value) : number.format(value)
-              const color = value == null ? '' : type === 'pmix' ? pmixTextCls(formatted, row.thresholds)
-                : type === 'conversion' ? convTextCls(formatted, row.thresholds) : ''
+              let color = ''
+              if (value != null) {
+                if (type === 'pmix') color = pmixTextCls(formatted, row.thresholds)
+                if (type === 'conversion') color = convTextCls(formatted, row.thresholds)
+                if (type === 'variance' && value > 0) color = 'text-green-700 dark:text-green-300'
+                if (type === 'variance' && value < 0) color = 'text-red-600 dark:text-red-400'
+              }
               return <div key={key} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 border-t border-slate-100 py-1 text-xs dark:border-tm-dark-border">
                 <dt>{name}</dt><dd className={`shrink-0 font-semibold tabular-nums ${color}`}>{formatted}</dd>
               </div>
