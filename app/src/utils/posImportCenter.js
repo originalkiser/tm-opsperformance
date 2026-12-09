@@ -3,7 +3,7 @@ import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
 import { drbLocationCodes, matchPosLocations, parsePosFinancialWorkbook } from './dailyPosImport.js'
 import { readWorkbookSheets } from './drbWorkbook.js'
 import { commitPosWorkbook, fileDigest, POS_START, posDocument, preparePosWorkbook, readStoredPos } from './posImportStorage.js'
-import { classifyMembershipProducts, kioskUsername, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
+import { classifyMembershipProducts, commissionFilterNotes, kioskUsername, membershipEventKey, membershipWorkbookScope, parseMembershipSheet } from './posMembership.js'
 
 export const importTypes = {
   gsr: 'Daily GSR',
@@ -106,7 +106,7 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
       repeat: review.repeat, replacement: !review.repeat && !!review.replaces, count: total('reported'),
       notes: [`${gross} gross signups · ${refunds} refunds · ${net} net signups · ${netKiosk} net kiosk · ${net - netKiosk} net non-kiosk`,
         `${total('credited')} credited employee sales · ${total('eligible') - total('credited')} unresolved eligible units · ${total('unknown_product')} unverified product units`,
-        ...(request.activeOnly ? ['Source limited to active users.'] : [])],
+        ...commissionFilterNotes(parsed.commissionFilters)],
     }
   }
   if (kind === 'drb-membership' && !options.externallyValidated) return { kind, start, end, needsValidation: true }
