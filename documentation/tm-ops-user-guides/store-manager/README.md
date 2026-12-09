@@ -86,6 +86,8 @@ Official DVT uploads are a Super Admin task in the Import Center. Reports contin
 
 ## During a GM 1:1
 
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. Last Week and Month to Date use the same completed business dates and metrics as Site Performance for the same date ranges. Revenue Goal adds the configured daily goals for each period.
+
 During a GM 1:1, your meeting leader can open the site’s saved Sunday–Saturday schedule and review hourly Day of Week trends for the four complete weeks before the meeting week. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
 
 ### Reporting dates and column widths
