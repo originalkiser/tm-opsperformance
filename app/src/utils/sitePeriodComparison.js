@@ -66,13 +66,16 @@ export function comparisonPreset(kind, anchor, count) {
   })
 }
 
+const elapsedFamily = { month:'month', mtd:'month', year:'year', ytd:'year' }
+
 export function effectiveComparisonRanges(requested, cutoff, match) {
   const clipped = requested.map(range => range && cutoff && range.start <= cutoff
     ? { ...range, end: range.end < cutoff ? range.end : cutoff } : null)
   if (!match) return clipped
   return clipped.map(range => {
-    if (!range || !['mtd','ytd'].includes(range.preset)) return range
-    const peers = clipped.filter(peer => peer?.preset === range.preset)
+    const family = elapsedFamily[range?.preset]
+    if (!family) return range
+    const peers = clipped.filter(peer => elapsedFamily[peer?.preset] === family)
     const elapsed = Math.min(...peers.map(peer => days(peer.start, peer.end)))
     return { ...range, end:shiftDate(range.start, elapsed - 1) }
   })

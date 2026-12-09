@@ -157,7 +157,7 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
         {myLocationId && <option value="mine">My Location</option>}
       </select></label>
       <label><input type="checkbox" checked={sameStore} onChange={event => update('sameStore',event.target.checked)} /> Same-store comparison</label>
-      <label><input type="checkbox" checked={match} onChange={event => update('match',event.target.checked)} /> Match elapsed days (MTD/YTD)</label>
+      <label><input type="checkbox" checked={match} onChange={event => update('match',event.target.checked)} /> Match elapsed days (months and years)</label>
     </div>
     {scope === 'market' && <div className="flex flex-wrap gap-3">{marketNames.map(market => <label key={market}>
       <input type="checkbox" checked={markets.includes(market)} onChange={() => toggle('markets',market)} /> {market}

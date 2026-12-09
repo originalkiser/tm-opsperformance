@@ -28,6 +28,15 @@ test('two or three periods clip to the latest business date and can match elapse
   assert.deepEqual(effectiveComparisonRanges(yearly,'2024-03-01',true).map(range => range.end), ['2023-03-01','2024-02-29'])
 })
 
+test('ordinary months and years match completed elapsed days when requested', () => {
+  const periods = type => [2024,2025,2026].map(year => resolveComparisonPeriod({ type, anchor: year + '-12-09' }))
+  const ends = (type, match) => effectiveComparisonRanges(periods(type),'2026-12-07',match).map(range => range.end)
+  assert.deepEqual(ends('month',true), ['2024-12-07','2025-12-07','2026-12-07'])
+  assert.deepEqual(ends('month',false), ['2024-12-31','2025-12-31','2026-12-07'])
+  assert.deepEqual(ends('year',true), ['2024-12-06','2025-12-07','2026-12-07'])
+  assert.deepEqual(ends('year',false), ['2024-12-31','2025-12-31','2026-12-07'])
+})
+
 test('same-store eligibility checks acquisition and closure against every effective period', () => {
   const ranges = comparisonPreset('wow','2026-12-06',2).map(resolveComparisonPeriod)
   assert.equal(operatingThroughout({ takeover:'2026-11-29' },ranges),true)
