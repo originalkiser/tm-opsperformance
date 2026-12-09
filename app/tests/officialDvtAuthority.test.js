@@ -130,6 +130,10 @@ test('review counts are zero only inside the retained period and ratings weight 
   const stats = combineSitePerformanceDvtMetrics([a,b].map(s => sitePerformanceDvtMetrics(s, period)))
   assert.equal(stats.gr.value, 4)
   assert.equal(stats.rating.value, 4)
+  const lagged = sitePerformanceDvtMetrics(a, range('2024-06-01', '2024-06-08'))
+  assert.equal(lagged.rating.status, 'complete')
+  assert.equal(lagged.rating.through, '2024-06-02')
+  assert.equal(lagged.gr.value, 3)
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).gr.value, 0)
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-06-02')).rating.value, null)
   assert.equal(sitePerformanceDvtMetrics(a, range('2024-05-31')).gr.value, null)
@@ -156,8 +160,10 @@ test('a selected range ending in the future uses completed official dates only',
   assert.equal(metrics.nm.value, 3)
   assert.equal(metrics.nm.status, 'complete')
   assert.equal(metrics.memberGrowthPct.value, 0.03)
-  // A window entirely after the completed date, or an unknown date, is left alone.
-  assert.deepEqual(completedDvtRange(range('2024-06-05', '2024-06-30'), authority), range('2024-06-05', '2024-06-30'))
+  // A future-only window contains no completed dates.
+  const future = completedDvtRange(range('2024-06-05', '2024-06-30'), authority)
+  assert.deepEqual(future, range('2024-06-05', '2024-06-02'))
+  assert.equal(sitePerformanceDvtMetrics(source, future).revenue.expectedDays, 0)
   assert.deepEqual(completedDvtRange(range('2024-06-01', '2024-06-30'), {}), range('2024-06-01', '2024-06-30'))
   // Past ranges are unchanged.
   assert.deepEqual(completedDvtRange(range('2024-06-01'), authority), range('2024-06-01'))
@@ -176,4 +182,14 @@ test('Site Performance read reports the latest completed official date', async (
     sites: [{ location_id: 'a', completed_through: '2024-06-05' }, { location_id: 'b', completed_through: '2024-06-06' }, { location_id: 'c', completed_through: null }] } }) }
   const result = await readSitePerformanceDvt(client, ['a', 'b', 'c'], range('2024-06-01', '2024-06-30'))
   assert.equal(result.completed_through, '2024-06-06')
+})
+
+
+test('official retail and redeemed P-Mix use their respective wash denominators', () => {
+  const day = '2024-06-01'
+  const a = site([daily(day, '0', { values: { BU: '2', BV: '1', BW: '10', DN: '4', DO: '3', BX: '8' } })])
+  const b = site([daily(day, '0', { values: { BU: '1', BV: '0', BW: '2', DN: '0', DO: '0', BX: '2' } })])
+  const combined = combineSitePerformanceDvtMetrics([a,b].map(source => sitePerformanceDvtMetrics(source, range(day))))
+  assert.equal(combined.retailMix.value, 4 / 12)
+  assert.equal(combined.redeemMix.value, 7 / 10)
 })

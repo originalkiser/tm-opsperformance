@@ -18,19 +18,21 @@ import { isDrbLocation } from '../src/utils/dailyPosImport.js'
 import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
 import { buildSitePerformance, selectedFinancialInputs, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
+import * as dvt from '../src/utils/dvtMetricAuthority.js'
+import { buildPosPerformance } from '../src/utils/posPerformance.js'
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
 const Placeholder = () => null
 function compile(name, globals, exportName = 'default', sourcePath = `components/${name}.jsx`) {
   const source = readFileSync(new URL(`../src/${sourcePath}`, import.meta.url), 'utf8').replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
-  const mod = { exports: {} }, bindings = { React, useState: React.useState, ...globals }
+  const mod = { exports: {} }, bindings = { React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   return exportName === '*' ? mod.exports : mod.exports[exportName]
 }
 const ReportInformation = compile('ReportInformation', {})
 const details = compile('BudgetScoreDetails', { SCORE_LABELS, SCORE_WEIGHTS }, '*')
 const SourceNote = compile('BudgetSourceNote', { ReportInformation })
-const Table = compile('SiteMetricTable', { summarizeSitePerformance, ...kpiTableBindings(), ...helpers, ...colors, ...display, pct1, fmtNum, BudgetScoreDetails: details.default, formatBudgetScore: details.formatBudgetScore, BudgetSourceNote: SourceNote, ExportMenu: Placeholder, fmtDateRange: () => 'October' }, 'PerformanceTable')
+const Table = compile('SiteMetricTable', { ...dvt, summarizeSitePerformance, ...kpiTableBindings(), ...helpers, ...colors, ...display, pct1, fmtNum, BudgetScoreDetails: details.default, formatBudgetScore: details.formatBudgetScore, BudgetSourceNote: SourceNote, ExportMenu: Placeholder, fmtDateRange: () => 'October' }, 'PerformanceTable')
 function fixture() {
   const ids = ['a', 'b', 'c', 'd']
   return {
@@ -53,25 +55,21 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
     BudgetCashCell: Placeholder, BudgetRevenueNotes: Placeholder, PaceBadge: Placeholder,
   })
   const useSitePerformanceReportData = compile('useSitePerformanceReportData', {
-    completedBudgetReportPeriod, buildSitePerformance,
+    completedBudgetReportPeriod, buildSitePerformance, useEffect: React.useEffect,
     useSitePerformanceSources: () => ({ records: data.records || [], logs, goals: data.dailyGoals || [], entries: data.entries, errors: [] }),
     useBudgetReport(pool, day) { sitePool = { pool, day }; return { rows: day ? rows : [], entries: data.entries, loading: false, error: '' } },
   }, 'default', 'hooks/useSitePerformanceReportData.js')
-  const Site = compile('SitePerformanceReport', {
-    ReportInformation, useCompanySiteLayout: () => ({}), useAuth: () => ({ profile: { id: 'p' } }),
-    useSitePerformanceDvt: () => ({ data: { enabled: false }, refresh() {} }), ProvisionalMtd: Placeholder, provisionalPerformanceRows: () => [],
-    fmtDateRange: (start, end) => `${start} – ${end}`,
-    useReportNetMembers: () => ({values: undefined}),
-    useSitePerformanceReportData,
-    POS_START: '2026-11-01', usePosMembershipReport: () => null, isPosReportingLocation: () => true,
-    topMembershipSeller, membershipCoverage, isDrbLocation, summarizeSitePerformance,
-    PerformanceTable: props => { siteSource = props.source; return React.createElement(Table, props) },
-    SiteMetricTable: () => React.createElement('p', {}, 'Legacy range'),
-  })
+  // Exercise the shared legacy operational aggregation separately from the
+  // published-only Site Performance report tested below.
+  function LegacyTable() {
+    const { sites, supported } = useSitePerformanceReportData(locations, data.locations, range, true)
+    siteSource = { totals: [], notes: [], sites }
+    return React.createElement(Table, { source: siteSource, locations, dateRange: range, budgetRows: supported ? rows : undefined })
+  }
   return {
     rows,
     budget: renderToStaticMarkup(React.createElement(Budget, { locations: data.locations, dateRange: range })),
-    site: renderToStaticMarkup(React.createElement(Site, { locations, scoringLocations: data.locations, dateRange: range, data: logs })),
+    site: renderToStaticMarkup(React.createElement(LegacyTable)),
     get pools() { return { sitePool, budgetPool } },
     get source() { return siteSource },
   }
@@ -92,8 +90,6 @@ test('both reports render identical scores, ranks and Budget-only metrics', () =
   assertParity(result)
   assert.deepEqual(result.pools.sitePool, result.pools.budgetPool)
   assert.equal(result.rows[0].score, 100)
-  assert.match(result.site, /Scores and ranks use completed data through 2026-10-02/)
-  assert.match(result.site, /Source details/)
   for (const label of ['Total Revenue','Total Members','Membership Growth','Expected Growth','Rating','Score','Rank']) assert.ok(result.site.includes(label))
 })
 
@@ -136,7 +132,7 @@ test('periods align on morning entry date; non-MTD ranges cannot fabricate Budge
   assert.deepEqual(budgetReportPeriod(dateRange, date), { reportingDate: date, businessDate: '2026-10-02', supported: true })
   for (const range of [{ start: '2026-10-02', end: date }, { start: '2026-09-01', end: date }]) assert.equal(budgetReportPeriod(range, date).supported, false)
   const result = reports(fixture(), undefined, { start: '2026-10-02', end: date })
-  assert.match(result.site, /Budget scores and ranks are available for month-based reporting periods/)
+  assert.doesNotMatch(result.site, /aria-label="Score"/)
   assert.match(result.budget, /Budget scoring requires a completed business-date range/)
   assert.equal(result.pools.sitePool.day, null)
   assert.equal(result.pools.budgetPool.day, null)
@@ -157,7 +153,7 @@ test('Site Performance and Budget Tracking use the final morning entry, business
   const result = reports(data, undefined, range, [{ location_id: 'a', log_date: range.end, time_slot: '23:59', total_washes: 999 }])
   assert.equal(result.pools.sitePool.day, '2026-12-01')
   assert.equal(result.pools.budgetPool.day, '2026-12-01')
-  assert.match(result.site, /Morning reporting entry: 2026-12-01. Scores and ranks use completed data through 2026-11-30/)
+  assert.match(result.budget, /Morning reporting entry: 2026-12-01. MTD covers through 2026-11-30/)
   assert.equal(result.source.sites[0].expected, 30)
   assert.equal(summarizeSitePerformance(result.source.sites.filter(site => site.location.id === 'a')).tw, 100)
   assert.equal(result.rows[0].rev.reported.amount, 3100)
@@ -521,4 +517,45 @@ test('a range ending in the future is scored through the last completed business
   assert.deepEqual(completedBudgetReportPeriod({ preset: 'custom', start: '2026-12-01', end: '2026-12-31' }, locations, now, '2026-12-06'), expected)
   // A later DVT date never extends past the calendar's completed date.
   assert.equal(completedBudgetReportPeriod({ preset: 'month_to_date', start: '2026-12-01', end: '2026-12-08' }, locations, now, '2026-12-09').businessDate, '2026-12-07')
+})
+
+
+test('published Site Performance renders completed dates, configured targets and a single review date', () => {
+  const loc = { id: 'a', name: 'Site A' }
+  const range = { start: '2026-12-01', end: '2026-12-03', preset: 'month_to_date' }
+  const values = { T: '90', H: '10', F: '5', G: '5', CR: '2', BF: '5', CV: '0.4', CO: '1', CP: '0' }
+  const periods = [
+    { date: '2026-11-30', grain: 'daily', values: { CX: '100' } },
+    { date: '2026-12-01', grain: 'daily', values: { ...values, CX: '101' } },
+    { date: '2026-12-02', grain: 'daily', values: { ...values, CX: '102' } },
+    { date: '2026-12-03', grain: 'daily', provisional: true, values: { T: '9999' } },
+  ]
+  const authority = { enabled: true, source_at: '2026-12-03T12:00:00Z', review_through: '2026-12-01',
+    completed_through: '2026-12-02', byId: new Map([['a', {
+      takeover: '2026-11-30', cutoff: '2026-12-03', completed_through: '2026-12-02', periods,
+      reviews: { start: '2026-12-01', end: '2026-12-01', days: { '2026-12-01': [0,0,0,0,3] } },
+    }]]) }
+  let reportRange
+  const Site = compile('SitePerformanceReport', {
+    ...dvt, useCompanySiteLayout: () => ({}), useAuth: () => ({ profile: { id: 'p' } }),
+    useSitePerformanceDvt: () => ({ data: authority }), fmtDateRange: (start, end) => `${start} – ${end}`,
+    POS_START: '2026-11-01', usePosMembershipReport: () => null, topMembershipSeller, membershipCoverage, isDrbLocation,
+    useSitePerformanceReportData(locations, _scoring, effective) {
+      reportRange = effective
+      const targets = ['2026-12-01', '2026-12-02'].map(business_date => ({ business_date, location_id: 'a', total: '100' }))
+      return { report: {}, sites: buildPosPerformance(locations, [], targets, effective.start, effective.end).rows,
+        sources: { errors: [] } }
+    },
+    PerformanceTable: Table,
+  })
+  const html = renderToStaticMarkup(React.createElement(Site, { locations: [loc], scoringLocations: [], dateRange: range }))
+  assert.equal(reportRange.end, '2026-12-02')
+  assert.match(html, /2026-12-01 – 2026-12-02/)
+  assert.equal(html.match(/Latest completed DVT business date/g).length, 1)
+  assert.equal(html.match(/Latest review/g).length, 1)
+  assert.match(html, /\$180\.00/)
+  assert.match(html, /\$200\.00/)
+  assert.match(html, /-10\.0%/)
+  assert.match(html, /aria-label="Resize Total Revenue"/)
+  assert.doesNotMatch(html, /Partial official coverage|DVT completed through|\(legacy\)|<details open/)
 })

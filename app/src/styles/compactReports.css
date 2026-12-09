@@ -140,3 +140,30 @@
     min-block-size: 2rem;
   }
 }
+
+.report-table.site-resizable-table {
+  table-layout: fixed;
+}
+
+.site-resizable-table :is(th, td)[data-column] {
+  max-inline-size: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.site-resizable-table thead th {
+  padding-inline-end: 12px;
+}
+
+.site-column-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.site-column-resize:is(:hover, :focus-visible, :active) {
+  background: color-mix(in srgb, currentColor 26%, transparent);
+}

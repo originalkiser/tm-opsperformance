@@ -50,11 +50,11 @@ Site Performance starts with the company layout unless you have personalized it.
 
 ### Current financial performance
 
-Dashboard MTD and Site Performance in legacy mode show provisional financial results separately when an Admin uploads a report that includes an open business date. The period and cutoff appear with each location. Scores, rankings, and official completed-day KPIs use completed data. Employee sales and site balances continue to use their existing sources.
+Today’s Dashboard shows live operational entries. Site Performance and completed Dashboard KPIs use completed official business dates. Employee attribution keeps its existing source.
 
-Site Performance shows **Retail Washes**, **Net New Daily Members** and **Member Growth %**. The two growth columns use dated active membership balances from Budget Tracker. Hover or focus the coverage marker to check partial coverage.
+Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
 
-When Official DVT is enabled, Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the published workbook for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
+Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 
 Review counts and ratings use the workbook’s review feed. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
@@ -87,6 +87,12 @@ Official DVT uploads are a Super Admin task in the Import Center. Reports contin
 ## During a GM 1:1
 
 During a GM 1:1, your meeting leader can open the site’s saved Sunday–Saturday schedule and review hourly Day of Week trends for the four complete weeks before the meeting week. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
+
+### Reporting dates and column widths
+
+Site Performance calculates through the latest completed official DVT business date within your selection. Revenue Target sums the configured daily goals for the completed dates. % of Monthly Revenue Goal uses the configured full-month goal. The review date reflects the latest available review feed.
+
+Drag a column heading’s right edge to resize it. Double-click the edge to AutoFit. Headings wrap and the table scrolls horizontally on narrow screens. **Reset Layout** restores company default widths, order, visibility, and sort.
 
 ### Compare periods in Site Performance
 

@@ -1,4 +1,4 @@
-import { readSitePerformanceDvt, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority.js'
+import { completedDvtRange, readSitePerformanceDvt, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority.js'
 import { readDailyPosMetrics } from '../utils/financialRevenueRead.js'
 import { readPosMtd } from '../utils/posMtd.js'
 import { buildSitePerformance, selectedFinancialInputs } from '../utils/sitePerformance.js'
@@ -47,19 +47,20 @@ export default function useBudgetReport(locations, reportingDate, storeReporting
           })) : new Map()
         const financialMtd = reportedInputs(reportingDate ? budgetMonthStart(reportingDate) : null, checkpoints.rows)
         const financialDaily = reportedInputs(end, checkpoints.rows.filter(row => row.period_kind === 'daily'))
-        if (authority?.enabled) {
-          const start = budgetMonthStart(reportingDate)
+        const effective = authority?.enabled && end ? completedDvtRange({ start: budgetMonthStart(reportingDate), end }, authority) : null
+        const effectiveReportingDate = effective ? shiftDate(effective.end, 1) : reportingDate
+        if (effective) {
           for (const id of locIds) {
             const site = authority.byId.get(id)
             const apply = (map, range) => map.set(id, {
-              ...map.get(id), dvt: sitePerformanceDvtMetrics(site, range),
+              dvt: sitePerformanceDvtMetrics(site, range),
             })
-            apply(financialMtd, { start, end })
-            apply(financialDaily, { start: end, end })
+            apply(financialMtd, effective)
+            apply(financialDaily, { start: effective.end, end: effective.end })
           }
         }
-        if (active && request === generation) setState({ key, targets: targetResult.data || [], entries, balances, dailyGoals: goals.data, goalError: [goals.error, checkpoints.error, records.error].filter(Boolean).join(' '),
-          financialMtd, financialDaily, error: '' })
+        if (active && request === generation) setState({ key, targets: targetResult.data || [], entries, balances, dailyGoals: goals.data, goalError: [goals.error, ...(!effective ? [checkpoints.error, records.error] : [])].filter(Boolean).join(' '),
+          financialMtd, financialDaily, effectiveReportingDate: effective && effective.end < effective.start ? null : effectiveReportingDate, error: '' })
       } catch {
         if (active && request === generation) setState({ key, targets: [], entries: [], balances: [], dailyGoals: [], goalError: '', error: 'Unable to load the report. Revenue totals and pace are unavailable; please reload.' })
       }
@@ -71,7 +72,8 @@ export default function useBudgetReport(locations, reportingDate, storeReporting
   }, [key])
   const current = state.key === key
   return {
-    rows: current && !state.error && reportingDate ? buildBudgetReportRows({ locations, ...state }, reportingDate) : [],
+    rows: current && !state.error && state.effectiveReportingDate ? buildBudgetReportRows({ locations, ...state }, state.effectiveReportingDate) : [],
+    reportingDate: current ? state.effectiveReportingDate : null,
     entries: current ? state.entries : [],
     goalError: current ? state.goalError : '', loading: !current, error: current ? state.error : '', refresh: () => reload.current(),
   }

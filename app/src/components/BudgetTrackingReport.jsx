@@ -1,3 +1,4 @@
+import { shiftDate } from '../utils/budgetRevenue'
 import ReportInformation from './ReportInformation'
 import useBudgetLabels from '../hooks/useBudgetLabels'
 import { budgetFieldWording, budgetDisplayFields } from '../utils/budgetLabels'
@@ -144,11 +145,14 @@ function EditModal({ location, onClose }) {
 
 export default function BudgetTrackingReport({ locations, dateRange }) {
   const { profile } = useAuth()
-  const { reportingDate, businessDate, supported } = completedBudgetReportPeriod(dateRange, locations)
-  const { rows, loading, goalError: reportGoalError, error: reportError, refresh: fetchAll } = useBudgetReport(locations, supported ? reportingDate : null)
+  const period = completedBudgetReportPeriod({ ...dateRange, preset: dateRange.preset === 'custom' ? 'month_to_date' : dateRange.preset }, locations)
+  const { rows, loading, reportingDate: effectiveReportingDate, goalError: reportGoalError, error: reportError, refresh: fetchAll } =
+    useBudgetReport(locations, period.supported ? period.reportingDate : null)
+  const reportingDate = effectiveReportingDate ?? period.reportingDate
+  const businessDate = effectiveReportingDate ? shiftDate(effectiveReportingDate, -1) : period.businessDate
   const [editingLoc, setEditingLoc] = useState(null)
 
-  if (!supported) return <p className="text-sm text-gray-500">Budget scoring requires a completed business-date range starting on the first day of the month.</p>
+  if (!period.supported) return <p className="text-sm text-gray-500">Budget scoring requires a completed business-date range starting on the first day of the month.</p>
   if (loading) return <div><div className="flex justify-center py-12"><TmLoader /></div></div>
   if (reportError) return <div><p role="alert" className="text-red-600">{reportError}</p></div>
   if (!locations.length) return <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-10 text-center">No sites have Budget Tracking enabled yet. Turn it on in Admin → Locations.</div>

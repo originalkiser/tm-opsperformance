@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import ProvisionalMtd from './ProvisionalMtd'
 import '../styles/performanceTable.css'
 import BudgetScoreDetails, { formatBudgetScore } from './BudgetScoreDetails'
@@ -8,7 +9,7 @@ import { netMembersCls } from '../utils/netMemberColors'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useKpiTablePreferences from '../hooks/useKpiTablePreferences'
 import KpiTableControls from './KpiTableControls'
-import { KPI_COLUMNS, SITE_PERFORMANCE_COLUMNS, SITE_PREFERENCE_COLUMNS, visibleColumns, filterRows, activeFilter, compareRows } from '../utils/performanceColumns.js'
+import { KPI_COLUMNS, SITE_PERFORMANCE_COLUMNS, SITE_PREFERENCE_COLUMNS, visibleColumns, filterRows, activeFilter, compareRows, clampColumnWidth, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH } from '../utils/performanceColumns.js'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
@@ -20,6 +21,54 @@ import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
 import { combineSitePerformanceDvtMetrics, completedDvtRange, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
+
+function ColumnResizeHandle({ column, width, preview, save }) {
+  const drag = useRef(null)
+  const resize = event => clampColumnWidth(drag.current.width + event.clientX - drag.current.x)
+  const fit = event => {
+    const header = event.currentTarget.closest('th')
+    const table = header.closest('table')
+    let widest = 0
+    const probe = document.createElement('span')
+    Object.assign(probe.style, { position: 'fixed', visibility: 'hidden', whiteSpace: 'nowrap' })
+    table.parentElement.appendChild(probe)
+    for (const row of table.rows) {
+      const cell = row.cells[header.cellIndex]
+      if (cell?.dataset.column !== column.key) continue
+      const style = getComputedStyle(cell)
+      probe.style.font = style.font
+      probe.textContent = cell.textContent.trim()
+      widest = Math.max(widest, probe.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight))
+    }
+    probe.remove()
+    save(column.key, clampColumnWidth(widest + 12))
+  }
+  return <button type="button" className="site-column-resize" aria-label={`Resize ${column.label}`}
+    title="Drag to resize. Double-click to AutoFit."
+    onClick={event => event.stopPropagation()}
+    onDoubleClick={fit}
+    onPointerDown={event => {
+      if (event.button !== 0) return
+      event.stopPropagation()
+      drag.current = { x: event.clientX, width }
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }}
+    onPointerMove={event => { if (drag.current) preview({ key: column.key, width: resize(event) }) }}
+    onPointerUp={event => {
+      if (!drag.current) return
+      if (event.clientX !== drag.current.x) save(column.key, resize(event))
+      drag.current = null
+      preview(null)
+    }}
+    onLostPointerCapture={() => { drag.current = null; preview(null) }}
+    onKeyDown={event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', ' '].includes(event.key)) return
+      event.preventDefault()
+      if (event.key === 'Enter' || event.key === ' ') fit(event)
+      else save(column.key, clampColumnWidth(event.key === 'Home' ? MIN_COLUMN_WIDTH
+        : event.key === 'End' ? MAX_COLUMN_WIDTH : width + (event.key === 'ArrowLeft' ? -8 : 8)))
+    }} />
+}
 
 function SortIcon({ active, dir }) {
   if (!active) return <span className="ml-1 opacity-25 text-[10px]">↕</span>
@@ -44,7 +93,7 @@ const budgetValues = b => ({
   growth: b?.scoringResult.growth ?? null, expectedGrowth: b?.scoringResult.expectedGrowth ?? null,
   rating: b?.entry?.current_rating === '' ? null : b?.entry?.current_rating ?? null, score: b?.score ?? null,
 })
-const budgetCell = (r, key) => key === 'rank' ? r.rank ?? 'Unranked'
+const budgetCell = (r, key) => key === 'rank' ? r.rank ?? (r.dvt ? '—' : 'Unranked')
   : key === 'score' ? formatBudgetScore(r.budget?.scoringResult)
   : key === 'revenue' ? displayMoney(r.revenue)
   : key === 'revenuePct' || key === 'planPct' ? pct1(r[key])
@@ -81,6 +130,12 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const preferences = useKpiTablePreferences(tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
     consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
   const { config, update, reset } = preferences
+  const [dragWidth, setDragWidth] = useState(null)
+  const resizable = consolidated && tableId === 'reports-sites'
+  const cleanReport = resizable && !!official
+  const saveWidth = (key, width) => update(previous => ({ ...previous, widths: { ...previous.widths, [key]: width } }))
+  const widthFor = column => (dragWidth?.key === column.key ? dragWidth.width : config.widths?.[column.key])
+    ?? (column.key === 'name' ? 168 : 112)
   const sort = config.sort
   const toggleSort = col => update(previous => ({ ...previous, sort: { col, dir: previous.sort.col === col && previous.sort.dir === 'desc' ? 'asc' : 'desc' } }))
   const dashboard = tableId === 'dashboard-today' || tableId === 'dashboard-mtd'
@@ -105,7 +160,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (dashboard && column.key === 'opp') return { ...column, label: 'Conversion Opportunities' }
     if (column.key === 'revenuePct') return { ...column, budget: false }
     if (['name', 'target', 'rpc', 'comparison', 'members', 'nm', 'netNewDaily', 'memberGrowthPct'].includes(column.key) || Object.hasOwn(sitePerformanceDvtKeys, column.key)) return column
-    return { ...column, label: column.label + ' (legacy)' }
+    return resizable ? column : { ...column, label: column.label + ' (legacy)' }
   }) : columnsForSource
   const siteById = new Map(source.sites?.map(site => [site.location.id, site]))
   const columns = visibleColumns(allColumns, config)
@@ -119,12 +174,11 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const rows = locations.map(loc => {
     const budget = budgetById.get(loc.id)
     const site = siteById.get(loc.id)
-    const selected = site && summarizeSitePerformance([site])
+    const selected = site && !cleanReport && summarizeSitePerformance([site])
     const dvtSite = official?.byId.get(loc.id)
     const dvt = official && sitePerformanceDvtMetrics(dvtSite, dvtRange)
     const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dvtRange)
-    const dvtTarget = dvt && site?.targetComplete && selected.coverage.target.days === dvt.revenue.expectedDays
-      && dvt.revenue.expectedDays === selected.coverage.target.expected ? selected.target : null
+    const dvtTarget = dvt && site?.targetComplete && site.targets.length === dvt.revenue.expectedDays ? site.target : null
     if (dvt) Object.assign(dvt, sitePerformanceDvtRatios(dvt, dvtGoal, dvtTarget))
     const financial = source.revenueBySite?.get(loc.id)
     const leader = source.sellers?.[loc.id]
@@ -150,6 +204,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
           ? selected.revenue / Number(budget.target.revenue_goal) : null,
         missing: false,
       } : {}),
+      ...(cleanReport ? { site, leader, missing: false, target: dvtTarget, seller: leader ? leader.names.join(' / ') : null,
+        growth: dvt?.nm.value ?? null } : {}),
       ...(dvt ? {
         ...Object.fromEntries(Object.entries(dvt).filter(([key]) => key !== 'gr' || !keepCompanyGoogleReviews).map(([key, metric]) => [key, metric.value])),
         ...(dashboard ? { opp: dvt.opportunities.value, missing: false } : {}),
@@ -175,7 +231,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const summarize = selected => {
     const ids = new Set(selected.map(r => r.id))
     const known = selected.map(r => r.nm).filter(v => v !== null)
-    const metrics = consolidated ? summarizeSitePerformance(selected.map(row => row.site))
+    const metrics = cleanReport ? { coverage: {} } : consolidated ? summarizeSitePerformance(selected.map(row => row.site))
       : agg(dayData.filter(r => ids.has(r.location_id)))
     if (dashboardRevenue) {
       const covered = selected.filter(row => row.coverage?.revenue)
@@ -192,6 +248,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       const goal = selected.every(row => row.dvtGoal > 0) ? selected.reduce((sum, row) => sum + row.dvtGoal, 0) : null
       const target = selected.every(row => row.dvtTarget > 0) ? selected.reduce((sum, row) => sum + row.dvtTarget, 0) : null
       Object.assign(dvt, sitePerformanceDvtRatios(dvt, goal, target))
+      if (cleanReport) metrics.target = target
     }
     return { ...metrics, ...(consolidated ? { opp: metrics.retailWashes,
       coverage: { ...metrics.coverage, opp: metrics.coverage.retailWashes } } : {}),
@@ -229,24 +286,25 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       : c.budget ? budgetCell(r, c.key) : r.missing ? '' : r[c.key] ?? ''
   const totalValue = (summary, c, label) => c.key === 'name' ? label : c.key === 'nm' && !official ? summary.netTotal ?? ''
     : isSelectedMetric(c) ? selectedValue(summary, c, true) : c.budget ? '' : summary[c.key]
+  const exportRange = dvtRange ?? dateRange
   const buildExport = (exportColumns, exportRows, summary, label, visible) => {
     const fields = exportColumns.flatMap(c => [
       { ...c, exportType: c.key === 'p_mix' ? 'pmix' : c.key === 'conversion' ? 'conv' : c.money ? 'money' : c.type !== 'number' || c.budget ? 'text' : 'num' },
-      ...(isSelectedMetric(c) && (summary.dvt?.[c.key] || summary.coverage[c.key])
+      ...(!resizable && isSelectedMetric(c) && (summary.dvt?.[c.key] || summary.coverage?.[c.key])
         ? [{ key: c.key, label: c.label + ' coverage', exportType: 'text', coverageField: true }] : []),
-      ...(c.key === 'nm' ? [{ key: 'netThrough', label: 'Net Members through', exportType: 'text' }] : []),
+      ...(!resizable && c.key === 'nm' ? [{ key: 'netThrough', label: 'Net Members through', exportType: 'text' }] : []),
       ...(consolidated && !official && c.key === 'gr' ? [{ key: 'reviewThrough', label: 'Budget reviews through', exportType: 'text' }] : []),
     ])
-    if (official) fields.push(
+    if (official && !resizable) fields.push(
       { key: 'dvtPublished', label: 'Official DVT publication', exportType: 'text' },
       { key: 'dvtThrough', label: 'DVT completed through', exportType: 'text' },
     )
     const exportField = (row, c) => c.key === 'dvtPublished' ? official.source_at
       : c.key === 'dvtThrough' ? row.dvtThrough ?? '' : null
     return {
-      filename: `${daily ? 'todays-performance' : title === 'MTD Performance' ? 'mtd-performance' : 'site-performance'}_${dateRange.start}_to_${dateRange.end}${visible ? '_visible' : ''}`,
+      filename: `${daily ? 'todays-performance' : title === 'MTD Performance' ? 'mtd-performance' : 'site-performance'}_${exportRange.start}_to_${exportRange.end}${visible ? '_visible' : ''}`,
       title,
-      subtitle: fmtDateRange(dateRange.start, dateRange.end) + (dashboardRevenue ? ' — POS-first completed-day revenue' : source.active ? ' — Stale or missing inputs make totals provisional' : '')
+      subtitle: (exportRange.end >= exportRange.start ? fmtDateRange(exportRange.start, exportRange.end) : 'No completed business dates') + (dashboardRevenue ? ' — POS-first completed-day revenue' : source.active ? ' — Stale or missing inputs make totals provisional' : '')
         + (visible && filtered ? ` — Filtered: ${displayedRows.length} of ${rows.length} locations; companywide ranks unchanged` : ''),
       columns: fields.map(({ label, exportType }) => ({ label, type: exportType })),
       rows: exportRows.map(r => fields.map(c => {
@@ -272,15 +330,15 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       : c.key === 'seller' && row.leader
       ? `${row.leader.verified}/${row.site.expected} supported attribution days · ${row.leader.unresolved} unresolved attributions`
       : c.key === 'gr' && !official && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
-    return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={title}
+    return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={resizable && c.key !== 'seller' ? undefined : title}
       className={`${cls} text-center dark:text-tm-dark-text`}>
       {selectedValue(row, c)}{c.key === 'gr' && !official && row.site?.reviewThrough &&
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
-      {officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
+      {!resizable && officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
         <div className="text-xs font-normal text-[var(--tm-muted)]">
           {officialMetric.reason ? 'Unavailable' : dvtMetricCoverage(officialMetric, value => c.money ? displayMoney(value) : c.type === 'percent' ? pct1(value) : displayCount(value))}
         </div>}
-      {!officialMetric && row[c.key] != null && (partial || fallback) &&
+      {!resizable && !officialMetric && row[c.key] != null && (partial || fallback) &&
         <span tabIndex={0} title={title} aria-label={title}>{partial && ' *'}{fallback && ' †'}</span>}
     </td>
   }
@@ -288,7 +346,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const cell = (r, c) => {
     const { key, label } = c
     const cls = 'border border-gray-200 dark:border-tm-dark-border px-3 py-2.5'
-    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{official && <div className="text-xs font-normal text-[var(--tm-muted)]">
+    if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-inherit min-w-[180px]'} font-medium font-brand dark:text-tm-dark-text`}>{r.name}{official && !resizable && <div className="text-xs font-normal text-[var(--tm-muted)]">
       DVT completed through {r.dvtThrough || 'unavailable'}</div>}{!official && r.site?.showFinancialCutoff && r.site.financialThrough &&
       <div className="text-xs font-normal text-[var(--tm-muted)]">Through {r.site.financialThrough}{r.site.provisionalFinancial && ' · Provisional'}</div>}{daily && <div className="text-xs font-normal text-[var(--tm-muted)]">{r.status?.date} · {r.missing ? 'No Update Yet' : 'Reported'}{!r.missing && <><br />Last Updated: {r.status?.updatedAt ? new Date(r.status.updatedAt).toLocaleTimeString('en-US', { timeZone: r.status.timezone, timeZoneName: 'short' }) : 'Unavailable'}</>}</div>}
       {!daily && r.missing && <div className="text-xs font-normal text-[var(--tm-muted)]">MTD unavailable</div>}
@@ -330,7 +388,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   return (
     <div className={`tm-performance min-w-0 ${consolidated ? '' : 'tm-performance-cards'}`}>
       {dashboard && <div className="mb-4">
-        <p className="mb-2 text-xs font-semibold text-[var(--tm-muted)]">{fullLabel} · {fmtDateRange(dateRange.start, dateRange.end)}</p>
+        <p className="mb-2 text-xs font-semibold text-[var(--tm-muted)]">{fullLabel} · {exportRange.end >= exportRange.start ? fmtDateRange(exportRange.start, exportRange.end) : 'No completed business dates'}</p>
         <dl className="tm-kpi-summary grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             ['Total Washes', hasReportedData ? (fmtNum(totals.tw) || '0') : '—'],
@@ -344,7 +402,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         </dl>
       </div>}
       {!official && <BudgetSourceNote source={source} />}
-      {official && <p className="mb-2 text-xs">Certified metric totals include completed official values only. Partial and provisional coverage is shown by metric.</p>}
+      {official && !resizable && <p className="mb-2 text-xs">Certified metric totals include completed official values only. Partial and provisional coverage is shown by metric.</p>}
       {!official && incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
       {showNet && !official && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
       {netIncomplete && !official && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
@@ -375,12 +433,16 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       </div>
       </div>
       <div role="region" aria-label={`${title} scrollable table`} tabIndex={0} className={`tm-performance-scroll ${consolidated ? 'report-table-scroll' : 'overflow-x-auto'} rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`}>
-        <table role="table" aria-label={title} className={`tm-performance-table ${consolidated ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
+        <table role="table" aria-label={title}
+          style={resizable ? { width: columns.reduce((width, column) => width + widthFor(column), 0) } : undefined}
+          className={`tm-performance-table ${resizable ? 'site-resizable-table' : ''} ${consolidated ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
+          {resizable && <colgroup>{columns.map(c => <col key={c.key} style={{ width: widthFor(c) }} />)}</colgroup>}
           <thead role="rowgroup">
             <tr role="row" className="bg-tm-blue dark:bg-tm-navy text-white">
               {columns.map(c => (
                 <th role="columnheader" key={c.key} data-column={c.key} data-report-key={c.key === 'name' || undefined} scope="col" title={c.description} aria-label={c.label} aria-sort={sortColumn.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`${thCls} ${c.align === 'left' ? 'text-left' : 'text-center'} ${!consolidated && c.key === 'name' ? 'sticky left-0 z-20 bg-tm-blue dark:bg-tm-navy' : ''}`}>
                   <button type="button" className={`w-full ${consolidated ? '' : 'min-h-[40px]'} text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`} onClick={() => toggleSort(c.key)}>{c.label}<SortIcon active={sortColumn.key === c.key} dir={sort.dir} /></button>
+                  {resizable && <ColumnResizeHandle column={c} width={widthFor(c)} preview={setDragWidth} save={saveWidth} />}
                 </th>
               ))}
             </tr>

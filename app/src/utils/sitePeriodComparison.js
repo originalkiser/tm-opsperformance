@@ -1,7 +1,6 @@
 import { shiftDate } from './budgetRevenue.js'
 import { SITE_PREFERENCE_COLUMNS } from './performanceColumns.js'
 import { combineSitePerformanceDvtMetrics, sitePerformanceDvtGoal, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from './dvtMetricAuthority.js'
-import { summarizeSitePerformance } from './sitePerformance.js'
 
 const definitions = [
   ['Financial Performance', ['revenue','retailRevenue','memberRevenue','target','comparison','revenuePct','planPct','rpc']],
@@ -12,9 +11,9 @@ const definitions = [
   ['Overall Performance', ['score','rank']],
 ]
 const labels = { revenue:'Total Revenue', memberRevenue:'Recurring Revenue', revenuePct:'% of Monthly Revenue Goal',
-  planPct:'MTD Goal % (legacy)', rpc:'Revenue per Car', opp:'Retail Washes', p_mix:'Membership Sold P-Mix', members:'Active Members',
-  rating:'Review Rating', gr:'Reviews', growth:'Membership Growth (legacy)', expectedGrowth:'Expected Growth (legacy)',
-  retailMix:'Retail P-Mix (legacy)', redeemMix:'Member Redeem P-Mix (legacy)' }
+  planPct:'MTD Goal %', rpc:'Revenue per Car', opp:'Retail Washes', p_mix:'Membership Sold P-Mix', members:'Active Members',
+  rating:'Review Rating', gr:'Reviews', growth:'Membership Growth', expectedGrowth:'Expected Growth',
+  retailMix:'Retail P-Mix', redeemMix:'Member Redeem P-Mix' }
 export const metricGroups = definitions.map(([label, keys]) => ({ label, metrics: keys.map(key => {
   const column = SITE_PREFERENCE_COLUMNS.find(candidate => candidate.key === key)
   return { key, label: labels[key] || column.label, percent: column.type === 'percent',
@@ -96,17 +95,14 @@ export function comparisonPeriodValues(locationIds, { authority, range, sites, b
   const official = locationIds.map(id => metricsBySite?.get(id) ?? sitePerformanceDvtMetrics(authority.byId.get(id), range))
   const summary = official.length === 1 ? official[0] : combineSitePerformanceDvtMetrics(official)
   const monthlyGoal = sumKnown(locationIds.map((id, index) => sitePerformanceDvtGoal(official[index], budgets.get(id)?.target, range)))
-  const legacy = summarizeSitePerformance(list)
   const targets = list.length === ids.size && list.every(site => site.targetComplete)
-    && legacy.coverage.target.days === summary.revenue.expectedDays ? legacy.target : null
+    && list.reduce((sum, site) => sum + site.targets.length, 0) === summary.revenue.expectedDays
+    ? sumKnown(list.map(site => site.target)) : null
   const siteBudget = locationIds.length === 1 ? budgets.get(locationIds[0]) : null
-  const legacyCell = (value, status) => ({ ...cell(value, status), source:'legacy' })
   return { ...summary, ...sitePerformanceDvtRatios(summary, monthlyGoal, targets),
     target: cell(targets),
-    retailMix: legacyCell(legacy.retailMix, legacy.coverage.retailMix.days === legacy.coverage.retailMix.expected ? 'complete' : 'partial'),
-    redeemMix: legacyCell(legacy.redeemMix, legacy.coverage.redeemMix.days === legacy.coverage.redeemMix.expected ? 'complete' : 'partial'),
-    planPct:legacyCell(siteBudget?.plan.progress), growth:legacyCell(siteBudget?.scoringResult.growth),
-    expectedGrowth:legacyCell(siteBudget?.scoringResult.expectedGrowth), score:cell(siteBudget?.score), rank:cell(siteBudget?.rank),
+    planPct:cell(siteBudget?.plan.progress), growth:cell(summary.nm.value),
+    expectedGrowth:cell(siteBudget?.scoringResult.expectedGrowth), score:cell(siteBudget?.score), rank:cell(siteBudget?.rank),
   }
 }
 

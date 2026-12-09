@@ -148,8 +148,8 @@ export function scoreBudgetLocations({ locations = [], targets = [], entries = [
     const expectedGrowth = dailyGrowth != null ? dailyGrowth * elapsed : null
     const goal = number(target?.revenue_goal), ratingGoal = number(target?.desired_rating)
     const rating = official ? (official.rating?.status === 'complete' ? official.rating.value : null) : number(ratingEntry?.current_rating)
-    if (official) componentSources.rating = { source: 'Official DVT', throughDate: businessDate,
-      provisional: official.rating?.status !== 'complete' }
+    if (official) componentSources.rating = { source: 'Official DVT', throughDate: official.rating?.through,
+      provisional: false }
     const expectedRevenue = usesReportedMtd(reportingDate)
       ? revenueDisplayPlan(revenue, historical, goal, reportingDate, dailyGoals, loc.id).expected
       : goal != null ? Math.round(goal * 100 * elapsed / daysInMonth(reportingDate)) / 100 : null

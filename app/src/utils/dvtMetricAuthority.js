@@ -19,6 +19,8 @@ const reportingMetrics = {
   opportunities: { column: 'BF' },
   conversion: { column: 'CR', denominator: 'BF', dailyRate: 'CV' },
   p_mix: { column: 'CO', secondColumn: 'CP', denominator: 'CR' },
+  retailMix: { column: 'BU', secondColumn: 'BV', denominator: 'BW' },
+  redeemMix: { column: 'DN', secondColumn: 'DO', denominator: 'BX' },
 }
 
 const dateMax = (a, b) => a > b ? a : b
@@ -150,6 +152,8 @@ export const sitePerformanceDvtKeys = {
   tw: 'tw',
   mw: 'mw',
   opp: 'retailWashes',
+  retailMix: 'retailMix',
+  redeemMix: 'redeemMix',
 }
 
 export async function readSitePerformanceDvt(client, locations, { start, end }, enabled, dashboard = false) {
@@ -168,20 +172,20 @@ export async function readSitePerformanceDvt(client, locations, { start, end }, 
     throw new Error('Site Performance authority changed while loading. Refresh the report.')
   const sites = pages.flatMap(page => page.sites ?? [])
   return { ...first, byId: new Map(sites.map(site => [site.location_id, site])),
-    completed_through: sites.map(site => site.completed_through).filter(Boolean).sort().at(-1) ?? null }
+    completed_through: first.completed_through ?? sites.map(site => site.completed_through).filter(Boolean).sort().at(-1) ?? null }
 }
 
 // Dates after the latest completed official business date are not published yet.
 // They fall outside the reporting window; they are not missing days.
 export function completedDvtRange(range, authority) {
   const through = authority?.completed_through
-  return through && range.end > through && through >= range.start ? { ...range, end: through } : range
+  return through && range.end > through ? { ...range, end: through } : range
 }
 
 export function sitePerformanceDvtMetrics(site, range) {
   const metrics = Object.fromEntries(Object.entries(sitePerformanceDvtKeys).map(([key, metric]) => {
     const result = selectReportingMetric({ authority: 'dvt', site, range, metric })
-    return [key, { ...result, expectedDays: result.expectedDays ?? periodDays(range) }]
+    return [key, { ...result, expectedDays: result.expectedDays ?? Math.max(0, periodDays(range)) }]
   }))
   return { ...metrics, ...dvtBalances(site, range), ...dvtReviews(site, range) }
 }
@@ -212,7 +216,6 @@ function dvtBalances(site, range) {
 
 function dvtReviews(site, range) {
   const feed = site?.reviews
-  const expectedDays = periodDays(range)
   const start = feed && dateMax(dateMax(range.start, feed.start), site.takeover)
   const end = feed && dateMin(dateMin(range.end, feed.end), site.closed ? site.cutoff : range.end)
   const coveredDays = start && start <= end ? periodDays({ start, end }) : 0
@@ -221,8 +224,8 @@ function dvtReviews(site, range) {
     if (date < start || date > end) continue
     counts.forEach((n, index) => { count += n; stars += n * (index + 1) })
   }
-  const status = !coveredDays ? 'unavailable' : coveredDays === expectedDays ? 'complete' : 'partial'
-  const common = { status, coveredDays, expectedDays, reviewCount: count, stars }
+  const common = { status: coveredDays ? 'complete' : 'unavailable', coveredDays, expectedDays: coveredDays,
+    reviewCount: count, stars, through: coveredDays ? end : null }
   return {
     gr: { ...common, value: coveredDays ? count : null },
     rating: { ...common, value: count ? stars / count : null },
@@ -262,7 +265,7 @@ export function combineSitePerformanceDvtMetrics(sites) {
       const n = sum(top), d = sum(bottom)
       return n == null || !d ? null : n / d
     }
-    const weighted = key === 'conversion' || key === 'p_mix'
+    const weighted = !!reportingMetrics[sitePerformanceDvtKeys[key]].denominator
     return [key, { value: weighted ? ratio('numerator', 'denominator') : sum('value'),
       status, coveredDays, expectedDays, provisionalDays,
       provisionalValue: weighted ? ratio('provisionalNumerator', 'provisionalDenominator') : sum('provisionalValue'), monthlyDays: count('monthlyDays'), monthOnlyDays: count('monthOnlyDays'),
@@ -307,20 +310,31 @@ export function sitePerformanceDvtRatios(metrics, goal, periodTarget = null) {
 }
 
 export function summarizeOfficialPerformance(authority, locationIds, range) {
-  const metrics = locationIds.map(id => sitePerformanceDvtMetrics(authority.byId.get(id), range))
+  const effective = completedDvtRange(range, authority)
+  const metrics = locationIds.map(id => sitePerformanceDvtMetrics(authority.byId.get(id), effective))
   const total = metrics.length === 1 ? metrics[0] : combineSitePerformanceDvtMetrics(metrics)
   return { ...total, ...sitePerformanceDvtRatios(total, null) }
 }
 
 
-export function officialDailyPerformance(authority, locationIds, range) {
+export function officialDailyPerformance(authority, locationIds, requestedRange) {
+  const range = completedDvtRange(requestedRange, authority)
   const days = new Map()
   for (const id of locationIds) {
     const site = authority.byId.get(id)
+    const openings = new Map()
+    for (const period of site?.periods ?? []) {
+      if (!period.provisional && hasValue(period.values.CX)) {
+        if (!openings.has(period.date)) openings.set(period.date, [])
+        openings.get(period.date).push(period)
+      }
+    }
     for (const period of site?.periods ?? []) {
       if (period.grain !== 'daily' || period.date < range.start || period.date > range.end || period.provisional) continue
       if (!days.has(period.date)) days.set(period.date, new Map())
-      days.get(period.date).set(id, { ...site, periods: [period] })
+      const openingDate = shiftDate(period.date, -1)
+      const opening = openings.get(openingDate) ?? []
+      days.get(period.date).set(id, { ...site, periods: [...opening, period] })
     }
   }
   return new Map([...days].map(([date, byId]) => [
