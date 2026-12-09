@@ -11,14 +11,18 @@ declare
   payload jsonb;
   detected timestamptz;
   a_review bigint;
+  page jsonb;
+  next_page jsonb;
 begin
-  insert into public.locations values(location,'9001-Demo',false),(other_location,'9002-Other',false);
+  insert into public.locations(id,site_code,name,market,exclude_from_reporting) values
+    (location,'9001-Demo','Demo Site','North',false),(other_location,'9002-Other','Other Site','South',false);
   insert into public.user_profiles values(auth.uid(),'admin',true,null,null);
   insert into dvt_private.snapshots(id,actor,sha256,file_name,source_at,source_date,status,layout)
   select id,auth.uid(),repeat(idx::text,64),'fixture.xlsx',now()-(5-idx)*interval '1 minute',day,'staged','dvt-2026-12-v1'
   from (values(one,1),(two,2),(three,3),(four,4)) v(id,idx);
   insert into dvt_private.snapshot_sites
-    select id,'9001',location,'9001-Demo','Fixture',day-110,day-1,false,1 from dvt_private.snapshots;
+    select s.id,m.code,m.site_id,m.code||'-Fixture','Fixture',day-110,day-1,false,1
+    from dvt_private.snapshots s cross join (values('9001',location),('9002',other_location)) m(code,site_id);
   payload := jsonb_build_array(
     jsonb_build_object('code','9001','date',day-7,'source','Google','reviewer','Single','rating',3,'message','Edited later','response','','occurrence',1),
     jsonb_build_object('code','9001','date',day-6,'source','Google','reviewer','Ambiguous','rating',4,'message','Same','response','','occurrence',1),
@@ -83,10 +87,32 @@ begin
   for i in 1..10 loop exit when not (public.official_dvt_review_details('drain')->>'more')::boolean; end loop;
   if exists(select from dvt_private.customer_reviews where review_date=day-91) then raise exception 'Expired details survived cleanup'; end if;
 
+  insert into dvt_private.customer_reviews(site_code,review_date,source,reviewer,rating,message,public_response,content_hash,occurrence)
+  values ('9002',day-5,'Google','Fixture Reviewer',2,'Employee Morgan helped','','other'::bytea,1),
+    ('9001',day-6,'Google','Blank Comment',1,'','','blank'::bytea,1);
+  page:=public.customer_review_history('{"stars":"negative","sort":"lowest"}',null,true,1);
+  if page->'summary'->>'count'<>'2' or page->'summary'->'distribution'<>'[1,1,0,0,0]'
+    or page->'summary'->>'average'<>'1.50' or page->'rows'->0->>'rating'<>'1' then
+    raise exception 'Lowest star sort or all-site summary failed: %',page;
+  end if;
+  next_page:=public.customer_review_history('{"stars":"negative","sort":"lowest"}',page->'rows'->0,false,1);
+  if next_page->'rows'->0->>'rating'<>'2' or next_page->>'summary' is not null then
+    raise exception 'Lowest-rating cursor repeated a row or recomputed summary';
+  end if;
+  if public.customer_review_history('{"market":"South","search":"mOrGaN","comments_only":true,"stars":"2"}')->'summary'->>'count'<>'1'
+    or public.customer_review_history('{"search":"FIXTURE reviewer"}')->'summary'->>'count'<>'1'
+    or public.customer_review_history(jsonb_build_object('start',day-5,'end',day-5))->'summary'->>'count'<>'1'
+    or public.customer_review_history('{"comments_only":true,"stars":"1"}')->'summary'->>'count'<>'0'
+    or public.customer_review_history(jsonb_build_object('location',other_location))->'summary'->>'count'<>'1'
+    then raise exception 'Market, site, date, star, comment or name filter failed'; end if;
+  page:=public.customer_review_history('{}',null,true,1);
+  next_page:=public.customer_review_history('{}',page->'rows'->0,false,1);
+  if page->'rows'->0->>'site_name'<>'Other Site' or next_page->'rows'->0->>'site_name'<>'Demo Site'
+    then raise exception 'Newest cursor failed'; end if;
   update public.user_profiles set role='store',location_id=location;
-  if jsonb_array_length(public.customer_review_history(location)->'rows')<>4 then raise exception 'Assigned site is not readable'; end if;
+  if jsonb_array_length(public.customer_review_history('{}')->'rows')<>5 then raise exception 'Assigned site is not readable'; end if;
   begin
-    perform public.customer_review_history(other_location);
+    perform public.customer_review_history(jsonb_build_object('location',other_location));
     raise exception 'Cross-site reviews were exposed';
   exception when insufficient_privilege then null;
   end;

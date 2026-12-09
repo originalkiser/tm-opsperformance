@@ -1,75 +1,140 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
+import CustomerReviewList from '../components/CustomerReviewList'
+import ExportMenu from '../components/ExportMenu'
 import NavBar from '../components/NavBar'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { customerReviewExportSpec, fetchCustomerReviewExport } from '../utils/customerReviewHistory'
+import { exportCsv, exportPdf, exportXlsx } from '../utils/exportTable'
 
-const pageSize = 50
+const field = 'min-h-11 rounded border bg-transparent px-2 dark:border-tm-dark-border'
+const initial = { scope: '', start: '', end: '', stars: 'all', search: '', comments_only: false, sort: 'newest' }
 
-function ReviewHistory({ locationId }) {
-  const [cursors, setCursors] = useState([null])
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState(false)
-  const cursor = cursors.at(-1)
-
-  useEffect(() => {
-    let active = true
-    setResult(null)
-    setError(false)
-    supabase.rpc('customer_review_history', {
-      p_location: locationId, p_before_date: cursor?.review_date, p_before_id: cursor?.id,
-    }).then(({ data, error }) => {
-      if (!active) return
-      if (error) setError(true)
-      else setResult(data)
-    }).catch(() => { if (active) setError(true) })
-    return () => { active = false }
-  }, [locationId, cursor])
-
-  if (error) return <p role="alert">Customer reviews could not be loaded.</p>
-  if (!result) return <p role="status">Loading customer reviews…</p>
-  const rows = result.rows.slice(0, pageSize)
-  return <>
+function ReviewSummary({ detected_at, latest_review_date, summary }) {
+  return <section aria-label="Review summary" className="space-y-4 rounded-xl border p-4 dark:border-tm-dark-border">
     <dl className="flex flex-wrap gap-6 text-sm">
       <div><dt className="font-semibold">Review feed last detected update</dt>
-        <dd>{result.detected_at ? new Date(result.detected_at).toLocaleString() : 'Awaiting first import'}</dd></div>
-      <div><dt className="font-semibold">Latest available review date</dt><dd>{result.latest_review_date || 'Unavailable'}</dd></div>
+        <dd>{detected_at ? new Date(detected_at).toLocaleString() : 'Awaiting first import'}</dd></div>
+      <div><dt className="font-semibold">Latest available review date</dt><dd>{latest_review_date || 'Unavailable'}</dd></div>
+      <div><dt className="font-semibold">Matching reviews</dt><dd>{summary.count.toLocaleString()}</dd></div>
+      <div><dt className="font-semibold">Average rating</dt><dd>{summary.average == null ? 'Unavailable' : summary.average + ' / 5'}</dd></div>
     </dl>
+    <div className="grid gap-1.5 text-sm sm:max-w-md">
+      {summary.distribution.map((count, index) => {
+        const rating = index + 1
+        return <div key={rating} className="grid grid-cols-[5rem_1fr_3rem] items-center gap-2">
+          <span>{rating} {rating === 1 ? 'star' : 'stars'}</span>
+          <meter className="w-full" min={0} max={Math.max(summary.count, 1)} value={count} aria-label={rating + '-star reviews'} />
+          <span className="text-right">{count.toLocaleString()}</span>
+        </div>
+      })}
+    </div>
+  </section>
+}
+
+function Reviews({ locations, admin }) {
+  const [draft, setDraft] = useState(initial)
+  const [applied, setApplied] = useState(initial)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState(false)
+  const change = (field, value) => setDraft(previous => ({ ...previous, [field]: value }))
+  const markets = [...new Set(locations.map(site => site.market).filter(Boolean))].sort()
+  const assignedLocation = locations[0].id
+  const filters = useMemo(() => {
+    const { scope, start, end, ...criteria } = applied
+    return {
+      ...criteria, start: start || null, end: end || null,
+      ...(!admin ? { location: assignedLocation }
+        : scope.startsWith('site:') ? { location: scope.slice(5) }
+          : scope.startsWith('market:') ? { market: scope.slice(7) } : {}),
+    }
+  }, [admin, applied, assignedLocation])
+  const filterKey = JSON.stringify(filters)
+
+  async function download(format) {
+    setExporting(true)
+    setExportError(false)
+    try {
+      const rows = await fetchCustomerReviewExport(supabase, filters)
+      const spec = customerReviewExportSpec(rows, format === 'csv')
+      await { csv: exportCsv, xlsx: exportXlsx, pdf: exportPdf }[format](spec)
+    } catch {
+      setExportError(true)
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return <>
+    <form className="grid gap-3 rounded-xl border p-4 text-sm dark:border-tm-dark-border sm:grid-cols-2 lg:grid-cols-3"
+      onSubmit={event => { event.preventDefault(); setApplied(draft); setExportError(false) }}>
+      {admin && <label className="grid gap-1 font-semibold">Location
+        <select className={field} value={draft.scope} onChange={event => change('scope', event.target.value)}>
+          <option value="">All Sites</option>
+          <optgroup label="Markets">{markets.map(market => <option key={market} value={'market:' + market}>{market}</option>)}</optgroup>
+          <optgroup label="Individual sites">{locations.map(site => <option key={site.id} value={'site:' + site.id}>{site.name}</option>)}</optgroup>
+        </select>
+      </label>}
+      <label className="grid gap-1 font-semibold">Start date
+        <input type="date" className={field} value={draft.start} max={draft.end || undefined}
+          onChange={event => change('start', event.target.value)} />
+      </label>
+      <label className="grid gap-1 font-semibold">End date
+        <input type="date" className={field} value={draft.end} min={draft.start || undefined}
+          onChange={event => change('end', event.target.value)} />
+      </label>
+      <label className="grid gap-1 font-semibold">Star rating
+        <select className={field} value={draft.stars} onChange={event => change('stars', event.target.value)}>
+          <option value="all">All ratings</option>
+          <option value="negative">1–3 stars</option>
+          {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} {value === 1 ? 'star' : 'stars'}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-1 font-semibold">Search comments or names
+        <input type="search" maxLength={200} className={field} value={draft.search}
+          onChange={event => change('search', event.target.value)} />
+      </label>
+      <label className="grid gap-1 font-semibold">Sort
+        <select className={field} value={draft.sort} onChange={event => change('sort', event.target.value)}>
+          <option value="newest">Newest</option>
+          <option value="lowest">Lowest rating</option>
+        </select>
+      </label>
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-3">
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={draft.comments_only} onChange={event => change('comments_only', event.target.checked)} /> Comments only
+        </label>
+        <button type="submit" className={field + ' font-semibold'}>Apply filters</button>
+      </div>
+    </form>
     <p className="text-sm">Individual reviews are available for 90 days. Historical ratings and counts remain in reporting snapshots.</p>
-    {rows.length ? <ul className="space-y-3">
-      {rows.map(row => <li key={row.id} className="rounded-xl border p-3 dark:border-tm-dark-border">
-        <p className="font-semibold">{row.rating} / 5 · {row.source}</p>
-        <p className="text-sm">{row.review_date}{row.reviewer ? ' · ' + row.reviewer : ''}</p>
-        {row.message && <p className="mt-2 whitespace-pre-wrap break-words">{row.message}</p>}
-        {row.public_response && <p className="mt-2 whitespace-pre-wrap break-words"><strong>Public response</strong><br />{row.public_response}</p>}
-      </li>)}
-    </ul> : <p>No retained reviews for this location.</p>}
-    {(cursors.length > 1 || result.rows.length > pageSize) && <div className="flex gap-4">
-      <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={cursors.length===1}
-        onClick={() => setCursors(previous => previous.slice(0, -1))}>Previous</button>
-      <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={result.rows.length<=pageSize}
-        onClick={() => setCursors(previous => [...previous, rows.at(-1)])}>Next</button>
-    </div>}
+    {exportError && <p role="alert">Customer review export could not be completed.</p>}
+    <CustomerReviewList key={filterKey} filters={filters} summary>
+      {result => <>
+        <ReviewSummary {...result} />
+        {result.summary.count > 0 && <div className="flex items-center justify-end">
+          {exporting ? <p role="status">Exporting reviews…</p> : <ExportMenu items={[
+            { label: 'CSV', run: () => download('csv') },
+            { label: 'Excel (.xlsx)', run: () => download('xlsx') },
+            { label: 'PDF', run: () => download('pdf') },
+          ]} />}
+        </div>}
+      </>}
+    </CustomerReviewList>
   </>
 }
 
 export default function CustomerReviews() {
   const { locations = [], profile } = useDisplayAuth()
-  const [selected, setSelected] = useState('')
-  const location = locations.find(site => site.id === selected) || locations[0]
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   return <div className="min-h-screen bg-tm-cream dark:bg-tm-dark-bg">
     <NavBar />
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <h1 className="text-2xl font-bold">Customer Reviews</h1>
-      {allowed && location ? <>
-        {locations.length > 1 && <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">Location
-          <select className="min-h-11 rounded border bg-transparent px-2" value={location.id}
-            onChange={event => setSelected(event.target.value)}>
-            {locations.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
-          </select>
-        </label>}
-        <ReviewHistory key={location.id} locationId={location.id} />
-      </> : <p>No authorized reporting location is available.</p>}
+      {allowed && locations.length
+        ? <Reviews key={profile.id + ':' + profile.role + ':' + locations.map(site => site.id).join(',')}
+          locations={locations} admin={profile.role === 'admin'} />
+        : <p>No authorized reporting location is available.</p>}
     </main>
   </div>
 }

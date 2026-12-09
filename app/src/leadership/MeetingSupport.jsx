@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ChecklistForm from '../components/ChecklistForm'
+import CustomerReviewList from '../components/CustomerReviewList'
 import DayOfWeekSection from '../components/DayOfWeekSection'
 import LaborScheduleMatrix from '../components/LaborScheduleMatrix'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
@@ -32,7 +33,7 @@ const titles = {
   shifts: 'Shift Checklist Compliance', weekly: 'Administrative and PM Checklist Compliance',
   assessments: 'Site Assessments', scorecards: 'Site Manager Scorecard', staffing: 'Staffing and interview notes',
   goals: 'Budget Tracking and goals', ownership: 'Ownership Log',
-  membership: 'Membership performance', reviews: 'Customer reviews', salesAudit: 'Membership audit context',
+  membership: 'Membership performance', reviews: 'Negative reviews', salesAudit: 'Membership audit context',
 }
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -59,16 +60,14 @@ function ReadPanel({ load, children }) {
   return children(state.data)
 }
 
-function Metrics({ kind, sites, range, viewer }) {
+function Metrics({ sites, range, viewer }) {
   const authority = useSitePerformanceDvt(sites, range, viewer.id)
   if (authority.error) return <p role="alert">Official reporting could not be loaded.</p>
   if (!authority.data) return <p role="status">Loading official performance…</p>
   if (!authority.data.enabled) return <p>Official DVT reporting is currently disabled. See the meeting performance snapshot for the selected reporting source.</p>
   const metrics = summarizeOfficialPerformance(authority.data, sites.map(site => site.id), range)
-  const keys = kind === 'reviews'
-    ? [['gr', 'Published review count'], ['rating', 'Weighted review rating']]
-    : [['ms', 'Memberships sold'], ['conversion', 'Conversion', percent], ['p_mix', 'Membership sales P-Mix', percent],
-      ['members', 'Active memberships'], ['cancellations', 'Cancellations'], ['declines', 'Declines']]
+  const keys = [['ms', 'Memberships sold'], ['conversion', 'Conversion', percent], ['p_mix', 'Membership sales P-Mix', percent],
+    ['members', 'Active memberships'], ['cancellations', 'Cancellations'], ['declines', 'Declines']]
   return <>
     <p>Official DVT · {new Date(authority.data.source_at).toLocaleString()}</p>
     <dl>{keys.map(([key, label, format]) => {
@@ -76,8 +75,7 @@ function Metrics({ kind, sites, range, viewer }) {
       return <div key={key} className="border-b py-1"><dt className="font-medium">{label}</dt>
         <dd>{show(metric?.value, format)} {metric && <span>· {dvtMetricCoverage(metric, value => show(value, format))}</span>}</dd></div>
     })}</dl>
-    <p>{kind === 'reviews' ? 'The workbook contains aggregate ratings and counts. Discuss individual reviews using the existing review source.'
-      : 'Published totals do not identify individual sales, cancellation reasons, or days from sale to cancellation.'}</p>
+    <p>Published totals do not identify individual sales, cancellation reasons, or days from sale to cancellation.</p>
   </>
 }
 
@@ -162,21 +160,33 @@ function MeetingDayOfWeek({ sites, range }) {
   </>
 }
 
+function MeetingNegativeReviews({ site, end }) {
+  const filters = useMemo(() => ({
+    location: site.id, start: shiftDate(end, -6), end, stars: 'negative',
+  }), [site.id, end])
+  if (end > lastCompletedBusinessDate(site.timezone)) return <p>The prior week has not finished.</p>
+  return <>
+    <p>{site.name} · {filters.start} through {end} · 1–3 stars</p>
+    <CustomerReviewList filters={filters} />
+  </>
+}
+
 function Evidence({ kind, sites, date, viewer }) {
   const site = sites[0]
   const [lastWeek, mtd] = meetingRanges('one_on_one', date, sites)
-  const range = ['membership', 'reviews'].includes(kind)
+  const range = kind === 'membership'
     ? { start: leadershipWeek(date), end: mtd.end } : lastWeek
   let load
   let render
   switch (kind) {
     case 'goals':
       return <Budget sites={sites} end={mtd.end} />
-    case 'membership':
     case 'reviews':
+      return <MeetingNegativeReviews site={site} end={gmMeetingWeeks(date).trends.end} />
+    case 'membership':
       return range.end < range.start
         ? <p>No completed business dates in the meeting week.</p>
-        : <><p>{range.start} through {range.end}</p><Metrics kind={kind} sites={sites} range={range} viewer={viewer} /></>
+        : <><p>{range.start} through {range.end}</p><Metrics sites={sites} range={range} viewer={viewer} /></>
     case 'staffing':
       return <p>Interview count and coaching documentation are discussion items. Enter the GM’s confirmed count and notes above.</p>
     case 'salesAudit':

@@ -100,6 +100,12 @@ Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdo
 ## Customer Reviews
 
 Open **Menu → Customer Reviews** to view recent reviews at an authorized location.
+Store Managers see reviews for their assigned location.
+Set a date range, choose an individual star rating or **1–3 stars**, and select
+**Comments only** as needed. Search reviewer names or comment text, including
+employee names mentioned in a comment. Choose **Newest** or **Lowest rating**
+and select **Apply filters**. The summary reflects all matches. Use **Export**
+for a CSV, Excel, or PDF of the filtered results.
 **Review feed last detected update** changes when a successful DVT import finds
 different review content. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.

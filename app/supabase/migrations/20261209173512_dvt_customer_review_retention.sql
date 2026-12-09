@@ -208,33 +208,84 @@ begin
 end;
 $$;
 
-create function public.customer_review_history(p_location uuid,p_before_date date default null,p_before_id bigint default null)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+create function public.customer_review_history(
+  p_filters jsonb default '{}'::jsonb,
+  p_cursor jsonb default null,
+  p_include_summary boolean default true,
+  p_limit integer default 50
+) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
-  code text;
+  viewer_role text;
+  assigned uuid;
+  site uuid := (p_filters->>'location')::uuid;
+  market_arg text := nullif(p_filters->>'market','');
+  start_date date := (p_filters->>'start')::date;
+  end_date date := (p_filters->>'end')::date;
+  stars text := coalesce(p_filters->>'stars','all');
+  search_arg text := lower(btrim(coalesce(p_filters->>'search','')));
+  comments_only boolean := coalesce((p_filters->>'comments_only')::boolean,false);
+  sort_arg text := coalesce(p_filters->>'sort','newest');
+  cursor_date date := (p_cursor->>'review_date')::date;
+  cursor_id bigint := (p_cursor->>'id')::bigint;
+  cursor_rating integer := (p_cursor->>'rating')::integer;
   cutoff date := (now() at time zone 'America/New_York')::date - 90;
+  source_snapshot uuid;
 begin
-  if not exists (select 1 from public.user_profiles p where p.id=auth.uid() and p.is_active
-    and p.deleted_at is null and (p.role='admin' or (p.role='store' and p.location_id=p_location)))
+  select p.role,p.location_id into viewer_role,assigned from public.user_profiles p
+    where p.id=auth.uid() and p.is_active and p.deleted_at is null;
+  if viewer_role is null or viewer_role not in ('admin','store')
+    or (viewer_role='store' and (assigned is null or market_arg is not null or (site is not null and site<>assigned)))
     then raise exception 'Location access denied' using errcode='42501'; end if;
-  if (p_before_date is null)<>(p_before_id is null) then raise exception 'Invalid review history cursor'; end if;
-  -- Keep the authorized location mapping even if reporting is rolled back.
-  select x.site_code into code from dvt_private.snapshot_sites x
-  where x.snapshot_id=(select id from dvt_private.snapshots where status='published' order by source_at desc limit 1)
-    and x.location_id=p_location;
-  return jsonb_build_object(
-    'detected_at',(select detected_at from dvt_private.review_detail_state),
-    'latest_review_date',(select max(review_date) from dvt_private.customer_reviews where review_date>=cutoff),
-    'rows',coalesce((select jsonb_agg(to_jsonb(r) order by r.review_date desc,r.id desc) from (
-      select id,review_date,source,reviewer,rating,message,public_response
-      from dvt_private.customer_reviews where site_code=code and review_date>=cutoff
-        and (p_before_date is null or (review_date,id)<(p_before_date,p_before_id))
-      order by review_date desc,id desc limit 51
-    ) r),'[]'::jsonb));
+  if viewer_role='store' then site:=assigned; end if;
+  if p_limit is null or p_limit not between 1 and 200 or length(search_arg)>200
+    or stars not in ('all','negative','1','2','3','4','5') or sort_arg not in ('newest','lowest')
+    or start_date>end_date or (site is not null and market_arg is not null)
+    or (p_cursor is not null and (cursor_date is null or cursor_id is null
+      or (sort_arg='lowest' and (cursor_rating is null or cursor_rating not between 1 and 5))))
+    then raise exception 'Invalid customer review filters'; end if;
+
+  -- Use the latest successful import's location mapping, independent of reporting rollback.
+  select id into source_snapshot from dvt_private.snapshots
+    where status='published' order by source_at desc limit 1;
+  return (
+    with scoped_sites as (
+      select x.site_code,l.name from dvt_private.snapshot_sites x
+      join public.locations l on l.id=x.location_id
+      where x.snapshot_id=source_snapshot and (site is null or l.id=site)
+        and (market_arg is null or l.market=market_arg)
+    ), filtered as not materialized (
+      select r.id,r.review_date,r.source,r.reviewer,r.rating,r.message,r.public_response,s.name as site_name
+      from scoped_sites s join dvt_private.customer_reviews r using(site_code)
+      where r.review_date>=greatest(cutoff,start_date)
+        and (end_date is null or r.review_date<=end_date)
+        and (stars='all' or (stars='negative' and r.rating<=3) or r.rating::text=stars)
+        and (not comments_only or r.message<>'')
+        and (search_arg='' or strpos(lower(r.message),search_arg)>0 or strpos(lower(r.reviewer),search_arg)>0)
+    ), page as (
+      select * from filtered f where cursor_id is null
+        or (sort_arg='lowest' and f.rating>cursor_rating)
+        or ((sort_arg='newest' or f.rating=cursor_rating) and (f.review_date,f.id)<(cursor_date,cursor_id))
+      order by case when sort_arg='lowest' then rating end,review_date desc,id desc
+      limit p_limit+1
+    )
+    select jsonb_build_object(
+      'detected_at',(select detected_at from dvt_private.review_detail_state),
+      'latest_review_date',(select max(review_date) from dvt_private.customer_reviews where review_date>=cutoff),
+      'summary',case when p_include_summary then (
+        select jsonb_build_object('count',count(*),'average',round(avg(rating),2),'distribution',
+          jsonb_build_array(count(*) filter(where rating=1),count(*) filter(where rating=2),
+            count(*) filter(where rating=3),count(*) filter(where rating=4),count(*) filter(where rating=5)))
+        from filtered
+      ) end,
+      'rows',coalesce((select jsonb_agg(to_jsonb(p) order by case when sort_arg='lowest' then rating end,review_date desc,id desc)
+        from page p),'[]'::jsonb)
+    )
+  );
 end;
 $$;
+
 revoke all on function dvt_private.require_complete_review_details(), dvt_private.drain_review_details(),
-  public.official_dvt_review_details(text,jsonb), public.customer_review_history(uuid,date,bigint) from public, anon, authenticated;
-grant execute on function public.official_dvt_review_details(text,jsonb),public.customer_review_history(uuid,date,bigint) to authenticated;
+  public.official_dvt_review_details(text,jsonb), public.customer_review_history(jsonb,jsonb,boolean,integer) from public, anon, authenticated;
+grant execute on function public.official_dvt_review_details(text,jsonb),public.customer_review_history(jsonb,jsonb,boolean,integer) to authenticated;
 
 commit;

@@ -166,7 +166,7 @@ To attach review data to an existing publication, validate the same workbook aga
 
 Discuss Market Meeting updates and priorities before the performance and compliance snapshot. Confirm action items at the end.
 
-In a GM 1:1, expand **Weekly Schedule** under **Labor Budget** to see the site’s saved Sunday–Saturday shifts, positions, and weekly hours for the meeting week. Expand **Day of Week** under **TM Ops Review** for the seven hourly charts covering the four complete weeks before the meeting week. Both panels start collapsed. Earlier finalized records retain saved PTO answers. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
+In a GM 1:1, expand **Weekly Schedule** under **Labor Budget** to see the site’s saved Sunday–Saturday shifts, positions, and weekly hours for the meeting week. Expand **Day of Week** under **TM Ops Review** for the seven hourly charts covering the four complete weeks before the meeting week. Both panels start collapsed. Earlier finalized records retain saved PTO answers. Under **Negative reviews**, expand the panel for the selected site’s 1–3 star reviews from the preceding completed Sunday–Saturday week. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
 
 ### Delete a saved meeting draft
 
@@ -188,6 +188,12 @@ Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdo
 ## Customer Reviews
 
 Open **Menu → Customer Reviews** to view recent reviews at an authorized location.
+Administrators can choose **All Sites**, a market, or an individual site.
+Set a date range, choose an individual star rating or **1–3 stars**, and select
+**Comments only** as needed. Search reviewer names or comment text, including
+employee names mentioned in a comment. Choose **Newest** or **Lowest rating**
+and select **Apply filters**. The summary reflects all matches. Use **Export**
+for a CSV, Excel, or PDF of the filtered results.
 **Review feed last detected update** changes when a successful DVT import finds
 different review content. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.
