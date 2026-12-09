@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { managementAuditScoreText } from '../utils/managementAudits.js'
 import ChecklistPrintButton from './ChecklistPrintButton'
 import ChecklistWeeklyDue from './ChecklistWeeklyDue'
@@ -177,7 +178,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   async function action(callback, discard = false) {
     if (working.current || unavailable.current || ((discardRequested.current || row.status === 'discarding') && !discard)) return false
     activity.current++; working.current = true; setBusy(true); setError(''); clearEvidence()
-    try { await callback(); return true } catch (e) {
+    try { await withUpdateWork(callback); return true } catch (e) {
       if (alive.current) {
         if (transport && (e.status === 409 || e.code === 'PT409')) {
           staleVersion.current = true

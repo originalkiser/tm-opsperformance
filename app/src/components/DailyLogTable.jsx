@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { cumulativeLogWarnings, confirmCumulativeLeave } from '../utils/dailyLogValidation.js'
 import DailyLogRevenueGoal from './DailyLogRevenueGoal'
 import { loadDailyLogEmployees, resolvePastedEmployee, dailyLogPersistence } from '../utils/dailyLogEmployees.js'
@@ -571,7 +572,7 @@ export default function DailyLogTable({
       const warnings = cumulativeLogWarnings(rowsRef.current, { locationId: locationIdRef.current, date: dateRef.current, isCheckpoint: hasHourlyActivity })
       if (mounted.current) setValidationSaveWarning(warnings.length > 0)
       pendingWrites.current++
-      await persistence.current?.flush()
+      await withUpdateWork(() => persistence.current?.flush())
       setSaveError(null)
       return true
     } catch (error) {

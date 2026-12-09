@@ -167,7 +167,7 @@ export default function SetTargetsModal({ missing, onClose }) {
     : 'w-full max-w-xl mx-4'
 
   return (
-    <div className="fixed inset-0 z-[400] flex items-center justify-center">
+    <div data-update-block className="fixed inset-0 z-[400] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className={`relative bg-white dark:bg-tm-dark-card rounded-2xl shadow-2xl z-10 max-h-[90vh] flex flex-col ${widthCls}`}>
         <div className="bg-tm-navy dark:bg-tm-dark-nav text-white px-5 py-3.5 rounded-t-2xl flex items-center justify-between shrink-0">

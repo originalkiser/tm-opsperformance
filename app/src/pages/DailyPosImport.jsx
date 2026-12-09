@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PosHistoricalReview from '../components/PosHistoricalReview'
@@ -133,7 +134,7 @@ function PosReview({ locations }) {
     if (running.current) return
     running.current = true
     setBusy(true)
-    try { await task() } finally { running.current = false; if (mounted.current) setBusy(false) }
+    try { await withUpdateWork(task) } finally { running.current = false; if (mounted.current) setBusy(false) }
   }
   function preview(ids) {
     return run(async () => {

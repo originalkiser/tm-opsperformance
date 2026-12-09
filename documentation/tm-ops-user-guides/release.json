@@ -1,9 +1,8 @@
 {
-  "version": "1.9",
-  "applicationRelease": "Store Manager site reporting and checklist review",
+  "version": "1.10",
+  "applicationRelease": "Safe automatic application updates",
   "applicationCommit": null,
   "whatsNew": [
-    "Store Managers can compare all reporting sites in Site Performance and filter to their assigned location.",
-    "Store Managers can review and print submitted operational checklists for their assigned site, including historical photos and signatures."
+    "TM Ops now updates itself when it can safely reload. Finish and save work in entry, upload, import, or administration screens, then return to Dashboard or Help & Training."
   ]
 }

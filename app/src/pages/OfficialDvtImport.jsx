@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -48,7 +49,7 @@ export default function OfficialDvtImport() {
     setBusy(label)
     setError('')
     setMessage('')
-    try { await action() } catch (failure) { setError(failure.message) }
+    try { await withUpdateWork(action) } catch (failure) { setError(failure.message) }
     finally { setBusy('') }
   }
 
@@ -56,7 +57,7 @@ export default function OfficialDvtImport() {
     const { id } = await syncRequest('start', { phase, source_at })
     let result
     try {
-      result = await action()
+      result = await withUpdateWork(action)
     } catch (failure) {
       await syncRequest('finish', { id, outcome: 'failed' }).catch(() => {})
       throw failure

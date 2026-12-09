@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
@@ -25,7 +26,7 @@ export default function ChecklistAdmin({ templates, reload }) {
     if (flight.current) return
     flight.current = true; setBusy(true); setError(''); setNotice('')
     const request = ++generation.current
-    try { await action(() => active.current && request === generation.current) }
+    try { await withUpdateWork(() => action(() => active.current && request === generation.current)) }
     catch (e) { if (active.current && request === generation.current) { setError(e.message || 'Unable to update template.'); setPreview(null) } }
     finally { flight.current = false; if (active.current) setBusy(false) }
   }

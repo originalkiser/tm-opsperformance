@@ -1,0 +1,32 @@
+export const BUILD_ID = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : null
+export const UPDATE_PARAM = 'tm-update'
+
+const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapshot', 'monthly', 'downtime', 'budget'])
+
+// Site Entry keeps editors mounted even when their tabs are hidden. Other entry,
+// import and administration routes also default to protected.
+export function isUpdateScreen(path, report) {
+  return path === '/resources/help' || path === '/insights' || (path === '/reports' && safeReports.has(report))
+}
+
+export function updateUrl(href, version) {
+  const url = new URL(href)
+  url.searchParams.set(UPDATE_PARAM, version)
+  return url
+}
+
+export function loadedUpdate(href, build) {
+  return !!build && new URL(href).searchParams.get(UPDATE_PARAM) === build
+}
+
+let activeOperations = 0
+export const hasUpdateWork = () => activeOperations > 0
+
+export async function withUpdateWork(action) {
+  activeOperations++
+  try {
+    return await action()
+  } finally {
+    activeOperations--
+  }
+}

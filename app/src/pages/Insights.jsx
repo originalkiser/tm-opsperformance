@@ -121,7 +121,7 @@ function CustomizePanel({ layout, onSave, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div data-update-block className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div
         className="bg-white dark:bg-tm-dark-card rounded-xl shadow-2xl border border-gray-200 dark:border-tm-dark-border w-full max-w-sm mx-4 p-5"
         onClick={e => e.stopPropagation()}

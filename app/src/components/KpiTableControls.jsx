@@ -34,7 +34,7 @@ export default function KpiTableControls({ columns, config, update, reset, unsav
       {saveCompanyLayout && <button type="button" className={control} disabled={publishing} onClick={publish}>Set Current Layout as Company Default</button>}
       <button type="button" className={control} onClick={() => update(previous => ({ ...previous, filters: {} }))}>Clear filters</button>
     </div>
-    {unsaved && <p role="status" className="text-xs mb-2">Browser storage is unavailable. Preferences apply for this session only.</p>}
+    {unsaved && <p data-update-block role="status" className="text-xs mb-2">Browser storage is unavailable. Preferences apply for this session only.</p>}
     <ul className="space-y-2">
       {ordered.map((column, index) => {
         const key = column.key, hidden = config.hidden.includes(key)

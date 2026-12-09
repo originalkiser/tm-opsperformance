@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import PosMembershipImport from '../components/PosMembershipImport'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -72,7 +73,7 @@ export default function SalesReconciliation() {
   async function run(task) {
     if(busy)return
     const version=epoch.current;setBusy(true);setMessage('')
-    try{await task()}catch(error){if(version===epoch.current){setMessage(error.message);setState(null)}}finally{if(version===epoch.current)setBusy(false)}
+    try{await withUpdateWork(task)}catch(error){if(version===epoch.current){setMessage(error.message);setState(null)}}finally{if(version===epoch.current)setBusy(false)}
   }
   async function write(action,payload){await rpc(action,payload);await load();setMessage('Saved. Leaderboard and Daily Logs are unchanged.')}
   let siteRows=[],employeeRows=[],calculationError=''

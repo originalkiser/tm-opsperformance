@@ -56,3 +56,12 @@ Report date presets include Today, Yesterday when enabled, Monday-based Current 
 ## Official DVT
 
 Super Admins validate and publish dated workbook snapshots through Import Center. Month-only figures, daily figures, and provisional rows are tracked separately. Importing a workbook leaves the existing performance reports and site-entry workflows in place.
+
+
+## Automatic application updates
+
+TM Ops checks for a newer version every minute while the app is visible and checks again when you return to it. A small message appears when an update is available. The app reloads automatically on eligible viewing screens, such as Dashboard, standard Reports views, and Help & Training. You can select **Update Now** when it appears to start the same protected update sooner.
+
+If the message says the update will apply when safe, finish saving or submitting your work and close any open editor. Site Entry, leadership, imports, administration, and editable reporting views defer updates while you remain on those screens. After you finish, return to Dashboard or Help & Training and leave the tab visible. Pending writes and uploads can also delay the update.
+
+When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
