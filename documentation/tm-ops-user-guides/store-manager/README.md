@@ -82,7 +82,7 @@ Open any existing assigned management audit from **Manager Checklists**. Use **�
 
 ## Official DVT foundation
 
-Official DVT uploads are a Super Admin task in the Import Center. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. The Dashboard identifies the active Official DVT publication and latest completed business date. Its Today’s Performance section continues to show live activity.
+Official DVT uploads are a Super Admin task in the Import Center. Reports continue using the last successful DVT publication while the next workbook is validated. Continue using Daily Entry, Budget Tracker and Ownership Log for their existing operational and accountability workflows. The Dashboard identifies the active Official DVT publication and latest completed business date. Its Today’s Performance section continues to show live activity.
 
 ## During a GM 1:1
 
