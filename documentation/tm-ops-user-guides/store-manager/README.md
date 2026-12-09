@@ -95,3 +95,19 @@ Open **Reports → Site Performance** and expand **Performance Comparison** belo
 Use **Match elapsed days** to align monthly and annual periods, including MTD and YTD. Turn on **Same-store comparison** to include only sites that operated throughout every effective period. Review the effective dates above the results. A partial marker indicates incomplete coverage, and a dash indicates a value or variance is unavailable. The table compares each later period with Period 1. Percentage metrics show percentage-point and relative changes where available.
 
 Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdown for more detail. **CSV**, **Excel**, **PDF**, and **Visual PDF** export the comparison with its filters and dates. TM Ops remembers your settings on this browser. Comparison controls leave the main report filters and layout as selected.
+
+
+## Customer Reviews
+
+Open **Menu → Customer Reviews** to view recent reviews at an authorized location.
+Store Managers see reviews for their assigned location.
+Set a date range, choose an individual star rating or **1–3 stars**, and select
+**Comments only** as needed. Search reviewer names or comment text, including
+employee names mentioned in a comment. Choose **Newest** or **Lowest rating**
+and select **Apply filters**. The summary reflects all matches. Use **Export**
+for a CSV, Excel, or PDF of the filtered results.
+**Review feed last detected update** changes when a successful DVT import finds
+different review content. **Latest available review date** reflects the newest
+retained review. These dates can differ from the latest DVT publication date.
+Individual review details are kept for 90 days. Historical ratings and counts
+remain in the published reporting snapshots.

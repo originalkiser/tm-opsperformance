@@ -13,6 +13,7 @@ import Employees from './pages/Employees'
 import WeeklyLaborPlanner from './pages/WeeklyLaborPlanner'
 import Insights from './pages/Insights'
 import Reports from './pages/Reports'
+import CustomerReviews from './pages/CustomerReviews'
 import ImportCenter from './pages/ImportCenter'
 import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
@@ -122,6 +123,7 @@ function AccountApp() {
             {managementAudits.map(audit => <Route key={audit.key} path={audit.path}
               element={<ProtectedRoute auditReturn={audit.path}><ManagerChecklists key={audit.key} audit={audit} /></ProtectedRoute>} />)}
             <Route path="/checklist-compliance" element={<ProtectedRoute><ChecklistCompliance /></ProtectedRoute>} />
+            <Route path="/customer-reviews" element={<ProtectedRoute><CustomerReviews /></ProtectedRoute>} />
             <Route path="/resources" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
             <Route path="/resources/help" element={<ProtectedRoute><HelpTraining /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />

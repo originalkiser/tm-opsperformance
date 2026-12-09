@@ -6,7 +6,7 @@ const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapsh
 // Site Entry keeps editors mounted even when their tabs are hidden. Other entry,
 // import and administration routes also default to protected.
 export function isUpdateScreen(path, report) {
-  return path === '/resources/help' || path === '/insights' || (path === '/reports' && safeReports.has(report))
+  return path === '/customer-reviews' || path === '/resources/help' || path === '/insights' || (path === '/reports' && safeReports.has(report))
 }
 
 export function updateUrl(href, version) {

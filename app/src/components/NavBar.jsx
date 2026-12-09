@@ -86,6 +86,8 @@ export default function NavBar() {
                     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closeMenu(true)
                   }}>Administration</Link>}
 
+                {profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role) &&
+                  <Link to="/customer-reviews" className={item} aria-current={pathname === '/customer-reviews' ? 'page' : undefined}>Customer Reviews</Link>}
                 <div className={`grid gap-2 ${isManager ? 'border-t border-white/20 pt-3' : ''}`}>
                   {profile?.name && <p className="break-words px-3 text-sm text-tm-sky">{profile.name}</p>}
                   <ManagerViewSwitch />
