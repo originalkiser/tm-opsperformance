@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { toDateStr } from '../utils/budgetMath'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { classifyMembershipProducts, saveMembershipProductTier, membershipEventKey, membershipRpc, membershipTotals, parseMembershipFile } from '../utils/posMembership'
+import { commissionFilterNotes, classifyMembershipProducts, saveMembershipProductTier, membershipEventKey, membershipRpc, membershipTotals, parseMembershipFile } from '../utils/posMembership'
 import { readStoredPos } from '../utils/posImportStorage'
 
 const control='rounded border px-3 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
@@ -106,7 +106,7 @@ export default function PosMembershipImport(){
   </div>}
   {commissionReview&&<>
    <p>Commission coverage · Site {parsed.commissions.site} · {parsed.start} through {parsed.end}. Quantities apply to the full period.</p>
-   {parsed.commissions.activeOnly&&<p role="status">Source includes active POS users only.</p>}
+   {commissionFilterNotes(parsed.commissionFilters).map(note => <p key={note} role="status">{note}</p>)}
    <p>Employee aliases must cover the entire period. Counts with an unknown tier can earn sales credit and are excluded from P-Mix. Unverified products or identities remain uncredited.</p>
    <div role="region" aria-label="Commission workbook preview" tabIndex={0} className="report-table-scroll"><table className="report-table text-sm text-left">
     <thead><tr>{['Username','Gross signups','Refunds','Net signups','Eligible products','Credited','Unknown tier','Unresolved product','Excluded'].map((label,i)=><th key={label} scope="col" data-report-key={i===0||undefined} data-report-number={i>0||undefined}>{label}</th>)}</tr></thead>

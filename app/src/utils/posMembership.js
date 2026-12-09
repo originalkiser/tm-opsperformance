@@ -54,7 +54,9 @@ function parseCommissionDetails(rows, start, end) {
   const { start: from, end: through, site } = commissionScope(rows)
   if (!site) return null
   if (from !== start || through !== end) throw new Error('Choose the exact date range printed on the commission report.')
-  if (!/·\s*All Goods\/Services\s*·.*·\s*Pays: All\s*$/i.test(clean(rows[3]?.[0])))
+  const settings = clean(rows[3]?.[0]).split('·').map(value => value.trim().replace(/\s+/g, ' ').toLowerCase())
+  const payments = settings.filter(value => /^pays\s*:/.test(value))
+  if (!settings.includes('all goods/services') || payments.length !== 1 || !/^pays\s*:\s*all$/.test(payments[0]))
     throw new Error('Use an unfiltered goods/services and payment export.')
   const headerIndex = rows.findIndex(row => row[0] === 'Name' && row.includes('Qty (#)'))
   if (headerIndex < 0) throw new Error('The commission details quantity column is missing.')
@@ -104,7 +106,9 @@ function parseCommissionDetails(rows, start, end) {
     }
   }
   if (category === 'UNLIMITED SIGNUP' || !grand) throw new Error('The commission report is incomplete.')
-  return { site, activeOnly: /·\s*Active users only\s*·/i.test(clean(rows[3]?.[0])), details: [...details.values()] }
+  const activeUsers = settings.includes('active users only')
+  const activeCustomers = settings.some(value => /^customers\s*:\s*active$/.test(value))
+  return { site, activeUsers, activeCustomers, details: [...details.values()] }
 }
 
 export function parseMembershipSheet(rows, start, end) {
@@ -156,7 +160,13 @@ export function parseMembershipSheet(rows, start, end) {
     const hasDetails = /Type: Summary w\. Details(?:\s*·|$)/i.test(clean(rows[3]?.[0]))
     if (hasDetails) {
       const commissions = parseCommissionDetails(rows, start, end)
-      if (commissions) return { system:'Micrologic', events:[], snapshots:[], commissions, outside }
+      if (commissions) {
+        const { activeUsers, activeCustomers, ...details } = commissions
+        // The existing server coverage flag marks a filtered source provisional.
+        return { system:'Micrologic', events:[], snapshots:[],
+          commissions: { ...details, activeOnly: activeUsers || activeCustomers },
+          commissionFilters: { activeUsers, activeCustomers }, outside }
+      }
     }
     comparison={quantity:Number(total[header.indexOf('Qty (#)')]),sales:cents(total[header.indexOf('$ Sales (Total)')]),
       commission:cents(total[header.indexOf('$ Comm (Total)')]),
@@ -197,6 +207,13 @@ export function parseMembershipSheet(rows, start, end) {
     }
   }
   return {system:'Micrologic',events,snapshots:[...snapshot.values()],outside,overlaps}
+}
+export function commissionFilterNotes({ activeUsers, activeCustomers } = {}) {
+  return [
+    ...(activeUsers ? ['Source limited to active users.'] : []),
+    ...(activeCustomers ? ['Source limited to active customers.'] : []),
+    ...(activeUsers || activeCustomers ? ['Employee attribution coverage is provisional for this filtered export.'] : []),
+  ]
 }
 // Transaction rows establish observed dates. Only the commissions header
 // verifies interval coverage, including dates with no signup rows.

@@ -146,6 +146,14 @@ test('commission detail import verifies the single-site scope and keeps only sig
     {username:'kelly8',product:'Basic Wash Unlimited Sign Up',quantity:15},
     {username:'kelly8',product:'',quantity:1},
   ]})
+  const withSettings = metadata => parse(rows.map((row, index) => index === 3 ? [metadata] : row))
+  const reordered = withSettings('Pays: All · Type: Summary w. Details · All Goods/Services · Active users only · Customers: Active')
+  assert.deepEqual(reordered.commissions, result.commissions)
+  assert.deepEqual(reordered.commissionFilters, { activeUsers: true, activeCustomers: true })
+  assert.equal(withSettings('Type: Summary w. Details · All Goods/Services · Pays: All · Customers: Active').commissions.activeOnly, true)
+  assert.equal(withSettings('Type: Summary w. Details · All Goods/Services · Pays: All · Customers: All').commissions.activeOnly, false)
+  assert.throws(() => withSettings('Type: Summary w. Details · All Goods/Services · Pays: Cash · Customers: Active'), /unfiltered goods/)
+  assert.throws(() => withSettings('Type: Summary w. Details · Pays: All · Customers: Active'), /unfiltered goods/)
   assert.throws(() => parseMembershipSheet(rows,'2026-11-02','2026-11-26'), /exact date range/)
   assert.throws(() => parse(rows.map((r,i)=>i===13?[r[0],69]:r)),/subtotal/)
   const multiple = parse(rows.map((r,i)=>i===2?[r[0].replace('TCWFM','All Locations')]:r))
