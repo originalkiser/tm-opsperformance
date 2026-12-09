@@ -104,6 +104,8 @@ Under **Questions and deadlines**, select a frequency, edit questions and suppor
 
 ### Weekly GM 1:1
 
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. Last Week and Month to Date use the same completed business dates and metrics as Site Performance for the same date ranges. Revenue Goal adds the configured daily goals for each period.
+
 1. Choose **New meeting**, then select the location, General Manager, reviewer, meeting date and site-local scheduled time.
 2. Review the performance and checklist snapshot and mark the meeting standards. Complete the form sections in order: Scheduling & Performance, Compliance, Current Challenges & Support, Staffing & Coaching, Ownership Log & Site Goals, Reviews & Cancellations, Damage Claims, and Improper Sales Audit.
 3. Add direct actions with an owner, measurable target and due date. Outstanding scoped actions appear under **Carried-forward actions**. Record the recap and support commitments using the separate GM-visible fields.

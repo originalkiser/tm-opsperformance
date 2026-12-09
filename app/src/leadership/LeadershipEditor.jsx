@@ -182,7 +182,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
     </section>}
     {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
-      <h3 className="font-bold">Performance and coverage snapshot</h3>
+      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : 'Performance and coverage snapshot'}</h3>
       {locked ? <SnapshotView snapshot={draft.snapshot} /> :
         <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
           setCapture={setCapture} scopeKey={scopeKey} />}

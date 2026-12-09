@@ -294,6 +294,11 @@ export function sitePerformanceDvtGoal(metrics, target, range) {
     ? goal : null
 }
 
+export function sitePerformanceDvtPeriodTarget(metrics, siteGoals) {
+  return siteGoals?.targetComplete && siteGoals.targets.length === metrics.revenue.expectedDays
+    ? siteGoals.target : null
+}
+
 export function sitePerformanceDvtRatios(metrics, goal, periodTarget = null) {
   const { revenue, tw } = metrics
   const rpc = revenue.status === 'complete' && tw.status === 'complete'

@@ -19,7 +19,7 @@ import { agg, thCls } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
-import { combineSitePerformanceDvtMetrics, completedDvtRange, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
+import { combineSitePerformanceDvtMetrics, completedDvtRange, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 function ColumnResizeHandle({ column, width, preview, save }) {
@@ -178,7 +178,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const dvtSite = official?.byId.get(loc.id)
     const dvt = official && sitePerformanceDvtMetrics(dvtSite, dvtRange)
     const dvtGoal = dvt && sitePerformanceDvtGoal(dvt, budget?.target, dvtRange)
-    const dvtTarget = dvt && site?.targetComplete && site.targets.length === dvt.revenue.expectedDays ? site.target : null
+    const dvtTarget = dvt ? sitePerformanceDvtPeriodTarget(dvt, site) : null
     if (dvt) Object.assign(dvt, sitePerformanceDvtRatios(dvt, dvtGoal, dvtTarget))
     const financial = source.revenueBySite?.get(loc.id)
     const leader = source.sellers?.[loc.id]
