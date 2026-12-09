@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ChecklistForm from '../components/ChecklistForm'
+import DayOfWeekSection from '../components/DayOfWeekSection'
+import LaborScheduleMatrix from '../components/LaborScheduleMatrix'
+import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import TeamSalesTable from '../components/TeamSalesTable'
 import { totalScore } from '../components/OwnershipScorecardSection'
 import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { supabase } from '../lib/supabase'
-import { shiftDate } from '../utils/budgetRevenue'
+import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
 import { buildComplianceRows, complianceStatusLabels, fetchChecklistCompliance } from '../utils/checklistCompliance'
 import { dailyEntryRows, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
 import { dvtMetricCoverage, summarizeOfficialPerformance } from '../utils/dvtMetricAuthority'
 import { fetchEmployeeLogs } from '../utils/employeePerformance'
-import { analyzePlan, sunday } from '../utils/laborPlanner'
-import { agenda, leadershipWeek, meetingRanges } from './meetingModel'
+import { shiftPaidMinutes } from '../utils/laborPlanner'
+import { readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
+import { agenda, gmMeetingWeeks, leadershipWeek, meetingRanges } from './meetingModel'
 
 export const supportForQuestion = {
-  labor_budget: 'labor', pto: 'labor', pto_details: 'labor', shift_coverage: 'sales',
-  optimal_times: 'site', performers: 'sales', daily_trackers: 'entries', shift_checklists: 'shifts',
+  labor_budget: 'schedule', shift_coverage: 'sales',
+  optimal_times: 'dayOfWeek', performers: 'sales', daily_trackers: 'entries', shift_checklists: 'shifts',
   missed_checklists: 'shifts', pm_admin: 'weekly', challenges: 'assessments', coaching: 'scorecards',
   interviews: 'staffing', goals: 'goals', progress: 'ownership', team_visibility: 'ownership',
   goal_awareness: 'ownership', service_cancellations: 'membership', negative_reviews: 'reviews',
@@ -24,7 +28,7 @@ export const supportForQuestion = {
 }
 
 const titles = {
-  site: 'Site Performance', labor: 'Weekly Labor Planner and PTO', sales: 'Team Member Sales', entries: 'Daily Entry Compliance',
+  schedule: 'Weekly Schedule', dayOfWeek: 'Day of Week', sales: 'Team Member Sales', entries: 'Daily Entry Compliance',
   shifts: 'Shift Checklist Compliance', weekly: 'Administrative and PM Checklist Compliance',
   assessments: 'Site Assessments', scorecards: 'Site Manager Scorecard', staffing: 'Staffing and interview notes',
   goals: 'Budget Tracking and goals', ownership: 'Ownership Log',
@@ -63,8 +67,6 @@ function Metrics({ kind, sites, range, viewer }) {
   const metrics = summarizeOfficialPerformance(authority.data, sites.map(site => site.id), range)
   const keys = kind === 'reviews'
     ? [['gr', 'Published review count'], ['rating', 'Weighted review rating']]
-    : kind === 'site' ? [['revenue', 'Total revenue', money], ['tw', 'Total washes'], ['mw', 'Member washes'],
-      ['ms', 'Memberships sold'], ['conversion', 'Conversion', percent]]
     : [['ms', 'Memberships sold'], ['conversion', 'Conversion', percent], ['p_mix', 'Membership sales P-Mix', percent],
       ['members', 'Active memberships'], ['cancellations', 'Cancellations'], ['declines', 'Declines']]
   return <>
@@ -74,8 +76,8 @@ function Metrics({ kind, sites, range, viewer }) {
       return <div key={key} className="border-b py-1"><dt className="font-medium">{label}</dt>
         <dd>{show(metric?.value, format)} {metric && <span>· {dvtMetricCoverage(metric, value => show(value, format))}</span>}</dd></div>
     })}</dl>
-    {kind !== 'site' && <p>{kind === 'reviews' ? 'The workbook contains aggregate ratings and counts. Discuss individual reviews using the existing review source.'
-      : 'Published totals do not identify individual sales, cancellation reasons, or days from sale to cancellation.'}</p>}
+    <p>{kind === 'reviews' ? 'The workbook contains aggregate ratings and counts. Discuss individual reviews using the existing review source.'
+      : 'Published totals do not identify individual sales, cancellation reasons, or days from sale to cancellation.'}</p>
   </>
 }
 
@@ -129,6 +131,37 @@ function AssessmentRecord({ id, site, viewer, close }) {
   </ReadPanel>
 }
 
+function WeeklySchedule({ site, week }) {
+  return <>
+    <p>{site.name} · Week of {week}</p>
+    <ReadPanel load={async () => {
+      const data = await readWeeklyLaborPlan(supabase, site.id, week)
+      const shifts = data?.draft?.plan?.shifts
+      return shifts?.length ? { shifts, roster: await readWeeklyLaborRoster(supabase, site.id) } : null
+    }}>
+      {schedule => {
+        if (!schedule) return <p>No saved shifts for this week.</p>
+        const { shifts, roster } = schedule
+        const combined = shifts.reduce((total, shift) => total + shiftPaidMinutes(shift), 0)
+        return <LaborScheduleMatrix shifts={shifts} roster={roster} roles={[]} week={week} combined={combined} disabled />
+      }}
+    </ReadPanel>
+  </>
+}
+
+function MeetingDayOfWeek({ sites, range }) {
+  const [dark] = useDarkModeCtx()
+  const site = sites[0]
+  return <>
+    <p>{site.name} · {range.start} through {range.end}</p>
+    {range.end > lastCompletedBusinessDate(site.timezone)
+      ? <p>The four weeks before this meeting are still in progress.</p>
+      : <ReadPanel load={() => fetchEmployeeLogs(supabase, [site.id], range)}>
+        {logs => <DayOfWeekSection logs={logs} locations={sites} dark={dark} dateRange={range} showAllHourlyDays />}
+      </ReadPanel>}
+  </>
+}
+
 function Evidence({ kind, sites, date, viewer }) {
   const site = sites[0]
   const [lastWeek, mtd] = meetingRanges('one_on_one', date, sites)
@@ -139,7 +172,6 @@ function Evidence({ kind, sites, date, viewer }) {
   switch (kind) {
     case 'goals':
       return <Budget sites={sites} end={mtd.end} />
-    case 'site':
     case 'membership':
     case 'reviews':
       return range.end < range.start
@@ -149,18 +181,10 @@ function Evidence({ kind, sites, date, viewer }) {
       return <p>Interview count and coaching documentation are discussion items. Enter the GM’s confirmed count and notes above.</p>
     case 'salesAudit':
       return <p>Review the site’s existing sales audit with the GM. TM Ops performance totals do not identify the customers in these questions.</p>
-    case 'labor':
-      load = () => read(supabase.rpc('weekly_labor_planner', { p_location: site.id, p_week: sunday(date) }))
-      render = data => {
-        if (!data?.draft?.plan) return <p>No saved Weekly Labor Planner draft for the week of {sunday(date)}. Confirm PTO and actual hours with the GM.</p>
-        const { shifts, inputs } = data.draft.plan
-        const analysis = analyzePlan(shifts, inputs, [])
-        return <div><p>Saved plan · Week of {sunday(date)}</p>
-          <p>GM {show(analysis.gmMinutes / 60)} h · Hourly {show(analysis.hourly / 60)} h · Combined {show(analysis.combined / 60)} h · Combined target {show(inputs.budget.combined)} h</p>
-          <p>The plan shows scheduled hours. Confirm PTO and actual labor with the GM.</p>
-        </div>
-      }
-      break
+    case 'schedule':
+      return <WeeklySchedule site={site} week={gmMeetingWeeks(date).scheduleStart} />
+    case 'dayOfWeek':
+      return <MeetingDayOfWeek sites={sites} range={gmMeetingWeeks(date).trends} />
     case 'sales':
       load = () => fetchEmployeeLogs(supabase, [site.id], range)
       render = rows => <TeamSalesTable data={rows} locations={sites} dateRange={range} />

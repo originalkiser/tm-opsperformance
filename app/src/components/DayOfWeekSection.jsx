@@ -30,7 +30,7 @@ function ChevronIcon({ open }) {
   )
 }
 
-export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
+export default function DayOfWeekSection({ logs, locations, dark, dateRange, showAllHourlyDays = false }) {
   const { profile } = useDisplayAuth()
   const { data: authority, error } = useSitePerformanceDvt(locations, dateRange, profile?.id)
   const dvt = authority?.enabled ? authority : null
@@ -230,7 +230,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
   // Hourly breakdown: stacked bar chart data, one array of 13 time slots per
   // day of week plus one "all days combined" rollup — divided by the same
   // date counts used for the Averages toggle above.
-  const hourlyRowFor = (raw, n) => {
+  const hourlyRowFor = (raw, n = 1) => {
     const div = showTotals ? 1 : Math.max(n, 1)
     return {
       tw:  Math.round((raw?.tw  || 0) / div),
@@ -300,9 +300,26 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
     rows: hourlyAllChartData.map(r => [r.label, r.tw, r.mw, r.opp, r.ms]),
   }
 
+  const dailyHourlyCharts = (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+      {DOW_ORDER.filter(dow => showAllHourlyDays || dowStats[dow]).map(dow => (
+        <HourlyStackedChart
+          key={dow}
+          title={`${DOW_FULL[dow]} — ${prefix}`}
+          data={hourlyDowChartData[dow]}
+          dark={dark}
+          height={180}
+        />
+      ))}
+    </div>
+  )
+
   if (locations.length && !authority) return <p role={error ? 'alert' : 'status'}>{error ? 'Reporting source unavailable.' : 'Loading performance…'}</p>
   if (!Object.keys(dowStats).length) return (
-    <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-4">No data for this period.<BudgetSourceNote source={source} daily /></div>
+    <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-4">
+      No data for this period.<BudgetSourceNote source={source} daily />
+      {showAllHourlyDays && dailyHourlyCharts}
+    </div>
   )
 
   return (
@@ -315,6 +332,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
         <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm">
           {[{ label: 'Averages', val: false }, { label: 'Totals', val: true }].map(({ label, val }) => (
             <button
+              type="button"
               key={label}
               onClick={() => setShowTotals(val)}
               className={`px-3 py-1.5 text-xs font-brand font-semibold transition-colors border-r last:border-r-0 border-gray-200 dark:border-tm-dark-border
@@ -480,17 +498,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange }) {
           <HourlyStackedChart title={`All Days Combined — ${prefix}`} data={hourlyAllChartData} dark={dark} />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          {DOW_ORDER.filter(dow => dowStats[dow]).map(dow => (
-            <HourlyStackedChart
-              key={dow}
-              title={`${DOW_FULL[dow]} — ${prefix}`}
-              data={hourlyDowChartData[dow]}
-              dark={dark}
-              height={180}
-            />
-          ))}
-        </div>
+        {dailyHourlyCharts}
 
         {/* Hourly table — all days combined */}
         <div role="region" aria-label="Day of week detail" tabIndex={0} className="report-table-scroll">

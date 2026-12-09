@@ -3,7 +3,7 @@ import DeleteDraftButton from './DeleteDraftButton'
 import useMeetingDraft from './useMeetingDraft'
 import MeetingSupport, { PreviousMeeting, supportForQuestion } from './MeetingSupport'
 import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
-import { actionGuidance, agenda, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
+import { actionGuidance, meetingAgenda, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
 
 export const field = 'block min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-2 py-1.5 text-sm'
 export const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-tm-blue px-3 text-sm font-semibold dark:border-tm-teal disabled:opacity-50'
@@ -28,7 +28,7 @@ function Person({ label, people, value, change, required = true }) {
   </Input>
 }
 
-function PrivateAgenda({ coaching, set, support }) {
+function PrivateAgenda({ coaching, locked, set, support }) {
   return <section className={panel + ' space-y-4'} aria-labelledby="coaching-title">
     <div><h3 id="coaching-title" className="text-lg font-bold">Private discussion and coaching</h3>
       <p className="text-sm">Only the record creator and assigned reviewer can open these responses.</p></div>
@@ -38,7 +38,7 @@ function PrivateAgenda({ coaching, set, support }) {
         <input type="checkbox" className="mt-1" checked={coaching[key] === true} onChange={event => set(key, event.target.checked)} />{label}
       </label>)}
     </fieldset>
-    {agenda.map(([title, fields]) => <fieldset key={title} className="grid gap-3">
+    {meetingAgenda(coaching, locked).map(([title, fields]) => <fieldset key={title} className="grid gap-3">
       <legend className="mb-2 font-bold">{title}</legend>
       {fields.map(([key, label, type]) => <div key={key} className="min-w-0">
         {type === 'yesno'
@@ -188,7 +188,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           setCapture={setCapture} scopeKey={scopeKey} />}
     </section>}
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
-      {gmMeeting && <PrivateAgenda coaching={draft.coaching} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
+      {gmMeeting && <PrivateAgenda coaching={draft.coaching} locked={locked} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
       {gmMeeting && briefing}
       <section className={panel + ' space-y-3'}>
         <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
