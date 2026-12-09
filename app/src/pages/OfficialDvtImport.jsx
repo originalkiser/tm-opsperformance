@@ -20,6 +20,18 @@ async function syncRequest(action, payload = {}) {
   return data
 }
 
+async function reviewRequest(action, payload = {}) {
+  const { data, error } = await supabase.rpc('official_dvt_review_details', { p_action: action, p_request: payload })
+  if (error) throw new Error(error.message)
+  return data
+}
+
+async function finishReviewDetails() {
+  while ((await reviewRequest('drain')).more) {
+    // Each request commits at most one bounded batch.
+  }
+}
+
 export default function OfficialDvtImport() {
   const fileInput = useRef(null)
   const [file, setFile] = useState(null)
@@ -79,6 +91,11 @@ export default function OfficialDvtImport() {
     setStaged(null)
     setMessage('DVT imported successfully.')
     try {
+      await finishReviewDetails()
+    } catch {
+      setMessage('DVT imported successfully. Customer Reviews will finish syncing on a later import.')
+    }
+    try {
       setStatus(await request('overview'))
     } catch {
       setMessage('DVT imported successfully. Refresh to see the latest completed business date.')
@@ -117,6 +134,7 @@ export default function OfficialDvtImport() {
         await completeImport(staged, result.comparison)
         return
       }
+      await finishReviewDetails()
       const { parseDvtWorkbook, readDvtSourceTime } = await import('../utils/dvtWorkbook')
       const bytes = await file.arrayBuffer()
       const sourceAt = await readDvtSourceTime(bytes)
@@ -138,6 +156,13 @@ export default function OfficialDvtImport() {
         if (draft.duplicate) {
           setMessage('This workbook was already imported.')
           return { outcome: 'unchanged', snapshot: draft.id }
+        }
+        const { fingerprint, rows } = workbook.reviewFeed
+        const feed = await reviewRequest('begin', { id: draft.id, fingerprint, count: rows.length })
+        if (feed.needed) {
+          for (let offset = feed.uploaded; offset < rows.length; offset += 100) {
+            await reviewRequest('batch', { id: draft.id, offset, rows: rows.slice(offset, offset + 100) })
+          }
         }
         for (const [index, site] of workbook.sites.entries()) {
           setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)

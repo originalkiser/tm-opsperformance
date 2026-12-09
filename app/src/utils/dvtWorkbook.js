@@ -1,6 +1,7 @@
 import JSZip from 'jszip'
 import { SaxesParser } from 'saxes'
 import { siteHeaders } from './dvtLayout.js'
+import { fingerprintReviewFeed } from './customerReviewFeed.js'
 
 export const DVT_LAYOUT = 'dvt-2026-12-v1'
 const supportTabs = ['DATA', 'Weekly Recap', 'Mid-Day Stats', 'Weekend Push', 'ReviewResponseFeed', 'Finance-Credit&Cash']
@@ -153,8 +154,12 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
   if (roster.size !== codes.size || [...codes].some(code => !roster.has(code))) throw new Error('DATA roster does not match site tabs')
 
   const reviewDays = new Map()
+  const individualReviews = []
+  const reviewText = cell => (cell?.text || '').replace(/\r\n?/g, '\n').trim()
   await sheetRows(zip, path('ReviewResponseFeed'), strings, (row, cells) => {
-    if (row === 9 && (cells.A?.text !== 'Store Number' || cells.B?.text !== 'Review Date' || cells.I?.text !== 'Rating'))
+    if (row === 9 && (cells.A?.text !== 'Store Number' || cells.B?.text !== 'Review Date' ||
+      cells.H?.text !== 'Review Site' || cells.I?.text !== 'Rating' || cells.J?.text !== 'Reviewer' ||
+      cells.L?.text !== 'Message' || cells.M?.text !== 'Public Response'))
       throw new Error('Unexpected review feed columns')
     if (row < 10 || !cells.B?.text) return
     const code = cells.A?.text
@@ -162,6 +167,11 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
     const stars = Number(cells.I?.text)
     if (!codes.has(code) || !date || date > capturedDate || !Number.isInteger(stars) || stars < 1 || stars > 5)
       throw new Error('Invalid store, review date, or rating in review feed row ' + row)
+    individualReviews.push({
+      code, date, source: normalize(cells.H?.text) || 'Unknown',
+      reviewer: normalize(cells.J?.text), rating: stars,
+      message: reviewText(cells.L), response: reviewText(cells.M),
+    })
     const key = code + ':' + date
     const counts = reviewDays.get(key) ?? [0, 0, 0, 0, 0]
     counts[stars - 1]++
@@ -223,5 +233,5 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
     sites.push({ code, sheet, ...meta, cutoff, periods })
     progress(sites.length, siteTabs.length)
   }
-  return { sha256, layout: DVT_LAYOUT, sites, reviews }
+  return { sha256, layout: DVT_LAYOUT, sites, reviews, reviewFeed: await fingerprintReviewFeed(individualReviews) }
 }
