@@ -14,6 +14,7 @@ import { MarketMultiSelect, ShopMultiSelect } from '../components/FilterControls
 import NetworkDayView from '../components/NetworkDayView'
 import { loadCompanyReportingLocations } from '../utils/dashboardMtdRead'
 import SitePerformanceReport from '../components/SitePerformanceReport'
+import SitePeriodComparison from '../components/SitePeriodComparison'
 import TeamSalesTable from '../components/TeamSalesTable'
 import DailyTrendsSection from '../components/DailyTrendsSection'
 import DayOfWeekSection from '../components/DayOfWeekSection'
@@ -501,7 +502,7 @@ export default function Reports() {
             )}
 
             {/* Site Performance */}
-            {activeReport === 'sites' && (
+            {activeReport === 'sites' && (<>
               <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                 {storePerformance && !performanceSites ? (companySitesError
                   ? <p role="alert">Reporting locations could not be loaded. <button type="button" className="underline"
@@ -513,7 +514,14 @@ export default function Reports() {
                     dateRange={dateRange} storeReporting={storePerformance}
                     canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />}
               </div>
-            )}
+              {profile?.id && (!storePerformance || performanceSites) && <SitePeriodComparison
+                key={profile.id} profileId={profile.id}
+                locations={storePerformance ? performanceSites : locations}
+                scoringLocations={storePerformance ? performanceSites.filter(site => site.show_budget_tracking) : budgetLocations}
+                myLocationId={storePerformance ? profile.location_id : null}
+                storeReporting={storePerformance}
+                canReadPos={profile.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />}
+            </>)}
 
             {/* Team Sales */}
             {activeReport === 'team' && (

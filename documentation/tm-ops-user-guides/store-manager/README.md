@@ -85,3 +85,11 @@ Official DVT uploads are a Super Admin task in the Import Center. Continue using
 ## During a GM 1:1
 
 Your meeting leader can open site reports and last week’s commitments directly in the GM 1:1. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
+
+### Compare periods in Site Performance
+
+Open **Reports → Site Performance** and expand **Performance Comparison** below the existing report. Choose two or three periods independently, or start with a week-over-week, month-over-month, or year-over-year preset. Select your location scope and metrics. Store Managers can choose **My Location** while retaining company-wide site-level reporting scope through **All Sites**.
+
+Use **Match elapsed days** for comparable MTD or YTD periods. Turn on **Same-store comparison** to include only sites that operated throughout every effective period. Review the effective dates above the results. A partial marker indicates incomplete coverage, and a dash indicates a value or variance is unavailable. The table compares each later period with Period 1. Percentage metrics show percentage-point and relative changes where available.
+
+Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdown for more detail. **CSV**, **Excel**, **PDF**, and **Visual PDF** export the comparison with its filters and dates. TM Ops remembers your settings on this browser. Comparison controls leave the main report filters and layout as selected.

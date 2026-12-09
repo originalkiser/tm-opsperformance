@@ -196,12 +196,13 @@ function pdfStyledTable(doc, autoTable, { columns, rows, totalsRow, thresholds }
 
 // ── PDF (table) ───────────────────────────────────────────────────────────────
 
-export async function exportPdf({ filename, title, subtitle, columns, rows, totalsRow, thresholds }) {
+export async function exportPdf({ filename, title, subtitle, columns, rows, totalsRow, thresholds, appendPages }) {
   const { jsPDF } = await import('jspdf')
   const autoTable = (await import('jspdf-autotable')).default
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt' })
   pdfHeader(doc, title, subtitle)
   pdfStyledTable(doc, autoTable, { columns, rows, totalsRow, thresholds }, 72)
+  appendPages?.(doc)
   doc.save(filename + '.pdf')
 }
 
