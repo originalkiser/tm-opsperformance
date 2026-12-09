@@ -86,7 +86,7 @@ Official DVT uploads are a Super Admin task in the Import Center. Reports contin
 
 ## During a GM 1:1
 
-Your meeting leader can open site reports and last week’s commitments directly in the GM 1:1. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
+During a GM 1:1, your meeting leader can open the site’s saved Sunday–Saturday schedule and review hourly Day of Week trends for the four complete weeks before the meeting week. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
 
 ### Compare periods in Site Performance
 

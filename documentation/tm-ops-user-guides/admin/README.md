@@ -166,7 +166,7 @@ To attach review data to an existing publication, validate the same workbook aga
 
 Discuss Market Meeting updates and priorities before the performance and compliance snapshot. Confirm action items at the end.
 
-In a GM 1:1, expand the supporting report under a question to stay in the meeting. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
+In a GM 1:1, expand **Weekly Schedule** under **Labor Budget** to see the site’s saved Sunday–Saturday shifts, positions, and weekly hours for the meeting week. Expand **Day of Week** under **TM Ops Review** for the seven hourly charts covering the four complete weeks before the meeting week. Both panels start collapsed. Earlier finalized records retain saved PTO answers. **Previous meeting and commitments** shows last week’s available notes and outstanding site commitments. Select the site, GM, meeting time and reviewer to start saving. Check the status at the top of the meeting before leaving. **Save draft** retries a failed save, and **Resume draft** reopens saved notes, responses and unfinished action items. **Complete meeting** and **Publish briefing** still finalize the record.
 
 ### Delete a saved meeting draft
 

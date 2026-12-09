@@ -1,4 +1,5 @@
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue.js'
+import { sunday } from '../utils/laborPlanner.js'
 
 export const meetingTypes = {
   one_on_one: 'Weekly GM 1:1',
@@ -51,6 +52,21 @@ export const agenda = [
     ['early_cancellations', 'Early Cancellations: Cancellations within first 5 days of initial sale this week', 'count'],
   ]],
 ]
+
+const legacyPtoFields = new Set(['pto', 'pto_details'])
+
+export function meetingAgenda(coaching, locked) {
+  return agenda.map(([title, fields]) => [title, fields.filter(([key]) =>
+    !legacyPtoFields.has(key) || (locked && Object.hasOwn(coaching, key)))])
+}
+
+export function gmMeetingWeeks(date) {
+  const scheduleStart = sunday(date)
+  return {
+    scheduleStart,
+    trends: { start: shiftDate(scheduleStart, -28), end: shiftDate(scheduleStart, -1) },
+  }
+}
 
 export const sharedFields = {
   one_on_one: [['summary', 'GM-visible recap'], ['support', 'Support commitments']],

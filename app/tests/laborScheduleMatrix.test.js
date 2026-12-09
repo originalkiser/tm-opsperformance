@@ -44,3 +44,13 @@ test('print keeps the eight columns and totals, omitting editing controls and pe
   assert.match(css, /@page labor-weekly\s*{\s*size: letter landscape/)
   assert.match(css, /display: table-header-group/)
 })
+
+
+test('a read-only matrix shows the full week and paid hours without shift controls', () => {
+  const html = renderToStaticMarkup(React.createElement(Matrix, { ...props, disabled: true }))
+  assert.equal((html.match(/scope="col"/g) || []).length, 8)
+  assert.match(html, /AGM \/ TL 1/)
+  assert.match(html, /7:00 AM–1:00 PM/)
+  assert.match(html, /12.00 h weekly/)
+  assert.doesNotMatch(html, /<button/)
+})

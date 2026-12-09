@@ -8,6 +8,7 @@
 "Complete meeting","AM Entry / Leadership Workspace / Editor","Administrator"
 "Copy recap email","AM Entry / Leadership Workspace / Weekly GM 1:1","Administrator"
 "Copyable email","AM Entry / Leadership Workspace / Weekly GM 1:1","Administrator"
+"Day of Week","AM Entry / Leadership Workspace / Weekly GM 1:1 · supporting report","Administrator"
 "Delete Draft","Leadership Workspace / saved draft editor and meeting list · Draft creator, assigned leadership owner, or Super Admin within existing scope"
 "Due date","AM Entry / Leadership Workspace / Action items","Administrator"
 "Expand All","AM Entry / Leadership Workspace / Market meeting compliance or Site Entry / Leadership Briefings","Both"
@@ -37,3 +38,4 @@
 "Target / Metric","AM Entry / Leadership Workspace / Action items","Administrator"
 "View record","AM Entry / Leadership Workspace / History","Administrator"
 "Week containing","Leadership Workspace or Leadership Briefings","Both"
+"Weekly Schedule","AM Entry / Leadership Workspace / Weekly GM 1:1 · supporting report","Administrator"

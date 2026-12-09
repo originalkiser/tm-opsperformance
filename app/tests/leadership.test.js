@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { agenda, leadershipAccountability, leadershipWeek, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
+import { agenda, gmMeetingWeeks, leadershipAccountability, leadershipWeek, meetingAgenda, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
 
 test('the weekly agenda retains every numbered section and three meeting standards', () => {
   assert.deepEqual(agenda.map(([title]) => title), [
@@ -56,4 +56,24 @@ test('carry-forward uses outstanding commitments in the same location or market'
   const entry = {kind:'one_on_one',location_id:'north',meeting_date:'2026-12-03'}
   assert.deepEqual(openActionsForMeeting(actions,entry).map(action=>action.id),['open'])
   assert.deepEqual(openActionsForMeeting(actions,{...entry,kind:'friday',market:'Market'}).map(action=>action.id),['open'])
+})
+
+
+test('editable meetings omit PTO fields and finalized records retain saved answers', () => {
+  const coaching = { pto: 'Yes', pto_details: 'Saved dates', shift_coverage: 'Yes' }
+  const keys = (record, locked) => meetingAgenda(record, locked).flatMap(([, fields]) => fields.map(([key]) => key))
+  const original = agenda.flatMap(([, fields]) => fields.map(([key]) => key))
+  assert.deepEqual(keys(coaching, false), original.filter(key => !['pto', 'pto_details'].includes(key)))
+  assert.deepEqual(keys(coaching, true), original)
+  assert.deepEqual(keys({}, true), keys({}, false))
+  assert.equal(coaching.pto_details, 'Saved dates')
+})
+
+test('meetings use the containing Sunday schedule and exactly four preceding complete weeks', () => {
+  for (const date of ['2027-01-03', '2027-01-06', '2027-01-09']) {
+    assert.deepEqual(gmMeetingWeeks(date), {
+      scheduleStart: '2027-01-03', trends: { start: '2026-12-06', end: '2027-01-02' },
+    })
+  }
+  assert.equal(gmMeetingWeeks('2027-01-10').scheduleStart, '2027-01-10')
 })

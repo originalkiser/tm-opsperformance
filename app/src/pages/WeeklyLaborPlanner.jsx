@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { read, paged, readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
 import { laborBudget } from '../utils/laborBudget'
 import { DEFAULT_TIMEZONE, getEffectiveSchedule } from '../utils/operatingHours'
 import {
@@ -19,29 +20,13 @@ const hoursText = value => (value / 60).toFixed(2) + ' h'
 const elapsed = (used, target) => target == null ? 'No hours target' : target + ' h target · ' + (used / 60 - target).toFixed(2) + ' h variance'
 const payload = (id, week) => ({ p_location: id, p_week: week })
 
-async function read(result) {
-  const { data, error } = await result
-  if (error) throw error
-  return data
-}
-
-async function paged(readPage) {
-  const rows = []
-  const size = 250
-  for (let offset = 0; ; offset += size) {
-    const page = await read(readPage().range(offset, offset + size - 1))
-    rows.push(...page)
-    if (page.length < size) return rows
-  }
-}
-
 async function loadPlanner(location, week) {
-  const data = await read(supabase.rpc('weekly_labor_planner', payload(location.id, week)))
+  const data = await readWeeklyLaborPlan(supabase, location.id, week)
   const timezone = data.location.timezone || DEFAULT_TIMEZONE
   const latestCompleted = sunday(siteToday(timezone))
   const trafficEnd = week < latestCompleted ? week : latestCompleted
   const [roster, trafficRows] = await Promise.all([
-    paged(() => supabase.from('employees').select('id,name').eq('location_id', location.id).eq('is_active', true).order('name').order('id')),
+    readWeeklyLaborRoster(supabase, location.id),
     paged(() => supabase.from('daily_logs').select('log_date,time_slot,split_index,total_washes')
       .eq('location_id', location.id).gte('log_date', addDays(trafficEnd, -28)).lt('log_date', trafficEnd)
       .order('log_date').order('time_slot').order('split_index').order('id')),
