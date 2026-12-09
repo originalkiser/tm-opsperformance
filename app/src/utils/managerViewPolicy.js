@@ -1,3 +1,5 @@
+import { withUpdateWork } from './applicationUpdate.js'
+
 // Presentation safety only. Authentication, authorization and RLS remain unchanged.
 export const MANAGER_VIEW_MESSAGE = 'Manager View is read-only. Switch to Admin View to make changes.'
 let readOnly = false, pending = 0
@@ -45,4 +47,10 @@ export function createViewFetch(fetcher) {
     try { return await fetcher(input, init) } finally { if (!safe) pending-- }
   }
 }
-export const viewFetch = (...args) => createViewFetch(globalThis.fetch.bind(globalThis))(...args)
+export const viewFetch = (input, init) => {
+  const fetcher = createViewFetch(globalThis.fetch.bind(globalThis))
+  const method = (init?.method || input?.method || 'GET').toUpperCase()
+  const request = () => fetcher(input, init)
+  // Include authentication requests and RPCs classified as reads for Manager View.
+  return ['GET', 'HEAD', 'OPTIONS'].includes(method) ? request() : withUpdateWork(request)
+}

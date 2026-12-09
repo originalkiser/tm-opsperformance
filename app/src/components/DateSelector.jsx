@@ -1,3 +1,4 @@
+import { BUILD_ID, loadedUpdate } from '../utils/applicationUpdate'
 import { useState, useRef, useEffect } from 'react'
 
 // ── Date utilities ────────────────────────────────────────────────────────────
@@ -79,6 +80,7 @@ export function loadSavedDateRange(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (saved?.preset && saved?.start && saved?.end) {
+      if (typeof window !== 'undefined' && loadedUpdate(window.location.href, BUILD_ID)) return saved
       const age = Date.now() - (saved.savedAt || 0)
       if (age <= ONE_HOUR) {
         // Recompute preset ranges so "current week" etc. stay current
@@ -160,7 +162,7 @@ export default function DateSelector({ dateRange, onChange, includeYesterday = f
   const showRangeSuffix = dateRange?.preset !== 'today' && dateRange?.start
 
   return (
-    <div ref={ref} className="tm-date-selector relative">
+    <div ref={ref} data-update-block={open ? "" : undefined} className="tm-date-selector relative">
       {/* Trigger */}
       <button
         type="button"

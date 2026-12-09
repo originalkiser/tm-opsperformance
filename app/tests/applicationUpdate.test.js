@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import test from 'node:test'
+import { UPDATE_PARAM, hasUpdateWork, isUpdateScreen, loadedUpdate, updateUrl, withUpdateWork } from '../src/utils/applicationUpdate.js'
+
+const source = readFileSync(new URL('../src/hooks/useVersionCheck.js', import.meta.url), 'utf8')
+  .replace(/^import .+$/gm, '')
+  .replace('export function useVersionCheck', 'function useVersionCheck')
+  .replace('import.meta.env.BASE_URL', '"/tm-opsperformance/"')
+  .replace('import.meta.env.DEV', 'false')
+
+function mount({ build = '100', marker = '', path = '/reports', hidden = false, offline = false } = {}) {
+  const window = new EventTarget()
+  const document = Object.assign(new EventTarget(), { hidden, report: 'sites', blocked: false })
+  document.querySelector = selector => selector === '[data-update-block]'
+    ? document.blocked
+    : { dataset: { report: document.report } }
+  const routerState = { usr: { report: 'sites' }, idx: 3 }
+  window.location = { href: 'https://local.test/tm-opsperformance/?keep=1' + marker + '#/reports?view=1' }
+  let reloads = 0
+  window.location.reload = () => { reloads++ }
+  window.history = {
+    state: routerState,
+    replaceState: (state, _, url) => {
+      assert.equal(state, routerState)
+      window.location.href = url.href
+    },
+  }
+  const state = [], timers = new Map(), intervals = new Map(), requests = []
+  let target = '200', shell = async () => target, failing = offline, pending = false
+  let nextTimer = 0
+  const context = {
+    window, document, navigator: { onLine: true }, Event, URL, AbortController, BUILD_ID: build,
+    UPDATE_PARAM, isUpdateScreen, updateUrl, loadedUpdate, hasUpdateWork,
+    pendingViewWrites: () => pending,
+    DOMParser: class {
+      parseFromString(content) { return { querySelector: () => ({ content }) } }
+    },
+    fetch: async (url, options) => {
+      requests.push(String(url))
+      assert.equal(options.cache, 'no-store')
+      if (failing) throw new Error('Offline')
+      if (String(url).includes('version.json')) return { ok: true, json: async () => ({ v: target }) }
+      return { ok: true, text: shell }
+    },
+    useState: initial => {
+      const index = state.length
+      state.push(typeof initial === 'function' ? initial() : initial)
+      return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value }]
+    },
+    useRef: current => ({ current }),
+    useEffect: callback => callback(),
+    useLayoutEffect: callback => callback(),
+    setTimeout: (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, delay }); return id },
+    clearTimeout: id => timers.delete(id),
+    setInterval: (callback, delay) => { intervals.set(delay, callback); return delay },
+    clearInterval: delay => intervals.delete(delay),
+  }
+  const hook = runInNewContext(source + '\nuseVersionCheck(path, true)', { ...context, path })
+  return {
+    window, document, hook, state, requests,
+    get reloads() { return reloads },
+    set target(value) { target = value },
+    set shell(value) { shell = value },
+    set failing(value) { failing = value },
+    set pending(value) { pending = value },
+    interval: delay => intervals.get(delay)(),
+    fire: async delay => {
+      for (const [id, timer] of timers) {
+        if (timer.delay !== delay) continue
+        timers.delete(id)
+        await timer.callback()
+      }
+    },
+  }
+}
+const settle = () => new Promise(resolve => setImmediate(resolve))
+
+test('checks every minute and on focus and foreground, skipping hidden checks', async () => {
+  const app = mount({ hidden: true })
+  assert.equal(app.requests.length, 0)
+  await app.interval(60_000)
+  assert.equal(app.requests.length, 0)
+  app.document.hidden = false
+  app.document.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  assert.equal(app.requests.length, 1)
+  app.window.dispatchEvent(new Event('focus'))
+  await settle()
+  assert.equal(app.requests.length, 2)
+  await app.interval(60_000)
+  assert.equal(app.requests.length, 3)
+})
+
+test('automatically applies matching build and preserves URL and router history state', async () => {
+  const app = mount()
+  await settle()
+  assert.equal(app.state[0].deferred, false)
+  await app.fire(2000)
+  assert.equal(app.reloads, 1)
+  assert.equal(app.window.location.href, 'https://local.test/tm-opsperformance/?keep=1&tm-update=200#/reports?view=1')
+  await app.hook.applyNow()
+  assert.equal(app.reloads, 1)
+})
+
+test('defers while a draft or database write exists and rechecks after reading the shell', async () => {
+  const app = mount()
+  const unload = event => event.preventDefault()
+  app.window.addEventListener('beforeunload', unload)
+  await settle()
+  assert.equal(app.state[0].deferred, true)
+  await app.hook.applyNow()
+  assert.equal(app.requests.length, 1)
+  app.window.removeEventListener('beforeunload', unload)
+  app.pending = true
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, true)
+  app.pending = false
+  app.interval(1000)
+  app.shell = async () => {
+    app.document.blocked = true
+    return '200'
+  }
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, true)
+  app.document.blocked = false
+  app.shell = async () => '200'
+  app.interval(1000)
+  await app.fire(2000)
+  assert.equal(app.reloads, 1)
+})
+
+test('retries network errors and waits for the app shell to reach the advertised build', async () => {
+  const app = mount({ offline: true })
+  await settle()
+  assert.equal(app.state[0], null)
+  app.failing = false
+  app.shell = async () => '100'
+  await app.interval(60_000)
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+  app.shell = async () => '200'
+  await app.interval(60_000)
+  await app.fire(2000)
+  assert.equal(app.reloads, 1)
+})
+
+test('confirms only the intended running build and guards against stale reload loops', async () => {
+  const stale = mount({ marker: '&tm-update=200' })
+  await settle()
+  await stale.fire(2000)
+  assert.equal(stale.hook.updated, false)
+  assert.equal(stale.state[0].stalled, true)
+  assert.equal(stale.reloads, 0)
+  stale.target = '300'
+  await stale.interval(60_000)
+  await stale.fire(2000)
+  assert.equal(stale.reloads, 1)
+  const fresh = mount({ marker: '&tm-update=200', build: '200' })
+  await settle()
+  assert.equal(fresh.hook.updated, true)
+  assert.equal(fresh.window.location.href, 'https://local.test/tm-opsperformance/?keep=1#/reports?view=1')
+  await fresh.fire(5000)
+  assert.equal(fresh.state[1], false)
+})
+
+test('editing routes and unverified reports default to protected', () => {
+  for (const path of ['/', '/checklists', '/guest-checklists', '/employees', '/weekly-labor-planner',
+    '/admin', '/am-entry', '/am-entry/leadership', '/resources', '/daily-pos-import',
+    '/import-center/official-dvt', '/pos-import-center', '/checklist-compliance']) {
+    assert.equal(isUpdateScreen(path), false, path)
+  }
+  for (const report of ['ownership_log', 'ownership_scorecard', 'checklist_compliance', 'unknown']) {
+    assert.equal(isUpdateScreen('/reports', report), false, report)
+  }
+})
+
+test('holds the update guard across sequential asynchronous work and releases after rejection', async () => {
+  let finish
+  const operation = withUpdateWork(async () => {
+    await new Promise(resolve => { finish = resolve })
+    assert.equal(hasUpdateWork(), true)
+    throw new Error('Save failed')
+  })
+  assert.equal(hasUpdateWork(), true)
+  finish()
+  await assert.rejects(operation, /Save failed/)
+  assert.equal(hasUpdateWork(), false)
+})

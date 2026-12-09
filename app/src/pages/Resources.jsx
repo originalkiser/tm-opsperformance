@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import '../styles/operationsColors.css'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,7 +50,7 @@ export default function Resources() {
   async function run(action) {
     if (working.current) return
     working.current = true; setBusy(true); setError('')
-    try { await action() } catch (error) { if (mounted.current) setError(error.message) }
+    try { await withUpdateWork(action) } catch (error) { if (mounted.current) setError(error.message) }
     finally {
       try { if (mounted.current) await load() } catch (error) { if (mounted.current) setError(error.message) }
       working.current = false

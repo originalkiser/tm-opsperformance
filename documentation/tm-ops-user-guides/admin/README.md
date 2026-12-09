@@ -4,6 +4,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
+[Automatic application updates](../shared/workflows.md#automatic-application-updates) apply when you are signed in and on an eligible viewing screen. Save or submit your work before leaving an entry or administration screen.
+
 Admins can use the common [Site Entry and Resources workflows](../shared/workflows.md) across authorized sites. Menu → Manager View selects a site and previews the store experience read-only. Return to Admin View to make authorized changes.
 
 ## Primary navigation

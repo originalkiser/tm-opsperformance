@@ -542,7 +542,7 @@
 "typeFilter","Dashboard · Reports"
 "Unassigned","Site Entry / Weekly Labor Planner"
 "Update Entry","Reports · Site Entry / Daily Entry"
-"Update Now","Account and navigation"
+"Update Now","Account and navigation · optional while a pending update can safely reload the current screen"
 "Update Post","Reports · Site Entry / Daily Entry"
 "Update Target","AM Entry · Import Center"
 "Update Targets","Reports · Site Entry / Daily Entry"

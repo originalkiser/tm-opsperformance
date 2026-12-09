@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { confirmPosMtd, currentProvisionalCheckpoints, readPosMtd } from '../utils/posMtd'
 import ReportInformation from '../components/ReportInformation'
 import PosProductReview from '../components/PosProductReview'
@@ -296,7 +297,7 @@ export default function PosImportCenter() {
     if (running.current || !authorized) return
     running.current = true
     setBusy(true)
-    try { await task() } finally { running.current = false; setBusy(false) }
+    try { await withUpdateWork(task) } finally { running.current = false; setBusy(false) }
   }
 
   async function preview(job, seen) {

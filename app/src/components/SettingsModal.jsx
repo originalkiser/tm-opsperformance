@@ -31,7 +31,7 @@ export default function SettingsModal({ onClose }) {
   }
 
   return (
-    <dialog ref={dialogRef} aria-labelledby="settings-title"
+    <dialog data-update-block ref={dialogRef} aria-labelledby="settings-title"
       onCancel={event => { event.preventDefault(); dismiss() }}
       className="tm-shared-panel max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border p-0 shadow-2xl backdrop:bg-black/50">
       {/* Header */}

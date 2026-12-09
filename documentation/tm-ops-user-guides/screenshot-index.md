@@ -9,6 +9,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Account
 
+- [Update deferred during Daily Entry, desktop](admin/account/automatic-update-deferred-desktop.jpg)
+- [Update confirmed in Reports, desktop](admin/account/automatic-update-confirmed-desktop.jpg)
 - [Menu desktop](admin/account/menu-desktop.jpg)
 - [Settings desktop](admin/account/settings-desktop.jpg)
 
@@ -81,6 +83,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Account
 
+- [Update deferred during Daily Entry, mobile](store-manager/account/automatic-update-deferred-mobile.jpg)
+- [Update confirmed in Reports, mobile](store-manager/account/automatic-update-confirmed-mobile.jpg)
 - [Menu desktop](store-manager/account/menu-desktop.jpg)
 - [Settings desktop](store-manager/account/settings-desktop.jpg)
 

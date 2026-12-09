@@ -4,6 +4,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
+[Automatic application updates](../shared/workflows.md#automatic-application-updates) apply when you are signed in and on an eligible viewing screen. Save or submit your work before leaving an entry or administration screen.
+
 | Navigation | Controls and purpose | Access and conditional behavior |
 |---|---|---|
 | Sign in | Email, password and Sign In establish the store session. Password-change and location-repair prompts can appear when the account needs attention. | The assigned account and site(s) determine what can be viewed and saved. A guest QR link uses a separate checklist flow. |

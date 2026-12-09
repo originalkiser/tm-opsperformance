@@ -2,7 +2,7 @@ import { managementAudits } from './utils/managementAudits.js'
 import NavBar from './components/NavBar'
 import SiteEntryLayout from './components/SiteEntryLayout'
 import LocationRepair from './components/LocationRepair'
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { DarkModeContext } from './contexts/DarkModeContext'
 import { useDarkMode } from './hooks/useDarkMode'
@@ -67,8 +67,10 @@ function ReportsRoute() {
 }
 
 function VersionWatcher() {
-  const updateAvailable = useVersionCheck()
-  return updateAvailable ? <UpdateBanner /> : null
+  const { pathname } = useLocation()
+  const { user, profile, loading, locationError, repairingLocation } = useAuth()
+  const update = useVersionCheck(pathname, !!user && !!profile && !loading && !locationError && !repairingLocation)
+  return <UpdateBanner {...update} />
 }
 
 function ViewPages({ children }) {

@@ -1,3 +1,4 @@
+import { withUpdateWork } from '../utils/applicationUpdate.js'
 import PosProductReview from './PosProductReview'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -31,7 +32,7 @@ export default function PosMembershipImport(){
  const [busy,setBusy]=useState(false),[queue,setQueue]=useState(null)
  async function run(task){
   setBusy(true);setError('');setNotice('')
-  try{await task()}catch(error){setError(error.message)}finally{setBusy(false)}
+  try{await withUpdateWork(task)}catch(error){setError(error.message)}finally{setBusy(false)}
  }
  const call=(action,payload={})=>membershipRpc(supabase,'import',{p_action:action,p_payload:payload})
  async function read(){

@@ -11,6 +11,9 @@ export default defineConfig({
     guideDataPlugin(),
     {
       name: 'write-version-json',
+      transformIndexHtml() {
+        return [{ tag: 'meta', attrs: { name: 'tm-build', content: buildId } }]
+      },
       closeBundle() {
         mkdirSync('dist', { recursive: true })
         writeFileSync('dist/version.json', JSON.stringify({ v: buildId }))
