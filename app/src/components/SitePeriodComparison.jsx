@@ -1,3 +1,5 @@
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import { sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
@@ -37,35 +39,47 @@ function PeriodData({ index, signature, snapshot, publishedAt, locations, scorin
   return null
 }
 
-function MetricTable({ groups, metrics, count, label }) {
-  return <div className="overflow-x-auto">
-    <table className="w-full text-left text-xs">
-      <caption className="sr-only">{label}</caption>
-      <thead><tr className="border-b dark:border-tm-dark-border">
-        <th scope="col" className="p-2">Metric</th>
-        {Array.from({ length:count }, (_, i) => <th key={i} scope="col" className="p-2 text-right whitespace-nowrap">Period {i+1}</th>)}
-        {Array.from({ length:count - 1 }, (_, i) => <th key={i} scope="col" className="p-2 text-right whitespace-nowrap">P{i+2} vs P1</th>)}
-      </tr></thead>
-      {groups.map(group => <tbody key={group.label}>
-        {groups.length > 1 && <tr><th scope="rowgroup" colSpan={count * 2} className="p-2">{group.label}</th></tr>}
-        {metrics.map(metric => {
-          const cells = group.periods.map(period => period[metric.key])
-          return <tr key={metric.key} className="border-b dark:border-tm-dark-border">
-            <th scope="row" className="p-2 font-medium">{metric.label}</th>
-            {cells.map((entry,i) => <td key={i} className="whitespace-nowrap p-2 text-right">
-              {formatComparisonValue(entry?.value,metric)}{entry?.value == null && entry?.status && <span className="sr-only"> {entry.status}</span>}{entry?.status === 'partial' && <span title={'Partial official coverage'}> *</span>}
-            </td>)}
-            {cells.slice(1).map((entry,i) => {
-              const { delta, relative } = periodVariance(cells[0]?.value, entry?.value, metric.percent)
-              return <td key={i} className="whitespace-nowrap p-2 text-right">
-                {formatComparisonValue(delta,metric,true)}{relative != null && <> ({formatComparisonValue(relative,{ percent:true })})</>}
-              </td>
-            })}
-          </tr>
+function MetricTable({ groups, metrics, count, label, profileId, layoutId }) {
+  const columns = [
+    { key: 'name', label: 'Metric', type: 'text', width: 180, value: row => row.metric.label },
+    ...Array.from({ length: count }, (_, i) => ({ key: `period-${i}`, label: `Period ${i + 1}`, type: 'number', value: row => row.cells[i]?.value })),
+    ...Array.from({ length: count - 1 }, (_, i) => ({ key: `variance-${i}`, label: `P${i + 2} vs P1`, type: 'number',
+      value: row => periodVariance(row.cells[0]?.value, row.cells[i + 1]?.value, row.metric.percent).delta })),
+  ]
+  const layout = useReportTableLayout(`site-period-comparison-${layoutId}`, profileId, columns, { col: 'original', dir: 'asc' })
+  return <>
+    <ReportLayoutReset layout={layout} />
+    <div role="region" aria-label={label} tabIndex={0} className="report-table-scroll">
+      <table className="report-table site-resizable-table text-left text-xs"
+        style={{ width: columns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+        <caption className="sr-only">{label}</caption>
+        <ReportLayoutColumns columns={columns} layout={layout} />
+        <thead><tr className="border-b dark:border-tm-dark-border">
+          {columns.map(column => <ReportLayoutHeader key={column.key} column={column} layout={layout}
+            className={column.type === 'text' ? 'p-2 text-left' : 'p-2 text-right'} />)}
+        </tr></thead>
+        {groups.map(group => {
+          const rows = metrics.map(metric => ({ metric, cells: group.periods.map(period => period[metric.key]) }))
+          return <tbody key={group.label}>
+            {groups.length > 1 && <tr><th scope="rowgroup" colSpan={columns.length} className="p-2">{group.label}</th></tr>}
+            {orderReportRows(rows, columns, layout.sort).map(({ metric, cells }) =>
+              <tr key={metric.key} className="border-b dark:border-tm-dark-border">
+                <th scope="row" data-column="name" className="p-2 font-medium">{metric.label}</th>
+                {cells.map((entry, i) => <td key={i} data-column={`period-${i}`} className="p-2 text-right">
+                  {formatComparisonValue(entry?.value, metric)}{entry?.value == null && entry?.status && <span className="sr-only"> {entry.status}</span>}{entry?.status === 'partial' && <span title="Partial official coverage"> *</span>}
+                </td>)}
+                {cells.slice(1).map((entry, i) => {
+                  const { delta, relative } = periodVariance(cells[0]?.value, entry?.value, metric.percent)
+                  return <td key={i} data-column={`variance-${i}`} className="p-2 text-right">
+                    {formatComparisonValue(delta, metric, true)}{relative != null && <> ({formatComparisonValue(relative, { percent: true })})</>}
+                  </td>
+                })}
+              </tr>)}
+          </tbody>
         })}
-      </tbody>)}
-    </table>
-  </div>
+      </table>
+    </div>
+  </>
 }
 
 function ComparisonCharts({ groups, metrics, count, horizontal }) {
@@ -207,12 +221,12 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
         </div>
         {exportError && <p role="alert">The comparison export failed. Try again.</p>}
         {display !== 'charts' && <>
-          <MetricTable groups={[summary]} metrics={metrics} count={periods.length} label={scopeLabel} />
+          <MetricTable groups={[summary]} metrics={metrics} count={periods.length} label={scopeLabel} profileId={profileId} layoutId="summary" />
           <details><summary className="cursor-pointer font-semibold">Market breakdown</summary>
-            <MetricTable groups={marketGroups} metrics={metrics} count={periods.length} label="Markets" />
+            <MetricTable groups={marketGroups} metrics={metrics} count={periods.length} label="Markets" profileId={profileId} layoutId="markets" />
           </details>
           <details><summary className="cursor-pointer font-semibold">Site breakdown</summary>
-            <MetricTable groups={siteGroups} metrics={metrics} count={periods.length} label="Sites" />
+            <MetricTable groups={siteGroups} metrics={metrics} count={periods.length} label="Sites" profileId={profileId} layoutId="sites" />
           </details>
         </>}
         {display !== 'table' && <ComparisonCharts groups={charts} metrics={metrics} count={periods.length} horizontal={horizontal} />}

@@ -25,8 +25,8 @@ export function ReportLayoutReset({ layout }) {
   </div>
 }
 
-export function ReportLayoutColumns({ columns, layout }) {
-  return <colgroup>{columns.map(column => <col key={column.key} style={{ width: layout.width(column) }} />)}</colgroup>
+export function ReportLayoutColumns({ columns, layout, children }) {
+  return <colgroup>{columns.map(column => <col key={column.key} style={{ width: layout.width(column) }} />)}{children}</colgroup>
 }
 
 export function ReportLayoutHeader({ column, layout, className, ...attributes }) {
@@ -34,11 +34,11 @@ export function ReportLayoutHeader({ column, layout, className, ...attributes })
   const direction = layout.sort.dir === 'asc' ? 'ascending' : 'descending'
   return <th {...attributes} scope="col" className={`relative ${className ?? ''}`} data-column={column.key}
     aria-sort={active ? direction : undefined}>
-    <button type="button" className="focus-visible:outline focus-visible:outline-2" onClick={() => layout.sortBy(column)}>
+    {column.sortable === false ? <span>{column.label}</span> : <button type="button" className="focus-visible:outline focus-visible:outline-2" onClick={() => layout.sortBy(column)}>
       {column.label}<span aria-hidden="true" className={`ml-1 text-[10px] ${active ? '' : 'opacity-40'}`}>
         {active ? layout.sort.dir === 'asc' ? '↑' : '↓' : '↕'}
       </span>
-    </button>
+    </button>}
     <ColumnResizeHandle column={column} width={layout.width(column)} preview={layout.preview} save={layout.resize} />
   </th>
 }

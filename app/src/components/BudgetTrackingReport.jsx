@@ -1,3 +1,5 @@
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { shiftDate } from '../utils/budgetRevenue'
 import ReportInformation from './ReportInformation'
 import useBudgetLabels from '../hooks/useBudgetLabels'
@@ -143,8 +145,27 @@ function EditModal({ location, onClose }) {
 
 // ── Main report ───────────────────────────────────────────────────────────────
 
+const budgetColumns = [
+  { key: 'rank', label: 'Rank', type: 'number', width: 72, value: row => row.rank },
+  { key: 'name', label: 'Site', type: 'text', width: 160, value: row => row.loc.name },
+  { key: 'dailyConv', label: 'Yesterday Conv', type: 'number', value: row => row.formatting.yesterdayAvailable ? row.yst.conversion : null },
+  { key: 'dailyMix', label: 'Yesterday P-Mix', type: 'number', value: row => row.formatting.yesterdayAvailable ? row.yst.pmix : null },
+  { key: 'cash', label: 'Yesterday CASH', type: 'number', value: row => row.cash.amount },
+  { key: 'mtdConv', label: 'MTD Conv', type: 'number', value: row => row.formatting.mtdAvailable ? row.mtd.conversion : null },
+  { key: 'mtdMix', label: 'MTD P-Mix', type: 'number', value: row => row.formatting.mtdAvailable ? row.mtd.pmix : null },
+  { key: 'revenue', label: 'MTD Revenue', type: 'number', width: 150, value: row => row.rev.reported.amount },
+  { key: 'revenuePercent', label: 'Revenue %', type: 'number', value: row => row.rev.pct },
+  { key: 'goal', label: 'MTD Goal %', type: 'number', value: row => row.plan.progress },
+  { key: 'members', label: 'Active Members', type: 'number', value: row => row.official ? row.official.members.value : row.entry?.mtd_membership_actual },
+  { key: 'pace', label: 'Membership Pace', type: 'number', value: row => row.formatting.membershipOnTrack == null ? null : Number(row.formatting.membershipOnTrack) },
+  { key: 'notes', label: 'Notes', type: 'text', width: 167, sortable: false },
+  { key: 'rating', label: 'Rating', type: 'number', value: row => row.entry?.current_rating },
+  { key: 'score', label: 'Score', type: 'number', value: row => row.score },
+]
+
 export default function BudgetTrackingReport({ locations, dateRange }) {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
+  const layout = useReportTableLayout('budget-tracking', user?.id || profile?.id, budgetColumns, { col: 'rank', dir: 'asc' })
   const period = completedBudgetReportPeriod({ ...dateRange, preset: dateRange.preset === 'custom' ? 'month_to_date' : dateRange.preset }, locations)
   const { rows, loading, reportingDate: effectiveReportingDate, goalError: reportGoalError, error: reportError, refresh: fetchAll } =
     useBudgetReport(locations, period.supported ? period.reportingDate : null)
@@ -161,30 +182,20 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
     <div>
       {reportGoalError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{reportGoalError}</p>}
       <ReportInformation><p className="text-gray-500">Morning reporting entry: {reportingDate}. MTD covers through {businessDate}; rankings use all accessible eligible Budget sites.</p></ReportInformation>
+      <ReportLayoutReset layout={layout} />
       <div role="region" aria-label="Budget tracking" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="report-table text-xs font-brand">
+        <table className="report-table site-resizable-table text-xs font-brand" style={{ width: budgetColumns.reduce((sum, column) => sum + layout.width(column), 52), minWidth: 0 }}>
+          <ReportLayoutColumns columns={budgetColumns} layout={layout}><col style={{ width: 52 }} /></ReportLayoutColumns>
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-              <th className="px-3 py-2 report-number">Rank</th>
-              <th data-report-key className="text-left">Site</th>
-              <th className="px-3 py-2 report-number">Yesterday<br />Conv</th>
-              <th className="px-3 py-2 report-number">Yesterday<br />P-Mix</th>
-              <th className="px-3 py-2 report-number">Yesterday<br />CASH</th>
-              <th className="px-3 py-2 report-number">MTD<br />Conv</th>
-              <th className="px-3 py-2 report-number">MTD<br />P-Mix</th>
-              <th className="px-3 py-2 report-number">MTD<br />Revenue</th>
-              <th className="px-3 py-2 report-number">Revenue %</th>
-              <th className="px-3 py-2 report-number">MTD<br />Goal %</th>
-              <th className="px-3 py-2 report-number">Active<br />Members</th>
-              <th className="text-left">Membership<br />Pace</th>
-              <th className="px-3 py-2 text-left">Notes</th>
-              <th className="px-3 py-2 report-number">Rating</th>
-              <th className="px-3 py-2 report-number">Score</th>
+              {budgetColumns.map(column => <ReportLayoutHeader key={column.key} column={column} layout={layout}
+                data-report-key={column.key === 'name' || undefined}
+                className={column.type === 'number' ? 'px-3 py-2 report-number' : 'px-3 py-2 text-left'} />)}
               <th className="px-2 py-2" />
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {orderReportRows(rows, budgetColumns, layout.sort).map((r, i) => (
               <tr key={r.loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                 <td className="px-3 py-2 report-number font-bold text-tm-blue dark:text-tm-teal">{r.rank ?? '—'}</td>
                 <th scope="row" data-report-key className="font-semibold text-gray-700 dark:text-tm-dark-text text-left">{r.loc.name}</th>

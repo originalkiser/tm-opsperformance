@@ -220,3 +220,5 @@ Open **Import Center → Online Cancellation Requests** with an active Admin acc
 ### Interactive report layouts
 
 In **Reports → Cancellations**, select a column heading to sort and drag its edge to resize. Sort direction is shown on the active heading. Your layout is saved on this device and **Reset Layout** restores the defaults. Use **Export** for summary CSV, Excel or PDF and filtered detail CSV when rows are available. Downtime event and Team Sales sorting and widths use the same controls.
+
+Use the same column headings, resize handles and **Reset Layout** on Budget Tracking, Ownership Log, Ownership Scorecard, Checklist Compliance, and Daily Entry compliance. Sorting changes the displayed order while retaining existing scores, saved values and expanded location details.

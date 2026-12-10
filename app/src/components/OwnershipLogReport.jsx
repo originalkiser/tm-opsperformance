@@ -1,3 +1,6 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { orderReportRows } from '../utils/reportLayoutSort.js'
 import OwnershipWashGoals from './OwnershipWashGoals'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
@@ -142,7 +145,17 @@ function EditModal({ location, onClose, onSaved }) {
   )
 }
 
+const ownershipColumns = [
+  { key: 'name', label: 'Site', type: 'text', width: 164, value: row => row.loc.name },
+  { key: 'status', label: "Today's Status", type: 'text', value: row => STATUS_LABEL[row.status] },
+  { key: 'date', label: 'Last Post', type: 'text', value: row => row.entry?.log_date },
+  { key: 'conversion', label: 'Yesterday Conv %', type: 'number', value: row => row.entry?.yesterday_conversion_pct },
+  { key: 'challenge', label: 'Biggest Challenge', type: 'text', width: 240, value: row => row.entry?.biggest_challenge },
+]
+
 export default function OwnershipLogReport({ locations }) {
+  const { user, profile } = useDisplayAuth()
+  const layout = useReportTableLayout('ownership-log', user?.id || profile?.id, ownershipColumns, { col: 'name', dir: 'asc' })
   const [latest, setLatest]   = useState([]) // one row per site (most recent log_date)
   const [loading, setLoading] = useState(true)
   const [editingLoc, setEditingLoc] = useState(null)
@@ -164,25 +177,25 @@ export default function OwnershipLogReport({ locations }) {
   if (loading) return <div className="flex justify-center py-12"><TmLoader /></div>
   if (!locations.length) return <div className="text-sm text-gray-400 dark:text-tm-dark-muted py-10 text-center">No sites have Ownership Tools enabled yet. Turn it on in Admin → Locations.</div>
 
+  const reportRows = locations.map(loc => {
+    const entry = latest.find(row => row.location_id === loc.id)
+    return { loc, entry, status: ownershipLogStatus(entry?.log_date === todayStr() ? entry : null, loc.timezone) }
+  })
   return (
     <div>
+      <ReportLayoutReset layout={layout} />
       <div role="region" aria-label="Ownership log" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="report-table text-xs font-brand">
+        <table className="report-table site-resizable-table text-xs font-brand" style={{ width: ownershipColumns.reduce((sum, column) => sum + layout.width(column), 52), minWidth: 0 }}>
+          <ReportLayoutColumns columns={ownershipColumns} layout={layout}><col style={{ width: 52 }} /></ReportLayoutColumns>
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-              <th data-report-key className="text-left">Site</th>
-              <th className="px-3 py-2 text-center">Today's Status</th>
-              <th className="px-3 py-2 text-center">Last Post</th>
-              <th className="px-3 py-2 report-number">Yesterday<br />Conv %</th>
-              <th className="px-3 py-2 text-left">Biggest Challenge</th>
+              {ownershipColumns.map(column => <ReportLayoutHeader key={column.key} column={column}
+                layout={layout} data-report-key={column.key === 'name' || undefined} className="px-3 py-2 text-left" />)}
               <th className="px-2 py-2" />
             </tr>
           </thead>
           <tbody>
-            {locations.map((loc, i) => {
-              const entry = latest.find(r => r.location_id === loc.id)
-              const isToday = entry?.log_date === todayStr()
-              const status = ownershipLogStatus(isToday ? entry : null, loc.timezone)
+            {orderReportRows(reportRows, ownershipColumns, layout.sort).map(({ loc, entry, status }, i) => {
               return (
                 <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                   <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>
