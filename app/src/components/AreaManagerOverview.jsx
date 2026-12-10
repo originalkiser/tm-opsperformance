@@ -11,14 +11,14 @@ import { yesterdayMetrics, mtdMetrics, pct1, toDateStr } from '../utils/budgetMa
 import { isDayComplete } from '../utils/budgetDailyFields'
 import { morningEntryStatus, STATUS_LABEL } from '../utils/morningStatus'
 import { ownershipLogStatus } from '../utils/ownershipLog'
+import { formatSubmissionAge, hourlySubmissionStatus, readSiteHealthSubmissions } from '../utils/siteHealth.js'
 
 const todayStr = () => toDateStr(new Date())
 
-const STALE_HOURLY_MS = 2 * 60 * 60 * 1000 // 2 hours
 const OPEN_STORAGE_KEY = 'tm_section_open_site_health'
 
 function fmtWhen(iso) {
-  if (!iso) return 'never'
+  if (!Number.isFinite(Date.parse(iso))) return 'never'
   const d = new Date(iso)
   const sameDay = d.toDateString() === new Date().toDateString()
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -90,7 +90,11 @@ export default function AreaManagerOverview({ locations }) {
     navigate('/reports', { state: { report, locationId } })
   }
 
-  useEffect(() => { fetchAll() }, [locations])
+  useEffect(() => {
+    let active = true
+    fetchAll(() => active)
+    return () => { active = false }
+  }, [locations])
 
   // Keep "time since last update" and the morning-status escalation current
   useEffect(() => {
@@ -98,14 +102,13 @@ export default function AreaManagerOverview({ locations }) {
     return () => clearInterval(t)
   }, [])
 
-  const fetchAll = async () => {
+  const fetchAll = async isCurrent => {
     setLoading(true)
     const locIds = locations.map(l => l.id)
     if (!locIds.length) { setLoading(false); return }
 
     const queries = [
-      supabase.from('daily_logs').select('location_id, log_date, time_slot, updated_at')
-        .in('location_id', locIds).order('updated_at', { ascending: false }),
+      readSiteHealthSubmissions(supabase, locations),
       supabase.from('app_settings').select('value').eq('key', 'operating_hours').maybeSingle(),
     ]
     if (budgetLocations.length) {
@@ -122,7 +125,8 @@ export default function AreaManagerOverview({ locations }) {
     }
 
     const results = await Promise.all(queries)
-    const [{ data: logs }, { data: hours }] = results
+    if (!isCurrent()) return
+    const [logs, { data: hours }] = results
     let idx = 2
     const budgetData = budgetLocations.length ? results[idx++].data : []
     const ownershipData = ownershipLocations.length ? results[idx++].data : []
@@ -133,7 +137,7 @@ export default function AreaManagerOverview({ locations }) {
       ;(rows || []).forEach(r => { if (!seen[r.location_id]) seen[r.location_id] = r })
       return Object.values(seen)
     }
-    setLatestLogs(firstPerLoc(logs))
+    setLatestLogs(logs)
     setBudgetEntries(firstPerLoc(budgetData))
     setOwnershipToday(ownershipData || [])
     setGlobalHours(hours?.value || null)
@@ -142,10 +146,9 @@ export default function AreaManagerOverview({ locations }) {
 
   const rows = useMemo(() => {
     return locations.map(loc => {
-      const lastLog   = latestLogs.find(r => r.location_id === loc.id)
-      const openNow   = isCurrentlyOpen(loc, globalHours, now)
-      const ageMs     = lastLog?.updated_at ? now - new Date(lastLog.updated_at) : Infinity
-      const hourlyStale = openNow && ageMs > STALE_HOURLY_MS
+      const lastLog = latestLogs.find(r => r.locationId === loc.id)
+      const openNow = isCurrentlyOpen(loc, globalHours, now)
+      const hourly = hourlySubmissionStatus(lastLog, openNow, now)
 
       let budget = null
       if (loc.show_budget_tracking) {
@@ -161,8 +164,8 @@ export default function AreaManagerOverview({ locations }) {
         ownership = { entry, status: ownershipLogStatus(entry, loc.timezone, now) }
       }
 
-      const flagged = hourlyStale || budget?.status === 'overdue' || ownership?.status === 'overdue'
-      return { loc, lastLog, openNow, ageMs, hourlyStale, budget, ownership, flagged }
+      const flagged = hourly.stale || budget?.status === 'overdue' || ownership?.status === 'overdue'
+      return { loc, lastLog, hourly, budget, ownership, flagged }
     }).sort((a, b) => (b.flagged ? 1 : 0) - (a.flagged ? 1 : 0))
   }, [locations, latestLogs, budgetEntries, ownershipToday, globalHours, now])
 
@@ -180,6 +183,10 @@ export default function AreaManagerOverview({ locations }) {
         </div>
         <span className="tm-dashboard-section-chevron text-gray-400 dark:text-tm-dark-muted"><ChevronIcon open={open} /></span>
       </button>
+
+      {!loading && latestLogs.some(log => log.unavailable) && (
+        <p role="status" className="px-5 pb-3 text-xs text-gray-500 dark:text-tm-dark-muted">Some hourly submission times could not be loaded.</p>
+      )}
 
       {/* Always visible, whether collapsed or not */}
       {!loading && flaggedCount > 0 && (
@@ -204,10 +211,13 @@ export default function AreaManagerOverview({ locations }) {
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="text-gray-400 dark:text-tm-dark-muted">Last update</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-gray-600 dark:text-tm-dark-text">{fmtWhen(r.lastLog?.updated_at)}</span>
-                      {r.hourlyStale && (
+                      <span className="text-gray-600 dark:text-tm-dark-text">{r.hourly.unavailable ? 'Unavailable' : fmtWhen(r.lastLog?.updatedAt)}</span>
+                      {!r.hourly.stale && r.hourly.age !== null && (
+                        <span className="text-gray-500 dark:text-tm-dark-muted">{formatSubmissionAge(r.hourly.age)} ago</span>
+                      )}
+                      {r.hourly.stale && (
                         <AlertBadge tone="red" onClick={() => goToReport('network', r.loc.id)}>
-                          Stale ({Math.round(r.ageMs / 3600000)}h)
+                          {r.hourly.age === null ? 'Missing' : `Stale (${formatSubmissionAge(r.hourly.age)})`}
                         </AlertBadge>
                       )}
                     </div>
