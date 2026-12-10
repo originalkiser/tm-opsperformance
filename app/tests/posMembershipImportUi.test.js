@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
-import { membershipTotals } from '../src/utils/posMembership.js'
+import { commissionFilterNotes, membershipTotals } from '../src/utils/posMembership.js'
 
 const textOf = node => typeof node === 'string' ? node : Array.isArray(node)
   ? node.map(textOf).join('') : node?.props ? textOf(node.props.children) : ''
@@ -11,7 +11,7 @@ const saved = [{system:'DRB',site_code:'1508',business_date:'2026-11-01',ticket:
 async function preview(parsed, review) {
   const calls=[]
   const h=locationHelpHarness('components/PosMembershipImport',{
-    useAuth:()=>({locations:[]}), toDateStr:()=>base.start, supabase:{}, membershipTotals, readStoredPos:async()=>[],
+    useAuth:()=>({locations:[]}), toDateStr:()=>base.start, supabase:{}, commissionFilterNotes, membershipTotals, readStoredPos:async()=>[],
     parseMembershipFile:async()=>parsed,
     classifyMembershipProducts:async(_client,parsed)=>({parsed,unknownProducts:[]}), PosProductReview:()=>null,
     membershipRpc:async(_client,name,{p_action})=>{

@@ -68,26 +68,32 @@ test('reopening an unavailable legacy view falls back to Site Performance', () =
 test('Import Center tabs and existing budget editor require active Admin access', () => {
   const BudgetTargetsTable = () => null
   const PosImportCenter = () => null
+  const OfficialDvtImport = () => null
   const NavLink = () => null
   const locations = [{ id: 'included', show_budget_tracking: true }, { id: 'disabled' },
     { id: 'excluded', show_budget_tracking: true, exclude_from_reporting: true }]
-  for (const [profile, managerPreview, allowed] of [
-    [{ role: 'admin', is_active: true }, false, true],
+  for (const [profile, managerPreview, allowed, hasDvt = false] of [
+    [{ id: 'standard-admin', role: 'admin', is_active: true }, false, true],
+    [{ id: 'super-admin', role: 'admin', is_active: true }, false, true, true],
     [{ role: 'store', is_active: true }, false, false],
     [{ role: 'admin', is_active: true }, true, false],
     [{ role: 'admin', is_active: false }, false, false],
     [{ role: 'admin', is_active: true, deleted_at: '2026-12-01' }, false, false],
   ]) {
     const center = locationHelpHarness('pages/ImportCenter', {
-      NavLink, BudgetTargetsTable, PosImportCenter, EditAuditLog: noop, NavBar: noop,
+      NavLink, BudgetTargetsTable, PosImportCenter, OfficialDvtImport, EditAuditLog: noop, NavBar: noop,
+      useOfficialDvtAccess: id => id === 'super-admin',
       useMemo: callback => callback(), useAuth: () => ({ profile, locations, managerPreview }),
     }, { monthlyBudget: true })
-    assert.equal(center.all(node => node.type === NavLink).length, allowed ? 2 : 0)
+    assert.deepEqual(center.all(node => node.type === NavLink).map(node => node.props.to),
+      allowed ? ['/pos-import-center', ...(hasDvt ? ['/import-center/official-dvt'] : []), '/import-center/monthly-budget'] : [])
     const budget = center.find(node => node.type === BudgetTargetsTable)
     assert.equal(Boolean(budget), allowed)
     if (allowed) assert.deepEqual(budget.props.locations.map(location => location.id), ['included'])
     center.props({ monthlyBudget: false })
     assert.equal(Boolean(center.find(node => node.type === PosImportCenter)), allowed)
+    center.props({ officialDvt: true })
+    assert.equal(Boolean(center.find(node => node.type === OfficialDvtImport)), hasDvt)
     center.unmount()
   }
   const app = source('App.jsx')

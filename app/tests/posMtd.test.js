@@ -46,7 +46,7 @@ test('newer provisional MTD is visible without affecting official results and ov
     budgetRows:[],checkpoints })
   const official = summarizeSitePerformance([row])
   assert.equal(official.conversion,13/68)
-  assert.deepEqual(official.coverage.conversion,{days:5,expected:5,sources:['DRB financial MTD','DRB daily financial']})
+  assert.deepEqual(official.coverage.conversion,{days:5,expected:5,sources:['DRB financial MTD','DRB GSR']})
   assert.deepEqual(provisionalPerformanceRows(checkpoints),[provisional])
   const none = checkpointInputs([provisional],[site],date,end)
   assert.equal(none.size,0)

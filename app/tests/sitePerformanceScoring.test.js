@@ -237,7 +237,7 @@ function reportHook(client, locations, day = date) {
   }
   const source = readFileSync(new URL('../src/hooks/useBudgetReport.js', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
   const mod = { exports: {} }
-  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
+  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readSitePerformanceDvt: async () => ({ enabled:false }), readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
   new Function('module','exports', ...Object.keys(bindings), transformSync(source, { format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; output = mod.exports.default(currentLocations, currentDay); queue.forEach(fn => fn()) } while (dirty); return output }
   return { render, props(locations, day) { currentLocations = locations; currentDay = day; return render() },
