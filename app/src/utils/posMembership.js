@@ -39,6 +39,16 @@ export function classifyDrbIdentifier(value) {
   const digits = raw.length<=32 && safe ? raw.replace(/[^0-9]/g,'') : ''
   return { raw, digits, activity: /^[0-9]{9,10}$/.test(digits) ? 'new' : /^[0-9]{4}$/.test(digits) ? 'regular' : 'unresolved' }
 }
+// Commission observations are independent of the historical attribution classifier.
+export function drbSoldCommissionStatus(value) {
+  const raw = clean(value)
+  if (!raw) return 'ineligible'
+  const { digits } = classifyDrbIdentifier(raw)
+  if (digits.length === 10) return 'eligible'
+  if (digits.length === 4) return 'ineligible'
+  return 'review'
+}
+
 const genericMicrologicTicket = (system, ticket) => system === 'Micrologic' && ticket.toLowerCase() === 'wasignup'
 export function membershipEventKey(system, { site, date, ticket }) {
   return JSON.stringify(genericMicrologicTicket(system,ticket) ? [site,ticket.toLowerCase(),date] : [site,ticket])
@@ -140,6 +150,7 @@ export function parseMembershipSheet(rows, start, end) {
     const header=rows[0]
     const required=['SITENUMBER','LOGDATE','SALEID','ITEM_NAME','CUST_ALTPHONE','COMMISSION','Legal Name']
     if(required.some(k=>header.filter(h=>h===k).length!==1))throw new Error('DRB source columns are missing or ambiguous.')
+    const soldEligibility = []
     for(const row of rows.slice(1)){
       if(!row.some(clean)||row.slice(1).every(v=>!clean(v))&&!/^\d{4}$/.test(clean(row[0])))continue
       const get=k=>clean(row[header.indexOf(k)])
@@ -147,11 +158,12 @@ export function parseMembershipSheet(rows, start, end) {
       if(!/^\d{4}$/.test(site)||!/^\d{1,30}$/.test(ticket))throw new Error('Unexpected DRB location or sale ID.')
       const id=classifyDrbIdentifier(get('CUST_ALTPHONE'))
       const day=date(get('LOGDATE')),tier=memberTier('DRB',product)
+      if (day >= start && day <= end) soldEligibility.push({ site, date: day, ticket, status: drbSoldCommissionStatus(get('CUST_ALTPHONE')) })
       record('DRB',{site,date:day,ticket,product,tier,activity:id.activity,
         identifier:id.digits?id.raw:null,legalName:id.activity==='new'?get('Legal Name')||null:null,
         commission:cents(get('COMMISSION')),greeter:null,cashier:null,eligible:id.activity==='new' && tier !== null})
     }
-    return {system:'DRB',events,snapshots:[],outside}
+    return {system:'DRB',events,snapshots:[],outside,soldEligibility}
   }
   if(rows[1]?.[0]==='Sales Commissions'){
     const header=rows.find(r=>r[0]==='Name'&&r[1]==='Qty (#)')

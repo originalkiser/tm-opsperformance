@@ -119,3 +119,8 @@ different review content. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.
 Individual review details are kept for 90 days. Historical ratings and counts
 remain in the published reporting snapshots.
+
+
+### Daily performance and cash audit
+
+Official DVT supplies completed site performance. Continue to enter cash and card values, count cash onsite before deposit, and review discrepancies in Budget Tracker. Daily Entry and Ownership Log continue on their existing schedule.

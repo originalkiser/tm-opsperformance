@@ -96,6 +96,7 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
   const { currentProvisionalCheckpoints, readPosMtd } = await import('../src/utils/posMtd.js')
   const seen = [], saved = []
   const h = locationHelpHarness('pages/PosImportCenter', {
+    useSitePerformanceDvt: () => ({}), DrbSoldEligibility: () => null,
     ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
@@ -279,4 +280,25 @@ test('bulk reconciliation accepts explicit validated ARM zeros independently of 
   assert.equal(report.drb_receipts, undefined)
   assert.deepEqual(await readDrbGsrZeroEvidence(client, { ...report, reviewer: false }, day, day), [])
   assert.equal(calls.length, 1)
+})
+
+test('DVT cutover removes routine GSR requirements and retains source-specific coverage', () => {
+  const day = '2026-12-02'
+  const scope = { location_id: 'site', timezone: 'America/Chicago', ranges: [] }
+  const report = {
+    coverage: ['gsr', 'drb-membership', 'mla-commissions', 'mla-activity'].map(kind => ({ ...scope, kind })),
+    gsr_sales: [{ location_id: 'site', day, sales: 0 }],
+    drb_gsr_zero: [{ location_id: 'site', day }],
+    drb_receipts: [{ location_id: 'site', day, source_rows: 2 }],
+    drb_sales: [{ location_id: 'site', day, saved: 1 }],
+  }
+  const now = new Date('2026-12-04T12:00:00Z')
+  const [gsr, drb, commissions, activity] = coverageRows(report, day, day, now, { dvtCutover: day })
+  assert.equal(gsr.status, 'Historical Import Only')
+  assert.deepEqual(gsr.missing, [])
+  assert.equal(drb.reconciliationStatus, 'Needs Reconciliation')
+  assert.deepEqual(drb.zeroActivity, [])
+  assert.equal(commissions.status, 'Missing Report')
+  assert.equal(activity.status, 'Unverified')
+  assert.equal(coverageRows(report, day, day, now)[0].status, 'Missing Report')
 })

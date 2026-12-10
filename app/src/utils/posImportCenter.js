@@ -204,7 +204,7 @@ export async function readDrbGsrZeroEvidence(client, report, start, end) {
   }).map(record => ({ location_id: record.location_id, day: record.business_date }))
 }
 
-export function coverageRows(report, start, end, now = new Date()) {
+export function coverageRows(report, start, end, now = new Date(), { dvtCutover = null } = {}) {
   const key = (location, day) => `${location}:${day}`
   const closures = new Set((report.closures || []).map(row => key(row.location_id, row.day)))
   const gsrSales = new Map((report.gsr_sales || []).map(row => [key(row.location_id, row.day), row.sales]))
@@ -214,8 +214,8 @@ export function coverageRows(report, start, end, now = new Date()) {
   const mlaZero = new Set((report.mla_zero || []).filter(row => !row.superseded).map(row => key(row.location_id, row.day)))
   return report.coverage.map(row => {
     const covered = [], missing = [], unverified = [], zeroActivity = [], gsrZero = [], reconciledZeros = [], closed = [], failed = []
-    const differences = [], workbookCovered = [], workbookZero = []
-    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, reconciledZeros, closed, failed, differences, workbookCovered, workbookZero }
+    const differences = [], workbookCovered = [], workbookZero = [], historicalOnly = []
+    const detail = { ...row, covered, missing, unverified, zeroActivity, gsrZero, reconciledZeros, closed, failed, differences, workbookCovered, workbookZero, historicalOnly }
     let through
     try {
       if (!row.timezone) throw new Error('Missing timezone')
@@ -232,7 +232,12 @@ export function coverageRows(report, start, end, now = new Date()) {
         closed.push(day)
         continue
       }
-      const expected = gsrSales.get(siteDay)
+      const legacyFinancial = !dvtCutover || day < dvtCutover
+      if (!legacyFinancial && row.kind === 'gsr') {
+        historicalOnly.push(day)
+        continue
+      }
+      const expected = legacyFinancial ? gsrSales.get(siteDay) : undefined
       const drb = row.kind === 'drb-membership'
       const saved = drbSales.get(siteDay)?.saved ?? 0
       const receipt = drb && drbReceipts.get(siteDay)
@@ -268,7 +273,7 @@ export function coverageRows(report, start, end, now = new Date()) {
     }
 
     for (const period of periods) {
-      if (period.starts < start || period.ends > stop) continue
+      if (period.starts < start || period.ends > stop || dvtCutover && period.ends >= dvtCutover) continue
       let expected = 0
       for (let day = period.starts; day <= period.ends; day = shiftDate(day, 1)) {
         const count = gsrSales.get(key(row.location_id, day))
@@ -284,7 +289,7 @@ export function coverageRows(report, start, end, now = new Date()) {
     else if (failed.length) status = 'Import Failed'
     else if (missing.length) status = 'Missing Report'
     else if (unverified.length) status = row.kind === 'drb-membership' ? 'Attribution coverage not verified' : 'Unverified'
-    else if (!covered.length) status = 'Closed'
+    else if (!covered.length) status = historicalOnly.length ? 'Historical Import Only' : 'Closed'
     else if (row.kind === 'drb-membership' && !workbookCovered.length) status = 'No sales per GSR'
     else if (row.kind === 'drb-membership' ? workbookZero.length === workbookCovered.length
       : zeroActivity.length === covered.length) status = 'Confirmed Zero Activity'

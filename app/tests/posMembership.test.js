@@ -222,3 +222,13 @@ test('DRB attribution coverage does not depend on GSR sales matching transaction
   assert.deepEqual(membershipCoverage([{ ...day, unresolved: 1 }], { attributionOnly: true }),
     { verified: 1, expected: 1, unresolved: 1, provisional: true })
 })
+
+test('Sold Report commission status normalizes phone formatting independently of sale activity', async () => {
+  const { drbSoldCommissionStatus } = await import('../src/utils/posMembership.js')
+  assert.equal(drbSoldCommissionStatus('(555) 123-4567'), 'eligible')
+  assert.equal(drbSoldCommissionStatus('1234'), 'ineligible')
+  assert.equal(drbSoldCommissionStatus('  '), 'ineligible')
+  assert.equal(drbSoldCommissionStatus('123456789'), 'review')
+  assert.equal(drbSoldCommissionStatus('555.123.4567 x1'), 'review')
+  assert.equal(drbSoldCommissionStatus('unexpected'), 'review')
+})
