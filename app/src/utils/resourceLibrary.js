@@ -1,3 +1,4 @@
+import { resumableStorageUrl } from './resumableStorageUrl.js'
 import { withViewWrite } from './managerViewPolicy.js'
 import { categoryFolder, resourceLabels } from './resourceCatalog.js'
 export const RESOURCE_BUCKET = 'resource-pdfs'
@@ -66,9 +67,7 @@ async function transferResource(client, file, row, publicKey, onProgress, signal
   const session = await client.auth.getSession(), userId = session.data?.session?.user?.id
   if (session.error || !userId) throw new Error('Sign in again before uploading.')
   const Upload = UploadClass || (await import('tus-js-client')).Upload
-  const host = new URL(client.supabaseUrl)
-  if (host.hostname.endsWith('.supabase.co')) host.hostname = host.hostname.replace('.supabase.co', '.storage.supabase.co')
-  host.pathname = '/storage/v1/upload/resumable'
+  const host = resumableStorageUrl(client.supabaseUrl)
   return new Promise((resolve, reject) => {
     let upload, settled = false
     const finish = error => { if (settled) return; settled = true; signal?.removeEventListener('abort', pause); error ? reject(error) : resolve() }
