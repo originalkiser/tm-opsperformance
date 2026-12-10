@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { Fragment, useState } from 'react'
 import { complianceStatusLabels } from '../utils/checklistCompliance.js'
 import ReportInformation from '../components/ReportInformation'
@@ -15,22 +16,30 @@ const pctTone = value => value === 1 ? 'bg-emerald-100 text-emerald-950 dark:bg-
     : Number.isFinite(value) ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : ''
 const rowStyle = row => row.total ? 'bg-tm-sky/30 font-semibold dark:bg-tm-dark-card' : 'even:bg-slate-50 dark:even:bg-tm-dark-card'
 
-function CompactTable({ title, primary, headings, rows, cells, location, details }) {
+function CompactTable({ title, primary, headings, rows, cells, location, details, layoutId, sortValues }) {
+  const renderRow = row => <Fragment key={row.label}><tr className={rowStyle(row)}>
+    <th scope="row" data-report-key>{location ? location(row) : row.label}</th>
+    {cells(row)}
+  </tr>{details?.(row)}</Fragment>
+  if (layoutId) return <InteractiveReportTable id={layoutId} label={title} className="text-left"
+    rows={rows.filter(row => !row.total)} renderRow={renderRow} footer={rows.filter(row => row.total).map(renderRow)}
+    defaultSort={{ col: 'original', dir: 'asc' }}
+    columns={[
+      { key: 'location', label: primary, type: 'text', reportKey: true, value: row => row.label },
+      ...headings.map((label, index) => ({ key: label, label, type: 'number', value: row => sortValues(row)[index] })),
+    ]} />
   return <div role="region" aria-label={title} tabIndex={0} className="report-table-scroll rounded-md border border-slate-200 dark:border-tm-dark-border">
     <table className="report-table text-left">
       <thead><tr>
         <th scope="col" data-report-key>{primary}</th>
         {headings.map(label => <th key={label} scope="col" data-report-number>{label}</th>)}
       </tr></thead>
-      <tbody>{rows.map(row => <Fragment key={row.label}><tr className={rowStyle(row)}>
-        <th scope="row" data-report-key>{location ? location(row) : row.label}</th>
-        {cells(row)}
-      </tr>{details?.(row)}</Fragment>)}</tbody>
+      <tbody>{rows.map(renderRow)}</tbody>
     </table>
   </div>
 }
 
-export function MarketPerformance({ period }) {
+export function MarketPerformance({ period, interactive }) {
   return <section className="space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
@@ -38,6 +47,8 @@ export function MarketPerformance({ period }) {
     {period.rows.some(row => row.provisional) && <p className="text-xs text-amber-800 dark:text-amber-300">Includes provisional financial data. Affected locations are marked below.</p>}
     {!!period.rows.length && <CompactTable title={period.label + ' market performance'} primary="Site # - City"
       headings={marketColumns.map(([, label]) => label)} rows={period.rows}
+      layoutId={interactive ? `draft-market-performance-${period.label}` : undefined}
+      sortValues={row => marketColumns.map(([key]) => row.values[key])}
       location={row => <>{row.label}{row.provisional && <span className="block text-xs font-normal">Provisional</span>}</>}
       cells={row => marketColumns.map(([key, , format]) => <td key={key} data-report-number>
         {display(row.values[key], format)}{row.partial?.includes(key) && ' *'}
@@ -52,7 +63,7 @@ function complianceBar(value) {
   </div>
 }
 
-export function MarketCompliance({ table }) {
+export function MarketCompliance({ table, interactive }) {
   const [expanded, setExpanded] = useState({})
   const expandable = table.rows.filter(row => row.details?.length)
   const daily = table.cadence === 'daily'
@@ -63,6 +74,11 @@ export function MarketCompliance({ table }) {
     `Full ${unit}`, `Expected ${unit}`, `Incomplete ${unit}`, 'Compliance %',
     ...names.map(name => `${name} completed`), 'Missing checklists', ...names.map(name => `${name} %`),
   ]
+  const sortValues = ({ values }) => [
+      values?.complete, values?.total, values?.incomplete, values?.percent,
+      ...names.map((_, i) => values?.counts[i]), values?.missing,
+      ...names.map((_, i) => values?.total ? values.counts[i] / values.total : null),
+    ]
   return <section className="space-y-1">
     <h4 className="font-bold">{title} <span className="text-xs font-normal">{table.range.start} – {table.range.end}</span></h4>
     <p className="text-xs font-semibold">Overall compliance {display(table.rows.at(-1)?.values?.percent, 'percent')}</p>
@@ -73,6 +89,8 @@ export function MarketCompliance({ table }) {
       <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => setExpanded({})}>Collapse All</button>
     </div>}
     <CompactTable title={title} primary="Location" headings={headings} rows={table.rows}
+      layoutId={interactive ? `draft-market-compliance-${table.cadence}` : undefined}
+      sortValues={sortValues}
       location={row => row.details?.length ? <button type="button" aria-expanded={!!expanded[row.label]}
         className="text-left font-semibold" onClick={() => setExpanded(previous => ({ ...previous, [row.label]: !previous[row.label] }))}>
         <span aria-hidden="true">{expanded[row.label] ? '▾ ' : '▸ '}</span>{row.label}
@@ -85,11 +103,7 @@ export function MarketCompliance({ table }) {
           </li>)}
         </ul>
       </td></tr>}
-      cells={({ values }) => [
-      values?.complete, values?.total, values?.incomplete, values?.percent,
-      ...names.map((_, i) => values?.counts[i]), values?.missing,
-      ...names.map((_, i) => values?.total ? values.counts[i] / values.total : null),
-    ].map((value, index) => {
+      cells={row => sortValues(row).map((value, index) => {
       const percentage = index > 4 + names.length
       const tone = percentage ? pctTone(value) : index === 4 + names.length && value > 0
         ? 'bg-red-100 text-red-950 dark:bg-red-950 dark:text-red-100' : ''

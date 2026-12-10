@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './helpers/reportTableLayoutBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -9,8 +10,8 @@ import * as planner from '../src/utils/laborPlanner.js'
 const source = readFileSync(new URL('../src/components/LaborScheduleMatrix.jsx', import.meta.url), 'utf8')
   .replace(/^import .*\n/gm, '')
 const module = { exports: {} }
-new Function('module', 'exports', 'React', ...Object.keys(planner),
-  transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(module, module.exports, React, ...Object.values(planner))
+new Function('module', 'exports', 'React', 'InteractiveReportTable', ...Object.keys(planner),
+  transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(module, module.exports, React, InteractiveReportTable, ...Object.values(planner))
 const { default: Matrix, scheduleRows } = module.exports
 const roster = [{ id: 'a', name: 'Fixture Employee' }]
 const shifts = [
@@ -25,7 +26,7 @@ test('weekly matrix combines an employee’s positions into one row and uses pai
   assert.equal(row.total, 720)
   assert.deepEqual([...row.positions], ['AGM', 'TL 1'])
   const screen = renderToStaticMarkup(React.createElement(Matrix, props))
-  const headers = screen.match(/<th scope="col">[^<]*/g).map(text => text.replace('<th scope="col">', ''))
+  const headers = [...screen.matchAll(/<th[^>]*scope="col"[^>]*>.*?<button[^>]*>([^<]+)/g)].map(match => match[1])
   assert.deepEqual(headers, ['Employee / Position', ...planner.days])
   assert.match(screen, /<small>2026-11-22<\/small>/)
   assert.match(screen, /7:00 AM–1:00 PM/)
@@ -52,5 +53,6 @@ test('a read-only matrix shows the full week and paid hours without shift contro
   assert.match(html, /AGM \/ TL 1/)
   assert.match(html, /7:00 AM–1:00 PM/)
   assert.match(html, /12.00 h weekly/)
-  assert.doesNotMatch(html, /<button/)
+  assert.doesNotMatch(html, /labor-cell-button/)
+  assert.match(html, /Reset Layout/)
 })

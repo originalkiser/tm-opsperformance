@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { officialDailyPerformance, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
@@ -180,20 +181,13 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     empLogs(emp).some(r => ['total_washes','member_washes','net_members','basic','good','better','best'].some(f => toInt(r[f]) > 0))
   )
 
-  const TableHeader = ({ extraCols = [] }) => (
-    <thead>
-      <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border text-left font-brand font-semibold text-[11px]" data-report-key>DATE</th>
-        {activeEmployees.map(emp => (
-          <th key={emp} className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px]">{emp}</th>
-        ))}
-        <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px]">Total</th>
-        {extraCols.map(({ label, cls = '' }) => (
-          <th key={label} className={`px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-[11px] ${cls}`}>{label}</th>
-        ))}
-      </tr>
-    </thead>
-  )
+  const monthlyColumns = (employeeValue, totalValue, accent = '') => [
+    { key: 'date', label: 'Date', type: 'text', reportKey: true, value: date => date },
+    ...activeEmployees.map(employee => ({
+      key: `employee:${employee}`, label: employee, type: 'number', value: date => employeeValue(date, employee),
+    })),
+    { key: 'total', label: 'Total', type: 'number', value: totalValue, headerClass: `p-2 ${accent}` },
+  ]
 
   const TotalRow = ({ cells, extraCells = [] }) => (
     <tr className="bg-tm-sky/20 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">
@@ -233,11 +227,9 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label={title} accent={accentClass} />
-        <div role="region" aria-label={title} tabIndex={0} className="report-table-scroll">
-          <table className="report-table">
-            <TableHeader />
-            <tbody>
-              {activeDays.map((dateStr, i) => (
+        <InteractiveReportTable id={`monthly-rollup-${locationId}-${field}`} label={title} defaultSort={{ col: 'date', dir: 'asc' }} columns={monthlyColumns(empCellVal, shopCellVal)}
+          rows={activeDays} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+          renderRow={(dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
                   <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
@@ -257,16 +249,12 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
                     {shopCellVal(dateStr) == null ? '—' : fmtNum(shopCellVal(dateStr))}
                   </td>
                 </tr>
-              ))}
-              <TotalRow
+          )} footer={<TotalRow
                 cells={[
                   ...activeEmployees.map(emp => fmtNum(empColTotal(emp))),
                   grandTotal == null ? '—' : fmtNum(grandTotal),
                 ]}
-              />
-            </tbody>
-          </table>
-        </div>
+              />} />
       </div>
     )
   }
@@ -329,11 +317,9 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label="CONVERSION %" accent="bg-orange-600" />
-        <div role="region" aria-label="Monthly conversion" tabIndex={0} className="report-table-scroll">
-          <table className="report-table">
-            <TableHeader extraCols={[{ label: 'Total', cls: 'bg-orange-600' }]} />
-            <tbody>
-              {activeDays.map((dateStr, i) => (
+        <InteractiveReportTable id={`monthly-rollup-${locationId}-conversion`} label="Monthly conversion" defaultSort={{ col: 'date', dir: 'asc' }} columns={monthlyColumns((date, employee) => parseFloat(empDayConv(date, employee)), date => parseFloat(shopDayConv(date)), 'bg-orange-600')}
+          rows={activeDays} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+          renderRow={(dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
                   <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
@@ -350,17 +336,13 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
                     {shopDayConv(dateStr)}
                   </td>
                 </tr>
-              ))}
-              <TotalRow
+          )} footer={<TotalRow
                 cells={activeEmployees.map(emp => empColConv(emp))}
                 extraCells={[{
                   val: dvt || source.active ? (officialConversion || '—') : pct(grMS, grOpp),
                   cls: convTotalsCls(dvt || source.active ? officialConversion : pct(grMS, grOpp), metricThresholds),
                 }]}
-              />
-            </tbody>
-          </table>
-        </div>
+              />} />
       </div>
     )
   }
@@ -411,11 +393,9 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
     return (
       <div>
         <SectionTitle label="P-MIX %" accent="bg-orange-600" />
-        <div role="region" aria-label="Monthly P-Mix" tabIndex={0} className="report-table-scroll">
-          <table className="report-table">
-            <TableHeader extraCols={[{ label: 'Total', cls: 'bg-orange-600' }]} />
-            <tbody>
-              {activeDays.map((dateStr, i) => (
+        <InteractiveReportTable id={`monthly-rollup-${locationId}-pmix`} label="Monthly P-Mix" defaultSort={{ col: 'date', dir: 'asc' }} columns={monthlyColumns((date, employee) => parseFloat(empDayPmix(date, employee)), date => parseFloat(shopDayPmix(date)), 'bg-orange-600')}
+          rows={activeDays} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+          renderRow={(dateStr, i) => (
                 <tr key={dateStr} className={rowBg(i)}>
                   <td data-report-key className="border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 text-left font-semibold text-gray-500 dark:text-tm-dark-muted font-brand leading-tight whitespace-nowrap">
                     {fmtDay(dateStr)}
@@ -432,17 +412,13 @@ export default function MonthlyRollup({ locationId, dateStart, dateEnd, opportun
                     {shopDayPmix(dateStr)}
                   </td>
                 </tr>
-              ))}
-              <TotalRow
+          )} footer={<TotalRow
                 cells={activeEmployees.map(emp => empColPmix(emp))}
                 extraCells={[{
                   val: (dvt || source.active) ? (officialPmix || '—') : pct(grPrem, grMS),
                   cls: pmixTotalsCls(dvt || source.active ? officialPmix : pct(grPrem, grMS), metricThresholds),
                 }]}
-              />
-            </tbody>
-          </table>
-        </div>
+              />} />
       </div>
     )
   }

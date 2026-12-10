@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './reportTableLayoutBindings.js'
 import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import React from 'react'
@@ -24,13 +25,13 @@ export function ownershipHarness(file, props, globals = {}, exportName = 'defaul
     .replace(/^import .*\n/gm, '')
     + (exportName === 'EditModal' ? '\nexport { EditModal }' : '')
   const mod = { exports: {} }
-  const bindings = { React, useState, useEffect, useMemo: fn => fn(), ...globals }
+  const bindings = { InteractiveReportTable, React, useState, useEffect, useMemo: fn => fn(), ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => {
     do { dirty = false; cursor = 0; pending = []; tree = mod.exports[exportName](props); pending.forEach(fn => fn()) } while (dirty)
     return tree
   }
-  const nodes = value => value == null || typeof value !== 'object' ? [] : [value, ...React.Children.toArray(value.props?.children).flatMap(nodes)]
+  const nodes = value => value == null || typeof value !== 'object' ? [] : [value, ...(value.type === InteractiveReportTable ? nodes(InteractiveReportTable(value.props)) : []), ...React.Children.toArray(value.props?.children).flatMap(nodes)]
   return {
     render,
     find: predicate => nodes(render()).find(predicate),

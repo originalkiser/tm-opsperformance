@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,6 +50,15 @@ function Audit({ row }) {
 function Comparison({ row }) {
   const { imported, saved } = posComparisonValues(row)
   const { washCount } = row
+  const comparisonRows = metrics.map(([key, label, type]) => {
+    const provisional = isProvisionalPosMetric(row, key)
+    const differentRules = row.system === 'DRB' && saved && ['opportunities', 'conversion'].includes(key)
+    const difference = differentRules || provisional || imported[key] == null || saved?.[key] == null ? null : imported[key] - saved[key]
+    const comparison = !differentRules && !provisional && saved && Object.hasOwn(saved, key) && key !== 'other'
+      ? comparePosMetric(key, imported[key], saved[key]) : null
+    return { key, label, type, difference,
+      status: provisional ? 'Provisional · unreconciled' : differentRules ? 'Different calculation' : comparisonLabels[comparison] || '—' }
+  })
   return <>
     {row.provisionalFinancial && <p className="my-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
       Provisional revenue and cash use recognized categories only. Unmapped financial categories must be reviewed before these totals can be reconciled.
@@ -73,30 +83,25 @@ function Comparison({ row }) {
       <ul className="list-disc pl-5">{row.quantityDifferences.map((item, index) =>
         <li key={index}>{item.category} · {item.label} · Count {item.count}, Quantity {item.quantity}</li>)}</ul>
     </details>}
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead><tr className="border-b dark:border-tm-dark-border">
-          <th scope="col" className="py-2 text-left">Metric</th>
-          {['POS', 'Budget Tracking', 'Difference', 'Status'].map(header => <th scope="col" key={header} className="px-2 text-right">{header}</th>)}
-        </tr></thead>
-        <tbody>{metrics.map(([key, label, type]) => {
-          const provisional = isProvisionalPosMetric(row, key)
-          const differentRules = row.system === 'DRB' && saved && ['opportunities', 'conversion'].includes(key)
-          const difference = differentRules || provisional || imported[key] == null || saved?.[key] == null ? null : imported[key] - saved[key]
-          const comparison = !differentRules && !provisional && saved && Object.hasOwn(saved, key) && key !== 'other'
-            ? comparePosMetric(key, imported[key], saved[key]) : null
-          return <tr key={key} className="border-b border-gray-100 dark:border-tm-dark-border">
+    <InteractiveReportTable id="daily-pos-reconciliation" label="POS and Budget Tracking comparison"
+      columns={[
+        { key: 'metric', label: 'Metric', type: 'text', value: item => item.label },
+        { key: 'pos', label: 'POS', type: 'number', value: item => imported[item.key] },
+        { key: 'budget', label: 'Budget Tracking', type: 'number', value: item => saved?.[item.key] },
+        { key: 'difference', label: 'Difference', type: 'number', value: item => item.difference },
+        { key: 'status', label: 'Status', type: 'text', value: item => item.status },
+      ]} rows={comparisonRows} defaultSort={{ col: 'original', dir: 'asc' }}
+      renderRow={({ key, label, type, difference, status }) => (
+          <tr key={key} className="border-b border-gray-100 dark:border-tm-dark-border">
             <th scope="row" className="py-1.5 text-left font-medium">{label}</th>
             <td className="px-2 text-right tabular-nums">{format(imported[key], type)}</td>
             <td className="px-2 text-right tabular-nums">{format(saved?.[key], type)}</td>
             <td className={'px-2 text-right tabular-nums ' + (difference ? 'font-semibold text-amber-800 dark:text-amber-300' : '')}>
               {format(difference, type)}
             </td>
-            <td className="px-2 text-right">{provisional ? 'Provisional · unreconciled' : differentRules ? 'Different calculation' : comparisonLabels[comparison] || '—'}</td>
+            <td className="px-2 text-right">{status}</td>
           </tr>
-        })}</tbody>
-      </table>
-    </div>
+      )} />
     {row.reportMetrics && <details className="mt-3 text-sm">
       <summary className="cursor-pointer font-medium">POS Performance source metrics</summary>
       <p>Retail Revenue {format(row.reportMetrics.retailRevenue, 'money')} · Member Revenue {format(row.reportMetrics.memberRevenue, 'money')}</p>

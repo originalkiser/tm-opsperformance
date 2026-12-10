@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import AdministrationDirectory from '../components/AdministrationDirectory'
@@ -1624,18 +1625,18 @@ function DowntimeAdminTab({ locations }) {
           ) : visibleLogs.length === 0 ? (
             <p className="text-xs text-gray-400 dark:text-tm-dark-muted font-brand py-4">No downtime events recorded.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="bg-gray-100 dark:bg-tm-dark-card text-gray-500 dark:text-tm-dark-muted font-brand uppercase tracking-wide text-[10px]">
-                    {['Status','Type','Started','Ended','Duration','Reason','Details','Resolution Notes','CA?','Actions'].map(h => (
-                      <th key={h} className="px-3 py-2 text-left whitespace-nowrap">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleLogs.map((log, i) => (
-                    <tr key={log.id} className={`${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-row-alt'} ${log.status === 'cancelled' ? 'opacity-60' : ''}`}>
+            <InteractiveReportTable id="admin-downtime-history" label="Downtime log" className="text-left text-sm" actionColumn defaultSort={{ col: 'started', dir: 'desc' }}
+      columns={[
+      { key: 'status', label: 'Status', type: 'text', value: log => log.status },
+      { key: 'type', label: 'Type', type: 'text', value: log => log.downtime_type },
+      { key: 'started', label: 'Started', type: 'number', value: log => Date.parse(log.started_at) },
+      { key: 'ended', label: 'Ended', type: 'number', value: log => Date.parse(log.ended_at) },
+      { key: 'duration', label: 'Duration', type: 'number', value: log => Date.parse(log.ended_at) - Date.parse(log.started_at) },
+      { key: 'reason', label: 'Reason', type: 'text', value: log => log.reason },
+      { key: 'details', label: 'Details', type: 'text', value: log => log.details },
+      { key: 'resolution', label: 'Resolution Notes', type: 'text', value: log => log.resolution_notes },
+      { key: 'action-needed', label: 'CA?', type: 'number', value: log => log.corrective_action_needed == null ? null : Number(log.corrective_action_needed) },
+    ]} rows={visibleLogs} renderRow={(log, i) => <tr key={log.id} className={`${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-row-alt'} ${log.status === 'cancelled' ? 'opacity-60' : ''}`}>
                       <td className="px-3 py-2"><StatusBadge status={log.status} /></td>
                       <td className="px-3 py-2 whitespace-nowrap text-gray-600 dark:text-tm-dark-text">{log.downtime_type || '—'}</td>
                       <td className="px-3 py-2 whitespace-nowrap text-gray-600 dark:text-tm-dark-text">{fmtDt(log.started_at)}</td>
@@ -1645,7 +1646,7 @@ function DowntimeAdminTab({ locations }) {
                       <td className="px-3 py-2 text-gray-500 dark:text-tm-dark-muted max-w-[140px] truncate" title={log.details}>{log.details || ''}</td>
                       <td className="px-3 py-2 text-gray-500 dark:text-tm-dark-muted max-w-[160px] truncate" title={log.resolution_notes}>{log.resolution_notes || ''}</td>
                       <td className="px-3 py-2 text-center">
-                        {log.corrective_action_needed === true  && <span title={log.corrective_action || ''} className="text-amber-600 dark:text-amber-400 font-bold cursor-default" title="Corrective action needed">✓</span>}
+                        {log.corrective_action_needed === true  && <span  className="text-amber-600 dark:text-amber-400 font-bold cursor-default" title={log.corrective_action || "Corrective action needed"}>✓</span>}
                         {log.corrective_action_needed === false && <span className="text-gray-400">—</span>}
                         {log.corrective_action_needed == null  && <span className="text-gray-300 dark:text-tm-dark-muted text-[10px]">n/a</span>}
                       </td>
@@ -1657,11 +1658,7 @@ function DowntimeAdminTab({ locations }) {
                           </button>
                         )}
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    </tr>} />
           )
         )}
       </div>

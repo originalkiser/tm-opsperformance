@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import LaborScheduleMatrix, { LaborShiftEditor } from '../components/LaborScheduleMatrix'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -236,12 +237,16 @@ function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
           <select className={control} value={coverageDay} onChange={e => setCoverageDay(Number(e.target.value))}>{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
         </label>
         <p className="text-sm">History {addDays(inputs.trafficEnd, -28)} through {addDays(inputs.trafficEnd, -1)}. Floor counts exclude breaks and GM admin time.</p>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-          <thead><tr>{['Hour', 'Min. on floor', 'Required', 'Suggested', 'Avg. washes (samples)'].map(label => <th scope="col" key={label} className="p-2">{label}</th>)}</tr></thead>
-          <tbody>{analysis.coverage.filter(row => row.day === coverageDay).map(row => <tr key={row.hour} className="border-t border-gray-200 dark:border-tm-dark-border">
+        <InteractiveReportTable id="labor-coverage" label="Coverage and traffic" className="text-left text-sm"
+      columns={[
+          { key: 'hour', label: 'Hour', type: 'number', value: row => row.hour },
+          { key: 'minimum', label: 'Min. on floor', type: 'number', value: row => row.minimum },
+          { key: 'required', label: 'Required', type: 'number', value: row => row.required },
+          { key: 'recommended', label: 'Suggested', type: 'number', value: row => row.recommended },
+          { key: 'average', label: 'Avg. washes (samples)', type: 'number', value: row => row.traffic?.average },
+        ]} rows={analysis.coverage.filter(row => row.day === coverageDay)} renderRow={row => <tr key={row.hour} className="border-t border-gray-200 dark:border-tm-dark-border">
             <th scope="row" className="p-2">{clock(row.hour)}</th><td className="p-2">{row.minimum}{row.gap ? ' · Gap' : ''}</td><td className="p-2">{row.required}</td><td className="p-2">{row.recommended}</td><td className="p-2">{row.traffic ? row.traffic.average.toFixed(1) + ' (' + row.traffic.samples + ')' : '— (0)'}</td>
-          </tr>)}</tbody>
-        </table></div>
+          </tr>} />
       </section>
       <Warnings analysis={analysis} middayValid={settings.middayStart < settings.middayEnd} />
     </div>

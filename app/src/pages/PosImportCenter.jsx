@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import DrbSoldEligibility from '../components/DrbSoldEligibility'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { summarizeDvtMetric } from '../utils/dvtMetricAuthority'
@@ -37,9 +38,14 @@ function Coverage({ rows }) {
   const dateList = days => dates(groupImportDates(days))
   return <div role="region" aria-label="Import coverage" tabIndex={0} className="report-table-scroll">
     {reconciled > 0 && <p className="px-3 py-2 text-sm">{reconciled} DRB location-days automatically reconciled from verified GSR zeros.</p>}
-    <table className="report-table text-left text-sm">
-      <thead className="bg-tm-navy text-white"><tr>{['Location', 'Report or workbook', 'Coverage', 'Dates to review', 'Reconciliation'].map(label => <th className="px-3 py-2" key={label} data-report-key={label === 'Location' || undefined} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{rows.map(row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
+    <InteractiveReportTable id="pos-import-coverage" label="Import coverage details" className="text-left text-sm" headerClass="bg-tm-navy text-white"
+      columns={[
+      { key: 'location', label: 'Location', type: 'text', value: locationLabel },
+      { key: 'kind', label: 'Report or workbook', type: 'text', value: row => importTypes[row.kind] },
+      { key: 'coverage', label: 'Coverage', type: 'text', value: row => row.status },
+      { key: 'review', label: 'Dates to review', type: 'number', value: row => new Set([...row.missing, ...row.failed, ...row.unverified, ...row.gsrZero]).size },
+      { key: 'reconciliation', label: 'Reconciliation', type: 'text', value: row => row.reconciliationStatus },
+    ]} rows={rows} renderRow={row => <tr key={row.location_id + row.kind} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
         <th scope="row" data-report-key className="font-semibold">{locationLabel(row)}</th>
         <td className="px-3 py-2">{importTypes[row.kind]}</td>
         <td className="report-detail px-3 py-2">
@@ -69,8 +75,7 @@ function Coverage({ rows }) {
             The saved transaction count differs from the attribution workbook receipt. This does not affect GSR site sales.
           </p>}
         </details> : '—'}</td>
-      </tr>)}</tbody>
-    </table>
+      </tr>} />
   </div>
 }
 
@@ -172,10 +177,16 @@ function History({ entries, locations, page, hasMore, setPage }) {
   const names = new Map(locations.map(site => [site.id, site.site_code]))
   return <>
     {entries.length === 0 && <p className="text-sm">No imports overlap these dates.</p>}
-    {entries.length > 0 && <div role="region" aria-label="Import history" tabIndex={0} className="report-table-scroll">
-      <table className="report-table text-left">
-        <thead className="bg-tm-navy text-white"><tr>{['Workbook', 'Report', 'Locations', 'Business dates', 'Status', 'Import results', 'Timestamp'].map(label => <th scope="col" data-report-key={label === 'Workbook' || undefined} className="px-3 py-2" key={label}>{label}</th>)}</tr></thead>
-        <tbody>{entries.map(entry => <tr key={entry.id} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
+    {entries.length > 0 && <InteractiveReportTable id="pos-import-history" label="Import history" className="text-left text-sm" defaultSort={{ col: 'timestamp', dir: 'desc' }} headerClass="bg-tm-navy text-white"
+      columns={[
+      { key: 'workbook', label: 'Workbook', type: 'text', value: entry => entry.file_name },
+      { key: 'kind', label: 'Report', type: 'text', value: entry => importTypes[entry.kind] },
+      { key: 'locations', label: 'Locations', type: 'text', value: entry => entry.locations.map(id => names.get(id) || 'Historical location').join(', ') },
+      { key: 'dates', label: 'Business dates', type: 'number', value: entry => Date.parse(entry.starts) },
+      { key: 'status', label: 'Status', type: 'text', value: entry => entry.state },
+      { key: 'results', label: 'Import results', sortable: false, width: 224 },
+      { key: 'timestamp', label: 'Timestamp', type: 'number', value: entry => Date.parse(entry.attempted_at) },
+    ]} rows={entries} renderRow={entry => <tr key={entry.id} className="border-b border-slate-200 align-top dark:border-tm-dark-border">
           <th scope="row" data-report-key className="font-semibold">{entry.file_name || 'Filename unavailable for legacy import'}{entry.results.source === 'DRB automation' &&
             <span className="block text-xs font-normal">DRB automation</span>}</th>
           <td className="px-3 py-2">{importTypes[entry.kind]}</td>
@@ -184,9 +195,7 @@ function History({ entries, locations, page, hasMore, setPage }) {
           <td className="px-3 py-2">{entry.state}</td>
           <td className="px-3 py-2">{entry.state === 'Import Failed' ? 'Import rejected' : Object.entries(entry.results).filter(([key]) => key !== 'source').map(([key, value]) => `${key}: ${typeof value === 'boolean' ? value ? 'Yes' : 'No' : value}`).join(' · ')}</td>
           <td className="whitespace-nowrap">{formatTime(entry.attempted_at)}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>}
+        </tr>} />}
     {(page > 0 || hasMore) && <div className="flex flex-wrap gap-2">
       <button type="button" className={control} disabled={page === 0} onClick={() => setPage(page - 1)}>Previous page</button>
       <button type="button" className={control} disabled={!hasMore} onClick={() => setPage(page + 1)}>Next page</button>

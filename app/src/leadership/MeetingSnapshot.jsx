@@ -128,11 +128,11 @@ function CaptureMarketPeriod({ locations, range, capture }) {
   return null
 }
 
-export function SnapshotView({ snapshot }) {
+export function SnapshotView({ snapshot, interactive = false }) {
   return <div className="space-y-3">
     {['market-v1', 'market-v2'].includes(snapshot.layout) && <MarketReportInformation revised={snapshot.layout === 'market-v2'} />}
     {(snapshot.periods || []).map(period => ['market-v1', 'market-v2'].includes(snapshot.layout)
-      ? <MarketPerformance key={period.label} period={period} />
+      ? <MarketPerformance key={period.label} period={period} interactive={interactive} />
       : snapshot.layout === 'gm-performance-v1' ? <GmPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.officialSourceAt && <p className="text-sm">Official DVT · {new Date(period.officialSourceAt).toLocaleString()}</p>}
@@ -150,7 +150,7 @@ export function SnapshotView({ snapshot }) {
         </table>
       </div>
     </div>)}
-    {snapshot.marketCompliance?.map(table => <MarketCompliance key={table.cadence} table={table} />)}
+    {snapshot.marketCompliance?.map(table => <MarketCompliance key={table.cadence} table={table} interactive={interactive} />)}
     {snapshot.compliance?.map(item => <p key={item.cadence} className="text-sm">
       {item.cadence === 'daily' ? 'Daily checklist' : 'Weekly checklist'} compliance: {item.submitted}/{item.expected} complete periods
     </p>)}
@@ -213,6 +213,6 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
     <Period locations={locations} range={first} capture={setFirstPeriod} />
     <Period locations={locations} range={ranges[1]} capture={setSecondPeriod} />
     {(!firstPeriod || !secondPeriod || !compliance) && <p role="status">Loading performance and checklist coverage…</p>}
-    <SnapshotView snapshot={snapshot} />
+    <SnapshotView snapshot={snapshot} interactive />
   </div>
 }

@@ -139,6 +139,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const sort = config.sort
   const toggleSort = col => update(previous => ({ ...previous, sort: { col, dir: previous.sort.col === col && previous.sort.dir === 'desc' ? 'asc' : 'desc' } }))
   const dashboard = tableId === 'dashboard-today' || tableId === 'dashboard-mtd'
+  const canResize = resizable || dashboard
   const dashboardRevenue = !!source.revenueBySite && !official
   const showNet = netMembers !== undefined
   const baseColumns = KPI_COLUMNS.filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key) || (dashboardRevenue || official && dashboard) && c.key === 'revenue') && (c.key !== 'nm' || showNet))
@@ -386,7 +387,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   </tr>
 
   return (
-    <div className={`tm-performance min-w-0 ${consolidated ? '' : 'tm-performance-cards'}`}>
+    <div className={`tm-performance min-w-0 ${consolidated || dashboard ? '' : 'tm-performance-cards'}`}>
       {dashboard && <div className="mb-4">
         <p className="mb-2 text-xs font-semibold text-[var(--tm-muted)]">{fullLabel} · {exportRange.end >= exportRange.start ? fmtDateRange(exportRange.start, exportRange.end) : 'No completed business dates'}</p>
         <dl className="tm-kpi-summary grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -406,7 +407,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       {!official && incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
       {showNet && !official && <p className="text-xs mb-2 text-[var(--tm-muted)]">Net Members values use each location’s last supported date shown below; the subtotal combines those dated values.</p>}
       {netIncomplete && !official && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
-      <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
+      <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} resetLabel={canResize ? 'Reset Layout' : undefined} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
       <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} locations. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
       <div className="ml-auto flex flex-wrap items-end gap-2">
@@ -434,15 +435,15 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       </div>
       <div role="region" aria-label={`${title} scrollable table`} tabIndex={0} className={`tm-performance-scroll ${consolidated ? 'report-table-scroll' : 'overflow-x-auto'} rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`}>
         <table role="table" aria-label={title}
-          style={resizable ? { width: columns.reduce((width, column) => width + widthFor(column), 0) } : undefined}
-          className={`tm-performance-table ${resizable ? 'site-resizable-table' : ''} ${consolidated ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
-          {resizable && <colgroup>{columns.map(c => <col key={c.key} style={{ width: widthFor(c) }} />)}</colgroup>}
+          style={canResize ? { width: columns.reduce((width, column) => width + widthFor(column), 0), minWidth: 0 } : undefined}
+          className={`tm-performance-table ${canResize ? 'site-resizable-table' : ''} ${consolidated || dashboard ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
+          {canResize && <colgroup>{columns.map(c => <col key={c.key} style={{ width: widthFor(c) }} />)}</colgroup>}
           <thead role="rowgroup">
             <tr role="row" className="bg-tm-blue dark:bg-tm-navy text-white">
               {columns.map(c => (
                 <th role="columnheader" key={c.key} data-column={c.key} data-report-key={c.key === 'name' || undefined} scope="col" title={c.description} aria-label={c.label} aria-sort={sortColumn.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className={`${thCls} ${c.align === 'left' ? 'text-left' : 'text-center'} ${!consolidated && c.key === 'name' ? 'sticky left-0 z-20 bg-tm-blue dark:bg-tm-navy' : ''}`}>
                   <button type="button" className={`w-full ${consolidated ? '' : 'min-h-[40px]'} text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`} onClick={() => toggleSort(c.key)}>{c.label}<SortIcon active={sortColumn.key === c.key} dir={sort.dir} /></button>
-                  {resizable && <ColumnResizeHandle column={c} width={widthFor(c)} preview={setDragWidth} save={saveWidth} />}
+                  {canResize && <ColumnResizeHandle column={c} width={widthFor(c)} preview={setDragWidth} save={saveWidth} />}
                 </th>
               ))}
             </tr>

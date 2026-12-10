@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, breakLength, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
 
@@ -37,15 +38,7 @@ const hours = value => (value / 60).toFixed(2) + ' h'
 
 export default function LaborScheduleMatrix({ shifts, roster, roles, week, combined, print = false, disabled, onEdit }) {
   const rows = scheduleRows(shifts, roster, print ? [] : roles)
-  return <div className={print ? 'labor-matrix-print' : 'labor-matrix-scroll'}
-    role={print ? undefined : 'region'} aria-label={print ? undefined : 'Weekly schedule, scroll to see all days'}
-    tabIndex={print ? undefined : 0}>
-    <table className="labor-matrix" aria-label={print ? 'Printable weekly schedule' : 'Weekly schedule'}>
-      <thead><tr>
-        <th scope="col">Employee / Position</th>
-        {days.map((day, index) => <th scope="col" key={day}>{day}<small>{addDays(week, index)}</small></th>)}
-      </tr></thead>
-      <tbody>{rows.map(row => <tr key={row.key}>
+  const renderScheduleRow = row => <tr key={row.key}>
         <th scope="row"><strong>{row.name}</strong><small>{[...row.positions].join(' / ')}</small>
           {!print && <small className="labor-person-total">{hours(row.total)} weekly</small>}
         </th>
@@ -60,10 +53,31 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, week, combi
               aria-label={row.name + ', ' + [...row.positions].join(' / ') + ', ' + day + ', ' + (entries.length ? 'edit shifts' : 'add shift')}
               onClick={() => onEdit(row, index, entries)}>{content}</button>}</td>
         })}
-      </tr>)}</tbody>
-      <tfoot><tr><th scope="row">Weekly total<small>{hours(combined)}</small></th>
+      </tr>
+  const totalRow = <tr><th scope="row">Weekly total<small>{hours(combined)}</small></th>
         {days.map((day, index) => <td key={day}>{hours(shifts.filter(s => s.day === index).reduce((sum, s) => sum + shiftPaidMinutes(s), 0))}</td>)}
-      </tr></tfoot>
+      </tr>
+  if (!print) return <InteractiveReportTable id="weekly-labor-schedule" label="Weekly schedule"
+    className="labor-matrix" scrollClass="labor-matrix-scroll" rows={rows} renderRow={renderScheduleRow}
+    defaultSort={{ col: 'original', dir: 'asc' }} footer={totalRow} footerGroup
+    columns={[
+      { key: 'employee', label: 'Employee / Position', type: 'text', width: 176, value: row => row.name },
+      ...days.map((day, index) => ({
+        key: day, label: day, heading: <>{day}<small>{addDays(week, index)}</small></>,
+        type: 'number', value: row => {
+          const entries = row.entries.filter(entry => entry.shift.day === index)
+          return entries.length ? Math.min(...entries.map(entry => entry.shift.start)) : null
+        },
+      })),
+    ]} />
+  return <div className="labor-matrix-print">
+    <table className="labor-matrix" aria-label="Printable weekly schedule">
+      <thead><tr>
+        <th scope="col">Employee / Position</th>
+        {days.map((day, index) => <th scope="col" key={day}>{day}<small>{addDays(week, index)}</small></th>)}
+      </tr></thead>
+      <tbody>{rows.map(renderScheduleRow)}</tbody>
+      <tfoot>{totalRow}</tfoot>
     </table>
   </div>
 }

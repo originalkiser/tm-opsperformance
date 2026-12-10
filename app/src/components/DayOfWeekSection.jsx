@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { combineSitePerformanceDvtMetrics, officialDailyPerformance, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
@@ -363,21 +364,19 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
       </div>
 
       {/* Drill-down table */}
-      <div role="region" aria-label="Day of week results" tabIndex={0} className="report-table-scroll">
-        <table className="report-table text-xs">
-          <thead>
-            <tr className="bg-tm-blue dark:bg-tm-navy text-white text-left">
-              <th data-report-key className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide">Day</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Total Washes</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Memberships</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Google</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">Conversion</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">P-Mix</th>
-              <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number"># Days</th>
-            </tr>
-          </thead>
-          <tbody>
-            {DOW_ORDER.map((dow, i) => {
+      <InteractiveReportTable id="day-of-week-summary" label="Day of week performance" defaultSort={{ col: 'day', dir: 'asc' }} className="text-xs"
+        headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+        columns={[
+          { key: 'day', label: 'Day', type: 'number', reportKey: true, value: dow => DOW_ORDER.indexOf(dow) },
+          { key: 'tw', label: `${prefix} Total Washes`, type: 'number', value: dow => showTotals ? dowStats[dow].tw : dowStats[dow].avgTw },
+          { key: 'ms', label: `${prefix} Memberships`, type: 'number', value: dow => showTotals ? dowStats[dow].ms : dowStats[dow].avgMs },
+          { key: 'gr', label: `${prefix} Google`, type: 'number', value: dow => showTotals ? dowStats[dow].gr : dowStats[dow].avgGr },
+          { key: 'conversion', label: 'Conversion', type: 'number', value: dow => parseFloat(dowStats[dow].conversion) },
+          { key: 'pmix', label: 'P-Mix', type: 'number', value: dow => parseFloat(dowStats[dow].p_mix) },
+          { key: 'count', label: '# Days', type: 'number', value: dow => dowStats[dow].count },
+        ]}
+        rows={DOW_ORDER.filter(dow => dowStats[dow])}
+        renderRow={(dow, i) => {
               const s = dowStats[dow]
               if (!s) return null
               const isExpanded = expandedDow === dow
@@ -470,10 +469,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
                   ]
                 })),
               ]
-            })}
-          </tbody>
-        </table>
-      </div>
+            }} />
 
       {/* Hourly Breakdown */}
       <div className="mt-8">
@@ -501,19 +497,13 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
         {dailyHourlyCharts}
 
         {/* Hourly table — all days combined */}
-        <div role="region" aria-label="Day of week detail" tabIndex={0} className="report-table-scroll">
-          <table className="report-table">
-            <thead>
-              <tr className="bg-tm-blue dark:bg-tm-navy text-white text-left">
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide">Hour</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Total Washes</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Redemptions</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Opportunities</th>
-                <th className="px-3 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold tracking-wide report-number">{prefix} Sales</th>
-              </tr>
-            </thead>
-            <tbody>
-              {hourlyAllChartData.map((r, i) => (
+        <InteractiveReportTable id="day-of-week-hourly" label="Day of week hourly breakdown" defaultSort={{ col: 'hour', dir: 'asc' }}
+          headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+          columns={[
+            { key: 'hour', label: 'Hour', type: 'number', value: row => hourlyAllChartData.indexOf(row) },
+            ...[['tw', 'Total Washes'], ['mw', 'Redemptions'], ['opp', 'Opportunities'], ['ms', 'Sales']]
+              .map(([key, label]) => ({ key, label: `${prefix} ${label}`, type: 'number', value: row => row[key] })),
+          ]} rows={hourlyAllChartData} renderRow={(r, i) => (
                 <tr key={r.label} className={i % 2 === 0 ? 'bg-[#f0f9f8] dark:bg-tm-dark-row-alt' : 'bg-white dark:bg-tm-dark-surface'}>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2 font-brand font-semibold dark:text-tm-dark-text">{r.label}</td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2 text-center dark:text-tm-dark-text">{fmtNum(r.tw)}</td>
@@ -521,10 +511,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2 text-center dark:text-tm-dark-text">{fmtNum(r.opp)}</td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2 text-center dark:text-tm-dark-text">{fmtNum(r.ms)}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          )} />
       </div>
     </div>
   )

@@ -1,8 +1,9 @@
 {
-  "version": "1.10",
-  "applicationRelease": "Safe automatic application updates",
+  "version": "1.11",
+  "applicationRelease": "Consistent interactive report tables",
   "applicationCommit": null,
   "whatsNew": [
-    "TM Ops now updates itself when it can safely reload. Finish and save work in entry, upload, import, or administration screens, then return to Dashboard or Help & Training."
+    "Resize columns and sort in either direction on Dashboard Today and MTD, time-based reports, reconciliation, accountability and labor reports.",
+    "Report layouts are saved for your account on this device. Use Reset Layout to restore defaults."
   ]
 }

@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useComplianceAccess } from './AreaManagerCompliance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -45,16 +46,19 @@ function Accountability({ data, week, today, complete, busy }) {
           return <p className="text-sm" key={id}>{name} · {scope.filter(row => row.meeting?.reviewer_id === id).length}/{scope.length} GM 1:1s · {monday} Monday recaps · {friday.length} Friday briefings · {recipients.filter(row => row.acknowledged_at).length}/{recipients.length} acknowledgments</p>
         })}
       </div>}
-      <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left text-sm">
-          <thead><tr>{['Location', 'GM 1:1', 'Monday recap', 'Friday briefing', 'Acknowledged'].map(label => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
-          <tbody>{result.rows.map(row => <tr key={row.site.id} className="border-t border-slate-200 dark:border-tm-dark-border">
+      <InteractiveReportTable id="leadership-accountability" label="Meeting accountability" className="text-left text-sm"
+      columns={[
+          { key: 'location', label: 'Location', type: 'text', value: row => row.site.name },
+          { key: 'meeting', label: 'GM 1:1', type: 'number', value: row => Number(Boolean(row.meeting)) },
+          { key: 'monday', label: 'Monday recap', type: 'number', value: row => Number(Boolean(row.monday)) },
+          { key: 'friday', label: 'Friday briefing', type: 'number', value: row => Number(Boolean(row.friday)) },
+          { key: 'acknowledged', label: 'Acknowledged', type: 'number', value: row => row.recipients.length
+            ? row.recipients.filter(item => item.acknowledged_at).length / row.recipients.length : null },
+        ]} rows={result.rows} renderRow={row => <tr key={row.site.id} className="border-t border-slate-200 dark:border-tm-dark-border">
             <th scope="row" className="p-2">{row.site.name}</th><td className="p-2">{row.meeting ? 'Complete' : 'Required'}</td>
             <td className="p-2">{row.monday ? 'Complete' : 'Pending'}</td><td className="p-2">{row.friday ? 'Published' : 'Pending'}</td>
             <td className="p-2">{row.recipients.filter(item => item.acknowledged_at).length}/{row.recipients.length}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
+          </tr>} />
     </section>
     <section className={panel}><h2 className="font-bold">Action accountability</h2>
       <p className="text-sm">{outstanding.length} outstanding · {outstanding.filter(item => item.due_date < today).length} overdue</p>

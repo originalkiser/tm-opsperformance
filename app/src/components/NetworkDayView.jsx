@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { businessToday } from '../utils/dashboardPerformance'
 import { sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
@@ -76,7 +77,7 @@ function shopStats(rows, formula) {
 
 // ── Expanded read-only hourly table ──────────────────────────────────────────
 
-function HourlyTable({ rows, thresholds, formula }) {
+function HourlyTable({ rows, thresholds, formula, locationId }) {
   const runningNets = runningNetMembers(rows, formula)
   const countsByRow = runningDailyCounts(rows)
   const qualifying = [...rows]
@@ -109,39 +110,39 @@ function HourlyTable({ rows, thresholds, formula }) {
     { key: '_conv',         label: 'Conv',           computed: true },
   ]
 
-  return (
-    <div role="region" aria-label="Network day results" tabIndex={0} className="report-table-scroll">
-      <table className="report-table text-xs">
-        <thead>
-          <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-            {COLS.map(c => (
-              <th
-                key={c.key}
-                data-report-key={c.key === 'time_slot' || undefined}
-                data-report-number={!['time_slot', 'employee_name'].includes(c.key) || undefined}
-                className="px-2 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold whitespace-pre-line leading-tight text-center"
-              >
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {qualifying.map((row, i) => {
-            const counts = countsByRow.get(row)
-            const basic  = counts.basic
-            const good   = counts.good
-            const better = counts.better
-            const best   = counts.best
-            const tw     = counts.total_washes
-            const mw     = counts.member_washes
-            const ms     = basic + good + better + best
-            const opp    = formula === 'simple'
-              ? Math.max(0, tw - mw)
-              : Math.max(0, tw - mw + ms)
-            const pmix   = ms  > 0 ? ((better + best) / ms  * 100).toFixed(1) + '%' : ''
-            const conv   = opp > 0 ? (ms / opp * 100).toFixed(1) + '%' : ''
+  const measures = new Map(qualifying.map(row => {
+    const counts = countsByRow.get(row)
+    const basic  = counts.basic
+    const good   = counts.good
+    const better = counts.better
+    const best   = counts.best
+    const tw     = counts.total_washes
+    const mw     = counts.member_washes
+    const ms     = basic + good + better + best
+    const opp    = formula === 'simple'
+      ? Math.max(0, tw - mw)
+      : Math.max(0, tw - mw + ms)
+    const pmix = ms > 0 ? (better + best) / ms * 100 : null
+    const conv = opp > 0 ? ms / opp * 100 : null
 
+    return [row, { _ms: ms, _opp: opp, _pmix: pmix, _conv: conv }]
+  }))
+  const columns = COLS.map(column => ({
+    ...column,
+    type: ['time_slot', 'employee_name'].includes(column.key) ? 'text' : 'number',
+    reportKey: column.key === 'time_slot',
+    value: row => {
+      if (column.computed) return measures.get(row)[column.key]
+      if (column.key === 'net_members') return runningNets.get(row) ?? row.net_members
+      return row[column.key]
+    },
+  }))
+  return <InteractiveReportTable id={`network-day-hourly-${locationId}`} label="Network day results" defaultSort={{ col: 'time_slot', dir: 'asc' }} className="text-xs"
+    headerClass="bg-tm-blue dark:bg-tm-navy text-white" columns={columns} rows={qualifying}
+    renderRow={(row, i) => {
+            const { _ms: ms, _opp: opp, _pmix, _conv } = measures.get(row)
+            const pmix = _pmix == null ? '' : _pmix.toFixed(1) + '%'
+            const conv = _conv == null ? '' : _conv.toFixed(1) + '%'
             const bg = i % 2 === 0
               ? 'bg-[#f0f9f8] dark:bg-tm-dark-row-alt'
               : 'bg-white dark:bg-tm-dark-surface'
@@ -174,11 +175,7 @@ function HourlyTable({ rows, thresholds, formula }) {
                 <td className={`border border-gray-200 dark:border-tm-dark-border px-2 py-1.5 report-number tabular-nums text-xs font-semibold ${conv ? convCls(conv, thresholds) : 'bg-tm-sky/30 dark:bg-tm-teal/10 dark:text-tm-dark-text'}`}>{conv}</td>
               </tr>
             )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
+    }} />
 }
 
 // ── Shop card ─────────────────────────────────────────────────────────────────
@@ -261,7 +258,7 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, offici
       {/* Expanded hourly table */}
       {expanded && (
         <div className="border-t border-gray-100 dark:border-tm-dark-border">
-          <HourlyTable rows={rows} thresholds={thresholds} formula={location.opportunities_formula} />
+          <HourlyTable locationId={location.id} rows={rows} thresholds={thresholds} formula={location.opportunities_formula} />
         </div>
       )}
     </div>

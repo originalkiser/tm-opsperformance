@@ -49,7 +49,7 @@ export default function OnlineCancellationReport({ locations: requestedLocations
   const locations = marketSites.filter(location => !site || location.id === site)
   const [state, setState] = useState(null)
   const [reason, setReason] = useState('')
-  const layout = useReportTableLayout('online-cancellations', accountId, columns, defaultSort)
+  const layout = useReportTableLayout(compact ? 'meeting-online-cancellations' : 'online-cancellations', accountId, columns, defaultSort)
   const [exportError, setExportError] = useState(false)
   const locationKey = locations.map(location => location.id).sort().join(',')
   const key = JSON.stringify([accountId, locationKey, range?.start, range?.end])
@@ -96,7 +96,7 @@ export default function OnlineCancellationReport({ locations: requestedLocations
       [reason, summary.total == null ? null : summary.reasons.find(entry => entry.reason === reason)?.count ?? 0]))
     return { location, name: location.name, ...summary, ...counts }
   })
-  const sort = compact ? defaultSort : layout.sort
+  const sort = layout.sort
   const sortColumn = columns.find(column => column.key === sort.col)
   rows.sort((a, b) => compareRows(a, b, sortColumn, sort.dir))
   const detail = compact ? matching.filter(record => record.normalized_reason === 'Service') : matching
@@ -135,13 +135,13 @@ export default function OnlineCancellationReport({ locations: requestedLocations
       ]} />
       {exportError && <p role="alert">Export could not be generated.</p>}
     </div>}
+    {compact && locations.length > 1 && <ReportLayoutReset layout={layout} />}
     {(!compact || locations.length > 1) && <div role="region" aria-label="Location cancellation comparison" tabIndex={0} className="report-table-scroll">
-      <table className={`report-table text-left text-sm ${compact ? '' : 'site-resizable-table'}`}
-        style={compact ? undefined : { width: columns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
-        {!compact && <ReportLayoutColumns columns={columns} layout={layout} />}
-        <thead><tr>{columns.map(column => compact
-          ? <th scope="col" className="px-2 py-1" key={column.key}>{column.label}</th>
-          : <ReportLayoutHeader key={column.key} column={column} className="px-2 py-1" layout={layout} />)}</tr></thead>
+      <table className="report-table text-left text-sm site-resizable-table"
+        style={{ width: columns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+        <ReportLayoutColumns columns={columns} layout={layout} />
+        <thead><tr>{columns.map(column => <ReportLayoutHeader key={column.key}
+          column={column} className="px-2 py-1" layout={layout} />)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.location.id}>{columns.map(({ key }) =>
           <td data-column={key} className={'px-2 py-1 ' + (['Service', 'servicePercentage'].includes(key) ? serviceText : '')} key={key}>
             {cellValue(row[key], key)}</td>)}</tr>)}</tbody>

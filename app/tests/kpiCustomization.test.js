@@ -191,3 +191,18 @@ test('the Site Performance company layout excludes filters and reset restores th
   assert.equal(storage.getItem(preferenceKey('reports-sites','user-a')),null)
   assert.deepEqual(h.controls().config.hidden,['tw'])
 })
+
+test('Dashboard Today and MTD persist independent widths without changing company layouts', () => {
+  const storage = memoryStorage()
+  const today = { ...props, daily: true, tableId: 'dashboard-today' }
+  const mtd = { ...props, daily: false, tableId: 'dashboard-mtd' }
+  const table = kpiCustomizationHarness(today, storage)
+  const resize = harness => harness.find(node => node.type?.name === 'ColumnResizeHandle' && node.props.column.key === 'name').props
+  assert.equal(resize(table).width, 168)
+  resize(table).save('name', 232)
+  assert.equal(resize(kpiCustomizationHarness(today, storage)).width, 232)
+  assert.equal(resize(kpiCustomizationHarness(mtd, storage)).width, 168)
+  assert.equal(resize(kpiCustomizationHarness(today, storage, 'other')).width, 168)
+  table.controls().reset()
+  assert.equal(resize(kpiCustomizationHarness(today, storage)).width, 168)
+})
