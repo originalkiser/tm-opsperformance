@@ -121,6 +121,10 @@ Individual review details are kept for 90 days. Historical ratings and counts
 remain in the published reporting snapshots.
 
 
+### Daily performance and cash audit
+
+Official DVT supplies completed site performance. Continue to enter cash and card values, count cash onsite before deposit, and review discrepancies in Budget Tracker. Daily Entry and Ownership Log continue on their existing schedule.
+
 ### Online Cancellations
 
 Open **Reports → Membership** and choose a date range. Use the reason filter to narrow the individual details and their CSV export. Service requests are highlighted in red. Average and median tenure use requests with a known tenure. Missing coverage is shown separately from a verified zero. These are online requests, separate from completed membership cancellations used in official reporting.

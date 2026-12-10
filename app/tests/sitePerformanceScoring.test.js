@@ -237,7 +237,7 @@ function reportHook(client, locations, day = date) {
   }
   const source = readFileSync(new URL('../src/hooks/useBudgetReport.js', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
   const mod = { exports: {} }
-  const bindings = { useState, useEffect, useRef, buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
+  const bindings = { useState, useEffect, useRef, ...dvt, readSitePerformanceDvt: async () => ({ enabled: false }), buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
   new Function('module','exports', ...Object.keys(bindings), transformSync(source, { format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; output = mod.exports.default(currentLocations, currentDay); queue.forEach(fn => fn()) } while (dirty); return output }
   return { render, props(locations, day) { currentLocations = locations; currentDay = day; return render() },
@@ -426,6 +426,40 @@ test('a daily-budget read failure leaves reported revenue and other KPIs visible
   assert.equal(result.rows[0].rev.reported.amount, 123.45)
   assert.equal(result.rows[0].plan.expected, null)
   assert.equal(result.rows[0].scoringResult.washes, 100)
+  h.unmount()
+})
+
+test('Budget reporting uses completed Official DVT with empty legacy financial feeds', async () => {
+  const client = reads(), data = fixture()
+  const loc = data.locations[0]
+  client.readSitePerformanceDvt = async (_client, ids, range) => {
+    assert.deepEqual(ids, [loc.id])
+    assert.deepEqual(range, dateRange)
+    return {
+      enabled: true,
+      completed_through: dateRange.end,
+      byId: new Map([[loc.id, {
+        takeover: dateRange.start,
+        cutoff: dateRange.end,
+        completed_through: dateRange.end,
+        periods: [
+          { grain: 'daily', date: dateRange.start, values: { T: '0', H: '40', CR: '2' } },
+          { grain: 'daily', date: dateRange.end, values: { H: '60', CR: '3' } },
+        ],
+      }]]),
+    }
+  }
+  const h = reportHook(client, [loc])
+  h.render()
+  client.requests[0].resolve({ data: data.targets })
+  const result = await h.flush()
+  assert.equal(result.error, '')
+  const [row] = result.rows
+  assert.equal(row.official.tw.value, 100)
+  assert.equal(row.mtd.plansSold, 5)
+  assert.equal(row.official.revenue.value, 0, 'the published zero survives')
+  assert.equal(row.official.revenue.status, 'partial', 'the missing date is never inferred as zero')
+  assert.equal(row.entry.location_id, loc.id, 'the manual Budget entry remains available')
   h.unmount()
 })
 

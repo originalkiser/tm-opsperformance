@@ -22,11 +22,12 @@ const range = { start: '2026-10-01', end: '2026-10-15' }
 const logs = [{ location_id: 'a', log_date: '2026-10-14', time_slot: '10:00', employee_name: 'Fictional employee', total_washes: 9999, member_washes: 0, basic: 1, good: 0, better: 1, best: 0, memberships_sold: 2, opportunities: 9999, google_reviews: 2 }]
 const entries = [{ location_id: 'a', entry_date: '2026-10-15', mtd_washes: 1000, mtd_redemptions: 500, mtd_basic: 10, mtd_good: 10, mtd_better: 15, mtd_best: 15, current_reviews: 12, yesterday_washes: 100, yesterday_redemptions: 50, yesterday_basic: 1, yesterday_good: 1, yesterday_better: 2, yesterday_best: 1 }]
 const source = selectPerformanceSources(logs, entries, [location], range, '2026-10-15')
+const legacyAuthority = () => ({ data: { enabled: false } })
 const Note = component('BudgetSourceNote', { React, ReportInformation: component('ReportInformation', { React }) })
 
 test('Site Performance renders authoritative MTD and a collapsed source explanation, not covered logs', () => {
   const Table = component('SiteMetricTable', { ...kpiTableBindings(), React, useState: React.useState, ...helpers, ...colors, fmtNum,
-    useBudgetPerformance: () => source, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null, fmtDateRange: () => 'October' })
+    useSitePerformanceDvt: legacyAuthority, useBudgetPerformance: () => source, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null, fmtDateRange: () => 'October' })
   const html = renderToStaticMarkup(React.createElement(Table, { data: logs, locations: [location], dateRange: range }))
   assert.match(html, /1,000/)
   assert.doesNotMatch(html, /9,999/)
@@ -37,8 +38,8 @@ test('Site Performance renders authoritative MTD and a collapsed source explanat
 
 test('Monthly Rollup keeps employee logs intact while replacing shop daily and MTD totals', () => {
   let stateIndex = 0
-  const Rollup = component('MonthlyRollup', { React, useState: () => [[logs, ['Fictional employee'], false][stateIndex++], () => {}], useEffect: () => {},
-    ...colors, fmtNum, shopTotals, employeeDeltasByDay, useBudgetPerformance: () => source, BudgetSourceNote: Note })
+  const Rollup = component('MonthlyRollup', { React, useDisplayAuth: () => ({ profile: { id: 'store' } }), useState: () => [[logs, ['Fictional employee'], false][stateIndex++], () => {}], useEffect: () => {},
+    ...colors, fmtNum, shopTotals, employeeDeltasByDay, useSitePerformanceDvt: legacyAuthority, useBudgetPerformance: () => source, BudgetSourceNote: Note })
   const html = renderToStaticMarkup(React.createElement(Rollup, { locationId: 'a', dateStart: range.start, dateEnd: range.end, budgetLocation: location }))
   assert.match(html, /9,999/, 'employee totals remain log based')
   assert.match(html, /1,000/, 'shop MTD comes from the snapshot')
@@ -60,7 +61,7 @@ test('Dashboard MTD shows available scoped revenue, including a valid POS zero',
     revenue: 0, coverage: { days: 1, expected: 2, sources: ['Micrologic daily financial'] },
   }]]) }
   const Table = component('SiteMetricTable', { ...kpiTableBindings(), React, useState: React.useState, ...helpers, ...colors, fmtNum,
-    useBudgetPerformance: () => withRevenue, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null,
+    useSitePerformanceDvt: legacyAuthority, useBudgetPerformance: () => withRevenue, ProvisionalMtd: () => null, BudgetSourceNote: Note, ExportMenu: () => null,
     fmtDateRange: () => 'October', displayMoney: value => '$' + value.toFixed(2) })
   const html = renderToStaticMarkup(React.createElement(Table, { data: logs, locations: sites, dateRange: range, tableId: 'dashboard-mtd' }))
   assert.match(html, /MTD Revenue/)

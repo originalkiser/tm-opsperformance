@@ -1,3 +1,6 @@
+import DrbSoldEligibility from '../components/DrbSoldEligibility'
+import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
+import { summarizeDvtMetric } from '../utils/dvtMetricAuthority'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { confirmPosMtd, currentProvisionalCheckpoints, readPosMtd } from '../utils/posMtd'
 import ReportInformation from '../components/ReportInformation'
@@ -380,15 +383,29 @@ export default function PosImportCenter() {
   }
   const data = authorized && report?.key === reportKey ? report.data : null
   const visibleHistory = data?.history.filter(entry => (!type || entry.kind === type) && (!site || entry.locations.includes(site)))
-  if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
-  const coverage = data ? coverageRows(data, start, end).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
+  const configuredCutover = import.meta.env?.VITE_DVT_IMPORT_CUTOVER
+  const cutover = /^\d{4}-\d{2}-\d{2}$/.test(configuredCutover ?? '') ? configuredCutover : null
+  const officialSites = cutover ? locations.filter(location => !location.exclude_from_reporting) : []
+  const officialRange = cutover ? { start: start > cutover ? start : cutover, end } : null
+  const official = useSitePerformanceDvt(officialSites, officialRange, authorized ? profile.id : null)
+  const officialGaps = official.data?.enabled && officialRange.start <= end ? officialSites.filter(location => {
+    const snapshot = official.data.byId.get(location.id)
+    return ['revenue', 'tw', 'ms'].some(metric => summarizeDvtMetric(snapshot, officialRange, metric).status !== 'complete')
+  }) : []
+  const dvtCutover = official.data?.enabled ? cutover : null
+  const coverage = data ? coverageRows(data, start, end, new Date(), { dvtCutover }).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
+  if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
   return <section aria-label="POS Reports" className="report-toolbar space-y-3">
     <header className="space-y-2">
       <p className="text-sm">Upload daily or MTD financial reports and membership workbooks together.</p>
     </header>
     <section className={panel} aria-labelledby="pos-upload-heading">
       <h2 id="pos-upload-heading" className="text-lg font-bold">Upload workbooks</h2>
+      {cutover && <p className="text-sm">Daily imports include Official DVT, seven Micrologic Sales Commissions workbooks,
+        one combined Unlimited Detailed Report and one DRB Sold Report. Legacy financial imports remain available for historical corrections.</p>}
+      {official.error && <p role="alert">Official DVT coverage could not be verified.</p>}
+      {!!officialGaps.length && <p role="status">Official DVT coverage needs review for {officialGaps.map(location => location.name).join(', ')}.</p>}
       <div className="rounded-lg border border-dashed border-tm-blue p-3 dark:border-tm-teal" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!busy) addFiles(e.dataTransfer.files) }}>
         <label className="grid gap-2 font-semibold">Choose or drop Excel workbooks
           <input className="max-w-full text-sm" accept=".xlsx" type="file" multiple disabled={busy} onChange={e => { addFiles(e.currentTarget.files); e.currentTarget.value = '' }} />
@@ -401,6 +418,7 @@ export default function PosImportCenter() {
           <button type="button" className={control} disabled={busy} onClick={() => setJobs([])}>Clear batch</button>
         </div>
       </>}
+      <DrbSoldEligibility />
       <div className="flex flex-wrap gap-2 text-sm">
         <Link className="underline" to="/daily-pos-import">GSR comparisons and historical reprocessing</Link>
         <Link className="underline" to="/sales-reconciliation">Membership review and legacy reconciliation</Link>
