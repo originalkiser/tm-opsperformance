@@ -1,3 +1,5 @@
+import * as reportLayout from './helpers/reportTableLayoutBindings.js'
+import { orderReportRows } from '../src/utils/reportLayoutSort.js'
 import { kpiTableBindings } from './helpers/kpiTableBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -47,6 +49,7 @@ function reports(data, locations = data.locations, range = dateRange, logs = [])
   const rows = buildBudgetReportRows(data, period.reportingDate)
   let sitePool, budgetPool, siteSource
   const Budget = compile('BudgetTrackingReport', {
+    ...reportLayout, orderReportRows,
     ReportInformation,
     useAuth: () => ({ profile: { role: 'area_manager' } }), completedBudgetReportPeriod,
     useBudgetReport(pool, day) { budgetPool = { pool, day }; return { rows, loading: false, error: '', refresh() {} } },

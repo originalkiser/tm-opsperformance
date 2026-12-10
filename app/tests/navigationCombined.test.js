@@ -82,7 +82,8 @@ test('Import Center tabs and existing budget editor require active Admin access'
       NavLink, BudgetTargetsTable, useOfficialDvtAccess: () => false, OnlineCancellationImport: noop, PosImportCenter, EditAuditLog: noop, NavBar: noop,
       useMemo: callback => callback(), useAuth: () => ({ profile, locations, managerPreview }),
     }, { monthlyBudget: true })
-    assert.equal(center.all(node => node.type === NavLink).length, allowed ? 3 : 0)
+    assert.deepEqual(center.all(node => node.type === NavLink).map(node => node.props.to),
+      allowed ? ['/pos-import-center', '/import-center/online-cancellations', '/import-center/monthly-budget'] : [])
     const budget = center.find(node => node.type === BudgetTargetsTable)
     assert.equal(Boolean(budget), allowed)
     if (allowed) assert.deepEqual(budget.props.locations.map(location => location.id), ['included'])

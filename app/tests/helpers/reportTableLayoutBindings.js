@@ -19,4 +19,4 @@ const bindings = {
 }
 new Function('module', 'exports', ...Object.keys(bindings),
   transformSync(src, { loader: 'jsx', format: 'cjs' }).code)(module, module.exports, ...Object.values(bindings))
-export const { InteractiveReportTable } = module.exports
+export const { InteractiveReportTable, useReportTableLayout, ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset } = module.exports

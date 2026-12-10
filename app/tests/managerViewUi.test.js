@@ -1,4 +1,4 @@
-import { legacyWeeklyPeriods } from './helpers/weeklyDeadlineFixture.js'
+import { addChecklistDays } from '../src/utils/checklistCompliance.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -6,7 +6,7 @@ import {transformSync} from 'esbuild'
 import React from 'react'
 import {locationHelpHarness} from './helpers/locationHelpHarness.js'
 import {checklistTemplates} from '../src/utils/checklistTemplates.js'
-import {checklistPeriod,localChecklistDate,completionStatus,checklistTimestamp} from '../src/utils/checklistRules.js'
+import {checklistPeriod,completionStatus,checklistTimestamp,weeklyPeriodStart} from '../src/utils/checklistRules.js'
 const user={id:'real-admin'},profile={id:'real-admin',role:'admin',is_active:true,name:'Real Admin'},sites=[{id:'a',name:'Fictional A',site_code:'A',timezone:'America/New_York'},{id:'b',name:'Fictional B',site_code:'B',timezone:'America/New_York'}]
 test('display hook reuses Store branches without mutating actual identity or authorized sites',()=>{
  let auth={user,profile,locations:sites,managerPreview:true,previewSiteId:'b'}
@@ -29,9 +29,12 @@ test('Opening template preview renders existing form without creating a database
  const calls=[],template=checklistTemplates[0];const h=locationHelpHarness('pages/ManagerChecklists',{
  useAuth:()=>({user,profile:{...profile,role:'store',location_id:'b'},locations:[sites[1]],managerPreview:true}),
  NavBar:()=>null,Link:()=>null,ChecklistAccessForm:()=>null,ChecklistQrAdmin:()=>null,ChecklistOpenWork:()=>null,ChecklistAdmin:()=>null,
- checklistPeriod,localChecklistDate,completionStatus,checklistTimestamp,
- supabase:{rpc(name,args){if (name === 'checklist_occurrence_status') return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences:[]}};if(name==='checklist_weekly_periods')return {data:legacyWeeklyPeriods(args)};calls.push(name);throw Error('Preview must not create records')},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?[template]:[]}).then(resolve)}}}},
- });await h.flush();const start=h.all(n=>n.type==='button').find(n=>n.props.children==='Start checklist');assert.ok(start);await start.props.onClick();await h.flush()
+ checklistPeriod,localChecklistDate:()=>'2026-12-09',completionStatus,checklistTimestamp,
+ supabase:{rpc(name,args){if (name === 'checklist_occurrence_status') {
+   const period_date=weeklyPeriodStart(args.p_date)
+   return {data:{weekly_periods:[{period_date,period_end:addChecklistDays(period_date,6),previous:false,weekly_timing:null,checklists:{}}],occurrences:[]}}
+  }calls.push(name);throw Error('Preview must not create records')},from(name){return {select(){return this},in(){return this},gte(){return this},lte(){return this},eq(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?[template]:[]}).then(resolve)}}}},
+ });await h.flush();const start=h.all(n=>n.type==='button').find(n=>n.props.children==='Start checklist');assert.ok(start);assert.equal(start.props.disabled,false);await start.props.onClick();await h.flush()
  const form=h.find(n=>n.props?.initial?.preview_only);assert.ok(form);assert.equal(form.props.previewReadOnly,true);assert.deepEqual(form.props.initial.template_snapshot.definition,template.definition);assert.equal(form.props.initial.location_id,'b');assert.deepEqual(calls,[]);h.unmount()
 })
 test('direct Admin routes are unavailable in preview and to Store/retired roles',()=>{
