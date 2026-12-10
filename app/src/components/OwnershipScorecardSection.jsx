@@ -1,3 +1,5 @@
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import TmLoader from './TmLoader'
@@ -182,7 +184,16 @@ function PerformerList({ title, badgeCls, rows, tone, onToggle, expandedId }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
+const scorecardColumns = [
+  { key: 'name', label: 'Site', type: 'text', width: 164, value: row => row.loc.name },
+  { key: 'manager', label: 'Manager', type: 'text', width: 140, value: row => row.existing?.manager_name },
+  ...CATEGORIES.map(category => ({ key: category.key, label: CATEGORY_LABEL[category.key], type: 'number', width: 124,
+    value: row => row.existing?.[category.key] })),
+  { key: 'overall', label: 'Overall', type: 'number', width: 88, value: row => row.existing ? totalScore(row.existing) : null },
+]
+
 export default function OwnershipScorecardSection({ locations, canManage, profile, onSaved }) {
+  const layout = useReportTableLayout('ownership-scorecard', profile?.id, scorecardColumns, { col: 'name', dir: 'asc' })
   const [month, setMonth]     = useState(() => firstOfMonth(todayStr()))
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
@@ -247,24 +258,20 @@ export default function OwnershipScorecardSection({ locations, canManage, profil
             </div>
           )}
 
+          <ReportLayoutReset layout={layout} />
           <div role="region" aria-label="Ownership scorecard" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
-            <table className="report-table text-xs font-brand">
+            <table className="report-table site-resizable-table text-xs font-brand" style={{ width: scorecardColumns.reduce((sum, column) => sum + layout.width(column), canManage ? 64 : 0), minWidth: 0 }}>
+              <ReportLayoutColumns columns={scorecardColumns} layout={layout}>{canManage && <col style={{ width: 64 }} />}</ReportLayoutColumns>
               <thead>
                 <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-                  <th data-report-key className="text-left">Site</th>
-                  <th className="text-left">Manager</th>
-                  {CATEGORIES.map(c => (
-                    <th key={c.key} className="report-number">
-                      {c.lines.map(line => <div key={line}>{line}</div>)}
-                    </th>
-                  ))}
-                  <th className="px-3 py-2 report-number">Overall</th>
+                  {scorecardColumns.map(column => <ReportLayoutHeader key={column.key} column={column} layout={layout}
+                    data-report-key={column.key === 'name' || undefined} className={column.type === 'text' ? 'text-left' : 'report-number'} />)}
                   {canManage && <th className="px-2 py-2" />}
                 </tr>
               </thead>
               <tbody>
-                {locations.map((loc, i) => {
-                  const existing = entries.find(e => e.location_id === loc.id)
+                {orderReportRows(locations.map(loc => ({ loc, existing: entries.find(e => e.location_id === loc.id) })),
+                  scorecardColumns, layout.sort).map(({ loc, existing }, i) => {
                   return (
                     <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                       <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>

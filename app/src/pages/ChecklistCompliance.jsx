@@ -1,3 +1,5 @@
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from '../components/ReportTableLayout'
+import { orderReportRows } from '../utils/reportLayoutSort.js'
 import ReportInformation from '../components/ReportInformation'
 import { fmtDateRange } from '../components/DateSelector'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -14,8 +16,17 @@ import { downloadChecklistComplianceWorkbook } from '../utils/checklistComplianc
 const control = 'block min-h-11 w-full rounded-md border border-slate-300 bg-white p-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const statusClass = { pending: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', not_applicable: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', submitted_on_time: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', completed_late: 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-200', overdue: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200', submitted: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200', draft: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', discarding: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200', missing: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200', future: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
 
+const complianceColumns = [
+  { key: 'name', label: 'Location', type: 'text', width: 260, value: group => group.site.site_code },
+  { key: 'percent', label: 'Compliance', type: 'number', width: 128, value: group => group.summary.percent },
+  { key: 'complete', label: 'Compliant / eligible', type: 'number', width: 144,
+    value: group => group.summary.total ? group.summary.complete : null },
+]
+
 export default function ChecklistCompliance({ embedded = false, dailyEntry = false } = {}) {
   const { user, profile, locations, managerPreview, previewSiteId } = useAuth()
+  const layout = useReportTableLayout(dailyEntry ? 'daily-entry-compliance' : 'checklist-compliance',
+    user?.id || profile?.id, complianceColumns, { col: 'name', dir: 'asc' })
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   let initialDate = ''
   try { initialDate = localChecklistDate(locations[0]?.timezone) } catch { /* A chosen report date is required if location metadata is unavailable. */ }
@@ -157,15 +168,18 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
         </section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="max-w-3xl text-xs text-slate-500 dark:text-tm-dark-muted">{dailyEntry ? 'Expand a site to see Budget Tracker and Ownership Log completion by date.' : 'Open weekly periods awaiting completion are pending until the deadline. Future periods are excluded. Expand a site for details.'}</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <ReportLayoutReset layout={layout} />
             <button disabled={!groups.length} onClick={() => setExpanded(Object.fromEntries(groups.map(group => [group.site.id, true])))} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Expand All</button>
             <button disabled={!Object.values(expanded).some(Boolean)} onClick={() => setExpanded({})} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Collapse All</button>
           </div>
         </div>
         {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No {dailyEntry ? 'daily entry' : 'checklist'} periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
-          <table className="report-table text-left" aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
-            <thead className="bg-tm-navy text-white"><tr><th scope="col" data-report-key>Location</th><th scope="col" className="report-number">Compliance</th><th scope="col" className="report-number">Compliant /<br /> eligible</th></tr></thead>
-            <tbody>{groups.map(group => <Fragment key={group.site.id}>
+          <table className="report-table site-resizable-table text-left" style={{ width: complianceColumns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }} aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
+            <ReportLayoutColumns columns={complianceColumns} layout={layout} />
+            <thead className="bg-tm-navy text-white"><tr>{complianceColumns.map(column => <ReportLayoutHeader key={column.key}
+              column={column} layout={layout} data-report-key={column.key === 'name' || undefined} className={column.key === 'name' ? 'text-left' : 'report-number'} />)}</tr></thead>
+            <tbody>{orderReportRows(groups, complianceColumns, layout.sort).map(group => <Fragment key={group.site.id}>
               <tr className="border-t border-slate-200 dark:border-tm-dark-border" data-location-summary={group.site.id}>
                 <th scope="row" data-report-key>
                   <button aria-expanded={!!expanded[group.site.id]} aria-controls={`periods-${group.site.id}`} onClick={() => setExpanded(value => ({ ...value, [group.site.id]: !value[group.site.id] }))} className="flex w-full items-start gap-1.5 text-left">

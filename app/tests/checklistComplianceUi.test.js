@@ -1,3 +1,4 @@
+import { orderReportRows } from '../src/utils/reportLayoutSort.js'
 import { Fragment } from 'react'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -14,6 +15,8 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     constructor(...args) { super(...(args.length ? args : [now])) }
   }
   const h = locationHelpHarness('pages/ChecklistCompliance', {
+    ReportLayoutColumns: () => null, ReportLayoutHeader: () => null, ReportLayoutReset: () => null,
+    useReportTableLayout: (_key, _user, _columns, sort) => ({ sort, width: () => 112 }), orderReportRows,
     ReportInformation: ({ children }) => children, fmtDateRange: (start, end) => `${start} – ${end}`,
     ...compliance, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
     fetchChecklistCompliance: async (_client, range) => { calls.push(range); if (slow) return new Promise((resolve, reject) => pending.push({ resolve, reject })); if (fail) throw new Error('Report unavailable'); return payload || snapshot() },

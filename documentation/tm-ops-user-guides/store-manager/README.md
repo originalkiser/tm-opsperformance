@@ -128,3 +128,5 @@ Official DVT supplies completed site performance. Continue to enter cash and car
 ### Cancellations
 
 Open **Reports → Cancellations** and choose a date range. Select a column heading to sort. Use the column-edge resize handle to adjust a width and Reset Layout to restore defaults. Use the reason filter to narrow individual details and select Export for the available formats. Service requests are highlighted in red. Average and median tenure use requests with a known tenure. Missing coverage is shown separately from a verified zero. These are online requests, separate from completed membership cancellations used in official reporting.
+
+Where Checklist Compliance or Daily Entry compliance is available, select a heading to change sort direction, resize columns at the header edge, or use **Reset Layout** to restore the default. Expanded details stay with their location.
