@@ -1,3 +1,5 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { viewFetch } from '../utils/managerViewPolicy'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import {
@@ -513,8 +515,9 @@ function DetailBlock({ label, children }) {
 export default function DowntimeSection({ logs = [], locations = [], dark, isAdmin = false, onRefresh }) {
   const [groupBy,    setGroupBy]    = useState('day')
   const [metric,     setMetric]     = useState('count')
-  const [sortCol,    setSortCol]    = useState('started_at')
-  const [sortDir,    setSortDir]    = useState('desc')
+  const { user, profile } = useDisplayAuth()
+  const layout = useReportTableLayout('downtime-events', user?.id || profile?.id, ALL_COLS, { col: 'started', dir: 'desc' })
+  const { col: sortCol, dir: sortDir } = layout.sort
   const [typeFilter, setTypeFilter] = useState('all')
   const [scopeFilter,setScopeFilter]= useState('all')
   const [hiddenCols, setHiddenCols] = useState(loadHiddenCols)
@@ -596,24 +599,27 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
   }, [filtered, groupBy, metric, locMap, locById, globalHours])
 
   const tableRows = useMemo(() => {
-    const copy = [...filtered]
-    copy.sort((a, b) => {
-      const colToField = { date: 'started_at', location: 'location_id', scope: 'scope', type: 'downtime_type', reason: 'reason', details: 'details', started: 'started_at', ended: 'ended_at', duration: null, status: 'status', jotform: 'jotform_status', resolution: 'resolution_notes', ca_needed: 'corrective_action_needed', ca: 'corrective_action', multi_day: null, site_email: 'site_email' }
-      const field = colToField[sortCol] || sortCol
-      const va = a[field] ?? '', vb = b[field] ?? ''
-      if (va < vb) return sortDir === 'asc' ? -1 : 1
-      if (va > vb) return sortDir === 'asc' ? 1  : -1
-      return 0
+    const fields = { date: 'started_at', scope: 'scope', type: 'downtime_type', reason: 'reason', details: 'details',
+      started: 'started_at', ended: 'ended_at', status: 'status', jotform: 'jotform_status', resolution: 'resolution_notes',
+      ca_needed: 'corrective_action_needed', ca: 'corrective_action', site_email: 'site_email' }
+    const value = row => {
+      if (sortCol === 'location') return locMap[row.location_id] ?? null
+      if (sortCol === 'duration') return row.started_at && row.ended_at ? durationMsFor(row) : null
+      if (sortCol === 'multi_day') return row.started_at && row.ended_at
+        ? Number(new Date(row.started_at).toDateString() !== new Date(row.ended_at).toDateString()) : null
+      if (['date', 'started', 'ended'].includes(sortCol)) {
+        const timestamp = Date.parse(row[fields[sortCol]])
+        return Number.isFinite(timestamp) ? timestamp : null
+      }
+      return row[fields[sortCol]] ?? null
+    }
+    return [...filtered].sort((a, b) => {
+      const av = value(a), bv = value(b)
+      if (av === null || bv === null) return av === bv ? 0 : av === null ? 1 : -1
+      const result = typeof av === 'string' ? av.localeCompare(bv, undefined, { numeric: true }) : Number(av) - Number(bv)
+      return sortDir === 'asc' ? result : -result
     })
-    return copy
-  }, [filtered, sortCol, sortDir])
-
-  const sortBy = col => {
-    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
-    else { setSortCol(col); setSortDir('desc') }
-  }
-
-  const SortIcon = ({ col }) => sortCol !== col ? null : <span aria-hidden="true" className="ml-1 opacity-60">{sortDir === 'asc' ? '▲' : '▼'}</span>
+  }, [filtered, sortCol, sortDir, locMap, locById, globalHours])
 
   const gridColor = dark ? '#2a3448' : '#e5e7eb'
   const axisColor = dark ? '#8899bb' : '#6b7280'
@@ -790,6 +796,7 @@ If it was already entered there by hand, this will create a duplicate.`)) return
             )}
           </div>
 
+          <ReportLayoutReset layout={layout} />
           {/* Export */}
           <ExportMenu items={[
             { label: 'Excel — table data', run: () => exportDowntimeXlsx({ logs: filtered, locMap, locById, globalHours, visibleColKeys, filename: 'downtime_report' }) },
@@ -807,20 +814,15 @@ If it was already entered there by hand, this will create a duplicate.`)) return
 
       {/* Table */}
       <div role="region" aria-label="Downtime events" tabIndex={0} className="report-table-scroll rounded-xl border border-gray-200 dark:border-tm-dark-border">
-        <table className="report-table text-xs font-brand">
+        <table className="report-table site-resizable-table text-xs font-brand" style={{ width: visibleCols.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+          <ReportLayoutColumns columns={visibleCols} layout={layout} />
           <thead>
             <tr className="bg-tm-blue dark:bg-tm-navy text-white">
               {visibleCols.map(col => (
-                <th
-                  key={col.key}
-                  scope="col"
+                <ReportLayoutHeader key={col.key} column={col} layout={layout}
                   data-report-key={col.key === 'location' || undefined}
                   data-report-number={col.key === 'duration' || undefined}
-                  aria-sort={sortCol === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  className="px-3 py-2 text-left font-semibold tracking-wide whitespace-nowrap select-none cursor-pointer hover:text-tm-teal"
-                >
-                  <button type="button" className="w-full" onClick={() => sortBy(col.key)}>{col.label}<SortIcon col={col.key} /></button>
-                </th>
+                  className="px-3 py-2 text-left font-semibold tracking-wide select-none hover:text-tm-teal" />
               ))}
             </tr>
           </thead>
@@ -832,7 +834,7 @@ If it was already entered there by hand, this will create a duplicate.`)) return
                 className={`border-t border-gray-100 dark:border-tm-dark-border cursor-pointer transition-colors hover:bg-tm-sky/10 dark:hover:bg-tm-teal/5 ${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}`}
               >
                 {visibleCols.map(col => (
-                  <td key={col.key} data-report-key={col.key === 'location' || undefined}
+                  <td key={col.key} data-column={col.key} data-report-key={col.key === 'location' || undefined}
                     data-report-number={col.key === 'duration' || undefined}
                     className="report-detail text-gray-700 dark:text-tm-dark-text align-top">
                     {getCellVal(row, col.key)}

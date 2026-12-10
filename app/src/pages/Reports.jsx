@@ -36,7 +36,7 @@ const todayStr = () => {
 // ── Sidebar items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
-  { id: 'online_cancellations', label: 'Online Cancellations', filterNeeds: { date: 'range' } },
+  { id: 'online_cancellations', label: 'Cancellations', filterNeeds: { date: 'range' } },
   {
     id:    'network',
     label: 'Network Day View',
@@ -160,7 +160,7 @@ export const reportSections = [
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
   { id: 'downtime', label: 'Downtime', views: ['downtime'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
-  { id: 'online_cancellations', label: 'Membership', views: ['online_cancellations'] },
+  { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
   { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
 

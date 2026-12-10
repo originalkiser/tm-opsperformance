@@ -22,7 +22,7 @@ import ExportMenu from './ExportMenu'
 import { combineSitePerformanceDvtMetrics, completedDvtRange, dvtMetricCoverage, sitePerformanceDvtGoal, sitePerformanceDvtKeys, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
-function ColumnResizeHandle({ column, width, preview, save }) {
+export function ColumnResizeHandle({ column, width, preview, save }) {
   const drag = useRef(null)
   const resize = event => clampColumnWidth(drag.current.width + event.clientX - drag.current.x)
   const fit = event => {
@@ -34,7 +34,7 @@ function ColumnResizeHandle({ column, width, preview, save }) {
     table.parentElement.appendChild(probe)
     for (const row of table.rows) {
       const cell = row.cells[header.cellIndex]
-      if (cell?.dataset.column !== column.key) continue
+      if (!cell || cell.colSpan !== 1 || (cell.dataset.column && cell.dataset.column !== column.key)) continue
       const style = getComputedStyle(cell)
       probe.style.font = style.font
       probe.textContent = cell.textContent.trim()
