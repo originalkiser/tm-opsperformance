@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import TmLoader from './TmLoader'
@@ -43,20 +44,14 @@ export default function EditAuditLog({ locations, refreshKey }) {
   if (!rows.length) return <div className="text-xs text-gray-400 dark:text-tm-dark-muted py-6 text-center">No edits recorded yet.</div>
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-      <table className="w-full text-xs font-brand border-collapse">
-        <thead>
-          <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-            <th className="px-3 py-2 text-left">Site</th>
-            <th className="px-3 py-2 text-left">Table</th>
-            <th className="px-3 py-2 text-left">What Changed</th>
-            <th className="px-3 py-2 text-left">Changed By</th>
-            <th className="px-3 py-2 text-left">When</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.id} className={`${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'} ${isMidMonthEdit(r) ? 'border-l-2 border-amber-400' : ''}`}>
+    <InteractiveReportTable id="edit-audit-history" label="Edit audit history" className="text-left text-sm" defaultSort={{ col: 'when', dir: 'desc' }} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+      columns={[
+      { key: 'location', label: 'Site', type: 'text', value: row => locName(row.location_id) },
+      { key: 'table', label: 'Table', type: 'text', value: row => auditTableLabel(row.table_name) },
+      { key: 'summary', label: 'What Changed', type: 'text', width: 280, value: row => row.summary },
+      { key: 'author', label: 'Changed By', type: 'text', value: row => row.changed_by_name },
+      { key: 'when', label: 'When', type: 'number', value: row => Date.parse(row.changed_at) },
+    ]} rows={rows} renderRow={(r, i) => <tr key={r.id} className={`${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'} ${isMidMonthEdit(r) ? 'border-l-2 border-amber-400' : ''}`}>
               <td className="px-3 py-2 font-semibold text-tm-blue dark:text-tm-teal whitespace-nowrap">{locName(r.location_id)}</td>
               <td className="px-3 py-2 text-gray-500 dark:text-tm-dark-muted whitespace-nowrap">{auditTableLabel(r.table_name)}</td>
               <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text max-w-[360px]">
@@ -67,10 +62,6 @@ export default function EditAuditLog({ locations, refreshKey }) {
               </td>
               <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text whitespace-nowrap">{r.changed_by_name || 'Unknown'}</td>
               <td className="px-3 py-2 text-gray-500 dark:text-tm-dark-muted whitespace-nowrap">{fmtWhen(r.changed_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </tr>} />
   )
 }

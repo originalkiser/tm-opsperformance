@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import PosMembershipImport from '../components/PosMembershipImport'
 import { useEffect, useRef, useState } from 'react'
@@ -20,16 +21,28 @@ async function rpc(action, payload = {}) {
   return data
 }
 function Comparison({ rows, employee = false, sites }) {
-  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="text-left font-semibold py-2">{employee ? 'Employee comparison' : 'Location comparison'}</caption>
-    <thead><tr>{['Location', ...(employee ? ['Employee'] : []), 'Manager-reported sales', 'Gross Membership Sales', 'Verified Commission-Eligible Sales', 'Excluded Sales', 'Unresolved Sales', 'Unresolved Employee Attribution'].map(h => <th className="p-2 border-b" key={h}>{h}</th>)}</tr></thead>
-    <tbody>{rows.map(r => <tr key={r.key || r.locationId}><td className="p-2 border-b">{sites.find(s => s.id === r.locationId)?.name || r.name}</td>{employee && <td className="p-2 border-b">{r.name}{!r.employeeId && <span className="block text-xs">No approved UUID link to POS</span>}</td>}{['reported','gross','eligible','excluded','unresolved','unresolvedAttribution'].map(k => <td key={k} className="p-2 border-b tabular-nums">{r[k] ?? '—'}</td>)}</tr>)}</tbody>
-  </table></div>
+  return <InteractiveReportTable id={employee ? 'reconciliation-employee' : 'reconciliation-location'}
+      label={employee ? 'Employee comparison' : 'Location comparison'} caption={employee ? 'Employee comparison' : 'Location comparison'} className="text-left text-sm"
+      columns={[
+      { key: 'location', label: 'Location', type: 'text', value: row => sites.find(site => site.id === row.locationId)?.name || row.name },
+      ...(employee ? [{ key: 'employee', label: 'Employee', type: 'text', value: row => row.name }] : []),
+      ...[
+        ['reported', 'Manager-reported sales'], ['gross', 'Gross Membership Sales'],
+        ['eligible', 'Verified Commission-Eligible Sales'], ['excluded', 'Excluded Sales'],
+        ['unresolved', 'Unresolved Sales'], ['unresolvedAttribution', 'Unresolved Employee Attribution'],
+      ].map(([key, label]) => ({ key, label, type: 'number', value: row => row[key] })),
+    ]} rows={rows} renderRow={r => <tr key={r.key || r.locationId}><td className="p-2 border-b">{sites.find(s => s.id === r.locationId)?.name || r.name}</td>{employee && <td className="p-2 border-b">{r.name}{!r.employeeId && <span className="block text-xs">No approved UUID link to POS</span>}</td>}{['reported','gross','eligible','excluded','unresolved','unresolvedAttribution'].map(k => <td key={k} className="p-2 border-b tabular-nums">{r[k] ?? '—'}</td>)}</tr>} />
 }
 function SaleDetails({ sale }) {
   return <div className="space-y-3 p-3">
     <p>{sale.log_date} · {sale.item} · {sale.employee_name || 'Awaiting employee match'} · {saleBucket(sale)}</p>
     <p>{sale.identifier_classification} · employee key {sale.employee_key || 'unresolved'} · {sale.review_complete ? 'Review Complete' : 'Pending reporting-period review confirmation'}</p>
-    <div className="overflow-x-auto"><table className="text-sm"><thead><tr>{['Original employee identifier','Classification','Exported commission'].map(s=><th className="p-2 text-left" key={s}>{s}</th>)}</tr></thead><tbody>{sale.observations.map(o=><tr key={o.id}><td className="p-2">{o.employee_identifier || 'Missing'}</td><td className="p-2">{o.identifier_classification || sale.identifier_classification}{shortenedIdentifier(o.employee_identifier) && ' — Sara-excluded'}</td><td className="p-2">{o.commission}</td></tr>)}</tbody></table></div>
+    <InteractiveReportTable id="reconciliation-observations" label="Commission observations" className="text-left text-sm"
+      columns={[
+      { key: 'identifier', label: 'Original employee identifier', type: 'text', value: row => row.employee_identifier },
+      { key: 'classification', label: 'Classification', type: 'text', value: row => row.identifier_classification || sale.identifier_classification },
+      { key: 'commission', label: 'Exported commission', type: 'number', value: row => row.commission },
+    ]} rows={sale.observations} renderRow={o => <tr key={o.id}><td className="p-2">{o.employee_identifier || 'Missing'}</td><td className="p-2">{o.identifier_classification || sale.identifier_classification}{shortenedIdentifier(o.employee_identifier) && ' — Sara-excluded'}</td><td className="p-2">{o.commission}</td></tr>} />
   </div>
 }
 function PeriodReview({ batch, busy, onComplete }) {

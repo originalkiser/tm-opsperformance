@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import OwnershipWashGoals from './OwnershipWashGoals'
 import { ownershipBusinessDate } from '../utils/ownershipBusinessDate'
 import { useState, useEffect, useMemo } from 'react'
@@ -93,6 +94,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   }, [selectedLocId, businessDate, refresh])
 
   const siteEntries = entries.filter(e => e.location_id === selectedLocId)
+  const priorPosts = siteEntries.filter(entry => entry.log_date !== businessDate)
   const todayEntry = siteEntries.find(e => e.log_date === businessDate)
   const editingEntry = siteEntries.find(e => e.log_date === editingDate)
   const isEditingToday = editingDate === businessDate
@@ -224,24 +226,18 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
         {loading ? (
           <div className="flex justify-center py-8"><TmLoader size={56} /></div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-tm-dark-border">
-            <table className="w-full text-xs font-brand border-collapse">
-              <thead>
-                <tr className="bg-tm-blue dark:bg-tm-navy text-white">
-                  <th className="px-3 py-2 text-left">Date</th>
-                  <th className="px-3 py-2 text-center">Yesterday Conv %</th>
-                  <th className="px-3 py-2 text-left">Biggest Challenge</th>
-                  <th className="px-3 py-2 text-left">What You Did</th>
-                  <th className="px-3 py-2 text-left">Plan</th>
-                  <th className="px-3 py-2 text-left">Daily goal action / historical notes</th>
-                  <th className="px-3 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {siteEntries.filter(e => e.log_date !== businessDate).map((e, i) => {
-                  const editable = daysAgo(e.log_date, businessDate) <= EDIT_WINDOW_DAYS
-                  return (
-                    <tr key={e.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
+          <InteractiveReportTable id="ownership-post-history" label="Recent Ownership Posts" className="text-left text-sm" actionColumn defaultSort={{ col: 'date', dir: 'desc' }} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
+            footer={!priorPosts.length && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-tm-dark-muted">No prior posts yet.</td></tr>}
+      columns={[
+      { key: 'date', label: 'Date', type: 'number', value: entry => Date.parse(entry.log_date) },
+      { key: 'conversion', label: 'Yesterday Conv %', type: 'number', value: entry => entry.yesterday_conversion_pct },
+      { key: 'challenge', label: 'Biggest Challenge', type: 'text', value: entry => entry.biggest_challenge },
+      { key: 'actions-taken', label: 'What You Did', type: 'text', value: entry => entry.what_you_did },
+      { key: 'plan', label: 'Plan', type: 'text', value: entry => entry.plan_for_today },
+      { key: 'goal', label: 'Daily goal action / historical notes', type: 'text', width: 224, value: entry => entry.goal_action_today || entry.comments },
+    ]} rows={priorPosts} renderRow={(e, i) => {
+      const editable = daysAgo(e.log_date, businessDate) <= EDIT_WINDOW_DAYS
+      return <tr key={e.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                       <td className="px-3 py-2 text-gray-700 dark:text-tm-dark-text whitespace-nowrap">{fmtDate(e.log_date)}</td>
                       <td className="px-3 py-2 text-center text-gray-700 dark:text-tm-dark-text">{e.yesterday_conversion_pct != null ? `${e.yesterday_conversion_pct}%` : '—'}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[200px] truncate" title={e.biggest_challenge}>{e.biggest_challenge || '—'}</td>
@@ -256,14 +252,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
                         )}
                       </td>
                     </tr>
-                  )
-                })}
-                {siteEntries.filter(e => e.log_date !== businessDate).length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-tm-dark-muted">No prior posts yet.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+    }} />
         )}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './helpers/reportTableLayoutBindings.js'
 import { kpiTableBindings } from './helpers/kpiTableBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -38,7 +39,7 @@ test('Site Performance renders authoritative MTD and a collapsed source explanat
 
 test('Monthly Rollup keeps employee logs intact while replacing shop daily and MTD totals', () => {
   let stateIndex = 0
-  const Rollup = component('MonthlyRollup', { React, useDisplayAuth: () => ({ profile: { id: 'store' } }), useState: () => [[logs, ['Fictional employee'], false][stateIndex++], () => {}], useEffect: () => {},
+  const Rollup = component('MonthlyRollup', { InteractiveReportTable, React, useDisplayAuth: () => ({ profile: { id: 'store' } }), useState: () => [[logs, ['Fictional employee'], false][stateIndex++], () => {}], useEffect: () => {},
     ...colors, fmtNum, shopTotals, employeeDeltasByDay, useSitePerformanceDvt: legacyAuthority, useBudgetPerformance: () => source, BudgetSourceNote: Note })
   const html = renderToStaticMarkup(React.createElement(Rollup, { locationId: 'a', dateStart: range.start, dateEnd: range.end, budgetLocation: location }))
   assert.match(html, /9,999/, 'employee totals remain log based')

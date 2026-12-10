@@ -1,3 +1,5 @@
+import { InteractiveReportTable } from './helpers/reportTableLayoutBindings.js'
+import { renderToStaticMarkup } from 'react-dom/server'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildEmployeePerformance } from '../src/utils/employeePerformance.js'
@@ -102,7 +104,7 @@ test('proposal reads paginate below server cap and never hide read failures', as
   await assert.rejects(readMappings(paged([{ error: new Error('offline') }]).client, ['a']), /offline/)
 })
 
-const textOf = node => typeof node === 'string' ? node : Array.isArray(node) ? node.map(textOf).join('') : node?.props ? textOf(node.props.children) : ''
+const textOf = node => node?.type === InteractiveReportTable ? textOf(InteractiveReportTable(node.props)) : typeof node === 'string' ? node : Array.isArray(node) ? node.map(textOf).join('') : node?.props ? textOf(node.props.children) : ''
 function ui(isAdmin = false, extra = {}) {
   const actions = []
   const globals = { supabase: {}, loadMappingHistory: async () => ({ logs: data, mappings: [mapping('Cam', 'one', { id: 'm', version: 1, status: 'proposed' })] }),
@@ -117,7 +119,7 @@ test('Store sees historical counts and proposal controls but no Admin decisions'
   const buttons = h.all(n => n.type === 'button').map(textOf)
   assert.ok(buttons.includes('Propose date-scoped mapping'))
   for (const adminAction of ['Approve', 'Reject', 'Lock', 'Correct']) assert.ok(!buttons.includes(adminAction))
-  assert.match(textOf(h.render()), /Membership sales/)
+  assert.match(renderToStaticMarkup(h.find(node => node.type === InteractiveReportTable)), /Membership sales/)
 })
 test('proposal uses no automatic target, defaults through last activity, and cancel never writes', async () => {
   const { h, actions } = ui(); await h.flush()

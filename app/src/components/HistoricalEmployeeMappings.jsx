@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import EmployeeConsolidation, { EmployeeConsolidationHistory } from './EmployeeConsolidation'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -75,9 +76,15 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
       </div>
       {consolidating&&<EmployeeConsolidation locationId={locationId} roster={state.roster} initialNames={selectedNames}
         history={state.logs} onClose={()=>setConsolidating(false)} onSaved={()=>{setConsolidating(false);reload()}}/>}
-      <div className="overflow-x-auto"><table className="w-full text-sm text-left"><caption className="sr-only">Historical recorded names at this location</caption>
-        <thead><tr>{['Select', 'Original recorded name', 'Log appearances', 'Membership sales', 'Most recent date', 'Mapping status / dates', 'Action'].map(title => <th key={title} className="p-2">{title}</th>)}</tr></thead>
-        <tbody>{visibleAliases.map(alias => {
+      <InteractiveReportTable id="historical-employee-mappings" label="Historical recorded names at this location" className="text-left text-sm" actionColumn defaultSort={{ col: 'original', dir: 'asc' }}
+      columns={[
+      { key: 'select', label: 'Select', sortable: false, width: 72 },
+      { key: 'name', label: 'Original recorded name', type: 'text', value: alias => alias.original_name },
+      { key: 'appearances', label: 'Log appearances', type: 'number', value: alias => alias.appearances },
+      { key: 'sales', label: 'Membership sales', type: 'number', value: alias => total(alias.memberships) },
+      { key: 'date', label: 'Most recent date', type: 'number', value: alias => Date.parse(alias.last_date) },
+      { key: 'mapping', label: 'Mapping status / dates', type: 'number', width: 250, value: alias => alias.appearances ? alias.covered / alias.appearances : null },
+    ]} rows={visibleAliases} renderRow={alias => {
           const mappings = filter === 'approved' ? alias.approved :
             filter === 'review' && alias.appearances === alias.covered
               ? alias.mappings.filter(mapping => mapping.status === 'proposed') : alias.mappings
@@ -108,8 +115,7 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
             </div>)}</td>
             <td className="p-2"><button className={control} disabled={busy} onClick={() => open(alias.original_name, null, 'propose', alias.last_date)}>Propose date-scoped mapping</button></td>
           </tr>
-        })}</tbody>
-      </table></div>
+        }} />
       {!visibleAliases.length && <p role="status">
         {filter === 'review' ? 'No history needs review.' : filter === 'approved' ? 'No approved mappings at this location.' : 'No named historical activity or mapping records at this location.'}
       </p>}

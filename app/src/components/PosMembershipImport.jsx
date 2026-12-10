@@ -1,3 +1,4 @@
+import { InteractiveReportTable } from './ReportTableLayout'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import PosProductReview from './PosProductReview'
 import { useState } from 'react'
@@ -109,12 +110,17 @@ export default function PosMembershipImport(){
    <p>Commission coverage · Site {parsed.commissions.site} · {parsed.start} through {parsed.end}. Quantities apply to the full period.</p>
    {commissionFilterNotes(parsed.commissionFilters).map(note => <p key={note} role="status">{note}</p>)}
    <p>Employee aliases must cover the entire period. Counts with an unknown tier can earn sales credit and are excluded from P-Mix. Unverified products or identities remain uncredited.</p>
-   <div role="region" aria-label="Commission workbook preview" tabIndex={0} className="report-table-scroll"><table className="report-table text-sm text-left">
-    <thead><tr>{['Username','Gross signups','Refunds','Net signups','Eligible products','Credited','Unknown tier','Unresolved product','Excluded'].map((label,i)=><th key={label} scope="col" data-report-key={i===0||undefined} data-report-number={i>0||undefined}>{label}</th>)}</tr></thead>
-    <tbody>{commissionReview.users.map(user=><tr key={user.username} className="border-t">
+   <InteractiveReportTable id="commission-workbook-preview" label="Commission workbook preview" className="text-left text-sm"
+      columns={[
+      { key: 'username', label: 'Username', type: 'text', value: user => user.username },
+      { key: 'gross', label: 'Gross signups', type: 'number', value: user => user.gross ?? user.reported },
+      { key: 'refunds', label: 'Refunds', type: 'number', value: user => user.refunds ?? 0 },
+      ...[['reported', 'Net signups'], ['eligible', 'Eligible products'], ['credited', 'Credited'],
+        ['unknown_tier', 'Unknown tier'], ['unknown_product', 'Unresolved product'], ['excluded', 'Excluded']]
+        .map(([key, label]) => ({ key, label, type: 'number', value: user => user[key] })),
+    ]} rows={commissionReview.users} renderRow={user => <tr key={user.username} className="border-t">
      {[user.username,user.gross ?? user.reported,user.refunds ?? 0,user.reported,user.eligible,user.credited,user.unknown_tier,user.unknown_product,user.excluded].map((value,i)=><td key={i} data-report-key={i===0||undefined} data-report-number={i>0||undefined}>{value}</td>)}
-    </tr>)}</tbody>
-   </table></div>
+    </tr>} />
    {commissionReview.replaces&&<p role="status">Saving replaces the previous report for this start date. Prior imports remain in history.</p>}
    {commissionReview.repeat ? <p>Commission report already imported.</p> :
     <button className={control} type="button" disabled={busy} onClick={()=>{if(window.confirm(commissionReview.replaces ? 'Replace the previous commission report with this reviewed scope?' : 'Save the reviewed commission report scope?'))run(saveCommissions)}}>Save reviewed commission report</button>}

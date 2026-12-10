@@ -1,5 +1,5 @@
 import { useDisplayAuth } from '../contexts/AuthContext'
-import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { InteractiveReportTable, ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { viewFetch } from '../utils/managerViewPolicy'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import {
@@ -863,22 +863,15 @@ If it was already entered there by hand, this will create a duplicate.`)) return
           </button>
 
           {showDeleted && (
-            <div role="region" aria-label="Deleted downtime events" tabIndex={0} className="report-table-scroll mt-2 rounded-xl border border-dashed border-red-200 dark:border-red-900">
-              <table className="report-table font-brand">
-                <thead>
-                  <tr className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400">
-                    <th className="px-3 py-2 text-left font-semibold">Location</th>
-                    <th className="px-3 py-2 text-left font-semibold">Date</th>
-                    <th className="px-3 py-2 text-left font-semibold">Type</th>
-                    <th className="px-3 py-2 text-left font-semibold">Reason</th>
-                    <th className="px-3 py-2 text-left font-semibold">Deleted</th>
-                    <th className="px-3 py-2 text-left font-semibold">Expires</th>
-                    <th className="px-3 py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {deletedLogs.map((r, i) => (
-                    <tr key={r.id} className={`border-t border-red-100 dark:border-red-900/30 ${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-red-50/30 dark:bg-red-900/10'}`}>
+            <InteractiveReportTable id="downtime-deleted" label="Deleted downtime events" className="text-left text-sm" actionColumn defaultSort={{ col: 'deleted', dir: 'desc' }} headerClass="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400"
+      columns={[
+      { key: 'location', label: 'Location', type: 'text', value: event => locMap[event.location_id] },
+      { key: 'date', label: 'Date', type: 'number', value: event => Date.parse(event.started_at) },
+      { key: 'type', label: 'Type', type: 'text', value: event => event.downtime_type },
+      { key: 'reason', label: 'Reason', type: 'text', value: event => event.reason },
+      { key: 'deleted', label: 'Deleted', type: 'number', value: event => Date.parse(event.deleted_at) },
+      { key: 'expires', label: 'Expires', type: 'number', value: event => Date.parse(event.expires_at) },
+    ]} rows={deletedLogs} renderRow={(r, i) => <tr key={r.id} className={`border-t border-red-100 dark:border-red-900/30 ${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-red-50/30 dark:bg-red-900/10'}`}>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{locMap[r.location_id] || '—'}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{fmtDate(r.started_at)}</td>
                       <td className="px-3 py-2"><TypeTag type={r.downtime_type} /></td>
@@ -893,11 +886,7 @@ If it was already entered there by hand, this will create a duplicate.`)) return
                           </button>
                         )}
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    </tr>} />
           )}
         </div>
       )}

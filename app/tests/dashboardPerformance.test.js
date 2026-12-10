@@ -69,7 +69,7 @@ test('shared daily table lists unreported company sites, timestamps, thresholds,
  assert.match(html,/Fictional West/);assert.match(html,/No Update Yet/);assert.match(html,/Last Updated/)
  assert.match(html,/2026-10-16/);assert.match(html,/2026-10-15/)
  assert.match(html,/bg-yellow-100/,'site-specific conversion threshold applied')
- assert.match(html,/overflow-x-auto/);assert.match(html,/min-w-\[800px\]/)
+ assert.match(html,/overflow-x-auto/);assert.match(html,/site-resizable-table/);assert.match(html,/Resize Location/)
  assert.match(html,/aria-sort="descending"/);assert.match(html,/<button[^>]*>Location/)
  assert.match(html,/Provisional subtotal/)
 })

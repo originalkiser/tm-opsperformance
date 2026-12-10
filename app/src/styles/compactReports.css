@@ -145,7 +145,8 @@
   table-layout: fixed;
 }
 
-.site-resizable-table :is(th, td)[data-column] {
+.site-resizable-table :is(th, td)[data-column],
+.interactive-report-table :is(th, td) {
   max-inline-size: none;
   overflow-wrap: anywhere;
   white-space: normal;
@@ -166,4 +167,14 @@
 
 .site-column-resize:is(:hover, :focus-visible, :active) {
   background: color-mix(in srgb, currentColor 26%, transparent);
+}
+
+@media (pointer: coarse) {
+  .site-resizable-table thead th {
+    padding-inline-end: 24px;
+  }
+
+  .site-column-resize {
+    width: 22px;
+  }
 }
