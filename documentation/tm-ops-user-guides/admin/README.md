@@ -207,3 +207,8 @@ different review content. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.
 Individual review details are kept for 90 days. Historical ratings and counts
 remain in the published reporting snapshots.
+
+
+### Online Cancellation Requests
+
+Open **Import Center → Online Cancellation Requests** with an active Admin account. Choose the original CSV, preview its dates and location codes, and select the locations and dates actually covered by the source. Confirm coverage only after checking days without requests against the original export. Review existing ticket changes and enter a correction reason before saving. The same export and scope can be uploaded again without duplicating requests.

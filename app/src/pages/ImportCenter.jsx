@@ -7,14 +7,16 @@ import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useOfficialDvtAccess from '../hooks/useOfficialDvtAccess'
 import OfficialDvtImport from './OfficialDvtImport'
 import PosImportCenter from './PosImportCenter'
+import OnlineCancellationImport from './OnlineCancellationImport'
 
 const tabs = [
   { to: '/pos-import-center', label: 'POS Reports' },
   { to: '/import-center/official-dvt', label: 'Official DVT' },
+  { to: '/import-center/online-cancellations', label: 'Online Cancellation Requests' },
   { to: '/import-center/monthly-budget', label: 'Monthly Budget & Goals' },
 ]
 
-export default function ImportCenter({ monthlyBudget = false, officialDvt = false } = {}) {
+export default function ImportCenter({ monthlyBudget = false, officialDvt = false, onlineCancellations = false } = {}) {
   const { profile, locations, managerPreview } = useAuth()
   const authorized = profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview
   const dvtAccess = useOfficialDvtAccess(authorized ? profile.id : null)
@@ -32,7 +34,7 @@ export default function ImportCenter({ monthlyBudget = false, officialDvt = fals
             {label}
           </NavLink>)}
         </nav>
-        {officialDvt ? (dvtAccess ? <OfficialDvtImport /> : <p role="status">Official DVT requires Super Admin access.</p>) : monthlyBudget ? <>
+        {onlineCancellations ? <OnlineCancellationImport locations={locations} accountId={profile.id} /> : officialDvt ? (dvtAccess ? <OfficialDvtImport /> : <p role="status">Official DVT requires Super Admin access.</p>) : monthlyBudget ? <>
           <section aria-label="Monthly Budget & Goals" className="rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
             <BudgetTargetsTable locations={budgetLocations} profile={profile} onSaved={() => setAuditRefresh(previous => previous + 1)} />
           </section>
