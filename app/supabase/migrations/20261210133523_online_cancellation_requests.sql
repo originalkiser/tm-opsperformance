@@ -178,7 +178,10 @@ begin
   select count(*), coalesce(jsonb_agg(jsonb_build_object(
     'ticket', old.ticket_id, 'prior_reason', old.cancellation_reason, 'next_reason', r->>'cancellation_reason',
     'prior_date', old.cancellation_request_date, 'next_date', r->>'cancellation_request_date',
-    'location_changed', old.location_id::text is distinct from r->>'location_id',
+    'prior_location', (select l.name from public.locations l where l.id = old.location_id),
+    'next_location', (select l.name from public.locations l where l.id = (r->>'location_id')::uuid),
+    'prior_start', old.membership_start_date, 'next_start', r->>'membership_start_date',
+    'prior_tenure', old.days_as_member, 'next_tenure', r->>'days_as_member',
     'comments_changed', old.member_comments is distinct from r->>'member_comments'
   ) order by old.ticket_id), '[]') into changes_count, changes from jsonb_array_elements(source_rows) r
     join public.online_cancellation_requests old on old.ticket_id = r->>'ticket_id'

@@ -68,7 +68,7 @@ function saveBlob(blob, filename) {
 export function exportCsv({ filename, columns, rows, totalsRow }) {
   const esc = (v) => {
     const s = String(v ?? '')
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const all = [columns.map(c => c.label), ...rows, ...(totalsRow ? [totalsRow] : [])]
   const csv = all.map(r => r.map(esc).join(',')).join('\r\n')

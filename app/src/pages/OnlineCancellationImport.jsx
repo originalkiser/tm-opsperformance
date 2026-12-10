@@ -96,7 +96,10 @@ export default function OnlineCancellationImport({ locations, accountId }) {
           <summary>Review existing ticket changes</summary>
           <ul>{preview.changes.map(change => <li key={change.ticket}>
             Ticket {change.ticket} · {change.prior_date} → {change.next_date} · {change.prior_reason || 'No reason'} → {change.next_reason || 'No reason'}
-            {change.location_changed && ' · Location updated'}{change.comments_changed && ' · Comments updated'}
+            {change.prior_location !== change.next_location && ` · ${change.prior_location} → ${change.next_location}`}
+            {change.prior_start !== change.next_start && ` · Membership start ${change.prior_start ?? 'unknown'} → ${change.next_start ?? 'unknown'}`}
+            {String(change.prior_tenure ?? '') !== String(change.next_tenure ?? '') && ` · Tenure ${change.prior_tenure ?? 'unknown'} → ${change.next_tenure ?? 'unknown'} days`}
+            {change.comments_changed && ' · Comments updated'}
           </li>)}</ul>
         </details>}
         {!!preview.corrections && <label className="block">Reviewed correction reason <input value={reason} maxLength={500} disabled={busy} onChange={event => setReason(event.target.value)} /></label>}
