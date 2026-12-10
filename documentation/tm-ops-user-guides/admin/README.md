@@ -212,3 +212,7 @@ remain in the published reporting snapshots.
 ### Daily POS uploads after DVT cutover
 
 Upload Official DVT, seven Micrologic Sales Commissions files, one all-location Unlimited Detailed Report, and one DRB Sold Report. Use the coverage table to review missing attribution reports and Official DVT coverage. Older GSR and financial workbooks remain available for historical review. After importing a Sold Report, authorized reviewers can open **DRB Sold Report commission eligibility**, choose the same file and dates, preview, and save. Correct changed eligibility only after reviewing the newer source and entering a reason. The eligibility review does not change employee credit.
+
+### Online Cancellation Requests
+
+Open **Import Center → Online Cancellation Requests** with an active Admin account. Choose the original CSV, preview its dates and location codes, and select the locations and dates actually covered by the source. Confirm coverage only after checking days without requests against the original export. Review existing ticket changes and enter a correction reason before saving. The same export and scope can be uploaded again without duplicating requests.

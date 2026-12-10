@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import OnlineCancellationReport from '../components/OnlineCancellationReport'
 import DeleteDraftButton from './DeleteDraftButton'
 import useMeetingDraft from './useMeetingDraft'
 import MeetingSupport, { PreviousMeeting, supportForQuestion } from './MeetingSupport'
 import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
-import { actionGuidance, meetingAgenda, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
+import { actionGuidance, meetingAgenda, meetingRanges, meetingStandards, meetingTypes, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
 
 export const field = 'block min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-2 py-1.5 text-sm'
 export const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-tm-blue px-3 text-sm font-semibold dark:border-tm-teal disabled:opacity-50'
@@ -48,6 +49,9 @@ function PrivateAgenda({ coaching, locked, set, support }) {
           : <Input label={label} type={type === 'count' ? 'number' : 'notes'} value={coaching[key]} change={value => set(key, value)} />}
         {support && <MeetingSupport kind={supportForQuestion[key]} {...support} />}
       </div>)}
+      {title.startsWith('6.') && support && meetingRanges('one_on_one', support.date, support.sites).map(range =>
+        <OnlineCancellationReport key={range.label} label={range.label + ' online cancellation requests'}
+          accountId={support.viewer.id} locations={support.sites} range={range} compact />)}
       {title.startsWith('7.') && support && <p className="text-sm">Use the site’s existing claim records to confirm each claim and corrective action with the GM.</p>}
       {title.startsWith('7.') && [1, 2, 3].map(index => <fieldset key={index} className="grid gap-2 sm:grid-cols-3">
         <legend className="text-sm font-semibold">Claim {index}</legend>
@@ -188,6 +192,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           setCapture={setCapture} scopeKey={scopeKey} />}
     </section>}
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
+      {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
+        <OnlineCancellationReport label="Last Week online cancellation requests" accountId={viewer.id}
+          locations={scoped} range={meetingRanges('monday', draft.meeting_date, scoped)[0]} compact />}
       {gmMeeting && <PrivateAgenda coaching={draft.coaching} locked={locked} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
       {gmMeeting && briefing}
       <section className={panel + ' space-y-3'}>

@@ -46,7 +46,7 @@ export default function NavBar() {
       { path: '/am-entry', label: 'AM Entry', children: ['/am-entry/leadership'] },
     ] : []),
     ...(isManager && profile.is_active === true && !profile.deleted_at ? [
-      { path: '/pos-import-center', label: 'Import Center', children: ['/import-center/monthly-budget', '/daily-pos-import', '/sales-reconciliation'] },
+      { path: '/pos-import-center', label: 'Import Center', children: ['/import-center/online-cancellations', '/import-center/monthly-budget', '/daily-pos-import', '/sales-reconciliation'] },
     ] : []),
   ]
   const adminPage = pathname === '/admin'
