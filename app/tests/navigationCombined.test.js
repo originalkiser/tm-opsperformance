@@ -15,7 +15,7 @@ function reports(initial, location = {}) {
     localStorage: { setItem() {} },
     loadSavedDateRange: () => ({ start: '2026-12-01', end: '2026-12-01' }),
     fmtDateRange: () => 'December 1',
-    NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
+    OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
     BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop,
     adminDestination: () => '/admin', ChecklistCompliance: noop, AreaManagerCompliance: noop, NetworkDayView: noop,
     TeamSalesTable: noop, DailyTrendsSection: noop, DayOfWeekSection: noop, MonthlyRollup: noop,
@@ -32,7 +32,7 @@ function reports(initial, location = {}) {
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Compliance',
+    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Membership', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
@@ -79,10 +79,10 @@ test('Import Center tabs and existing budget editor require active Admin access'
     [{ role: 'admin', is_active: true, deleted_at: '2026-12-01' }, false, false],
   ]) {
     const center = locationHelpHarness('pages/ImportCenter', {
-      NavLink, BudgetTargetsTable, PosImportCenter, EditAuditLog: noop, NavBar: noop,
+      NavLink, BudgetTargetsTable, useOfficialDvtAccess: () => false, OnlineCancellationImport: noop, PosImportCenter, EditAuditLog: noop, NavBar: noop,
       useMemo: callback => callback(), useAuth: () => ({ profile, locations, managerPreview }),
     }, { monthlyBudget: true })
-    assert.equal(center.all(node => node.type === NavLink).length, allowed ? 2 : 0)
+    assert.equal(center.all(node => node.type === NavLink).length, allowed ? 3 : 0)
     const budget = center.find(node => node.type === BudgetTargetsTable)
     assert.equal(Boolean(budget), allowed)
     if (allowed) assert.deepEqual(budget.props.locations.map(location => location.id), ['included'])

@@ -1,3 +1,4 @@
+import OnlineCancellationReport from '../components/OnlineCancellationReport'
 import '../styles/reportsColors.css'
 import { fetchEmployeeLogs } from '../utils/employeePerformance.js'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -35,6 +36,7 @@ const todayStr = () => {
 // ── Sidebar items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
+  { id: 'online_cancellations', label: 'Online Cancellations', filterNeeds: { date: 'range' } },
   {
     id:    'network',
     label: 'Network Day View',
@@ -158,6 +160,7 @@ export const reportSections = [
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
   { id: 'downtime', label: 'Downtime', views: ['downtime'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
+  { id: 'online_cancellations', label: 'Membership', views: ['online_cancellations'] },
   { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
 
@@ -252,9 +255,9 @@ export default function Reports() {
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
   const availableReports = profile?.role === 'store'
-    ? visibleReports.filter(view => view.id === 'sites')
+    ? visibleReports.filter(view => ['sites', 'online_cancellations'].includes(view.id))
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
-  const report = availableReports.find(r => r.id === selectedReport) || visibleReports.find(r => r.id === 'sites')
+  const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
   const storePerformance = profile?.role === 'store' && profile.is_active === true && !profile.deleted_at && !managerPreview
   const [performanceScope, setPerformanceScope] = useState('all')
@@ -497,6 +500,8 @@ export default function Reports() {
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {activeReport === 'daily_entry_compliance' && <ChecklistCompliance key="daily-entry" embedded dailyEntry />}
             {/* Network Day View */}
+            {activeReport === 'online_cancellations' && <OnlineCancellationReport
+              range={dateRange} accountId={profile?.id} />}
             {activeReport === 'network' && (
               <NetworkDayView locations={visibleLocations} date={dateRange.end} />
             )}

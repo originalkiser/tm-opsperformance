@@ -116,6 +116,7 @@ function AccountApp() {
             <Route path="/am-entry/leadership" element={<ProtectedRoute><LeadershipWorkspace /></ProtectedRoute>} />
             <Route path="/pos-performance" element={<ProtectedRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />
+            <Route path="/import-center/online-cancellations" element={<ProtectedRoute><ManagerRoute><ImportCenter onlineCancellations /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/monthly-budget" element={<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget /></ManagerRoute></ProtectedRoute>} />
             <Route path="/import-center/official-dvt" element={<ProtectedRoute><ManagerRoute><ImportCenter officialDvt /></ManagerRoute></ProtectedRoute>} />
             <Route path="/daily-pos-import" element={<ProtectedRoute><ManagerRoute><DailyPosImport /></ManagerRoute></ProtectedRoute>} />
