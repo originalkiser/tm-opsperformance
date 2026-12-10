@@ -23,16 +23,17 @@ function descendants(node) {
 }
 
 test('primary sections follow the requested order and existing access rules', () => {
-  for (const [profile, expected] of [
-    [{ ...active, role: 'admin' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports', 'AM Entry', 'Import Center']],
-    [{ ...active, role: 'store' }, ['Dashboard', 'Site Entry', 'Resources']],
-    [{ ...active, role: 'admin', is_active: false }, ['Dashboard', 'Site Entry', 'Reports', 'AM Entry']],
+  for (const [profile, expected, expectedMenu] of [
+    [{ ...active, role: 'admin' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports', 'AM Entry', 'Import Center'], ['/admin', '/customer-reviews']],
+    [{ ...active, role: 'store' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports'], ['/customer-reviews']],
+    [{ ...active, role: 'admin', is_active: false }, ['Dashboard', 'Site Entry', 'Reports', 'AM Entry'], ['/admin']],
+    [{ ...active, role: 'store', deleted_at: '2026-12-01' }, ['Dashboard', 'Site Entry'], []],
   ]) {
     const h = navigation(profile)
     const primary = h.find(node => node.props['aria-label'] === 'Primary sections')
     assert.deepEqual(descendants(primary).filter(node => node.type === Link).map(node => node.props.children), expected)
     const menu = descendants(h.find(node => node.type === 'details'))
-    assert.deepEqual(menu.filter(node => node.type === Link).map(node => node.props.to), profile.role === 'admin' ? ['/admin'] : [])
+    assert.deepEqual(menu.filter(node => node.type === Link).map(node => node.props.to), expectedMenu)
     assert.deepEqual(menu.filter(node => node.type === 'button').map(node => node.props.children), ['Settings', 'Help', 'Sign Out'])
     h.unmount()
   }

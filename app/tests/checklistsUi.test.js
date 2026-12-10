@@ -328,10 +328,12 @@ test('unknown Storage errors, still-editable drafts and failed state reads keep 
  }
 })
 
-test('companywide page shows availability without auto-created drafts or derived overdue rows; Admin reviews historical records',async()=>{
+test('availability does not auto-create drafts; Store reviews only assigned-site submissions',async()=>{
  for(const role of ['admin','store']) {
   const Review = () => null
   const calls=[],records=[{id:'historic',location_id:'site',template_key:'midday',period_date:'2026-11-02',status:'submitted',is_pilot:true,manager_name:'Fictional Manager',submitted_at:'2026-11-02T12:00:00Z',template_snapshot:{name:'Mid-Day Checklist',timezone:'America/New_York'}}]
+  records.push({ ...records[0], id:'other-site', location_id:'other-site' },
+    { ...records[0], id:'other-draft', status:'draft', template_key:'opening' })
   const h=locationHelpHarness('pages/ManagerChecklists',{
    ChecklistAccessForm:()=>null,ChecklistQrAdmin:()=>null,ChecklistOpenWork:()=>null,ChecklistSubmissionReview:Review,
    useAuth:()=>({user:{id:actor},profile:{role,is_active:true},locations:[{id:'site',site_code:'Fictional Site',timezone:'America/New_York'}]}),
@@ -344,11 +346,11 @@ test('companywide page shows availability without auto-created drafts or derived
   assert.equal(calls.includes('checklist_pilot_access'),false)
   assert.equal(calls.includes('save_checklist'),false)
   const review = h.find(n=>n.type===Review)
-  assert.equal(!!review, role==='admin')
+  assert.ok(review)
+  assert.deepEqual(review.props.records.map(record=>record.id), role==='admin' ? ['historic','other-site','other-draft'] : ['historic'])
   assert.ok(h.find(n=>n.type==='button'&&n.props.children==='View submission'))
   assert.equal(h.all(n=>n.type==='button'&&String(n.props.children).includes('pilot access')).length,0)
   if(role==='admin') {
-   assert.deepEqual(review.props.records.map(record=>record.id), ['historic'])
    await review.props.onOpen(review.props.records[0]);h.render()
    assert.equal(h.find(n=>n.props?.initial?.id==='historic').props.initial.is_pilot,true)
   }
@@ -452,7 +454,7 @@ test('PM remains fifth after Weekly Manager Administrative regardless of databas
   checklistPeriod,completionStatus:()=> 'Available',localChecklistDate:()=> '2026-11-09',checklistTimestamp,
   Link:()=>null,NavBar:()=>null,ChecklistForm:()=>null,ChecklistAdmin:()=>null,
  })
- await h.flush();assert.deepEqual(h.all(n=>n.type==='h2').map(n=>n.props.children),[...checklistTemplates,pm].map(t=>t.name));h.unmount()
+ await h.flush();assert.deepEqual(h.all(n=>n.type==='section'&&n.props['data-status']).map(card=>card.props.children[0].props.children[0].props.children),[...checklistTemplates,pm].map(t=>t.name));h.unmount()
 })
 
 
