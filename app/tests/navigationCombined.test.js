@@ -32,7 +32,7 @@ function reports(initial, location = {}) {
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Membership', 'Compliance',
+    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],

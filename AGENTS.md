@@ -34,3 +34,15 @@ For every TM Ops feature PR, update the affected Administrator and Store Manager
 ## Dashboard management accountability
 
 Site Health and Checklist Compliance monitor managers' manual operational submissions. Site Entry records manual performance and Daily Entry displays that submitted activity. Use the manual submission timestamp, site operating schedule, applicable overdue thresholds, Budget Entry and Ownership Post completion to determine Site Health and Sites Need Attention. Keep missing submissions distinct from unavailable data. Official DVT is the independent source of authoritative site performance and financial reporting. DVT publication freshness and automated import coverage do not satisfy or replace a manager's manual submission requirement.
+
+## Interactive report tables
+
+Use Site Performance as the reference for every existing and new interactive tabular report. Reuse shared reporting components and the existing preference model wherever practical.
+
+- Provide adjustable column widths with pointer and keyboard controls.
+- Support ascending and descending sorting on applicable columns. Show the active sort direction and compare the underlying data type, including numeric, date and text values.
+- Persist individual layout preferences and provide Reset Layout to restore the applicable company default or built-in layout.
+- Keep controls and tables usable on laptop and mobile screens. Match established report styling, navigation and export behavior.
+- Preserve calculations, filters, exports, company layouts, individual preferences, authorization and historical records when adopting the standard.
+
+Static finalized meeting snapshots and printable documents are outside this requirement.

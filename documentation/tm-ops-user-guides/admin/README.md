@@ -216,3 +216,7 @@ Upload Official DVT, seven Micrologic Sales Commissions files, one all-location 
 ### Online Cancellation Requests
 
 Open **Import Center → Online Cancellation Requests** with an active Admin account. Choose the original CSV, preview its dates and location codes, and select the locations and dates actually covered by the source. Confirm coverage only after checking days without requests against the original export. Review existing ticket changes and enter a correction reason before saving. The same export and scope can be uploaded again without duplicating requests.
+
+### Interactive report layouts
+
+In **Reports → Cancellations**, select a column heading to sort and drag its edge to resize. Sort direction is shown on the active heading. Your layout is saved on this device and **Reset Layout** restores the defaults. Use **Export** for summary CSV, Excel or PDF and filtered detail CSV when rows are available. Downtime event and Team Sales sorting and widths use the same controls.

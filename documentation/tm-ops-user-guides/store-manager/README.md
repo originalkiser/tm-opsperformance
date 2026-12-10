@@ -125,6 +125,6 @@ remain in the published reporting snapshots.
 
 Official DVT supplies completed site performance. Continue to enter cash and card values, count cash onsite before deposit, and review discrepancies in Budget Tracker. Daily Entry and Ownership Log continue on their existing schedule.
 
-### Online Cancellations
+### Cancellations
 
-Open **Reports → Membership** and choose a date range. Use the reason filter to narrow the individual details and their CSV export. Service requests are highlighted in red. Average and median tenure use requests with a known tenure. Missing coverage is shown separately from a verified zero. These are online requests, separate from completed membership cancellations used in official reporting.
+Open **Reports → Cancellations** and choose a date range. Select a column heading to sort. Use the column-edge resize handle to adjust a width and Reset Layout to restore defaults. Use the reason filter to narrow individual details and select Export for the available formats. Service requests are highlighted in red. Average and median tenure use requests with a known tenure. Missing coverage is shown separately from a verified zero. These are online requests, separate from completed membership cancellations used in official reporting.

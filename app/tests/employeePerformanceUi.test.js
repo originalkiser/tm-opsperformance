@@ -20,11 +20,17 @@ new Function('module','exports','React',transformSync(source,{loader:'jsx',forma
 const Export=()=>null
 const walk=n=>!n||typeof n!=='object'?[]:[n,...React.Children.toArray(n.props?.children).flatMap(walk)]
 async function table(data=fixture(),dataComplete=true,locs=locations,overrides={}) {
-  let spec
+  let spec, reportSort
   const h=locationHelpHarness('components/TeamSalesTable',{
     ReportInformation: ({children}) => React.createElement('details', {}, children),
     supabase:{},readMappings:async()=>[],usePosMembershipReport:()=>null,useTeamSalesIdentities:()=>null,...overrides,
     ...scoring,...posSales,...colors,thCls,fmtNum,EmployeeScoreDetails:mod.exports.default,
+    useDisplayAuth: () => ({ user: { id: 'fixture' } }),
+    useReportTableLayout: (_id, _account, _columns, defaults) => {
+      reportSort ??= defaults
+      return { sort: reportSort, width: () => 112, sortBy: c => { reportSort = { col: c.key, dir: reportSort.col === c.key && reportSort.dir === 'desc' ? 'asc' : 'desc' } } }
+    },
+    ReportLayoutColumns: () => null, ReportLayoutReset: () => null, ColumnResizeHandle: () => null,
     ExportMenu:Export,fmtDateRange:()=> 'October',exportCsv:value=>{spec=value},exportXlsx:value=>{spec=value},exportPdf:value=>{spec=value},
   },{data,locations:locs,dateRange,dataComplete})
   h.csv=()=>{h.find(n=>n.type===Export).props.items[2].run();return spec}

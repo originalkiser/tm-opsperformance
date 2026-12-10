@@ -1,3 +1,6 @@
+import ExportMenu from './ExportMenu'
+import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
+import { compareRows } from '../utils/performanceColumns.js'
 import { useEffect, useState } from 'react'
 import useOnlineCancellationAccess from '../hooks/useOnlineCancellationAccess'
 import { supabase } from '../lib/supabase'
@@ -9,6 +12,19 @@ const serviceText = 'font-semibold text-red-700 dark:text-red-300'
 const format = (value, suffix = '') => value == null ? '—' : Number(value.toFixed(1)) + suffix
 const safeCell = value => /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(String(value ?? '')) ? "'" + value : value
 const dayCount = ({ start, end }) => (Date.parse(end) - Date.parse(start)) / 86400000 + 1
+
+const columns = [
+  { key: 'name', label: 'Location', type: 'text', width: 176 },
+  { key: 'total', label: 'Requests', type: 'number' },
+  ...reasons.map(reason => ({ key: reason, label: reason, type: 'number', width: 90 })),
+  { key: 'servicePercentage', label: 'Service %', type: 'number' },
+  { key: 'averageTenure', label: 'Average tenure (days)', type: 'number', width: 155 },
+  { key: 'medianTenure', label: 'Median tenure (days)', type: 'number', width: 155 },
+  { key: 'coverage', label: 'Coverage', type: 'text' },
+]
+const defaultSort = { col: 'total', dir: 'desc' }
+const cellValue = (value, key) => ['averageTenure', 'medianTenure', 'servicePercentage'].includes(key)
+  ? format(value, key === 'servicePercentage' ? '%' : '') : value ?? '—'
 
 async function rowsByPage(table, fields, ids, range, dateKey, orderKey) {
   const rows = []
@@ -33,7 +49,7 @@ export default function OnlineCancellationReport({ locations: requestedLocations
   const locations = marketSites.filter(location => !site || location.id === site)
   const [state, setState] = useState(null)
   const [reason, setReason] = useState('')
-  const [sort, setSort] = useState({ key: 'total', descending: true })
+  const layout = useReportTableLayout('online-cancellations', accountId, columns, defaultSort)
   const [exportError, setExportError] = useState(false)
   const locationKey = locations.map(location => location.id).sort().join(',')
   const key = JSON.stringify([accountId, locationKey, range?.start, range?.end])
@@ -73,22 +89,19 @@ export default function OnlineCancellationReport({ locations: requestedLocations
 
   const matching = state.requests.filter(record => !reason || (record.normalized_reason ?? 'Needs review') === reason)
   const total = summarizeOnlineCancellations(state.requests, state.coverage.length, days * locations.length)
-  const rows = locations.map(location => ({
-    location,
-    ...summarizeOnlineCancellations(state.requests.filter(record => record.location_id === location.id),
-      state.coverage.filter(record => record.location_id === location.id).length, days),
-  })).sort((a, b) => {
-    if (sort.key === 'location') return a.location.name.localeCompare(b.location.name) * (sort.descending ? -1 : 1)
-    const av = a[sort.key], bv = b[sort.key]
-    if (av == null || bv == null) return (av == null ? 1 : 0) - (bv == null ? 1 : 0)
-    return (av - bv) * (sort.descending ? -1 : 1) || a.location.name.localeCompare(b.location.name)
+  const rows = locations.map(location => {
+    const summary = summarizeOnlineCancellations(state.requests.filter(record => record.location_id === location.id),
+      state.coverage.filter(record => record.location_id === location.id).length, days)
+    const counts = Object.fromEntries(reasons.map(reason =>
+      [reason, summary.total == null ? null : summary.reasons.find(entry => entry.reason === reason)?.count ?? 0]))
+    return { location, name: location.name, ...summary, ...counts }
   })
+  const sort = compact ? defaultSort : layout.sort
+  const sortColumn = columns.find(column => column.key === sort.col)
+  rows.sort((a, b) => compareRows(a, b, sortColumn, sort.dir))
   const detail = compact ? matching.filter(record => record.normalized_reason === 'Service') : matching
-  const columns = [['location', 'Location'], ['total', 'Requests'], ...reasons.map(item => [item, item]),
-    ['servicePercentage', 'Service %'], ['averageTenure', 'Average tenure (days)'], ['medianTenure', 'Median tenure (days)'], ['coverage', 'Coverage']]
-  const cells = rows.map(row => [safeCell(row.location.name), row.total, ...reasons.map(item =>
-    row.total == null ? null : row.reasons.find(entry => entry.reason === item)?.count ?? 0),
-    format(row.servicePercentage, '%'), format(row.averageTenure), format(row.medianTenure), row.coverage])
+  const cells = rows.map(row => columns.map(({ key }) => key === 'name' ? safeCell(row.name) :
+    row[key] == null ? null : cellValue(row[key], key)))
   const exportDetails = () => {
     const labels = ['Location', 'Ticket ID', 'Request date', 'Original reason', 'Reporting reason', 'Tenure (days)', 'Member comments']
     exportCsv({ filename: 'online-cancellation-details', columns: labels.map(text => ({ label: text })),
@@ -100,11 +113,11 @@ export default function OnlineCancellationReport({ locations: requestedLocations
     setExportError(false)
     try {
       await exporter({ filename: 'online-cancellation-requests', title: 'Online Cancellation Requests',
-        subtitle: range.start + ' – ' + range.end, columns: columns.map(([, text]) => ({ label: text })), rows: cells })
+        subtitle: range.start + ' – ' + range.end, columns: columns.map(({ label }) => ({ label })), rows: cells })
     } catch { setExportError(true) }
   }
   return <section aria-label={label ?? 'Online Cancellations'} className="space-y-2">
-    <h3 className="font-bold">{label ?? 'Online Cancellation Requests'}</h3>
+    <h3 className="font-bold">{label ?? 'Cancellations'}</h3>
     {scopeControls}
     <p>{format(total.total)} requests · <span className={serviceText}>{format(total.serviceCount)} Service ({format(total.servicePercentage, '%')})</span> ·
       Average {format(total.averageTenure)} days · Median {format(total.medianTenure)} days · Coverage {total.coverage}</p>
@@ -113,22 +126,25 @@ export default function OnlineCancellationReport({ locations: requestedLocations
       <label>Detail reason <select value={reason} onChange={event => setReason(event.target.value)}>
         <option value="">All reasons</option>{reasons.map(item => <option key={item}>{item}</option>)}
       </select></label>
-      <button type="button" onClick={() => exportReport(exportCsv)}>Summary CSV</button>
-      <button type="button" onClick={() => exportReport(exportXlsx)}>Summary Excel</button>
-      <button type="button" onClick={() => exportReport(exportPdf)}>Summary PDF</button>
-      <button type="button" disabled={!detail.length} onClick={exportDetails}>Filtered details CSV</button>
+      <ReportLayoutReset layout={layout} />
+      <ExportMenu items={[
+        { label: 'Summary CSV', run: () => exportReport(exportCsv) },
+        { label: 'Summary Excel', run: () => exportReport(exportXlsx) },
+        { label: 'Summary PDF', run: () => exportReport(exportPdf) },
+        ...(detail.length ? [{ label: 'Filtered details CSV', run: exportDetails }] : []),
+      ]} />
       {exportError && <p role="alert">Export could not be generated.</p>}
     </div>}
-    {(!compact || locations.length > 1) && <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead><tr>{columns.map(([id, text]) => <th className="px-2 py-1" key={id}
-          aria-sort={sort.key === id ? sort.descending ? 'descending' : 'ascending' : undefined}>
-          {['location','total','servicePercentage','averageTenure','medianTenure'].includes(id)
-            ? <button type="button" onClick={() => setSort({ key: id, descending: sort.key === id ? !sort.descending : id !== 'location' })}>{text}</button>
-            : text}</th>)}</tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={row.location.id}>{cells[index].map((cell, column) =>
-          <td className={'px-2 py-1 ' + (['Service', 'servicePercentage'].includes(columns[column][0]) ? serviceText : '')} key={columns[column][0]}>
-            {column === 0 ? row.location.name : cell ?? '—'}</td>)}</tr>)}</tbody>
+    {(!compact || locations.length > 1) && <div role="region" aria-label="Location cancellation comparison" tabIndex={0} className="report-table-scroll">
+      <table className={`report-table text-left text-sm ${compact ? '' : 'site-resizable-table'}`}
+        style={compact ? undefined : { width: columns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+        {!compact && <ReportLayoutColumns columns={columns} layout={layout} />}
+        <thead><tr>{columns.map(column => compact
+          ? <th scope="col" className="px-2 py-1" key={column.key}>{column.label}</th>
+          : <ReportLayoutHeader key={column.key} column={column} className="px-2 py-1" layout={layout} />)}</tr></thead>
+        <tbody>{rows.map(row => <tr key={row.location.id}>{columns.map(({ key }) =>
+          <td data-column={key} className={'px-2 py-1 ' + (['Service', 'servicePercentage'].includes(key) ? serviceText : '')} key={key}>
+            {cellValue(row[key], key)}</td>)}</tr>)}</tbody>
       </table>
     </div>}
     <details>

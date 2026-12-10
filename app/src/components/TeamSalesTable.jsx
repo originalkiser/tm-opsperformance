@@ -1,3 +1,6 @@
+import { useDisplayAuth } from '../contexts/AuthContext'
+import { ColumnResizeHandle } from './SiteMetricTable'
+import { ReportLayoutColumns, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import ReportInformation from './ReportInformation'
 import { useTeamSalesIdentities } from '../hooks/useTeamSalesIdentities'
 import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
@@ -69,8 +72,9 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     return () => { active = false }
   }, [mappingKey, mappingReload, data])
   const [splitByShop, setSplitByShop] = useState(false)
-  const [sort, setSort] = useState({ col: 'rank', dir: 'asc' })
-  const toggleSort = col => setSort(s => ({ col, dir: s.col === col && s.dir === 'desc' ? 'asc' : 'desc' }))
+  const { user, profile } = useDisplayAuth()
+  const layout = useReportTableLayout('team-sales', user?.id || profile?.id, COLS, { col: 'rank', dir: 'asc' })
+  const { sort } = layout
 
   if (mappingState.error) return <div role="alert">Historical mappings could not be verified: {mappingState.error} <button type="button" onClick={() => setMappingReload(n => n + 1)}>Reload mappings</button></div>
   if (mappingState.key !== mappingKey) return <p role="status">Loading approved employee mappings…</p>
@@ -101,15 +105,17 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   }
 
   const TableHead = ({ cols }) => <thead><tr className="bg-tm-blue dark:bg-tm-navy text-white">
-    {cols.map(c => <th key={c.key} scope="col" data-report-key={c.key === 'name' || undefined} data-report-number={c.type !== 'text' || undefined} aria-sort={sort.col === c.key ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'} className={`${thCls} text-left`}>
-      <button type="button" className="w-full focus-visible:outline focus-visible:outline-2" onClick={() => toggleSort(c.key)}>{c.label}<span aria-hidden="true" className="ml-1 text-[10px]">{sort.col === c.key ? sort.dir === 'asc' ? '↑' : '↓' : '↕'}</span></button>
+    {cols.map(c => <th key={c.key} scope="col" data-report-key={c.key === 'name' || undefined} data-report-number={c.type !== 'text' || undefined} aria-sort={sort.col === c.key ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'} className={`${thCls} relative text-left`} data-column={c.key}>
+      <button type="button" className="w-full focus-visible:outline focus-visible:outline-2" onClick={() => layout.sortBy(c)}>{c.label}<span aria-hidden="true" className="ml-1 text-[10px]">{sort.col === c.key ? sort.dir === 'asc' ? '↑' : '↓' : '↕'}</span></button>
+      <ColumnResizeHandle column={c} width={layout.width(c)} preview={layout.preview} save={layout.resize} />
     </th>)}
   </tr></thead>
 
   const Table = ({ rows, showSite }) => {
     const cols = showSite ? COLS : COLS.filter(c => c.key !== 'site')
     const total = totals(rows).filter((_, i) => showSite || i !== 2)
-    return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll"><table className="report-table text-xs">
+    return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll"><table className="report-table site-resizable-table text-xs" style={{ width: cols.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+      <ReportLayoutColumns columns={cols} layout={layout} />
       <caption className="sr-only">Team Member Sales leaderboard, {fmtDateRange(dateRange.start, dateRange.end)}</caption>
       <TableHead cols={cols} />
       <tbody>
@@ -157,6 +163,7 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
       {attributionNotes.map(day => <p key={`${day.locationId}:${day.date}`}>{day.site} · {day.date}: {day.issues.join('; ')}</p>)}
     </details>}
     <div className="flex flex-wrap justify-end gap-2 mb-1.5">
+      <ReportLayoutReset layout={layout} />
       <ExportMenu items={[
         { label: 'Excel (.xlsx)', run: () => exportXlsx(exportSpec) },
         { label: 'PDF', run: () => exportPdf(exportSpec) },
