@@ -1,3 +1,4 @@
+import { FridayBriefingView } from '../leadership/FridayBriefingContent'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useComplianceAccess } from './AreaManagerCompliance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,7 +11,7 @@ import NavBar from '../components/NavBar'
 import DeleteDraftButton from '../leadership/DeleteDraftButton'
 import LeadershipEditor, { ActionsList, button, field, panel, primary } from '../leadership/LeadershipEditor'
 import { SnapshotView } from '../leadership/MeetingSnapshot'
-import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } from '../leadership/meetingModel.js'
+import { leadershipAccountability, leadershipWeek, meetingTypes } from '../leadership/meetingModel.js'
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args)
@@ -75,9 +76,7 @@ function StoreBriefings({ data, today, busy, action, preview }) {
         !data.briefings.length && <p className="text-sm">No briefing for this week.</p>}
       {data.briefings.map(briefing => <article key={briefing.id} className="space-y-3 border-t pt-3">
         <h3 className="font-bold">{briefing.market} · {briefing.meeting_date}</h3>
-        {sharedFields.friday.filter(([key]) => briefing.body[key]).map(([key, label]) => <div key={key}>
-          <h4 className="font-semibold">{label}</h4><p className="whitespace-pre-wrap break-words text-sm">{briefing.body[key]}</p>
-        </div>)}
+        <FridayBriefingView body={briefing.body} entryId={briefing.id} />
         <SnapshotView snapshot={briefing.snapshot || {}} />
         {briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
           <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', briefing.id)}>Acknowledge briefing</button>}

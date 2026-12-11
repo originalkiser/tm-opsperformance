@@ -1,3 +1,5 @@
+import FridayBriefingEditor, { FridayBriefingView } from './FridayBriefingContent'
+import { briefingField } from './fridayBriefing'
 import { useMemo, useState } from 'react'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
 import DeleteDraftButton from './DeleteDraftButton'
@@ -86,6 +88,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const [draft, setDraft] = useState(entry)
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
+  const [uploadingBriefing, setUploadingBriefing] = useState(false)
   const gmMeeting = draft.kind === 'one_on_one'
   const locked = draft.status !== 'draft'
   const scoped = useMemo(() => sites.filter(site => gmMeeting ? site.id === draft.location_id : site.market === draft.market),
@@ -115,8 +118,13 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
 
   const briefing = <section className={panel + ' grid gap-3'}>
     <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
-    {sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
-      value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
+    {draft.kind === 'friday' ? locked ? <FridayBriefingView body={draft.body} entryId={draft.id} />
+      : <FridayBriefingEditor body={draft.body} entryId={savedDraft.id}
+          update={blocks => setDraft(previous => ({ ...previous, body: { ...previous.body, [briefingField]: JSON.stringify(blocks) } }))}
+          ensureDraft={async () => ready && await autosave.persist(draft, snapshot || {}) ? autosave.getSaved().id : null}
+          onUploading={setUploadingBriefing} />
+      : sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
+        value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
   </section>
 
   async function leave() {
@@ -142,16 +150,16 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   return <form className="space-y-4" onSubmit={event => {
     event.preventDefault()
     const status = event.nativeEvent.submitter?.value
-    if (!['draft', 'published', 'complete'].includes(status)) return
+    if (uploadingBriefing || !['draft', 'published', 'complete'].includes(status)) return
     if (status !== 'draft' && !canFinish) return
     if (ready) autosave.persist(draft, snapshot || {}, status)
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={button} onClick={leave} disabled={busy || autosave.status === 'saving'}>Back to workspace</button>
+        <button type="button" className={button} onClick={leave} disabled={busy || uploadingBriefing || autosave.status === 'saving'}>Back to workspace</button>
         {!locked && savedDraft.id && savedDraft.can_delete && deleteDraft && <DeleteDraftButton
-          disabled={busy || autosave.status === 'saving'} beforeOpen={autosave.pauseForDelete}
+          disabled={busy || uploadingBriefing || autosave.status === 'saving'} beforeOpen={autosave.pauseForDelete}
           onCancel={autosave.resumeAfterDeleteCancel} onDelete={() => deleteDraft(savedDraft.id)} />}
       </div>
     </div>
@@ -180,7 +188,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       </>}
       <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
     </fieldset>
-    {!gmMeeting && <fieldset disabled={locked || busy} className="min-w-0">{briefing}</fieldset>}
+    {!gmMeeting && <fieldset disabled={busy || (locked && draft.kind !== 'friday')} className="min-w-0">{briefing}</fieldset>}
     {gmMeeting && support && <section className={panel}>
       <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
@@ -223,8 +231,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       <p role="status" className="text-sm">{copyStatus}</p>
     </section>}
     {!locked && <div className="flex flex-wrap gap-2">
-      <button className={button} type="submit" value="draft" formNoValidate disabled={busy || !ready || autosave.status === 'saving'}>Save draft</button>
-      <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || !canFinish || !ready || autosave.status === 'saving'}>
+      <button className={button} type="submit" value="draft" formNoValidate disabled={busy || uploadingBriefing || !ready || autosave.status === 'saving'}>Save draft</button>
+      <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || uploadingBriefing || !canFinish || !ready || autosave.status === 'saving'}>
         {draft.kind === 'friday' ? 'Publish briefing' : 'Complete meeting'}
       </button>
     </div>}

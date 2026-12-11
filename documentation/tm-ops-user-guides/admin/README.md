@@ -224,3 +224,7 @@ In **Reports → Cancellations**, select a column heading to sort and drag its e
 Use the same column headings, resize handles and **Reset Layout** on Budget Tracking, Ownership Log, Ownership Scorecard, Checklist Compliance, and Daily Entry compliance. Sorting changes the displayed order while retaining existing scores, saved values and expanded location details.
 
 Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountability and labor reports use the same column controls where available to your role. Scroll the table horizontally on a narrow screen. You can also focus a resize handle and use the left or right arrow key. Layout choices are saved for your account on the current device. Reset restores the report's defaults. Finalized meeting snapshots and printable schedules retain their published layout.
+
+### Friday Weekend Push briefing
+
+In **Leadership Workspace → Friday Weekend Push**, expand **Edit briefing**. Add text blocks and use Bold, Italic, Heading, or Bullet. Paste a screenshot at the cursor with Command+V, drag images after a block, or use Add images. PNG, JPEG, and WebP are supported up to 8 MB each and 12 images per briefing. Use the image caption and Move up, Move down, or Remove image controls to arrange the briefing. Wait for **Draft saved** before leaving or publishing. Prior Friday fields remain visible under **Previously saved briefing fields**.

@@ -85,5 +85,5 @@ export default function useMeetingDraft(entry, draft, ready, save) {
     setDeletePending(false)
   }
 
-  return { ...state, dirty, pending, persist, pauseForDelete, resumeAfterDeleteCancel }
+  return { ...state, dirty, pending, persist, getSaved: () => persisted.current, pauseForDelete, resumeAfterDeleteCancel }
 }
