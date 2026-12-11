@@ -194,9 +194,9 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
         setCompliance({
           marketCompliance: friday ? [
             ...marketChecklistTables(data, locations, first, morning.data ?? null, ['daily']),
-            ...marketChecklistTables(data, locations, previousWeek, null, ['weekly'], true)
+            ...marketChecklistTables(data, locations, previousWeek, null, ['weekly'], 'prior')
               .map(table => ({ ...table, title: 'Last week · Weekly Checklist Compliance' })),
-            ...marketChecklistTables(data, locations, first, null, ['weekly'], true)
+            ...marketChecklistTables(data, locations, first, null, ['weekly'], 'progress')
               .map(table => ({ ...table, title: 'Current week · Weekly Checklist Progress' })),
           ] : marketChecklistTables(data, locations, first, morning.data ?? null),
           ...(morning.error ? { complianceError: morning.error } : {}),

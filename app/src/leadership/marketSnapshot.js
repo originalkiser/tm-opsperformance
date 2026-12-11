@@ -1,5 +1,5 @@
 import { weeklyPeriodStart } from '../utils/checklistRules.js'
-import { checklistComplianceTotals, complianceTemplates, buildComplianceRows } from '../utils/checklistCompliance.js'
+import { addChecklistDays, checklistComplianceTotals, complianceTemplates, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { dailyEntryRows, dailyEntryTemplates } from '../utils/dailyEntryCompliance.js'
 import { summarizeOfficialPerformance, sitePerformanceDvtKeys } from '../utils/dvtMetricAuthority.js'
 import { summarizeSitePerformance } from '../utils/sitePerformance.js'
@@ -64,7 +64,20 @@ export function marketPerformanceRows(sites, range, authority) {
   return [...ordered.map(site => row(siteLabel(site.location), [site])), row('Market subtotal', ordered, true)]
 }
 
-export function marketChecklistTables(data, locations, range, entryData, cadences = ['daily', 'weekly'], singleWeeklyPeriod = false) {
+function weeklyProgressTotals(rows) {
+  const cells = rows.flatMap(row => row.cells)
+  const submitted = cells.filter(cell => cell.status === 'submitted')
+  const overdue = cells.filter(cell => cell.status !== 'submitted' && cell.displayStatus === 'overdue').length
+  return {
+    expected: cells.length,
+    counts: complianceTemplates.weekly.map(({ key }) => submitted.filter(cell => cell.key === key).length),
+    completed: submitted.length,
+    pending: cells.length - submitted.length - overdue,
+    overdue,
+  }
+}
+
+export function marketChecklistTables(data, locations, range, entryData, cadences = ['daily', 'weekly'], weeklyMode) {
   const allowed = new Set(locations.map(location => location.id))
   const scoped = { ...data, locations: data.locations.filter(site => allowed.has(site.id)) }
   const covered = new Set(scoped.locations.map(location => location.id))
@@ -73,18 +86,23 @@ export function marketChecklistTables(data, locations, range, entryData, cadence
     .map(row => [row.site.id + ':' + row.period, row.cells]))
   return cadences.map(cadence => {
     const allRows = buildComplianceRows(scoped, cadence, range)
-    const source = cadence === 'weekly' && singleWeeklyPeriod
-      ? allRows.filter(row => row.period === weeklyPeriodStart(range.end, data.weekly_cycle_start ?? null))
-      : allRows
-    const summarize = rows => checklistComplianceTotals(rows, complianceTemplates[cadence])
-    return { cadence, range, pending: source.filter(row => row.pending).length,
+    const period = cadence === 'weekly' && weeklyMode
+      ? weeklyPeriodStart(range.end, data.weekly_cycle_start ?? null) : null
+    const source = period ? allRows.filter(row => row.period === period) : allRows
+    const progress = weeklyMode === 'progress' && !!period
+    const summarize = progress ? weeklyProgressTotals : rows => checklistComplianceTotals(rows, complianceTemplates[cadence])
+    const tableRange = progress ? {
+      start: period, end: source.find(row => row.weeklyTiming)?.weeklyTiming.due_date || addChecklistDays(period, 6),
+    } : range
+    return { cadence, range: tableRange, ...(progress ? { progress: true } : {}), pending: source.filter(row => row.pending).length,
       rows: [...ordered.map(location => ({
-        ...(entryData !== undefined ? { details: source.filter(row => row.site.id === location.id && (row.score !== null || row.pending))
+        ...(entryData !== undefined ? { details: source.filter(row => row.site.id === location.id && (progress || row.score !== null || row.pending))
           .map(({ period, end, score, cells, weeklyTiming }) => ({
             period, end, score, ...(weeklyTiming ? { dueDate: weeklyTiming.due_date } : {}),
             cells: cadence === 'daily' ? [...cells, ...(entryDays.get(location.id + ':' + period) ?? dailyEntryTemplates.map(template => ({
               key: template.key, label: template.label, status: 'not_applicable',
-            })))] : cells,
+            })))] : progress ? cells.map(cell => cell.status === 'missing' && cell.displayStatus !== 'overdue'
+              ? { ...cell, displayStatus: 'pending' } : cell) : cells,
           })) } : {}),
         label: siteLabel(location),
         locationId: location.id,
