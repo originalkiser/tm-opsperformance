@@ -4,12 +4,47 @@ import { supabase } from '../lib/supabase'
 import { fetchSiteForecast, forecastDates } from './weekendWeather'
 import { weatherCoordinates } from './weatherCoordinates'
 
+const weekdays = ['Fri', 'Sat', 'Sun']
 const columns = [
-  ['name', 'Location', 'text'], ['date', 'Date', 'number'],
-  ['high', 'High (°F)', 'number'], ['low', 'Low (°F)', 'number'],
-  ['conditions', 'Conditions', 'text'], ['rain', 'Open-hours rain chance', 'number'],
-  ['alerts', 'Weather alerts', 'text'], ['updated', 'Forecast updated', 'number'],
-].map(([key, label, type]) => ({ key, label, type, value: row => key === 'date' || key === 'updated' ? (row[key] ? Date.parse(row[key]) : null) : row[key], reportKey: key === 'name' }))
+  { key: 'name', label: 'Location', type: 'text', value: site => site.name, reportKey: true, width: 136 },
+  ...weekdays.map((label, index) => ({
+    key: label, label, heading: <span title="Sort by forecast high">{label}</span>, width: 166,
+    type: 'number', value: site => site.days[index]?.high,
+  })),
+]
+
+function weatherIcon(conditions) {
+  const text = conditions.join(' ')
+  if (/thunder/i.test(text)) return '⛈️'
+  if (/snow|sleet|freezing|ice pellets/i.test(text)) return '🌨️'
+  if (/rain|showers|drizzle/i.test(text)) return '🌧️'
+  if (/fog|haze|smoke/i.test(text)) return '🌫️'
+  if (/partly|mostly sunny|mostly clear/i.test(text)) return '⛅'
+  if (/cloud|overcast/i.test(text)) return '☁️'
+  if (/sunny|clear/i.test(text)) return '☀️'
+  return '—'
+}
+
+function ForecastDay({ day, label }) {
+  const conditions = day?.conditions ?? []
+  const summary = conditions.join(', ') || 'Unavailable'
+  const alerts = day?.alerts
+  const high = day?.high == null ? '—' : day.high + '°'
+  const low = day?.low == null ? '—' : day.low + '°'
+  return <div className="min-w-0 space-y-0.5 rounded-md bg-slate-100 px-2 py-1.5 text-left text-xs dark:bg-tm-dark-bg">
+    <div className="flex flex-wrap items-baseline gap-x-1.5">
+      <time dateTime={day?.date} className="font-medium">{label}</time>
+      <span aria-hidden="true">{weatherIcon(conditions)}</span>
+      <span className="font-semibold tabular-nums" aria-label={`High ${high}, low ${low}`}>{high} / {low}</span>
+    </div>
+    <p className="line-clamp-2 whitespace-normal" title={summary}>{summary}</p>
+    <p className="tabular-nums">Open-hours rain {day?.rain == null ? '—' : day.rain + '%'}</p>
+    {!!alerts?.length && <p className="whitespace-normal font-semibold text-amber-800 dark:text-amber-300">
+      <span aria-hidden="true">⚠ </span>{alerts.join(', ')}
+    </p>}
+    {alerts == null && <p className="whitespace-normal">Alerts unavailable</p>}
+  </div>
+}
 
 export function useWeekendForecast(friday, locations, enabled) {
   const [result, setResult] = useState(null)
@@ -44,36 +79,39 @@ export function WeekendForecast({ forecast, loading = false, historical = false 
     Automatic forecast unavailable for these dates. Add a screenshot or planning notes below.
   </p>
 
-  const rows = forecast.sites.flatMap(site => site.days.map(day => ({
-    ...day, id: site.locationId + ':' + day.date, name: site.name, updated: site.updated,
-    conditions: day.conditions.join(', ') || 'Unavailable',
-    alerts: day.alerts?.join(', ') || (day.alerts ? 'None reported' : 'Unavailable'),
-  })))
-  function cells(row) {
-    return <tr key={row.id}>
-      <th scope="row" data-report-key>{row.name}</th>
-      <td><time dateTime={row.date}>{new Date(row.date + 'T12:00:00Z').toLocaleDateString(undefined, {
-        weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
-      })}</time></td>
-      <td data-report-number>{row.high ?? '—'}</td>
-      <td data-report-number>{row.low ?? '—'}</td>
-      <td>{row.conditions}</td>
-      <td data-report-number>{row.rain == null ? '—' : row.rain + '%'}</td>
-      <td>{row.alerts}</td>
-      <td>{row.updated ? <time dateTime={row.updated}>{new Date(row.updated).toLocaleString()}</time> : 'Unavailable'}</td>
+  const { sites } = forecast
+  const latest = sites.reduce((newest, site) => {
+    const updated = Date.parse(site.updated)
+    return Number.isFinite(updated) ? Math.max(newest, updated) : newest
+  }, -Infinity)
+  const updated = Number.isFinite(latest) ? new Date(latest) : null
+
+  function siteRow(site) {
+    return <tr key={site.locationId}>
+      <th scope="row" data-report-key className="align-top whitespace-normal">{site.name}</th>
+      {weekdays.map((label, index) => <td key={label} className="align-top">
+        <ForecastDay day={site.days[index]} label={label} />
+      </td>)}
     </tr>
   }
+
   return <div className="space-y-2">
-    <p className="text-sm">National Weather Service. Highs and lows use available forecast hours. Rain chance is the highest hourly probability during local operating hours.</p>
-    {!rows.some(row => row.high != null) && !historical && <p role="status" className="text-sm">
+    <p className="text-sm">Latest forecast update {updated
+      ? <time dateTime={updated.toISOString()} className="font-semibold">{updated.toLocaleString()}</time>
+      : 'unavailable'} · National Weather Service</p>
+    <p className="text-xs">Temperatures in °F use available forecast hours. Rain chance is the highest hourly probability during local operating hours.</p>
+    {!sites.some(site => site.days.some(day => day.high != null)) && !historical && <p role="status" className="text-sm">
       No temperatures are available for this weekend. Add a screenshot or planning notes below.
     </p>}
     {historical
       ? <div className="report-table-scroll rounded-md border border-slate-200 dark:border-tm-dark-border" tabIndex={0} role="region" aria-label="Saved weekend forecast">
-        <table className="report-table text-left"><thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
-          <tbody>{rows.map(cells)}</tbody></table>
+        <table className="report-table min-w-[38rem] text-left">
+          <colgroup>{columns.map(column => <col key={column.key} style={{ width: column.width }} />)}</colgroup>
+          <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
+          <tbody>{sites.map(siteRow)}</tbody>
+        </table>
       </div>
-      : <InteractiveReportTable id="friday-weekend-forecast" label="Weekend Forecast" columns={columns}
-        rows={rows} renderRow={cells} defaultSort={{ col: 'original', dir: 'asc' }} />}
+      : <InteractiveReportTable id="friday-weekend-forecast-cards" label="Weekend Forecast" columns={columns}
+        rows={sites} renderRow={siteRow} />}
   </div>
 }
