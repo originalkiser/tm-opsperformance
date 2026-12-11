@@ -132,3 +132,7 @@ Open **Reports → Cancellations** and choose a date range. Select a column head
 Where Checklist Compliance or Daily Entry compliance is available, select a heading to change sort direction, resize columns at the header edge, or use **Reset Layout** to restore the default. Expanded details stay with their location.
 
 Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountability and labor reports use the same column controls where available to your role. Scroll the table horizontally on a narrow screen. You can also focus a resize handle and use the left or right arrow key. Layout choices are saved for your account on the current device. Reset restores the report's defaults. Finalized meeting snapshots and printable schedules retain their published layout.
+
+### Friday Weekend Push briefing
+
+Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Acknowledge the briefing using the existing control.
