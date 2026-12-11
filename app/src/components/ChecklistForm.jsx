@@ -1,3 +1,4 @@
+import { FlagChecklistPhoto } from '../leadership/FridayPhotoReview'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { managementAuditScoreText } from '../utils/managementAudits.js'
 import ChecklistPrintButton from './ChecklistPrintButton'
@@ -32,6 +33,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const signatureDirty = Object.values(dirtySignatures).some(Boolean)
   const dirty = !readonly && (JSON.stringify(answers) !== JSON.stringify(row.answers) || name !== row.manager_name || signatureDirty)
   latestDirty.current = dirty
+  const canFlagPhoto = admin && !previewReadOnly && !transport?.guest && row.status === 'submitted' && !correcting
   const operationalChecklist = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm'].includes(row.template_key)
   const weeklyTiming = capabilities?.weekly_timing || row.weekly_timing
   const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key)
@@ -307,7 +309,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         <h3 className="text-lg font-bold">{item.section}</h3>
         {sectionPhoto?.section === item.section && <>
           {requiredChecklistPhotos(sectionPhoto, answers[sectionPhoto.id]) > 0 && photoControl(sectionPhoto, true)}
-          <EvidenceLinks files={evidence.filter(file => file.item_id === sectionPhoto.id)} onOpen={openEvidence} />
+          <EvidenceLinks files={evidence.filter(file => file.item_id === sectionPhoto.id)} onOpen={openEvidence} canFlag={canFlagPhoto} />
         </>}
       </div>}
       <fieldset disabled={readonly || busy} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
@@ -324,7 +326,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
       {item.signature_required && signatureControl(item)}
-      {item !== sectionPhoto && <EvidenceLinks files={evidence.filter(file => file.item_id === item.id && file.kind === 'photo')} onOpen={openEvidence} />}
+      {item !== sectionPhoto && <EvidenceLinks files={evidence.filter(file => file.item_id === item.id && file.kind === 'photo')} onOpen={openEvidence} canFlag={canFlagPhoto} />}
     </div>)}
     <label ref={node => { invalidTargets.current._name = node }} tabIndex={-1} className="block font-semibold scroll-mb-48">{managementAudit ? 'Auditor full name' : 'Manager full name'}<input aria-label={managementAudit ? 'Auditor full name' : 'Manager full name'} disabled={readonly || busy} value={name} maxLength={200} onChange={event => { activity.current++; setName(event.target.value) }} className="block w-full border rounded p-3 bg-transparent" /></label>
     {errors._name && <p role="alert">{errors._name}</p>}
@@ -363,8 +365,11 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     </div>
   </section>
 }
-function EvidenceLinks({ files, onOpen }) {
-  return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <button key={file.id} type="button" className="min-h-11 px-2 underline" onClick={() => onOpen(file)}>View saved {file.kind} {index + 1}</button>)}</div>
+function EvidenceLinks({ files, onOpen, canFlag }) {
+  return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <div key={file.id}>
+    <button type="button" className="min-h-11 px-2 underline" onClick={() => onOpen(file)}>View saved {file.kind} {index + 1}</button>
+    {canFlag && file.kind === 'photo' && <FlagChecklistPhoto file={file} />}
+  </div>)}</div>
 }
 
 function rowRecoveryId(row) { return row.working_copy_id || 'original' }

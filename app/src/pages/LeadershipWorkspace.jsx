@@ -1,3 +1,4 @@
+import { fridayReviewSections } from '../leadership/fridayBriefing'
 import { FridayBriefingView } from '../leadership/FridayBriefingContent'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useComplianceAccess } from './AreaManagerCompliance'
@@ -77,7 +78,21 @@ function StoreBriefings({ data, today, busy, action, preview }) {
       {data.briefings.map(briefing => <article key={briefing.id} className="space-y-3 border-t pt-3">
         <h3 className="font-bold">{briefing.market} · {briefing.meeting_date}</h3>
         <FridayBriefingView body={briefing.body} entryId={briefing.id} />
-        <SnapshotView snapshot={briefing.snapshot || {}} />
+        {briefing.snapshot?.layout === 'friday-v3' ? <>
+          <h4 className="font-semibold">Customer Reviews</h4>
+          {fridayReviewSections.map(([section, label]) => <section key={section}>
+            <h5 className="font-semibold">{label}</h5>
+            <FridayBriefingView body={briefing.body} entryId={briefing.id} section={section} />
+          </section>)}
+          <h4 className="font-semibold">Checklist Compliance</h4>
+          <SnapshotView snapshot={briefing.snapshot} part="compliance" />
+          <h4 className="font-semibold">Checklist Photo Review</h4>
+          <FridayBriefingView body={briefing.body} entryId={briefing.id} section="photo_review" />
+          <h4 className="font-semibold">WTD and MTD Performance</h4>
+          <SnapshotView snapshot={briefing.snapshot} part="performance" />
+          <h4 className="font-semibold">Weekend Forecast</h4>
+          <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
+        </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
         {briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
           <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', briefing.id)}>Acknowledge briefing</button>}
       </article>)}

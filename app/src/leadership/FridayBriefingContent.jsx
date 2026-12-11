@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy'
 import { allowedBriefingImages, briefingBlocks, briefingBucket, briefingImagePath, briefingLines, insertBriefingBlocks,
-  maxBriefingImageBytes, maxBriefingImages, moveBriefingBlock, pasteBriefingImages } from './fridayBriefing'
+  maxBriefingImageBytes, maxBriefingImages, moveBriefingBlock, pasteBriefingImages, sectionBriefingBlocks } from './fridayBriefing'
 import { sharedFields } from './meetingModel'
 
 const input = 'w-full rounded-md border border-slate-400 bg-transparent p-2 text-sm'
@@ -58,19 +58,20 @@ function BriefingImage({ entryId, block }) {
   </figure>
 }
 
-export function FridayBriefingView({ body, entryId }) {
+export function FridayBriefingView({ body, entryId, section = 'briefing' }) {
   return <div className="space-y-3 break-words">
-    {briefingBlocks(body).map(block => block.kind === 'text' ? <div key={block.id} className="space-y-2">
+    {sectionBriefingBlocks(body, section).map(block => block.kind === 'text' ? <div key={block.id} className="space-y-2">
       <BriefingText text={block.text} />
     </div> : <BriefingImage key={block.id} entryId={entryId} block={block} />)}
-    {sharedFields.friday.filter(([key]) => body?.[key]).map(([key, label]) => <div key={key}>
+    {section === 'briefing' && sharedFields.friday.filter(([key]) => body?.[key]).map(([key, label]) => <div key={key}>
       <h4 className="font-semibold">{label}</h4><p className="whitespace-pre-wrap">{body[key]}</p>
     </div>)}
   </div>
 }
 
-export default function FridayBriefingEditor({ body, entryId, update, ensureDraft, onUploading }) {
-  const blocks = briefingBlocks(body)
+export default function FridayBriefingEditor({ body, entryId, update, ensureDraft, onUploading, section = 'briefing', busy = false }) {
+  const blocks = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
+  const totalBlocks = briefingBlocks(body)
   const current = useRef(blocks)
   current.current = blocks
   const selected = useRef(null)
@@ -106,16 +107,16 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
   }
 
   async function upload(files, afterId, caret) {
-    if (uploader.current || !files.length) return
+    if (busy || uploader.current || !files.length) return
     if (files.some(file => !allowedBriefingImages.includes(file.type) || !file.size || file.size > maxBriefingImageBytes)) {
       setError('Choose PNG, JPEG or WebP images up to 8 MB each.')
       return
     }
-    if (current.current.filter(block => block.kind === 'image').length + files.length > maxBriefingImages) {
+    if (totalBlocks.filter(block => block.kind === 'image').length + files.length > maxBriefingImages) {
       setError('A briefing can contain up to 12 images.')
       return
     }
-    if (current.current.length + files.length + (caret == null ? 0 : 1) > 32) {
+    if (totalBlocks.length + files.length + (caret == null ? 0 : 1) > 32) {
       setError('Remove a block before adding more content.')
       return
     }
@@ -146,7 +147,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
   }
 
   return <details open className="space-y-3" data-update-block={uploading || undefined}>
-    <summary className="cursor-pointer font-semibold">Edit briefing</summary>
+    <summary className="cursor-pointer font-semibold">{section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
     <div className="space-y-3" onPaste={event => {
       const images = Array.from(event.clipboardData.files)
       if (!images.length) return
@@ -183,16 +184,16 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
             onClick={() => save(current.current.filter(item => item.id !== block.id))}>Remove {block.kind}</button>
         </div>
       </div>)}
-      <button type="button" className={button} disabled={uploading || blocks.length >= 32} onClick={addText}>Add text</button>
+      <button type="button" className={button} disabled={busy || uploading || totalBlocks.length >= 32} onClick={addText}>Add text</button>
       <label className="block rounded-lg border border-dashed p-3 text-sm">
         Add images. Paste a screenshot into a text block with Command+V, or drop images after the desired block.
-        <input className="mt-2 block max-w-full" type="file" accept={imageAccept} multiple disabled={uploading}
+        <input className="mt-2 block max-w-full" type="file" accept={imageAccept} multiple disabled={busy || uploading}
           onChange={event => { const files = Array.from(event.target.files); event.target.value = ''; void upload(files, selected.current) }} />
       </label>
       {uploading && <p role="status">Uploading images…</p>}
       {error && <p role="alert">{error}</p>}
     </div>
-    {sharedFields.friday.some(([key]) => body?.[key]) && <details>
+    {section === 'briefing' && sharedFields.friday.some(([key]) => body?.[key]) && <details>
       <summary className="cursor-pointer">Previously saved briefing fields</summary>
       <FridayBriefingView body={Object.fromEntries(sharedFields.friday.map(([key]) => [key, body[key]]))} entryId={entryId} />
     </details>}

@@ -94,8 +94,8 @@ export function meetingRanges(kind, date, locations, now = new Date()) {
     const monday = leadershipWeek(date)
     const primary = kind === 'monday'
       ? { label: 'Last Week', start: shiftDate(monday, -8), end: shiftDate(monday, -2) }
-      : { label: 'WTD', start: shiftDate(monday, -1), end: date }
-    return [primary, { label: 'MTD', start: primary.end.slice(0, 7) + '-01', end: primary.end }]
+      : { label: 'WTD', start: shiftDate(monday, -1), end: shiftDate(date, -1) }
+    return [primary, { label: 'MTD', start: (kind === 'friday' ? date : primary.end).slice(0, 7) + '-01', end: primary.end }]
   }
   const lastComplete = locations.reduce((earliest, location) => {
     const closed = lastCompletedBusinessDate(location.timezone, now)

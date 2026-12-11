@@ -136,3 +136,5 @@ Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountabil
 ### Friday Weekend Push briefing
 
 Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Acknowledge the briefing using the existing control.
+
+For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance shows the prior meeting week and current progress separately, using the existing checklist deadlines. WTD and MTD performance use completed Official DVT dates.

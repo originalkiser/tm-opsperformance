@@ -1,3 +1,4 @@
+import { addChecklistDays } from '../utils/checklistCompliance.js'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
@@ -97,17 +98,19 @@ function GmPerformance({ period }) {
   </section>
 }
 
-function CaptureMarketPeriod({ locations, range, capture }) {
+function CaptureMarketPeriod({ locations, range: requested, capture, friday }) {
   const { profile } = useAuth()
+  const authority = useSitePerformanceDvt(locations, requested, profile?.id)
+  const effectiveEnd = friday && authority.data?.enabled ? completedDvtRange(requested, authority.data).end : requested.end
+  const range = useMemo(() => ({ ...requested, end: effectiveEnd }), [requested, effectiveEnd])
   const canReadPos = profile?.role === 'admin'
   const budgetSites = useMemo(() => locations.filter(site => site.show_budget_tracking), [locations])
   const preset = range.label === 'MTD' && range.end >= range.start ? 'month_to_date' : 'custom'
   const { supported, reportingDate } = completedBudgetReportPeriod({ ...range, preset }, locations)
   const budget = useBudgetReport(budgetSites, supported ? reportingDate : null)
   const sources = useSitePerformanceSources(locations, range, canReadPos, supported && !budget.error, true, !canReadPos)
-  const authority = useSitePerformanceDvt(locations, range, profile?.id)
   useEffect(() => {
-    if (authority.error) {
+    if (authority.error || (friday && authority.data && (!authority.data.enabled || !authority.data.completed_through || range.end < range.start))) {
       capture(previous => previous?.sourceError ? previous : { ...range, rows: [], warnings: ['Official reporting source unavailable.'], sourceError: true })
       return
     }
@@ -115,23 +118,28 @@ function CaptureMarketPeriod({ locations, range, capture }) {
     const sites = buildSitePerformance({
       ...sources, locations, range: { ...range, preset },
       budgetRows: supported && !budget.error ? budget.rows : [],
-      includeProvisional: true, budgetMode: supported ? 'mtd' : 'daily',
+      includeProvisional: !friday, budgetMode: supported ? 'mtd' : 'daily',
       entries: supported && !budget.error ? budget.entries : sources.entries,
       membershipEntries: sources.entries,
     })
     const warnings = [...sources.errors, ...(supported && budget.error ? [budget.error] : [])]
     const official = authority.data.enabled ? authority.data : null
-    const period = { ...range, warnings, ...(official ? { officialSourceAt: official.source_at } : {}),
+    const period = { ...range, warnings, ...(official ? { officialSourceAt: official.source_at, ...(friday ? { dataThrough: range.end } : {}) } : {}),
       rows: marketPerformanceRows(sites, range, official) }
     capture(previous => JSON.stringify(previous) === JSON.stringify(period) ? previous : period)
-  }, [sources, locations, range, capture, preset, supported, budget.loading, budget.rows, budget.entries, budget.error, authority.data, authority.error])
+  }, [sources, locations, range, capture, friday, preset, supported, budget.loading, budget.rows, budget.entries, budget.error, authority.data, authority.error])
   return null
 }
 
-export function SnapshotView({ snapshot, interactive = false }) {
+export function SnapshotView({ snapshot, interactive = false, part }) {
+  const marketLayout = ['market-v1', 'market-v2', 'friday-v3'].includes(snapshot.layout)
+  const compliance = <>{snapshot.marketCompliance?.map(table => <MarketCompliance key={table.title || table.cadence} table={table} interactive={interactive} />)}
+    {snapshot.complianceError && <p role="status" className="text-sm">{snapshot.complianceError}</p>}</>
+  if (part === 'compliance') return compliance
   return <div className="space-y-3">
-    {['market-v1', 'market-v2'].includes(snapshot.layout) && <MarketReportInformation revised={snapshot.layout === 'market-v2'} />}
-    {(snapshot.periods || []).map(period => ['market-v1', 'market-v2'].includes(snapshot.layout)
+    {!part && snapshot.layout === 'friday-v3' && compliance}
+    {marketLayout && <MarketReportInformation revised={snapshot.layout !== 'market-v1'} friday={snapshot.layout === 'friday-v3'} />}
+    {(snapshot.periods || []).map(period => marketLayout
       ? <MarketPerformance key={period.label} period={period} interactive={interactive} />
       : snapshot.layout === 'gm-performance-v1' ? <GmPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
@@ -150,18 +158,19 @@ export function SnapshotView({ snapshot, interactive = false }) {
         </table>
       </div>
     </div>)}
-    {snapshot.marketCompliance?.map(table => <MarketCompliance key={table.cadence} table={table} interactive={interactive} />)}
+    {!part && snapshot.layout !== 'friday-v3' && compliance}
     {snapshot.compliance?.map(item => <p key={item.cadence} className="text-sm">
       {item.cadence === 'daily' ? 'Daily checklist' : 'Weekly checklist'} compliance: {item.submitted}/{item.expected} complete periods
     </p>)}
-    {snapshot.complianceError && <p role="status" className="text-sm">{snapshot.complianceError}</p>}
   </div>
 }
 
-export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
+export default function MeetingSnapshot({ kind, date, locations, onCapture, between }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
   const first = ranges[0]
   const market = kind !== 'one_on_one'
+  const friday = kind === 'friday'
+  const [retry, setRetry] = useState(0)
   const blank = range => range.end < range.start ? { ...range, rows: [], warnings: ['No completed business dates in this period.'] } : null
   const [firstPeriod, setFirstPeriod] = useState(() => blank(ranges[0]))
   const [secondPeriod, setSecondPeriod] = useState(() => blank(ranges[1]))
@@ -177,11 +186,19 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
     let active = true
     const entries = market ? fetchDailyEntryCompliance(supabase, locations.filter(site => !site.exclude_from_reporting), first)
       .then(data => ({ data }), error => ({ error: error.message })) : Promise.resolve({})
-    Promise.all([fetchChecklistCompliance(supabase, first), entries]).then(([data, morning]) => {
+    const previousWeek = friday ? { start: addChecklistDays(first.start, -7), end: addChecklistDays(first.start, -1) } : null
+    const checklistRange = previousWeek ? { start: previousWeek.start, end: first.end } : first
+    Promise.all([fetchChecklistCompliance(supabase, checklistRange), entries]).then(([data, morning]) => {
       if (!active) return
       if (market) {
         setCompliance({
-          marketCompliance: marketChecklistTables(data, locations, first, morning.data ?? null),
+          marketCompliance: friday ? [
+            ...marketChecklistTables(data, locations, first, morning.data ?? null, ['daily']),
+            ...marketChecklistTables(data, locations, previousWeek, null, ['weekly'], true)
+              .map(table => ({ ...table, title: 'Last week · Weekly Checklist Compliance' })),
+            ...marketChecklistTables(data, locations, first, null, ['weekly'], true)
+              .map(table => ({ ...table, title: 'Current week · Weekly Checklist Progress' })),
+          ] : marketChecklistTables(data, locations, first, morning.data ?? null),
           ...(morning.error ? { complianceError: morning.error } : {}),
         })
         return
@@ -193,26 +210,33 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture }) {
         const total = summarizeCompliance(rows)
         return { cadence, submitted: total.complete, expected: total.total }
       }) })
-    }).catch(() => {
+    }).catch(error => {
       if (active) setCompliance({
-        ...(market ? { marketCompliance: marketChecklistTables({ locations: [], submissions: [] }, locations, first) } : {}),
-        complianceError: 'Checklist compliance could not be loaded for this snapshot.',
+        complianceError: error.message || 'Checklist compliance could not be loaded for this snapshot.',
       })
     })
     return () => { active = false }
-  }, [market, first, locations])
+  }, [market, friday, first, locations, retry])
   const snapshot = useMemo(() => ({
-    layout: market ? 'market-v2' : 'gm-performance-v1',
+    layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v1',
     periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
-  }), [market, firstPeriod, secondPeriod, compliance])
+  }), [market, friday, firstPeriod, secondPeriod, compliance])
   useEffect(() => {
     if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
   }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture])
   const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
   return <div className="space-y-2">
-    <Period locations={locations} range={first} capture={setFirstPeriod} />
-    <Period locations={locations} range={ranges[1]} capture={setSecondPeriod} />
+    <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
+    <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
     {(!firstPeriod || !secondPeriod || !compliance) && <p role="status">Loading performance and checklist coverage…</p>}
-    <SnapshotView snapshot={snapshot} interactive />
+    {friday ? <>
+      <h3 className="font-bold">Checklist Compliance</h3>
+      <SnapshotView snapshot={snapshot} interactive part="compliance" />
+      {compliance?.complianceError && <button type="button" className="rounded border px-3 py-2 text-sm"
+        onClick={() => setRetry(value => value + 1)}>Retry checklist compliance</button>}
+      {between}
+      <h3 className="font-bold">WTD and MTD Performance</h3>
+      <SnapshotView snapshot={snapshot} interactive part="performance" />
+    </> : <SnapshotView snapshot={snapshot} interactive />}
   </div>
 }

@@ -228,3 +228,7 @@ Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountabil
 ### Friday Weekend Push briefing
 
 In **Leadership Workspace → Friday Weekend Push**, expand **Edit briefing**. Add text blocks and use Bold, Italic, Heading, or Bullet. Paste a screenshot at the cursor with Command+V, drag images after a block, or use Add images. PNG, JPEG, and WebP are supported up to 8 MB each and 12 images per briefing. Use the image caption and Move up, Move down, or Remove image controls to arrange the briefing. Wait for **Draft saved** before leaving or publishing. Prior Friday fields remain visible under **Previously saved briefing fields**.
+
+For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance shows the prior meeting week and current progress separately, using the existing checklist deadlines. WTD and MTD performance use completed Official DVT dates.
+
+Use **Customer Reviews** for market notes, five-star recognition, and one-star coaching. In an authorized submitted checklist, select **Flag for Weekend Push action** on a saved photo. In the Friday meeting, select flags to include and open the original evidence through your existing checklist access. Add Friday–Sunday forecast notes or a screenshot in **Weekend Forecast**.

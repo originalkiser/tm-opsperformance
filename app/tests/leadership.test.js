@@ -10,13 +10,13 @@ test('the weekly agenda retains every numbered section and three meeting standar
   assert.equal(meetingStandards.length,3)
 })
 
-test('market reporting uses Sunday boundaries and the scheduled Friday cutoff', () => {
+test('market reporting uses Sunday boundaries and the Thursday cutoff for Friday', () => {
   const locations = [{timezone:'America/Chicago'},{timezone:'America/Los_Angeles'}]
   const now = new Date('2026-12-03T07:00:00Z')
   assert.equal(leadershipWeek('2026-12-06'),'2026-11-30')
   assert.deepEqual(meetingRanges('friday','2026-12-11',locations,now), [
-    {label:'WTD',start:'2026-12-06',end:'2026-12-11'},
-    {label:'MTD',start:'2026-12-01',end:'2026-12-11'},
+    {label:'WTD',start:'2026-12-06',end:'2026-12-10'},
+    {label:'MTD',start:'2026-12-01',end:'2026-12-10'},
   ])
   assert.deepEqual(meetingRanges('monday','2026-12-07',locations,new Date('2026-12-07T15:00:00Z')), [
     {label:'Last Week',start:'2026-11-29',end:'2026-12-05'},

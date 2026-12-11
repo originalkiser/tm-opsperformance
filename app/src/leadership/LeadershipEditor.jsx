@@ -1,5 +1,8 @@
+import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
+import ChecklistForm from '../components/ChecklistForm'
+import { supabase } from '../lib/supabase'
 import FridayBriefingEditor, { FridayBriefingView } from './FridayBriefingContent'
-import { briefingField } from './fridayBriefing'
+import { briefingField, fridayReviewSections, replaceBriefingSection, sectionBriefingBlocks } from './fridayBriefing'
 import { useMemo, useState } from 'react'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
 import DeleteDraftButton from './DeleteDraftButton'
@@ -89,6 +92,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
   const [uploadingBriefing, setUploadingBriefing] = useState(false)
+  const [cancellationPeriod, setCancellationPeriod] = useState('WTD')
+  const [photoSubmission, setPhotoSubmission] = useState(null)
+  const [photoError, setPhotoError] = useState('')
   const gmMeeting = draft.kind === 'one_on_one'
   const locked = draft.status !== 'draft'
   const scoped = useMemo(() => sites.filter(site => gmMeeting ? site.id === draft.location_id : site.market === draft.market),
@@ -116,16 +122,46 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const support = !locked && scoped.length === 1 && draft.meeting_date
     ? { sites: scoped, date: draft.meeting_date, viewer } : null
 
+  const briefingContent = (section = 'briefing') => locked
+    ? <FridayBriefingView body={draft.body} entryId={draft.id} section={section} />
+    : <FridayBriefingEditor body={draft.body} entryId={savedDraft.id} section={section} busy={uploadingBriefing}
+        update={blocks => setDraft(previous => ({ ...previous, body: {
+          ...previous.body, [briefingField]: replaceBriefingSection(previous.body, section, [
+            ...sectionBriefingBlocks(previous.body, section).filter(block => block.photoFlag), ...blocks,
+          ]),
+        } }))}
+        ensureDraft={async () => ready && await autosave.persist(draft, snapshot || {}) ? autosave.getSaved().id : null}
+        onUploading={setUploadingBriefing} />
   const briefing = <section className={panel + ' grid gap-3'}>
     <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
-    {draft.kind === 'friday' ? locked ? <FridayBriefingView body={draft.body} entryId={draft.id} />
-      : <FridayBriefingEditor body={draft.body} entryId={savedDraft.id}
-          update={blocks => setDraft(previous => ({ ...previous, body: { ...previous.body, [briefingField]: JSON.stringify(blocks) } }))}
-          ensureDraft={async () => ready && await autosave.persist(draft, snapshot || {}) ? autosave.getSaved().id : null}
-          onUploading={setUploadingBriefing} />
-      : sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
+    {draft.kind === 'friday' ? briefingContent() :
+      sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
         value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
   </section>
+  const showFridaySections = draft.kind === 'friday' && (!locked || draft.snapshot?.layout === 'friday-v3')
+  const selectedFlags = sectionBriefingBlocks(draft.body, 'photo_review').filter(block => block.photoFlag)
+  function togglePhotoFlag(row, include) {
+    setDraft(previous => {
+      const blocks = sectionBriefingBlocks(previous.body, 'photo_review').filter(block => block.photoFlag !== row.evidence_id)
+      if (include) blocks.push({ id: crypto.randomUUID(), kind: 'text', text: photoFlagSummary(row), photoFlag: row.evidence_id })
+      return { ...previous, body: { ...previous.body, [briefingField]: replaceBriefingSection(previous.body, 'photo_review', blocks) } }
+    })
+  }
+  async function openPhotoSubmission(id, name) {
+    setPhotoError('')
+    const { data: record, error } = await supabase.from('checklist_submissions').select('*').eq('id', id).single()
+    if (error || !record) setPhotoError('The original checklist submission is unavailable to this account.')
+    else setPhotoSubmission({ record, name })
+  }
+  const photoReview = <section className={panel + ' space-y-3'}>
+    <h3 className="font-bold">Checklist Photo Review</h3>
+    {draft.market && draft.meeting_date && <FridayPhotoReview market={draft.market}
+      range={meetingRanges('friday', draft.meeting_date, scoped)[0]} userId={viewer.id}
+      selected={selectedFlags} toggle={togglePhotoFlag} locked={locked} openSubmission={openPhotoSubmission} />}
+    {photoError && <p role="alert">{photoError}</p>}
+    {briefingContent('photo_review')}
+  </section>
+
 
   async function leave() {
     if (!locked && autosave.pending) {
@@ -147,7 +183,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     }
   }
 
-  return <form className="space-y-4" onSubmit={event => {
+  return <>{photoSubmission && <ChecklistForm key={photoSubmission.record.id} initial={photoSubmission.record} user={viewer} previewReadOnly
+    locationLabel={photoSubmission.name} onClose={() => setPhotoSubmission(null)} />}
+    <form className="space-y-4" onSubmit={event => {
     event.preventDefault()
     const status = event.nativeEvent.submitter?.value
     if (uploadingBriefing || !['draft', 'published', 'complete'].includes(status)) return
@@ -189,15 +227,45 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
     </fieldset>
     {!gmMeeting && <fieldset disabled={busy || (locked && draft.kind !== 'friday')} className="min-w-0">{briefing}</fieldset>}
+    {showFridaySections && <section className={panel + ' space-y-3'}>
+      <h3 className="font-bold">Customer Reviews</h3>
+      {fridayReviewSections.map(([key, label]) => <section className="space-y-2" key={key}>
+        <h4 className="font-semibold">{label}</h4>
+        {briefingContent(key)}
+      </section>)}
+    </section>}
+    {showFridaySections && !!scoped.length && draft.meeting_date && <section className={panel + ' space-y-3'}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="font-bold">Cancellations</h3>
+        <label>Reporting period <select className="rounded border px-2 py-1" value={cancellationPeriod}
+          onChange={event => setCancellationPeriod(event.target.value)}>
+          <option value="WTD">Sunday–Thursday</option><option value="MTD">Month to date</option>
+        </select></label>
+      </div>
+      {locked && <p className="text-sm">Current cancellation report for the meeting dates.</p>}
+      <OnlineCancellationReport label="Online cancellation requests" accountId={viewer.id} meetingScope
+        locations={scoped} range={meetingRanges('friday', draft.meeting_date, scoped)[cancellationPeriod === 'MTD' ? 1 : 0]} />
+    </section>}
     {gmMeeting && support && <section className={panel}>
       <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
     </section>}
     {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
-      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : 'Performance and coverage snapshot'}</h3>
-      {locked ? <SnapshotView snapshot={draft.snapshot} /> :
+      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : showFridaySections ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
+      {locked ? showFridaySections ? <>
+        <h3 className="font-bold">Checklist Compliance</h3>
+        <SnapshotView snapshot={draft.snapshot} part="compliance" />
+        {photoReview}
+        <h3 className="font-bold">WTD and MTD Performance</h3>
+        <SnapshotView snapshot={draft.snapshot} part="performance" />
+      </> : <SnapshotView snapshot={draft.snapshot} /> :
         <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
-          setCapture={setCapture} scopeKey={scopeKey} />}
+          setCapture={setCapture} scopeKey={scopeKey} between={showFridaySections ? photoReview : null} />}
+    </section>}
+    {showFridaySections && <section className={panel + ' space-y-3'}>
+      <h3 className="font-bold">Weekend Forecast</h3>
+      {!locked && <p className="text-sm">Add Friday–Sunday planning notes or attach a forecast screenshot.</p>}
+      {briefingContent('forecast')}
     </section>}
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
@@ -237,10 +305,10 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       </button>
     </div>}
     {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}</p>}
-  </form>
+  </form></>
 }
 
-function SnapshotCapture({ kind, date, locations, scopeKey, setCapture }) {
+function SnapshotCapture({ kind, date, locations, scopeKey, setCapture, between }) {
   const receive = useMemo(() => value => setCapture({ key: scopeKey, value }), [scopeKey, setCapture])
-  return <MeetingSnapshot kind={kind} date={date} locations={locations} onCapture={receive} />
+  return <MeetingSnapshot kind={kind} date={date} locations={locations} onCapture={receive} between={between} />
 }
