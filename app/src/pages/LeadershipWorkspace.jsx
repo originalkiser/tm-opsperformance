@@ -1,3 +1,4 @@
+import { WeekendForecast } from '../leadership/WeekendForecast'
 import { fridayReviewSections } from '../leadership/fridayBriefing'
 import { FridayBriefingView } from '../leadership/FridayBriefingContent'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
@@ -91,6 +92,7 @@ function StoreBriefings({ data, today, busy, action, preview }) {
           <h4 className="font-semibold">WTD and MTD Performance</h4>
           <SnapshotView snapshot={briefing.snapshot} part="performance" />
           <h4 className="font-semibold">Weekend Forecast</h4>
+          <WeekendForecast forecast={briefing.snapshot.weekendForecast} historical />
           <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
         </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
         {briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :

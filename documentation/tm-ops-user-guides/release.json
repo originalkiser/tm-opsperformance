@@ -1,9 +1,9 @@
 {
-  "version": "1.11",
-  "applicationRelease": "Consistent interactive report tables",
+  "version": "1.12",
+  "applicationRelease": "Friday Weekend Push forecasts",
   "applicationCommit": null,
   "whatsNew": [
-    "Resize columns and sort in either direction on Dashboard Today and MTD, time-based reports, reconciliation, accountability and labor reports.",
-    "Report layouts are saved for your account on this device. Use Reset Layout to restore defaults."
+    "Friday Weekend Push shows National Weather Service forecasts for active locations in the selected market.",
+    "Published briefings preserve the forecast displayed at publication. Meeting leaders can still attach forecast screenshots and planning notes."
   ]
 }
