@@ -150,3 +150,40 @@ test('Leadership plan variance uses the same unrounded daily goals as Site Perfo
   assert.equal(partial.values.comparison, (2500 - Number(goals[0].total)) / Number(goals[0].total))
   assert.ok(partial.partial.includes('comparison'))
 })
+
+test('Friday current weekly progress reconciles submitted, pending and overdue details without changing prior scoring', () => {
+  const site = { id: 'CLE', name: 'Cleveland', site_code: '1520', local_today: '2026-12-11' }
+  const previous = { start: '2026-11-29', end: '2026-12-05' }
+  const current = { start: '2026-12-06', end: '2026-12-10' }
+  const timing = (phase, due_date = '2026-12-14') => ({ phase, due_date })
+  const data = {
+    weekly_cycle_start: '2026-12-08',
+    locations: [site],
+    submissions: [
+      { location_id: site.id, period_date: '2026-11-30', template_key: 'weekly', status: 'submitted',
+        weekly_timing: timing('completed_late', '2026-12-07') },
+      { location_id: site.id, period_date: '2026-12-08', template_key: 'weekly', status: 'submitted',
+        weekly_timing: timing('submitted_on_time') },
+    ],
+    weekly_periods: [
+      { location_id: site.id, period_date: '2026-11-30', score: 0, weekly_timing: timing('overdue', '2026-12-07') },
+      { location_id: site.id, period_date: '2026-12-08', score: null, weekly_timing: timing('not_started') },
+    ],
+  }
+  const table = () => marketChecklistTables(data, [site], current, null, ['weekly'], 'progress')[0]
+  const progress = table()
+  assert.deepEqual(progress.range, { start: '2026-12-08', end: '2026-12-14' })
+  assert.deepEqual(progress.rows[0].values, { expected: 2, counts: [1, 0], completed: 1, pending: 1, overdue: 0 })
+  assert.deepEqual(progress.rows.at(-1).values, progress.rows[0].values)
+  assert.deepEqual(progress.rows[0].details[0].cells.map(cell => cell.displayStatus), ['submitted_on_time', 'pending'])
+
+  data.weekly_periods[1].score = 0
+  data.weekly_periods[1].weekly_timing = timing('overdue')
+  assert.deepEqual(table().rows[0].values, { expected: 2, counts: [1, 0], completed: 1, pending: 0, overdue: 1 })
+  data.submissions.push({ location_id: site.id, period_date: '2026-12-08', template_key: 'weekly_pm',
+    status: 'submitted', weekly_timing: timing('completed_late') })
+  assert.deepEqual(table().rows[0].values, { expected: 2, counts: [1, 1], completed: 2, pending: 0, overdue: 0 })
+  const [prior] = marketChecklistTables(data, [site], previous, null, ['weekly'], 'prior')
+  assert.equal(prior.rows[0].values.percent, 0)
+  assert.deepEqual(prior.rows[0].values.counts, [0, 0])
+})
