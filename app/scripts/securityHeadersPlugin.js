@@ -14,7 +14,7 @@ export function securityHeadersPlugin(supabaseUrl) {
     "img-src 'self' data: blob:",
     "frame-src 'self' blob:",
     "worker-src 'self' blob:",
-    ["connect-src 'self' https://api.jotform.com", ...new Set([backend, socket, storage].filter(Boolean))].join(' '),
+    ["connect-src 'self' https://api.jotform.com", ...new Set([backend, socket, storage].filter(Boolean)), 'https://api.weather.gov'].join(' '),
     "form-action 'self'",
   ].join('; ')
 

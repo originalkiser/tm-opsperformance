@@ -7,7 +7,7 @@ test('production policy permits current integrations on exact origins and keeps 
   const [csp, referrer] = plugin.transformIndexHtml.handler()
   assert.equal(plugin.apply, 'build')
   assert.equal(csp.injectTo, 'head-prepend')
-  assert.match(csp.attrs.content, /connect-src 'self' https:\/\/api\.jotform\.com https:\/\/synthetic\.supabase\.co wss:\/\/synthetic\.supabase\.co https:\/\/synthetic\.storage\.supabase\.co;/)
+  assert.match(csp.attrs.content, /connect-src 'self' https:\/\/api\.jotform\.com https:\/\/synthetic\.supabase\.co wss:\/\/synthetic\.supabase\.co https:\/\/synthetic\.storage\.supabase\.co https:\/\/api\.weather\.gov;/)
   assert.match(csp.attrs.content, /img-src 'self' data: blob:/)
   assert.match(csp.attrs.content, /frame-src 'self' blob:/)
   assert.match(csp.attrs.content, /script-src 'self';/)

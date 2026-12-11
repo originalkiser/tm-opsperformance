@@ -1,3 +1,4 @@
+import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
 import ChecklistForm from '../components/ChecklistForm'
 import { supabase } from '../lib/supabase'
@@ -106,13 +107,15 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
   const scopeKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
   const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date && draft.market === entry.market && draft.location_id === entry.location_id ? entry.snapshot : null
+  const { forecast, loading: forecastLoading } = useWeekendForecast(draft.meeting_date, scoped, !locked && draft.kind === 'friday')
+  const publishSnapshot = draft.kind === 'friday' && forecast ? { ...snapshot, weekendForecast: forecast } : snapshot
   const carry = openActionsForMeeting(data.actions, draft).filter(action => action.entry_id !== draft.id)
   const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
   const recap = gmMeeting ? recapEmail(draft, {
     gm: lookup(draft.gm_id, 'GM'), site: scoped[0]?.name || 'Location', reviewer: lookup(draft.reviewer_id, viewer.name || 'Leadership'),
   }, [...draft.actions.filter(action => action.action?.trim() && action.target?.trim() && action.owner_id && action.due_date), ...carry].map(action => ({ ...action, owner: lookup(action.owner_id, 'Assigned owner') }))) : ''
   const updateAction = (index, field, value) => set('actions', draft.actions.map((action, i) => i === index ? { ...action, [field]: value } : action))
-  const canFinish = !!snapshot?.periods?.length && !!scoped.length
+  const canFinish = !!snapshot?.periods?.length && !!scoped.length && !forecastLoading
   const ready = !!scoped.length && !!draft.meeting_date && !!draft.reviewer_id &&
     (gmMeeting ? !!draft.gm_id && !!draft.scheduled_time :
       new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
@@ -190,7 +193,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     const status = event.nativeEvent.submitter?.value
     if (uploadingBriefing || !['draft', 'published', 'complete'].includes(status)) return
     if (status !== 'draft' && !canFinish) return
-    if (ready) autosave.persist(draft, snapshot || {}, status)
+    if (ready) autosave.persist(draft, publishSnapshot || {}, status)
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
@@ -264,6 +267,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     </section>}
     {showFridaySections && <section className={panel + ' space-y-3'}>
       <h3 className="font-bold">Weekend Forecast</h3>
+      <WeekendForecast forecast={locked ? snapshot?.weekendForecast : forecast}
+        loading={forecastLoading} historical={locked} />
       {!locked && <p className="text-sm">Add Friday–Sunday planning notes or attach a forecast screenshot.</p>}
       {briefingContent('forecast')}
     </section>}
