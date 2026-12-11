@@ -1,3 +1,4 @@
+import { weeklyPeriodStart } from '../utils/checklistRules.js'
 import { checklistComplianceTotals, complianceTemplates, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { dailyEntryRows, dailyEntryTemplates } from '../utils/dailyEntryCompliance.js'
 import { summarizeOfficialPerformance, sitePerformanceDvtKeys } from '../utils/dvtMetricAuthority.js'
@@ -27,7 +28,8 @@ export const marketColumns = [
 const sum = values => values.reduce((total, value) => total + value, 0)
 export const siteLabel = ({ site_code, name }) => {
   const site = site_code?.split('-')[0]
-  return site ? `${site} - ${name}` : name
+  const startsWithCode = name === site || name?.startsWith(site + '-') || name?.startsWith(site + ' ')
+  return site && !startsWithCode ? `${site} - ${name}` : name
 }
 
 export function marketPerformanceRows(sites, range, authority) {
@@ -62,15 +64,18 @@ export function marketPerformanceRows(sites, range, authority) {
   return [...ordered.map(site => row(siteLabel(site.location), [site])), row('Market subtotal', ordered, true)]
 }
 
-export function marketChecklistTables(data, locations, range, entryData) {
+export function marketChecklistTables(data, locations, range, entryData, cadences = ['daily', 'weekly'], singleWeeklyPeriod = false) {
   const allowed = new Set(locations.map(location => location.id))
   const scoped = { ...data, locations: data.locations.filter(site => allowed.has(site.id)) }
   const covered = new Set(scoped.locations.map(location => location.id))
   const ordered = [...locations].sort((a, b) => siteLabel(a).localeCompare(siteLabel(b), undefined, { numeric: true }))
   const entryDays = new Map((entryData ? dailyEntryRows(entryData, range) : [])
     .map(row => [row.site.id + ':' + row.period, row.cells]))
-  return ['daily', 'weekly'].map(cadence => {
-    const source = buildComplianceRows(scoped, cadence, range)
+  return cadences.map(cadence => {
+    const allRows = buildComplianceRows(scoped, cadence, range)
+    const source = cadence === 'weekly' && singleWeeklyPeriod
+      ? allRows.filter(row => row.period === weeklyPeriodStart(range.end, data.weekly_cycle_start ?? null))
+      : allRows
     const summarize = rows => checklistComplianceTotals(rows, complianceTemplates[cadence])
     return { cadence, range, pending: source.filter(row => row.pending).length,
       rows: [...ordered.map(location => ({
@@ -82,6 +87,7 @@ export function marketChecklistTables(data, locations, range, entryData) {
             })))] : cells,
           })) } : {}),
         label: siteLabel(location),
+        locationId: location.id,
         values: covered.has(location.id) ? summarize(source.filter(row => row.site.id === location.id)) : null,
       })), { label: 'Market total', total: true, values: covered.size === allowed.size ? summarize(source) : null }],
     }

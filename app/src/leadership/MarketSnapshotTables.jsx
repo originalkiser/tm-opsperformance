@@ -40,17 +40,31 @@ function CompactTable({ title, primary, headings, rows, cells, location, details
 }
 
 export function MarketPerformance({ period, interactive }) {
+  const [location, setLocation] = useState('')
+  const [metric, setMetric] = useState('')
+  const filterable = interactive && !!period.dataThrough
+  const columns = filterable && metric ? marketColumns.filter(([key]) => key === metric) : marketColumns
+  const rows = filterable && location ? period.rows.filter(row => row.label === location && !row.total) : period.rows
   return <section className="space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
+    {period.dataThrough && <p className="text-sm">Data through {period.dataThrough} · Official DVT</p>}
+    {filterable && <div className="flex flex-wrap gap-3 text-sm">
+      <label>Location <select className="rounded border px-2 py-1" value={location} onChange={event => setLocation(event.target.value)}>
+        <option value="">All locations</option>{period.rows.filter(row => !row.total).map(row => <option key={row.label}>{row.label}</option>)}
+      </select></label>
+      <label>Metric <select className="rounded border px-2 py-1" value={metric} onChange={event => setMetric(event.target.value)}>
+        <option value="">All metrics</option>{marketColumns.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+      </select></label>
+    </div>}
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
     {period.rows.some(row => row.partial?.length) && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Available data only. One or more site-days are missing for the marked metric.</p>}
     {period.rows.some(row => row.provisional) && <p className="text-xs text-amber-800 dark:text-amber-300">Includes provisional financial data. Affected locations are marked below.</p>}
     {!!period.rows.length && <CompactTable title={period.label + ' market performance'} primary="Site # - City"
-      headings={marketColumns.map(([, label]) => label)} rows={period.rows}
-      layoutId={interactive ? `draft-market-performance-${period.label}` : undefined}
-      sortValues={row => marketColumns.map(([key]) => row.values[key])}
+      headings={columns.map(([, label]) => label)} rows={rows}
+      layoutId={interactive ? `draft-market-performance-${period.label}${metric ? '-' + metric : ''}` : undefined}
+      sortValues={row => columns.map(([key]) => row.values[key])}
       location={row => <>{row.label}{row.provisional && <span className="block text-xs font-normal">Provisional</span>}</>}
-      cells={row => marketColumns.map(([key, , format]) => <td key={key} data-report-number>
+      cells={row => columns.map(([key, , format]) => <td key={key} data-report-number>
         {display(row.values[key], format)}{row.partial?.includes(key) && ' *'}
       </td>)} />}
   </section>
@@ -67,7 +81,7 @@ export function MarketCompliance({ table, interactive }) {
   const [expanded, setExpanded] = useState({})
   const expandable = table.rows.filter(row => row.details?.length)
   const daily = table.cadence === 'daily'
-  const title = daily ? 'Daily Checklist Compliance' : 'Weekly Checklist Compliance'
+  const title = table.title ?? (daily ? 'Daily Checklist Compliance' : 'Weekly Checklist Compliance')
   const unit = daily ? 'days' : 'weeks'
   const names = daily ? ['Opening', 'Mid-Day', 'Closing'] : ['Weekly Administrative', 'Weekly PM']
   const headings = [
@@ -89,7 +103,7 @@ export function MarketCompliance({ table, interactive }) {
       <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => setExpanded({})}>Collapse All</button>
     </div>}
     <CompactTable title={title} primary="Location" headings={headings} rows={table.rows}
-      layoutId={interactive ? `draft-market-compliance-${table.cadence}` : undefined}
+      layoutId={interactive ? `draft-market-compliance-${title}` : undefined}
       sortValues={sortValues}
       location={row => row.details?.length ? <button type="button" aria-expanded={!!expanded[row.label]}
         className="text-left font-semibold" onClick={() => setExpanded(previous => ({ ...previous, [row.label]: !previous[row.label] }))}>
@@ -99,7 +113,13 @@ export function MarketCompliance({ table, interactive }) {
         <ul aria-label={row.label + ' completion details'} className="space-y-1 whitespace-normal py-1">
           {row.details.map(detail => <li key={detail.period} className="flex flex-wrap gap-x-3 gap-y-1 border-b py-1 text-xs dark:border-tm-dark-border">
             <strong>{detail.period}{!daily && ` – ${detail.dueDate || detail.end}`}</strong>
-            {detail.cells.map(cell => <span key={cell.key}>{cell.label}: {complianceStatusLabels[cell.displayStatus || cell.status]}</span>)}
+            {detail.cells.map(cell => {
+              const status = cell.displayStatus || cell.status
+              const tone = ['submitted','submitted_on_time'].includes(status) ? pctTone(1)
+                : status === 'overdue' ? pctTone(0)
+                : !daily && ['missing','draft','pending'].includes(status) ? pctTone(0.5) : ''
+              return <span key={cell.key} className={tone}>{cell.label}: {complianceStatusLabels[status]}</span>
+            })}
           </li>)}
         </ul>
       </td></tr>}
@@ -114,11 +134,11 @@ export function MarketCompliance({ table, interactive }) {
   </section>
 }
 
-export function MarketReportInformation({ revised = false }) {
+export function MarketReportInformation({ revised = false, friday = false }) {
   return <ReportInformation>
     {revised ? <>
     <p>Retail Washes and Member Penetration use matching wash coverage. Wash Revenue uses Site Performance total revenue. Plan variance compares actuals with targets for matching dates. An asterisk marks available totals with partial coverage.</p>
-    <p>Member Growth % and Net New Daily Members use active membership balances from Budget Tracker. Weekend Push can include provisional Friday financials.</p>
+    <p>Member Growth % and Net New Daily Members use active membership balances. {friday ? 'Friday reporting uses completed Official DVT dates.' : 'Earlier snapshots can include provisional financials.'}</p>
     <p>Expand a location for checklist and morning entry details. Weekly compliance follows the checklist deadlines in effect at the time.</p>
     </> : <>
     <p>Retail Washes is total washes less member washes on matching POS dates. Member Penetration uses the same wash counts. Wash Revenue combines verified retail and member revenue. Plan comparison uses the same period’s verified total revenue and daily revenue plan.</p>

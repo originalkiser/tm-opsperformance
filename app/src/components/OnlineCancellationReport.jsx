@@ -38,18 +38,18 @@ async function rowsByPage(table, fields, ids, range, dateKey, orderKey) {
   }
 }
 
-export default function OnlineCancellationReport({ locations: requestedLocations, range, accountId, compact = false, label }) {
+export default function OnlineCancellationReport({ locations: requestedLocations, range, accountId, compact = false, meetingScope = false, label }) {
   const access = useOnlineCancellationAccess(accountId)
   const [market, setMarket] = useState('')
   const [site, setSite] = useState('')
   const directory = access?.locations ?? []
-  const authorized = compact ? directory.filter(location => requestedLocations.some(item => item.id === location.id)) : directory
+  const authorized = compact || meetingScope ? directory.filter(location => requestedLocations.some(item => item.id === location.id)) : directory
   const markets = [...new Set(authorized.map(location => location.market).filter(Boolean))].sort()
   const marketSites = authorized.filter(location => !market || location.market === market)
   const locations = marketSites.filter(location => !site || location.id === site)
   const [state, setState] = useState(null)
   const [reason, setReason] = useState('')
-  const layout = useReportTableLayout(compact ? 'meeting-online-cancellations' : 'online-cancellations', accountId, columns, defaultSort)
+  const layout = useReportTableLayout(meetingScope ? 'friday-online-cancellations' : compact ? 'meeting-online-cancellations' : 'online-cancellations', accountId, columns, defaultSort)
   const [exportError, setExportError] = useState(false)
   const locationKey = locations.map(location => location.id).sort().join(',')
   const key = JSON.stringify([accountId, locationKey, range?.start, range?.end])
@@ -76,9 +76,9 @@ export default function OnlineCancellationReport({ locations: requestedLocations
   if (!authorized.length || !accountId) return <p>No authorized locations selected.</p>
   if (!(days > 0 && days <= 366)) return <p>Select a date range of up to 366 days.</p>
   const scopeControls = !compact && <div className="flex flex-wrap gap-3">
-    <label>Market <select value={market} onChange={event => { setMarket(event.target.value); setSite('') }}>
+    {!meetingScope && <label>Market <select value={market} onChange={event => { setMarket(event.target.value); setSite('') }}>
       <option value="">All authorized markets</option>{markets.map(item => <option key={item}>{item}</option>)}
-    </select></label>
+    </select></label>}
     <label>Location <select value={site} onChange={event => setSite(event.target.value)}>
       <option value="">All authorized locations</option>{marketSites.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>

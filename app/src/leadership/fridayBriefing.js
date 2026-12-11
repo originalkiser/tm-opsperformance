@@ -62,3 +62,20 @@ export function pasteBriefingImages(blocks, afterId, images, caret) {
     kind: 'text', id: crypto.randomUUID(), text: block.text.slice(caret),
   }])
 }
+
+export const fridayReviewSections = [
+  ['market_reviews', 'Market Review Summary'],
+  ['five_star', 'Five-Star Review Recognition'],
+  ['one_star', 'One-Star Review Coaching and Service Recovery'],
+]
+
+export function sectionBriefingBlocks(body, section) {
+  return briefingBlocks(body).filter(block => (block.section || 'briefing') === section)
+}
+
+export function replaceBriefingSection(body, section, blocks) {
+  return JSON.stringify([
+    ...briefingBlocks(body).filter(block => (block.section || 'briefing') !== section),
+    ...blocks.map(block => ({ ...block, section })),
+  ])
+}
