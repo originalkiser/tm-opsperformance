@@ -195,7 +195,7 @@ Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdo
 
 ## Customer Reviews
 
-Open **Menu → Customer Reviews** to view recent reviews at an authorized location.
+Open **Reports → Customer Reviews** to view recent reviews at an authorized location.
 Administrators can choose **All Sites**, a market, or an individual site.
 Set a date range, choose an individual star rating or **1–3 stars**, and select
 **Comments only** as needed. Search reviewer names or comment text, including

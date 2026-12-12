@@ -107,7 +107,7 @@ Choose **Table**, **Charts**, or **Both**, and expand the market or site breakdo
 
 ## Customer Reviews
 
-Open **Menu → Customer Reviews** to view recent reviews at an authorized location.
+Open **Reports → Customer Reviews** to view recent reviews at an authorized location.
 Store Managers see reviews for their assigned location.
 Set a date range, choose an individual star rating or **1–3 stars**, and select
 **Comments only** as needed. Search reviewer names or comment text, including

@@ -24,8 +24,8 @@ function descendants(node) {
 
 test('primary sections follow the requested order and existing access rules', () => {
   for (const [profile, expected, expectedMenu] of [
-    [{ ...active, role: 'admin' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports', 'AM Entry', 'Import Center'], ['/admin', '/customer-reviews']],
-    [{ ...active, role: 'store' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports'], ['/customer-reviews']],
+    [{ ...active, role: 'admin' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports', 'AM Entry', 'Import Center'], ['/admin']],
+    [{ ...active, role: 'store' }, ['Dashboard', 'Site Entry', 'Resources', 'Reports'], []],
     [{ ...active, role: 'admin', is_active: false }, ['Dashboard', 'Site Entry', 'Reports', 'AM Entry'], ['/admin']],
     [{ ...active, role: 'store', deleted_at: '2026-12-01' }, ['Dashboard', 'Site Entry'], []],
   ]) {

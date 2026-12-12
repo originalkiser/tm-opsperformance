@@ -6,16 +6,17 @@ import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
 const noop = () => null
 
-function reports(initial, location = {}) {
+const CustomerReviews = () => null
+function reports(initial, location = {}, role = 'admin') {
   const report = locationHelpHarness('pages/Reports', {
-    useAuth: () => ({ profile: { role: 'admin', is_active: true }, locations: [{ id: 'site', ...location }] }),
+    useAuth: () => ({ profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
     useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
     loadSavedDateRange: () => ({ start: '2026-12-01', end: '2026-12-01' }),
     fmtDateRange: () => 'December 1',
-    OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
+    CustomerReviews, OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
     BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop,
     adminDestination: () => '/admin', ChecklistCompliance: noop, AreaManagerCompliance: noop, NetworkDayView: noop,
     TeamSalesTable: noop, DailyTrendsSection: noop, DayOfWeekSection: noop, MonthlyRollup: noop,
@@ -32,7 +33,7 @@ function reports(initial, location = {}) {
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Cancellations', 'Compliance',
+    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
@@ -95,4 +96,18 @@ test('Import Center tabs and existing budget editor require active Admin access'
   assert.match(app, /path="\/pos-import-center" element=\{<ProtectedRoute><ManagerRoute><ImportCenter \/>/)
   assert.match(app, /path="\/import-center\/monthly-budget" element=\{<ProtectedRoute><ManagerRoute><ImportCenter monthlyBudget \/>/)
   assert.match(app, /path="\/checklist-compliance" element=\{<ProtectedRoute><ChecklistCompliance \/>/)
+})
+
+test('Admin and Store can open Customer Reviews inside Reports with its own filters', () => {
+  for (const role of ['admin', 'store']) {
+    const report = reports('customer_reviews', {}, role)
+    assert.ok(report.find(node => node.type === CustomerReviews && node.props.embedded))
+    const button = () => report.find(node => node.props['data-report-id'] === 'customer_reviews')
+    assert.equal(button().props['aria-pressed'], true)
+    report.find(node => node.props['data-report-id'] === 'online_cancellations').props.onClick()
+    assert.equal(report.find(node => node.type === CustomerReviews), undefined)
+    button().props.onClick()
+    assert.ok(report.find(node => node.type === CustomerReviews))
+    report.unmount()
+  }
 })
