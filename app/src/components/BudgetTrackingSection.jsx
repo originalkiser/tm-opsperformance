@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from './EntryDraftNotice'
 import { notifyTargetsSaved } from '../utils/targetsNotifications'
 import useBudgetLabels from '../hooks/useBudgetLabels'
 import { budgetFieldWording, budgetDisplayFields } from '../utils/budgetLabels'
@@ -51,7 +53,7 @@ function DailyEntryTab({ locations, profile, onSaved }) {
   const [selectedLocId, setSelectedLocId] = useState(() => locations.find(site => site.id === profile?.location_id)?.id || locations[0]?.id || '')
   const [entryDate, setEntryDate] = useState(todayStr)
   const location = locations.find(site => site.id === selectedLocId)
-  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave } = useBudgetDailyEntry(selectedLocId, entryDate, onSaved, location)
+  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(selectedLocId, entryDate, onSaved, location, profile?.id)
 
   const yst = yesterdayMetrics(form, location)
   const mtd = mtdMetrics(form, location)
@@ -69,7 +71,7 @@ function DailyEntryTab({ locations, profile, onSaved }) {
   const complete = isDayComplete(entry)
 
   return (
-    <div className="space-y-5">
+    <div data-update-block={loading || saving || !!error || undefined} className="space-y-5">
       <div className="flex items-center justify-between">
         <select
           value={selectedLocId}
@@ -105,8 +107,9 @@ function DailyEntryTab({ locations, profile, onSaved }) {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {revenueError && <p role="alert" className="text-sm text-red-600">{revenueError}</p>}
       {wordingError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{wordingError}</p>}
+      {draftInfo && <EntryDraftNotice info={draftInfo} saving={saving} />}
       {saved && <p role="status" className="text-sm text-green-600">Entry saved.</p>}
-      <fieldset disabled={saving || !!error}>
+      <fieldset disabled={conflict || saving || !!error}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h4 className="text-xs font-brand font-bold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-2">Yesterday</h4>
@@ -174,7 +177,7 @@ function DailyEntryTab({ locations, profile, onSaved }) {
 
 </fieldset>
             <div className="mt-4 flex items-center gap-3">
-              <button onClick={handleSave} disabled={saving || loading || !!error || !!revenueError} className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
+              <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError} className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
                 {saving ? 'Saving…' : entry ? 'Update Entry' : 'Save Entry'}
               </button>
               {attemptedSave && missing > 0 && (
@@ -221,11 +224,13 @@ function emptyTargetForm() {
   return { revenue_goal: '', membership_goal: '', desired_rating: '4.85', labor_hours_non_salary: '', labor_hours_with_salary: '' }
 }
 
-function TargetsTab({ locations, allLocations }) {
+function TargetsTab({ locations, allLocations, account }) {
 
   const [selectedLocId, setSelectedLocId] = useState(() => locations[0]?.id || '')
   const [month, setMonth]   = useState(() => firstOfMonth(todayStr()))
-  const [form, setForm]     = useState(emptyTargetForm())
+  const [base, setBase] = useState(emptyTargetForm())
+  const [problem, setProblem] = useState('')
+  const [refresh, setRefresh] = useState(0)
   const [existing, setExisting] = useState(null)
   const [loading, setLoading]   = useState(true)
   const [saving, setSaving]     = useState(false)
@@ -240,22 +245,30 @@ function TargetsTab({ locations, allLocations }) {
     if (!selectedLocId && locations[0]) setSelectedLocId(locations[0].id)
   }, [locations])
 
-  useEffect(() => { if (selectedLocId) fetchTarget() }, [selectedLocId, month])
-
-  const fetchTarget = async () => {
-    setLoading(true)
-    const { data } = await supabase.from('budget_targets').select('*')
-      .eq('location_id', selectedLocId).eq('target_month', month).maybeSingle()
-    setExisting(data || null)
-    setForm(data ? {
-      revenue_goal: data.revenue_goal ?? '',
-      membership_goal: data.membership_goal ?? '',
-      desired_rating: data.desired_rating ?? '4.85',
-      labor_hours_non_salary: data.labor_hours_non_salary ?? '',
-      labor_hours_with_salary: data.labor_hours_with_salary ?? '',
-    } : emptyTargetForm())
-    setLoading(false)
-  }
+  const recovery = useEntryDraft('targets', account, selectedLocId, month, base, !loading, existing?.updated_at)
+  const { value: form, change: setForm } = recovery
+  useEffect(() => {
+    let active = true
+    async function fetchTarget() {
+      setProblem('')
+      setLoading(true)
+      const { data, error } = await supabase.from('budget_targets').select('*')
+        .eq('location_id', selectedLocId).eq('target_month', month).maybeSingle()
+      if (!active) return
+      if (error) { setBase(emptyTargetForm()); setExisting(null); setProblem('Could not load targets.'); setLoading(false); return }
+      setExisting(data || null)
+      setBase(data ? {
+        revenue_goal: data.revenue_goal ?? '',
+        membership_goal: data.membership_goal ?? '',
+        desired_rating: data.desired_rating ?? '4.85',
+        labor_hours_non_salary: data.labor_hours_non_salary ?? '',
+        labor_hours_with_salary: data.labor_hours_with_salary ?? '',
+      } : emptyTargetForm())
+      setLoading(false)
+    }
+    if (selectedLocId) fetchTarget()
+    return () => { active = false }
+  }, [selectedLocId, month, refresh])
 
   const handleSave = async () => {
     setSaving(true)
@@ -270,9 +283,11 @@ function TargetsTab({ locations, allLocations }) {
       labor_hours_with_salary: numOrZero(form.labor_hours_with_salary),
       updated_at: new Date().toISOString(),
     }, { onConflict: 'location_id,target_month' })
-    if (!error) notifyTargetsSaved()
     setSaving(false)
-    fetchTarget()
+    if (error) { setProblem('Targets were not saved. Please try again.'); return }
+    recovery.clear()
+    notifyTargetsSaved()
+    setRefresh(n => n + 1)
   }
 
   const shiftMonth = (n) => {
@@ -341,8 +356,10 @@ function TargetsTab({ locations, allLocations }) {
         </div>
       )}
 
+      {problem && <p role="alert">{problem}</p>}
+      {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
       {loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
-        <div className="bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
+        <fieldset disabled={saving || recovery.conflict || problem.startsWith('Could not load')} className="bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">Revenue Goal ($)</label>
@@ -372,7 +389,7 @@ function TargetsTab({ locations, allLocations }) {
               {saving ? 'Saving…' : existing ? 'Update Targets' : 'Save Targets'}
             </button>
           </div>
-        </div>
+        </fieldset>
       )}
     </div>
   )
@@ -394,7 +411,7 @@ export default function BudgetTrackingSection({ locations, allLocations, profile
   }
 
   return (
-    <div className="space-y-4">
+    <div data-update-block={tab === 'targets' || undefined} className="space-y-4">
       {TABS.length > 1 && (
         <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm w-fit">
           {TABS.map(t => (
@@ -412,7 +429,7 @@ export default function BudgetTrackingSection({ locations, allLocations, profile
       )}
 
       {tab === 'daily'   && <DailyEntryTab locations={locations} profile={profile} onSaved={onSaved} />}
-      {tab === 'targets' && canManageTargets && <TargetsTab locations={locations} allLocations={allLocations} />}
+      {tab === 'targets' && canManageTargets && <TargetsTab account={profile?.id} locations={locations} allLocations={allLocations} />}
     </div>
   )
 }

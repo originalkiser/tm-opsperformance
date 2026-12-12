@@ -1,3 +1,4 @@
+import EntryDraftNotice from './EntryDraftNotice'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { shiftDate } from '../utils/budgetRevenue'
@@ -42,7 +43,7 @@ function DailyEntryPane({ location }) {
   const { labels, error: wordingError } = useBudgetLabels()
   const { profile } = useAuth()
   const [entryDate, setEntryDate] = useState(todayStr)
-  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave } = useBudgetDailyEntry(location.id, entryDate, undefined, location)
+  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(location.id, entryDate, undefined, location, profile?.id)
   const rev = error ? { pct: null, onTrack: null, reported: {} } : reportedRevenuePace(mtdRevenue, historicalRevenue, target?.revenue_goal, entryDate, dailyGoals, location.id)
 
   const baseInputCls = 'min-w-0 w-full border-2 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 font-brand'
@@ -73,8 +74,9 @@ function DailyEntryPane({ location }) {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {revenueError && <p role="alert" className="text-sm text-red-600">{revenueError}</p>}
       {wordingError && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{wordingError}</p>}
+      {draftInfo && <EntryDraftNotice info={draftInfo} saving={saving} />}
       {saved && <p role="status" className="text-sm text-green-600">Entry saved.</p>}
-      <fieldset disabled={saving || loading || !!error}>
+      <fieldset disabled={conflict || saving || loading || !!error}>
       <div className="grid grid-cols-2 gap-3">
         {budgetDisplayFields(budgetCountFields([...YESTERDAY_FIELDS, ...MTD_FIELDS], location), labels).map(f => (
           <div key={f.key}>
@@ -110,7 +112,7 @@ function DailyEntryPane({ location }) {
       </div>
 </fieldset>
       <div className="flex items-center gap-3">
-        <button onClick={handleSave} disabled={saving || loading || !!error || !!revenueError} className="px-4 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-xs hover:brightness-110 transition-colors disabled:opacity-50">
+        <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError} className="px-4 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-xs hover:brightness-110 transition-colors disabled:opacity-50">
           {saving ? 'Saving…' : entry ? 'Update Entry' : 'Save Entry'}
         </button>
         {attemptedSave && missing > 0 && (

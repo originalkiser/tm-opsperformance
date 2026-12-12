@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from '../components/EntryDraftNotice'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import LaborScheduleMatrix, { LaborShiftEditor } from '../components/LaborScheduleMatrix'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -63,7 +65,7 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
 
   function select(site, date) {
     if (pending.current) return
-    if (dirty.current && !window.confirm('Leave this week and discard unsaved changes?')) return
+    if (dirty.current && !window.confirm('Leave this week? Use Save draft first to share changes with TM Ops.')) return
     dirty.current = false
     setParams({ site, week: date })
   }
@@ -93,15 +95,15 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
           </label>
         </div>
         <PlannerWeek key={location.id + ':' + week} location={location} week={week} dirty={dirty} pending={pending}
-          preview={managerPreview} admin={profile.role === 'admin'} />
+          account={managerPreview ? null : profile.id} preview={managerPreview} admin={profile.role === 'admin'} />
       </> : <p role="alert">An active Store or Admin account with a location is required.</p>}
     </main>
   </div>
 }
 
-function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
+function PlannerWeek({ account, location, week, preview, admin, dirty, pending }) {
   const [source, setSource] = useState(null)
-  const [plan, setPlan] = useState(null)
+  const [base, setPlan] = useState(null)
   const [revision, setRevision] = useState(0)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -121,14 +123,28 @@ function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
     }).catch(e => { if (mounted) setError(e.message) })
     return () => { mounted = false }
   }, [location, week, loadVersion])
+  const recovery = useEntryDraft('schedule', account, location.id, week,
+    { schedule: JSON.stringify(base) }, !!base, revision)
+  const plan = useMemo(() => {
+    if (!base || !recovery.info) return base
+    try {
+      const copy = JSON.parse(recovery.value.schedule)
+      if (Array.isArray(copy?.shifts) && copy.inputs?.settings && copy.inputs?.budget) return copy
+    } catch { /* Fall back to the loaded schedule. */ }
+    return base
+  }, [base, recovery.value.schedule])
+  useEffect(() => {
+    dirty.current = !!recovery.info && recovery.info.status !== 'unavailable'
+  }, [recovery.info?.status, dirty])
   const analysis = useMemo(() => plan && analyzePlan(plan.shifts, plan.inputs, source.roster), [plan, source])
   function edit(change) {
+    if (recovery.conflict) return
     dirty.current = true
     setMessage('')
-    setPlan(change)
+    recovery.change({ schedule: JSON.stringify(change(plan)) })
   }
   async function perform(action) {
-    if (pending.current || preview) return
+    if (pending.current || preview || recovery.conflict) return
     pending.current = true
     setBusy(true); setError(''); setMessage('')
     try { await action() }
@@ -138,6 +154,7 @@ function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
   function reload() {
     if (dirty.current && !window.confirm('Reload and discard unsaved changes?')) return
     dirty.current = false
+    recovery.clear()
     setSource(null); setPlan(null); setError(''); setMessage('')
     setLoadVersion(version => version + 1)
   }
@@ -151,6 +168,8 @@ function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
   const changeSetting = (key, value) => edit(previous => ({ ...previous, inputs: { ...previous.inputs, settings: { ...previous.inputs.settings, [key]: value } } }))
   const save = () => perform(async () => {
     const saved = await read(supabase.rpc('save_weekly_labor_plan', { ...payload(location.id, week), p_revision: revision, p_plan: plan }))
+    recovery.clear()
+    setPlan(plan)
     setRevision(saved)
     dirty.current = false
     setMessage('Draft saved.')
@@ -173,6 +192,7 @@ function PlannerWeek({ location, week, preview, admin, dirty, pending }) {
   }
   return <>
     <div className="labor-no-print space-y-4">
+      {recovery.info && <EntryDraftNotice info={recovery.info} saving={busy} />}
       <section className={panel + ' space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Labor and operating hours</h2>
         <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft inputs' : ''}</p>

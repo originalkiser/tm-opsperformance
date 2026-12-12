@@ -1,29 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { transformSync } from 'esbuild'
-import React from 'react'
+import { ownershipHarness } from './helpers/ownershipHarness.js'
 
 function harness(failSave = false) {
-  const source = readFileSync(new URL('../src/components/OwnershipWashGoals.jsx', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
-  const code = transformSync(source, { loader: 'jsx', format: 'cjs' }).code
-  let cursor = 0, effect, mounted = false, writes = []
-  const state = []
+  const writes = []
   const row = { location_id: 'wash', goal_1: 'Improve conversion', goal_2: 'Grow members', goal_3: 'Better service', updated_at: 'original' }
-  const useState = initial => { const index = cursor++; if (!(index in state)) state[index] = initial; return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value }] }
   const supabase = { from(table) {
     assert.equal(table, 'ownership_wash_goals')
     let payload, filters = []
     const query = { select() { return query }, eq(key, value) { filters.push([key, value]); return query }, maybeSingle() { return Promise.resolve({ data: row }) }, update(value) { payload = value; return query }, insert(value) { payload = value; return query }, single() { writes.push({ payload, filters }); return Promise.resolve(failSave ? { error: new Error('conflict') } : { data: { ...payload, updated_at: 'new' } }) } }
     return query
   } }
-  const mod = { exports: {} }
-  new Function('module', 'exports', 'React', 'useState', 'useEffect', 'supabase', code)(mod, mod.exports, React, useState, fn => { if (!mounted) effect = fn }, supabase)
-  const render = () => { cursor = 0; return mod.exports.default({ locationId: 'wash' }) }
-  const nodes = tree => tree == null || typeof tree !== 'object' ? [] : [tree, ...React.Children.toArray(tree.props?.children).flatMap(nodes)]
-  const find = predicate => nodes(render()).find(predicate)
-  const button = label => find(node => node.type === 'button' && node.props.children === label)
-  return { render, find, button, writes, async load() { render(); mounted = true; effect(); await Promise.resolve() } }
+  const h = ownershipHarness('OwnershipWashGoals', { locationId: 'wash' }, { supabase })
+  const button = label => h.find(node => node.type === 'button' && node.props.children === label)
+  return { ...h, button, writes, async load() { h.render(); await h.flush() } }
 }
 
 test('persistent goals load locked; explicit editing and Cancel preserve stored values', async () => {

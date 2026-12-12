@@ -1,3 +1,4 @@
+import { entryDraftBindings } from './helpers/entryDraftBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -32,7 +33,7 @@ function harness(file, name, props, globals = {}) {
     .replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
   if (name !== 'default') source += `\nexport { ${name} }`
   const mod = { exports: {} }
-  const bindings = { React, useState, useEffect, useRef, useMemo: fn => fn(), ...globals }
+  const bindings = { ...entryDraftBindings(useRef, useState, useEffect), React, useState, useEffect, useRef, useMemo: fn => fn(), ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   function render(commit = true) {
     do { dirty = false; cursor = 0; effects = []; value = mod.exports[name](...(Array.isArray(props) ? props : [props])); if (commit) effects.forEach(fn => fn()) } while (commit && dirty)
@@ -242,4 +243,53 @@ test('an in-flight save stays bound to its original site and cannot mark the nex
   assert.equal(next.render().saved, false)
   assert.equal(saved, 0)
   next.unmount()
+})
+
+test('Budget protects pending and failed drafts, detects a changed server entry, and clears only on confirmed save', async t => {
+  const client = api(), entries = new Map()
+  let fail = true
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => entries.get(key),
+    setItem(key, value) { if (fail) throw new Error('quota'); entries.set(key, value) },
+    removeItem: key => entries.delete(key),
+  } })
+  globalThis.window = new EventTarget()
+  t.after(() => { delete globalThis.sessionStorage; delete globalThis.window })
+  const safe = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  const open = async revision => {
+    const h = harness('hooks/useBudgetDailyEntry.js', 'default', ['Greenville', date, null, null, 'one'],
+      { ...fields, ...revenue, fetchDailyRevenueGoals, cashCountError, washOverridesError, ...client })
+    h.render()
+    client.requests.at(-1).resolve([{ ...fullRow('Greenville'), updated_at: revision }])
+    await h.flush()
+    return h
+  }
+  const h = await open(1)
+  h.render().set('mtd_membership_actual', 121)
+  assert.equal(h.render().draftInfo.status, 'pending')
+  assert.equal(safe(), false)
+  t.mock.timers.tick(2500)
+  assert.equal(h.render().draftInfo.status, 'failed')
+  assert.equal(safe(), false)
+  fail = false
+  h.render().set('mtd_membership_actual', 123)
+  t.mock.timers.tick(2500)
+  assert.equal(h.render().draftInfo.status, 'saved')
+  assert.equal(safe(), true)
+  h.unmount()
+  const restored = await open(1)
+  assert.equal(restored.render().form.mtd_membership_actual, 123)
+  restored.unmount()
+  const changed = await open(2)
+  assert.equal(changed.render().conflict, true)
+  assert.equal(changed.render().form.mtd_membership_actual, 100)
+  await changed.render().handleSave()
+  assert.equal(client.writes.length, 0)
+  changed.render().draftInfo.restore()
+  await changed.render().handleSave()
+  t.mock.timers.tick(2500)
+  assert.equal(client.writes[0].mtd_membership_actual, 123)
+  assert.equal(entries.size, 0)
+  changed.unmount()
 })

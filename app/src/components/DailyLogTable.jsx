@@ -490,10 +490,9 @@ export default function DailyLogTable({
       .insert({ location_id: locationIdRef.current, started_at, scope: scope || null, downtime_type, reason, details, site_email: locationEmail || null, status: 'active', started_by: profile?.id })
       .select()
       .single()
-    if (data) {
-      setActiveDowntime(data)
-      downtimeWarningSeenRef.current = false
-    }
+    if (!data) return false
+    setActiveDowntime(data)
+    downtimeWarningSeenRef.current = false
     setShowDowntimeModal(false)
   }
 
@@ -521,6 +520,7 @@ export default function DailyLogTable({
       ended_by:  profile?.id,
       updated_at: new Date().toISOString(),
     }).eq('id', downtimeId)
+    if (updateError) return false
     setActiveDowntime(null)
     setDowntimeWarningVisible(false)
     downtimeWarningSeenRef.current = false
@@ -529,12 +529,13 @@ export default function DailyLogTable({
   }
 
   const handleCancelDowntime = async () => {
-    await supabase.from('downtime_logs').update({
+    const { error } = await supabase.from('downtime_logs').update({
       status:       'cancelled',
       cancelled_at: new Date().toISOString(),
       cancelled_by: profile?.id,
       updated_at:   new Date().toISOString(),
     }).eq('id', activeDowntime.id)
+    if (error) return false
     setActiveDowntime(null)
     setDowntimeWarningVisible(false)
     downtimeWarningSeenRef.current = false
@@ -1096,7 +1097,7 @@ export default function DailyLogTable({
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div>
+    <div data-update-block={!logLoaded || !!saveError || !!lossError || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
         <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex items-center justify-between gap-3 shadow-md">
@@ -1533,7 +1534,7 @@ export default function DailyLogTable({
 
       {/* Downtime Modal */}
       {showDowntimeModal && (
-        <DowntimeModal
+        <DowntimeModal account={profile?.id} site={locationId} date={selectedDate}
           mode={downtimeModalMode}
           reasons={downtimeReasons}
           activeDowntime={activeDowntime}

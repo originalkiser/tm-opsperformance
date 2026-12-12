@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from './EntryDraftNotice'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { orderReportRows } from '../utils/reportLayoutSort.js'
@@ -40,9 +42,9 @@ function StatusBadge({ status }) {
 const emptyForm = () => ({ yesterday_conversion_pct: '', biggest_challenge: '', what_you_did: '', plan_for_today: '', goal_action_today: '' })
 
 // Admin/AM override modal — unlike the self-service form, any date can be edited.
-function EditModal({ location, onClose, onSaved }) {
+function EditModal({ account, location, onClose, onSaved }) {
   const [date, setDate]     = useState(todayStr())
-  const [form, setForm]     = useState(emptyForm())
+  const [base, setBase]     = useState(emptyForm())
   const [existing, setExisting] = useState(null)
   const [loading, setLoading]   = useState(true)
   const [error, setError] = useState('')
@@ -57,7 +59,7 @@ function EditModal({ location, onClose, onSaved }) {
         if (cancelled) return
         if (error) { setError('Unable to load post. Reload before submitting.'); setLoading(false); return }
         setExisting(data || null)
-        setForm(data ? {
+        setBase(data ? {
           yesterday_conversion_pct: data.yesterday_conversion_pct ?? '',
           biggest_challenge: data.biggest_challenge || '',
           what_you_did: data.what_you_did || '',
@@ -71,7 +73,10 @@ function EditModal({ location, onClose, onSaved }) {
     return () => { cancelled = true }
   }, [date, location.id])
 
+  const recovery = useEntryDraft('ownership', account, location.id, date, base, !loading && !error.startsWith('Unable to load'), existing?.updated_at)
+  const { value: form, change: setForm } = recovery
   const handleSave = async () => {
+    if (!date || recovery.conflict) return
     setSaving(true)
     const { error: saveError } = await supabase.from('ownership_log_entries').upsert({
       location_id: location.id,
@@ -86,6 +91,7 @@ function EditModal({ location, onClose, onSaved }) {
     }, { onConflict: 'location_id,log_date' })
     setSaving(false)
     if (saveError) { setError('Post was not saved. Please try again.'); return }
+    recovery.clear()
     onSaved()
   }
 
@@ -102,11 +108,11 @@ function EditModal({ location, onClose, onSaved }) {
         <div className="overflow-y-auto flex-1 p-5 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">Date</label>
-            <input type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)} className={inputCls} />
+            <input type="date" disabled={saving} value={date} max={todayStr()} onChange={e => setDate(e.target.value)} className={inputCls} />
           </div>
-          <OwnershipWashGoals key={location.id} locationId={location.id} />
+          <OwnershipWashGoals account={account} key={location.id} locationId={location.id} />
           {loading ? <div className="flex justify-center py-6"><TmLoader size={48} /></div> : (
-            <>
+            <fieldset className="space-y-4" disabled={saving || recovery.conflict || !date || error.startsWith('Unable to load')}>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">Yesterday's Conversion</label>
                 <PercentInput value={form.yesterday_conversion_pct} onChange={v => setForm(f => ({ ...f, yesterday_conversion_pct: v }))} className={inputCls} />
@@ -127,12 +133,13 @@ function EditModal({ location, onClose, onSaved }) {
                 <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS</label>
                 <textarea aria-label="WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS" rows={2} value={form.goal_action_today} onChange={e => setForm(f => ({ ...f, goal_action_today: e.target.value }))} className={inputCls + ' resize-none'} />
               </div>
-            </>
+            </fieldset>
           )}
+          {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
         </div>
         {error && <p role="alert" className="px-5 text-red-700 dark:text-red-300">{error}</p>}
         <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-tm-dark-border flex gap-2 shrink-0">
-          <button onClick={handleSave} disabled={saving || loading || error.startsWith('Unable to load')}
+          <button onClick={handleSave} disabled={!date || recovery.conflict || saving || loading || error.startsWith('Unable to load')}
             className="flex-1 py-2.5 rounded-xl bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
             {saving ? 'Saving…' : existing ? 'Update Post' : 'Submit Post'}
           </button>
@@ -217,7 +224,7 @@ export default function OwnershipLogReport({ locations }) {
       </div>
 
       {editingLoc && (
-        <EditModal location={editingLoc} onClose={() => setEditingLoc(null)} onSaved={() => { setEditingLoc(null); fetchAll() }} />
+        <EditModal account={user?.id || profile?.id} location={editingLoc} onClose={() => setEditingLoc(null)} onSaved={() => { setEditingLoc(null); fetchAll() }} />
       )}
     </div>
   )

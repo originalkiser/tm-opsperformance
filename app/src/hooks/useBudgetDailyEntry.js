@@ -1,3 +1,4 @@
+import useEntryDraft from './useEntryDraft'
 import { washOverridesError } from '../utils/budgetConversion.js'
 import { fetchDailyRevenueGoals } from '../utils/dailyRevenueGoals.js'
 import { cashCountError } from '../utils/cashReconciliation.js'
@@ -6,9 +7,9 @@ import { supabase } from '../lib/supabase'
 import { emptyDailyForm, countMissing, validateRevenue } from '../utils/budgetDailyFields'
 import { calculateMtdRevenue, dailyPayload, fetchRevenueEntries, budgetMonthStart, latestHistoricalRevenue, fetchStartingBalances } from '../utils/budgetRevenue'
 
-export default function useBudgetDailyEntry(locationId, entryDate, onSaved, location) {
+export default function useBudgetDailyEntry(locationId, entryDate, onSaved, location, account) {
 
-  const [form, setForm] = useState(emptyDailyForm)
+  const [base, setForm] = useState(emptyDailyForm)
   const [entry, setEntry] = useState(null)
   const [target, setTarget] = useState(null)
   const [entries, setEntries] = useState([])
@@ -74,9 +75,11 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
     return () => { generation.current++ }
   }, [supabase, locationId, entryDate])
 
+  const recovery = useEntryDraft('budget', account, locationId, entryDate, base, !isLoading, entry?.updated_at)
+  const form = recovery.value
   const set = (key, value) => {
     setSaved(false)
-    setForm(current => ({ ...current, [key]: value }))
+    recovery.change(current => ({ ...current, [key]: value }))
   }
   const mtdRevenue = useMemo(() => calculateMtdRevenue([
     ...entries.filter(row => row.entry_date !== entryDate),
@@ -88,7 +91,7 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
 
   const handleSave = async () => {
     setAttemptedSave(true)
-    if (savingRef.current || isLoading || error || missing || revenueError) return
+    if (recovery.conflict || savingRef.current || isLoading || error || missing || revenueError) return
     savingRef.current = true
     setSaving(true)
     setSaved(false)
@@ -99,7 +102,9 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
         .select('*').single()
       if (saveError) throw saveError
       if (!data) throw new Error('Save could not be confirmed.')
+      recovery.clear()
       if (generation.current !== id) return
+      setForm(Object.fromEntries(Object.keys(emptyDailyForm()).map(key => [key, data[key] ?? ''])))
       setEntry(data)
       setEntries(rows => [...rows.filter(row => row.entry_date !== entryDate), data])
       setSaved(true)
@@ -111,5 +116,5 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
       setSaving(false)
     }
   }
-  return { dailyGoals, goalError, form, entry, target, loading: isLoading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, startingBalance, updateStartingBalance: setStartingBalance }
+  return { draftInfo: recovery.info, conflict: recovery.conflict, dailyGoals, goalError, form, entry, target, loading: isLoading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, startingBalance, updateStartingBalance: setStartingBalance }
 }

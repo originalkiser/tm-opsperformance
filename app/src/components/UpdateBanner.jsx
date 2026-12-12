@@ -10,7 +10,9 @@ export default function UpdateBanner({ notice, updated, applyNow }) {
   const message = !notice ? 'TM Ops is up to date.' : notice.stalled
     ? 'A TM Ops update is available. It can be applied on your next visit.'
     : notice.queued ? 'Update requested. Waiting for activity to finish.'
-    : reasons[notice.reason] || 'A TM Ops update is available.'
+    : reasons[notice.reason] || (notice.entry
+      ? 'TM Ops will update after 30 seconds of inactivity once your work is saved.'
+      : 'A TM Ops update is available.')
 
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tm-navy px-3 py-2 text-sm text-white shadow-lg sm:left-auto sm:right-5">

@@ -287,7 +287,7 @@ export default function Dashboard({ embedded = false } = {}) {
               ))}
             </div>
 
-            {/* Preserve tabs within a site; discard drafts and pending views on site changes. */}
+            {/* Remount forms on site changes so only drafts for the selected site are shown. */}
             <div key={selectedLocationId} data-entry-content="true" className="p-4">
               <div className={activeTab === 'daily' ? 'block' : 'hidden'}>
                 <PreviewReadOnly>
@@ -343,7 +343,7 @@ export default function Dashboard({ embedded = false } = {}) {
                   <BudgetTrackingSection
                     locations={location ? [location] : []}
                     allLocations={location ? [location] : []}
-                    profile={profile}
+                    profile={managerPreview ? { ...profile, id: null } : profile}
                     initialTab="daily"
                     onSaved={() => setStatusRefreshKey(k => k + 1)}
                   />
@@ -356,7 +356,7 @@ export default function Dashboard({ embedded = false } = {}) {
                   <PreviewReadOnly>
                   <OwnershipLogSection
                     locations={location ? [location] : []}
-                    profile={profile}
+                    profile={managerPreview ? { ...profile, id: null } : profile}
                     onSaved={() => setStatusRefreshKey(k => k + 1)}
                   />
                   </PreviewReadOnly>

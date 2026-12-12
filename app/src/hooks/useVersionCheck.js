@@ -26,9 +26,11 @@ export function useVersionCheck(path, ready) {
   const [updated, setUpdated] = useState(() => loadedUpdate(window.location.href, BUILD_ID))
   const screen = useRef({ path, ready })
   const applyNow = useRef(null)
+  const lastActivity = useRef(Date.now())
 
   useLayoutEffect(() => {
     screen.current = { path, ready }
+    lastActivity.current = Date.now()
   }, [path, ready])
 
   useEffect(() => {
@@ -58,8 +60,15 @@ export function useVersionCheck(path, ready) {
     let applyTimer
     const controller = new AbortController()
 
+    const activity = () => { lastActivity.current = Date.now() }
+    const events = ['input', 'keydown', 'pointerdown', 'touchstart', 'wheel', 'compositionstart', 'compositionend']
+    events.forEach(event => document.addEventListener(event, activity, true))
     let requested = null
     const automaticScreen = () => {
+      if (screen.current.path === '/') {
+        return !!document.querySelector('[data-entry-content="true"]') &&
+          Date.now() - lastActivity.current >= 30_000
+      }
       const report = document.querySelector('[data-report].tm-reports-page')?.dataset.report
       return isUpdateScreen(screen.current.path, report)
     }
@@ -68,6 +77,8 @@ export function useVersionCheck(path, ready) {
       if (!screen.current.ready || document.hidden) return 'waiting'
       if (navigator.onLine === false) return 'offline'
       if (document.querySelector('[data-update-block]')) return 'editor'
+      if (screen.current.path === '/' && Array.from(document.querySelectorAll?.('input') || [])
+        .some(input => input.validity?.badInput)) return 'draft'
       if (!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))) return 'draft'
       if (hasUpdateWork() || pendingViewWrites()) return 'busy'
       return null
@@ -128,11 +139,12 @@ export function useVersionCheck(path, ready) {
       if (!requestValid() || (reason && reason !== 'busy')) requested = null
       const deferred = !!available && (!!reason || !automaticScreen())
       const queued = !!requested || applying
+      const entry = screen.current.path === '/'
       const stalled = !!available && new URL(window.location.href).searchParams.get(UPDATE_PARAM) === available
       setNotice(previous => {
         if (!available) return null
-        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued) return previous
-        return { version: available, deferred, stalled, reason, queued }
+        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued && previous.entry === entry) return previous
+        return { version: available, deferred, stalled, reason, queued, entry }
       })
       if (requested && !reason && !stalled) {
         clearTimeout(applyTimer)
@@ -172,6 +184,7 @@ export function useVersionCheck(path, ready) {
     document.addEventListener('visibilitychange', check)
     check()
     return () => {
+      events.forEach(event => document.removeEventListener(event, activity, true))
       controller.abort()
       clearTimeout(applyTimer)
       clearInterval(poll)
