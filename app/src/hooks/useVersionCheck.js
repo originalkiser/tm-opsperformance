@@ -58,30 +58,51 @@ export function useVersionCheck(path, ready) {
     let applyTimer
     const controller = new AbortController()
 
-    const safe = () => {
-      const { path, ready } = screen.current
+    let requested = null
+    const automaticScreen = () => {
       const report = document.querySelector('[data-report].tm-reports-page')?.dataset.report
-      return ready && !document.hidden && navigator.onLine !== false &&
-        isUpdateScreen(path, report) && !hasUpdateWork() && !pendingViewWrites() &&
-        !document.querySelector('[data-update-block]') &&
-        window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+      return isUpdateScreen(screen.current.path, report)
     }
 
+    const blocker = () => {
+      if (!screen.current.ready || document.hidden) return 'waiting'
+      if (navigator.onLine === false) return 'offline'
+      if (document.querySelector('[data-update-block]')) return 'editor'
+      if (!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))) return 'draft'
+      if (hasUpdateWork() || pendingViewWrites()) return 'busy'
+      return null
+    }
+
+    const requestValid = () => requested && requested.href === window.location.href &&
+      requested.version === version && requested.path === screen.current.path
+
     const apply = async () => {
-      if (!version || applying || navigating || !safe()) return
+      if (!version || applying || navigating || blocker()) return
+      const manual = requestValid()
+      if (!manual && !automaticScreen()) return
       const href = window.location.href
       const target = version
       // Keep an unsuccessful navigation marked, so a stale HTML response cannot
       // trigger another automatic reload for the same deployment.
       if (new URL(href).searchParams.get(UPDATE_PARAM) === target) return
       const url = updateUrl(href, target)
+      requested = null
       applying = true
       try {
         const body = await fetchDeployment(url, controller.signal, response => response.text())
         if (!body) return
         const html = new DOMParser().parseFromString(body, 'text/html')
         if (html.querySelector('meta[name="tm-build"]')?.content !== target) return
-        if (controller.signal.aborted || version !== target || window.location.href !== href || !safe()) return
+        if (controller.signal.aborted || version !== target || window.location.href !== href) return
+        const reason = blocker()
+        if (reason) {
+          if (manual && reason === 'busy') requested = { href, version, path: screen.current.path }
+          return
+        }
+        if (!automaticScreen()) {
+          if (!manual || !window.confirm('Reload TM Ops now? Unsaved changes will be lost. Continue only if you have saved your work and finished any imports.')) return
+          if (blocker() || window.location.href !== href) return
+        }
 
         // Keep the current hash route and router state, along with the origin
         // that owns the Supabase session and saved preferences.
@@ -95,17 +116,29 @@ export function useVersionCheck(path, ready) {
         applying = false
       }
     }
-    applyNow.current = apply
+    applyNow.current = () => {
+      if (!version || navigating || applying) return
+      requested = { href: window.location.href, version, path: screen.current.path }
+      return refreshNotice()
+    }
 
     const refreshNotice = (retry = false) => {
       const available = version
-      const deferred = !!available && !safe()
+      const reason = available && blocker()
+      if (!requestValid() || (reason && reason !== 'busy')) requested = null
+      const deferred = !!available && (!!reason || !automaticScreen())
+      const queued = !!requested || applying
       const stalled = !!available && new URL(window.location.href).searchParams.get(UPDATE_PARAM) === available
       setNotice(previous => {
         if (!available) return null
-        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled) return previous
-        return { version: available, deferred, stalled }
+        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued) return previous
+        return { version: available, deferred, stalled, reason, queued }
       })
+      if (requested && !reason && !stalled) {
+        clearTimeout(applyTimer)
+        waiting = true
+        return apply()
+      }
       if (deferred || stalled || !version) clearTimeout(applyTimer)
       else if (retry || waiting) {
         clearTimeout(applyTimer)
