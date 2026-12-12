@@ -1,7 +1,7 @@
 export const BUILD_ID = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : null
 export const UPDATE_PARAM = 'tm-update'
 
-const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapshot', 'monthly', 'downtime', 'budget'])
+const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapshot', 'monthly', 'downtime', 'budget', 'customer_reviews'])
 
 // Site Entry keeps editors mounted even when their tabs are hidden. Other entry,
 // import and administration routes also default to protected.

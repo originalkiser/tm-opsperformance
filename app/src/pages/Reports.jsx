@@ -1,3 +1,4 @@
+import CustomerReviews from './CustomerReviews'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
 import '../styles/reportsColors.css'
 import { fetchEmployeeLogs } from '../utils/employeePerformance.js'
@@ -36,6 +37,7 @@ const todayStr = () => {
 // ── Sidebar items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
+  { id: 'customer_reviews', label: 'Customer Reviews', filterNeeds: {} },
   { id: 'online_cancellations', label: 'Cancellations', filterNeeds: { date: 'range' } },
   {
     id:    'network',
@@ -160,6 +162,7 @@ export const reportSections = [
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
   { id: 'downtime', label: 'Downtime', views: ['downtime'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
+  { id: 'customer_reviews', label: 'Customer Reviews', views: ['customer_reviews'], icon: '★' },
   { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
   { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
@@ -255,7 +258,7 @@ export default function Reports() {
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
   const availableReports = profile?.role === 'store'
-    ? visibleReports.filter(view => ['sites', 'online_cancellations'].includes(view.id))
+    ? visibleReports.filter(view => ['sites', 'online_cancellations', 'customer_reviews'].includes(view.id))
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
@@ -496,6 +499,7 @@ export default function Reports() {
 
           {/* Report content */}
           <div className="tm-reports-content px-3 py-2">
+            {activeReport === 'customer_reviews' && <CustomerReviews embedded />}
             {activeReport === 'area_manager_compliance' && <AreaManagerCompliance key={complianceAccess.id} access={complianceAccess} report />}
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {activeReport === 'daily_entry_compliance' && <ChecklistCompliance key="daily-entry" embedded dailyEntry />}

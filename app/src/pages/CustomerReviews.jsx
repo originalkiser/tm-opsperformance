@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import CustomerReviewList from '../components/CustomerReviewList'
 import ExportMenu from '../components/ExportMenu'
@@ -66,7 +67,7 @@ function Reviews({ locations, admin }) {
   }
 
   return <>
-    <form className="grid gap-3 rounded-xl border p-4 text-sm dark:border-tm-dark-border sm:grid-cols-2 lg:grid-cols-3"
+    <form data-update-block={exporting || undefined} className="grid gap-3 rounded-xl border p-4 text-sm dark:border-tm-dark-border sm:grid-cols-2 lg:grid-cols-3"
       onSubmit={event => { event.preventDefault(); setApplied(draft); setExportError(false) }}>
       {admin && <label className="grid gap-1 font-semibold">Location
         <select className={field} value={draft.scope} onChange={event => change('scope', event.target.value)}>
@@ -124,17 +125,21 @@ function Reviews({ locations, admin }) {
   </>
 }
 
-export default function CustomerReviews() {
-  const { locations = [], profile } = useDisplayAuth()
+export default function CustomerReviews({ embedded = false }) {
+  const { locations = [], profile, managerPreview } = useDisplayAuth()
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
+  // Keep the original bookmark usable in Manager View, where Reports is unavailable.
+  if (!embedded && !managerPreview && allowed) return <Navigate replace to="/reports" state={{ report: 'customer_reviews' }} />
+  const content = allowed && locations.length
+    ? <Reviews key={profile.id + ':' + profile.role + ':' + locations.map(site => site.id).join(',')}
+        locations={locations} admin={profile.role === 'admin'} />
+    : <p>No authorized reporting location is available.</p>
+  if (embedded) return <div className="mx-auto max-w-5xl space-y-4">{content}</div>
   return <div className="min-h-screen bg-tm-cream dark:bg-tm-dark-bg">
     <NavBar />
     <main className="mx-auto max-w-5xl space-y-4 p-4">
       <h1 className="text-2xl font-bold">Customer Reviews</h1>
-      {allowed && locations.length
-        ? <Reviews key={profile.id + ':' + profile.role + ':' + locations.map(site => site.id).join(',')}
-          locations={locations} admin={profile.role === 'admin'} />
-        : <p>No authorized reporting location is available.</p>}
+      {content}
     </main>
   </div>
 }
