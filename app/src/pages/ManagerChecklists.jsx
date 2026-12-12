@@ -157,7 +157,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert">Active checklist account required.</p></div>
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
     {!embedded && <NavBar />}
-    <main className="max-w-5xl mx-auto p-4 space-y-5">
+    <main data-update-safe-view={!form && !existing && !busy && !error || undefined} className="max-w-5xl mx-auto p-4 space-y-5">
       <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit && !form ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit && !form ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
       {audit ? <p className="tm-checklists-notice rounded p-3">Choose an authorized location to start, resume, or review its current audit.</p>
         : <aside aria-label="Checklist announcement" className="flex items-start gap-3 rounded-lg border border-yellow-500 bg-yellow-300 p-4 font-bold text-slate-950 sm:p-5">

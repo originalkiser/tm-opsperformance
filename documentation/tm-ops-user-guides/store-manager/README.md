@@ -144,3 +144,7 @@ In **Weekend Forecast**, review the Friday–Sunday forecast and any screenshots
 ## Recovering unfinished entries
 
 Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking and Ownership Log keep a draft in this tab after 2.5 seconds. Reopen the same site and date in this tab to continue. Drafts do not count for compliance. Use **Save Entry** or **Submit Post** to finish. Save before closing the tab or changing devices.
+
+## App updates
+
+Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.

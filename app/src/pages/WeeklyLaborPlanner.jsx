@@ -191,7 +191,8 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
     })
   }
   return <>
-    <div className="labor-no-print space-y-4">
+    <div data-update-safe-view={!editor && !busy && !error && !recovery.info &&
+      String(cap) === String(source.inputs.budget.combined ?? '') || undefined} className="labor-no-print space-y-4">
       {recovery.info && <EntryDraftNotice info={recovery.info} saving={busy} />}
       <section className={panel + ' space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Labor and operating hours</h2>

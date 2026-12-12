@@ -24,6 +24,9 @@ async function fetchDeployment(url, signal, read) {
 export function useVersionCheck(path, ready) {
   const [notice, setNotice] = useState(null)
   const [updated, setUpdated] = useState(() => loadedUpdate(window.location.href, BUILD_ID))
+  const [checkState, setCheckState] = useState('idle')
+  const [latest, setLatest] = useState(null)
+  const checkNow = useRef(null)
   const screen = useRef({ path, ready })
   const applyNow = useRef(null)
   const lastActivity = useRef(Date.now())
@@ -44,6 +47,7 @@ export function useVersionCheck(path, ready) {
     const initialUrl = new URL(window.location.href)
     if (loadedUpdate(initialUrl.href, BUILD_ID)) {
       initialUrl.searchParams.delete(UPDATE_PARAM)
+      initialUrl.searchParams.delete('tm-retry')
       try { window.history.replaceState(window.history.state, '', initialUrl) } catch { /* The app still loaded. */ }
     }
 
@@ -54,10 +58,11 @@ export function useVersionCheck(path, ready) {
 
     let version = null
     let checking = false
+    let problem = null
     let applying = false
     let navigating = false
     let waiting = true
-    let applyTimer
+    let applyTimer, navigationTimer
     const controller = new AbortController()
 
     const activity = () => { lastActivity.current = Date.now() }
@@ -68,6 +73,10 @@ export function useVersionCheck(path, ready) {
       if (screen.current.path === '/') {
         return !!document.querySelector('[data-entry-content="true"]') &&
           Date.now() - lastActivity.current >= 30_000
+      }
+      if (document.querySelector('[data-update-safe-view]') && ['/admin', '/reports/compliance/area-manager', '/weekly-labor-planner', '/checklists', '/checklist-compliance', '/reports'].includes(screen.current.path)) {
+        // Only opt in when a verified, read-only view is mounted.
+        return Date.now() - lastActivity.current >= 30_000
       }
       const report = document.querySelector('[data-report].tm-reports-page')?.dataset.report
       return isUpdateScreen(screen.current.path, report)
@@ -95,15 +104,21 @@ export function useVersionCheck(path, ready) {
       const target = version
       // Keep an unsuccessful navigation marked, so a stale HTML response cannot
       // trigger another automatic reload for the same deployment.
-      if (new URL(href).searchParams.get(UPDATE_PARAM) === target) return
+      if (!manual && new URL(href).searchParams.get(UPDATE_PARAM) === target) return
       const url = updateUrl(href, target)
+      if (manual) url.searchParams.set('tm-retry', String(Date.now()))
       requested = null
+      problem = null
       applying = true
       try {
         const body = await fetchDeployment(url, controller.signal, response => response.text())
-        if (!body) return
+        if (controller.signal.aborted || version !== target || window.location.href !== href) return
+        if (!body) { problem = 'Could not download the update. Try again.'; return }
         const html = new DOMParser().parseFromString(body, 'text/html')
-        if (html.querySelector('meta[name="tm-build"]')?.content !== target) return
+        if (html.querySelector('meta[name="tm-build"]')?.content !== target) {
+          problem = 'The new version is still reaching this site. Try again shortly.'
+          return
+        }
         if (controller.signal.aborted || version !== target || window.location.href !== href) return
         const reason = blocker()
         if (reason) {
@@ -120,9 +135,17 @@ export function useVersionCheck(path, ready) {
         window.history.replaceState(window.history.state, '', url)
         navigating = true
         window.location.reload()
+        // A cancelled browser navigation leaves this document alive. Keep the
+        // loop guard in the URL, but let the user try again.
+        navigationTimer = setTimeout(() => {
+          navigating = false
+          problem = 'The page did not reload. Select Update Now to retry.'
+          refreshNotice()
+        }, 12_000)
       } catch {
         // Retry on a later check if the network or app shell was unavailable.
         navigating = false
+        if (version === target) problem = 'Could not load the update. Check your connection and retry.'
       } finally {
         applying = false
       }
@@ -139,14 +162,15 @@ export function useVersionCheck(path, ready) {
       if (!requestValid() || (reason && reason !== 'busy')) requested = null
       const deferred = !!available && (!!reason || !automaticScreen())
       const queued = !!requested || applying
+      const failure = problem
       const entry = screen.current.path === '/'
       const stalled = !!available && new URL(window.location.href).searchParams.get(UPDATE_PARAM) === available
       setNotice(previous => {
         if (!available) return null
-        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued && previous.entry === entry) return previous
-        return { version: available, deferred, stalled, reason, queued, entry }
+        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued && previous.entry === entry && previous.failure === failure) return previous
+        return { version: available, deferred, stalled, reason, queued, entry, failure }
       })
-      if (requested && !reason && !stalled) {
+      if (requested && !reason) {
         clearTimeout(applyTimer)
         waiting = true
         return apply()
@@ -162,19 +186,28 @@ export function useVersionCheck(path, ready) {
     const check = async () => {
       if (document.hidden || checking || navigating) return
       checking = true
+      setCheckState('checking')
       try {
         const manifest = await fetchDeployment(`${VERSION_URL}?_=${Date.now()}`, controller.signal, response => response.json())
         const v = manifest?.v
-        if (controller.signal.aborted || typeof v !== 'string' || !/^\d+$/.test(v)) return
+        if (controller.signal.aborted) return
+        if (typeof v !== 'string' || !/^\d+$/.test(v)) throw new Error('Invalid version')
+        setLatest(v)
+        setCheckState('checked')
+        if (version !== v) problem = null
         version = Number(v) > Number(BUILD_ID) ? v : null
         refreshNotice(true)
       } catch {
-        // Retain the last known version and check again on the next interval or focus.
+        if (!controller.signal.aborted) {
+          setLatest(null)
+          setCheckState('failed')
+        }
       } finally {
         checking = false
       }
     }
 
+    checkNow.current = check
     const poll = setInterval(check, POLL_INTERVAL)
     const recheckSafety = setInterval(() => {
       if (version && !navigating) refreshNotice()
@@ -185,6 +218,7 @@ export function useVersionCheck(path, ready) {
     check()
     return () => {
       events.forEach(event => document.removeEventListener(event, activity, true))
+      clearTimeout(navigationTimer)
       controller.abort()
       clearTimeout(applyTimer)
       clearInterval(poll)
@@ -193,8 +227,9 @@ export function useVersionCheck(path, ready) {
       window.removeEventListener('online', check)
       document.removeEventListener('visibilitychange', check)
       applyNow.current = null
+      checkNow.current = null
     }
   }, [])
 
-  return { notice, updated: updated && ready, applyNow: () => applyNow.current?.() }
+  return { notice, latest, checkState, checkNow: () => checkNow.current?.(), updated: updated && ready, applyNow: () => applyNow.current?.() }
 }

@@ -58,7 +58,7 @@ function DailyEntryPane({ location }) {
 
 
   return (
-    <div className={`space-y-4 ${complete ? 'rounded-xl ring-2 ring-green-200 dark:ring-green-900/40 p-3 -m-3' : ''}`}>
+    <div data-update-block={saving || loading || !!error || undefined} className={`space-y-4 ${complete ? 'rounded-xl ring-2 ring-green-200 dark:ring-green-900/40 p-3 -m-3' : ''}`}>
       <div className="flex items-center justify-between">
         <p className="text-xs text-gray-400 dark:text-tm-dark-muted">Editing {entryDate}'s entry — resets fresh each new day.</p>
         {complete && (

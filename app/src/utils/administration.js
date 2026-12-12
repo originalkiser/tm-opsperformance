@@ -23,6 +23,7 @@ export const adminTools = [
   { id: 'employees', category: 'people', name: 'Employee roster administration', scope: 'Per Location', description: 'Add employees and manage roster activation by site.', aliases: 'staff employee roster' },
   { id: 'employee-mapping', category: 'people', name: 'Historical employee name mapping', scope: 'Per Location', description: 'Open Employees to review historical name mappings.', aliases: 'roster historical aliases duplicate names', path: '/employees', section: 'history' },
   { id: 'downtime', category: 'system', name: 'Downtime reasons and reporting connection', scope: 'Global', description: 'Maintain reason categories and view the Power BI / Data Lake connection reference. The downtime log remains here.', aliases: 'downtime reasons powerbi power bi data lake' },
+  { id: 'app-versions', category: 'system', name: 'App Versions', scope: 'Super Admin', description: 'Check reported versions for active accounts and find outdated apps.', aliases: 'update monitor version users', restricted: true },
   { id: 'jotform', category: 'system', name: 'Jotform integration', scope: 'Global', description: 'Configure the downtime form and field mappings.', aliases: 'jotform downtime integration' },
   { id: 'resources', category: 'system', name: 'Resource library administration', scope: 'Global', description: 'Open Resources to manage shared folders, PDFs, and document details.', aliases: 'resource catalog document file upload', path: '/resources' },
 ]

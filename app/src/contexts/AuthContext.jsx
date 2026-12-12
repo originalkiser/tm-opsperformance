@@ -1,3 +1,4 @@
+import { mergeSettings } from '../utils/appVersions'
 import { assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey } from '../utils/managerViewPolicy'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -125,9 +126,10 @@ export function AuthProvider({ children }) {
   const updateProfileSettings = async (updates) => {
     if (!user) return
     assertViewWritable()
-    const newSettings = { ...(profile?.settings || {}), ...updates }
-    await supabase.from('user_profiles').update({ settings: newSettings }).eq('id', user.id)
-    setProfile(prev => prev ? { ...prev, settings: newSettings } : prev)
+    // Site Entry already stored the local order. Leave it usable if sync fails.
+    const newSettings = await mergeSettings(supabase, user.id, updates).catch(() => null)
+    if (!newSettings) return
+    setProfile(prev => prev?.id === user.id ? { ...prev, settings: newSettings } : prev)
   }
 
   return (

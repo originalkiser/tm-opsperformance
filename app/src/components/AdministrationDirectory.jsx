@@ -15,7 +15,7 @@ export default function AdministrationDirectory({ tools, category, site }) {
         className="tm-field max-w-xl" placeholder="Try cash on hand, budget labels, or QR code" />
       {searching && <p className="mt-2 text-sm text-[var(--tm-muted)]" role="status">{results.length} {results.length === 1 ? 'tool' : 'tools'} found</p>}
     </div>
-    <nav aria-label="Administration categories" className="flex flex-wrap gap-2">
+    <nav data-update-safe-view={query ? undefined : true} aria-label="Administration categories" className="flex flex-wrap gap-2">
       {adminCategories.map(group => {
         const params = new URLSearchParams({ category: group.id })
         if (site) params.set('site', site)

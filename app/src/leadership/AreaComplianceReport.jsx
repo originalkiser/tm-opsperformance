@@ -82,7 +82,7 @@ export default function AreaComplianceReport({ directory }) {
     return { group, periods, score: addScores(periods) }
   })
 
-  return <div className="space-y-3">
+  return <div data-update-safe-view={!busy || undefined} className="space-y-3">
     <details open className="rounded border border-slate-300 p-3">
       <summary className="cursor-pointer font-bold">Dates and filters</summary>
       <div className="flex flex-wrap items-end gap-3 pt-2">
