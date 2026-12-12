@@ -6,7 +6,7 @@ export default function PlansLostInput({ value, onChange, disabled, status, erro
   const dialog = useRef(null)
   const [help, setHelp] = useState(false)
   const [invalid, setInvalid] = useState(false)
-  return <div data-plans-lost className="p-2 text-xs font-normal whitespace-normal text-tm-navy dark:text-tm-dark-text bg-white dark:bg-tm-dark-card rounded">
+  return <div data-update-block={invalid || help || undefined} data-plans-lost className="p-2 text-xs font-normal whitespace-normal text-tm-navy dark:text-tm-dark-text bg-white dark:bg-tm-dark-card rounded">
     <div className="flex items-center justify-center gap-1">
       <label htmlFor={id} className="text-[10px] font-bold">PLANS LOST TODAY</label>
       <button type="button" aria-label="Where to Find Plans Lost Today" aria-expanded={help} aria-controls={`${id}-help`}

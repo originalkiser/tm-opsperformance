@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from './EntryDraftNotice'
 import { useState } from 'react'
 
 const DOWNTIME_TYPES = ['Planned', 'Unplanned', 'Weather', 'Utility', 'IT', 'Other']
@@ -32,19 +34,24 @@ function inputCls(accent = 'teal') {
 
 const SCOPE_OPTIONS = ['Site', 'Lane', 'Vacuum']
 
-export default function DowntimeModal({ mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
-  // Start fields
-  const [startTime,     setStartTime]     = useState(fmtTimeStr(new Date()))
-  const [scope,         setScope]         = useState('')
-  const [downtimeType,  setDowntimeType]  = useState('')
-  const [reason,        setReason]        = useState('')
-  const [details,       setDetails]       = useState('')
-
-  // End fields
-  const [endTime,                  setEndTime]                  = useState(fmtTimeStr(new Date()))
-  const [resolutionNotes,          setResolutionNotes]          = useState('')
-  const [correctiveActionNeeded,   setCorrectiveActionNeeded]   = useState(null) // null | true | false
-  const [correctiveAction,         setCorrectiveAction]         = useState('')
+export default function DowntimeModal({ account, site, date, mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
+  const [opened] = useState(() => fmtTimeStr(new Date()))
+  const recovery = useEntryDraft('downtime-' + mode, account, site, activeDowntime?.id || date, {
+    startTime: '', endTime: '', scope: '', downtimeType: '', reason: '', details: '',
+    resolutionNotes: '', correctiveActionNeeded: '', correctiveAction: '',
+  }, true)
+  const { scope, downtimeType, reason, details, resolutionNotes, correctiveAction } = recovery.value
+  const startTime = recovery.value.startTime || opened
+  const endTime = recovery.value.endTime || opened
+  const correctiveActionNeeded = recovery.value.correctiveActionNeeded === '' ? null : recovery.value.correctiveActionNeeded === 'true'
+  const change = (key, value) => recovery.change({ ...recovery.value, startTime, endTime, [key]: value })
+  async function commit(operation) {
+    try {
+      if (await operation() === false) throw new Error()
+      recovery.clear()
+    } catch { setError('Downtime change not confirmed. Check the current status before retrying.') }
+    finally { setSaving(false) }
+  }
 
   const [cancelConfirm, setCancelConfirm] = useState(false)
   const [saving,        setSaving]        = useState(false)
@@ -57,31 +64,28 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
     if (!downtimeType) { setError('Please select a type of downtime.'); return }
     if (!reason)       { setError('Please select a reason.'); return }
     setSaving(true); setError('')
-    await onStart({
+    await commit(() => onStart({
       started_at:    localIso(startTime),
       scope,
       downtime_type: downtimeType,
       reason,
       details:       details || null,
-    })
-    setSaving(false)
+    }))
   }
 
   const handleEnd = async () => {
     setSaving(true); setError('')
-    await onEnd({
+    await commit(() => onEnd({
       ended_at:                  localIso(endTime),
       resolution_notes:          resolutionNotes          || null,
       corrective_action_needed:  correctiveActionNeeded   ?? null,
       corrective_action:         correctiveActionNeeded ? (correctiveAction || null) : null,
-    })
-    setSaving(false)
+    }))
   }
 
   const handleCancel = async () => {
     setSaving(true)
-    await onCancel()
-    setSaving(false)
+    await commit(onCancel)
   }
 
   const activeStart = activeDowntime
@@ -110,13 +114,15 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
         </div>
 
         {/* Scrollable body */}
-        <div className="overflow-y-auto flex-1 p-5 space-y-4">
+        <fieldset disabled={saving} className="overflow-y-auto flex-1 p-5 space-y-4">
+          {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
 
           {mode === 'start' ? (
             <>
               {/* 1. Start Time */}
               <Field label="Downtime Start Time" required>
-                <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className={inputCls('red')} />
+                <input type="time" value={startTime} onChange={e => change('startTime', e.target.value)} className={inputCls('red')} />
               </Field>
 
               {/* 2. Site, Lane, or Vacuum Down? */}
@@ -126,7 +132,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                     <button
                       key={s}
                       type="button"
-                      onClick={() => { setScope(s); setError('') }}
+                      onClick={() => { change('scope', s); setError('') }}
                       className={`px-3 py-2 rounded-lg border text-xs font-brand font-semibold transition-colors ${
                         scope === s
                           ? 'bg-red-600 border-red-600 text-white'
@@ -151,7 +157,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                     <button
                       key={t}
                       type="button"
-                      onClick={() => { setDowntimeType(t); setError('') }}
+                      onClick={() => { change('downtimeType', t); setError('') }}
                       className={`px-3 py-2 rounded-lg border text-xs font-brand font-semibold transition-colors ${
                         downtimeType === t
                           ? 'bg-red-600 border-red-600 text-white'
@@ -166,7 +172,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
 
               {/* 3. Reason */}
               <Field label="Reason for Downtime" required>
-                <select value={reason} onChange={e => { setReason(e.target.value); setError('') }} className={inputCls('red')}>
+                <select value={reason} onChange={e => { change('reason', e.target.value); setError('') }} className={inputCls('red')}>
                   <option value="">Select a reason…</option>
                   {downReasons.map(r => <option key={r.id} value={r.label}>{r.label}</option>)}
                   {!downReasons.length && <option disabled>No reasons configured — add in Admin › Downtime</option>}
@@ -178,13 +184,13 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                 <textarea
                   rows={3}
                   value={details}
-                  onChange={e => setDetails(e.target.value)}
+                  onChange={e => change('details', e.target.value)}
                   placeholder="Describe what's happening…"
                   className={inputCls('red') + ' resize-none'}
                 />
               </Field>
 
-              {error && <p className="text-xs text-red-600 dark:text-red-400 font-brand">{error}</p>}
+
 
               <button
                 onClick={handleStart}
@@ -212,7 +218,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
 
               {/* 5. End Time */}
               <Field label="Downtime End Time" required>
-                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className={inputCls()} />
+                <input type="time" value={endTime} onChange={e => change('endTime', e.target.value)} className={inputCls()} />
               </Field>
 
               {/* 6. Resolution */}
@@ -220,7 +226,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                 <textarea
                   rows={3}
                   value={resolutionNotes}
-                  onChange={e => setResolutionNotes(e.target.value)}
+                  onChange={e => change('resolutionNotes', e.target.value)}
                   placeholder="Describe what resolved the issue…"
                   className={inputCls() + ' resize-none'}
                 />
@@ -236,7 +242,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                         type="radio"
                         name="corrective_action_needed"
                         checked={correctiveActionNeeded === opt.value}
-                        onChange={() => setCorrectiveActionNeeded(opt.value)}
+                        onChange={() => change('correctiveActionNeeded', String(opt.value))}
                         className="accent-tm-teal w-4 h-4"
                       />
                       <span className="text-sm font-brand text-gray-700 dark:text-tm-dark-text">{opt.label}</span>
@@ -251,7 +257,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
                   <textarea
                     rows={3}
                     value={correctiveAction}
-                    onChange={e => setCorrectiveAction(e.target.value)}
+                    onChange={e => change('correctiveAction', e.target.value)}
                     placeholder="Describe the corrective action…"
                     className={inputCls() + ' resize-none'}
                     autoFocus
@@ -305,7 +311,7 @@ export default function DowntimeModal({ mode, reasons = [], activeDowntime, onSt
               </div>
             </>
           )}
-        </div>
+        </fieldset>
       </div>
     </div>
   )

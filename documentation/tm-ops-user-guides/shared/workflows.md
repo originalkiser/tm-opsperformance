@@ -62,6 +62,12 @@ Super Admins validate and publish dated workbook snapshots through Import Center
 
 TM Ops checks for a newer version every minute while the app is visible and checks again when you return to it. A small message appears when an update is available. The app reloads automatically on eligible viewing screens, such as Dashboard, standard Reports views, and Help & Training. Select **Update Now** to request a reload. If a background request is running, stay on the page. TM Ops waits for it to finish.
 
-Save your changes, finish imports and close open dialogs first. On Site Entry, leadership, imports, administration and editable reports, automatic reloads stay off. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
+In Daily Entry, a visible tab can update after 30 seconds of inactivity. Edits, open editors, failed saves and pending requests can delay the reload. Daily Log normally sends changes after 2.5 seconds. Wait for the save to finish. When installing this change from an older version, save or submit first, then open Help & Training and keep that tab visible.
+
+Budget Tracking and Ownership Log keep a draft in this browser tab 2.5 seconds after your last edit. Return to the same account, location, form and date to resume. Review restored values. If the server record changed, **Restore draft** loads your copy for review and **Discard draft** keeps the server values. Neither action submits an entry. Use **Save Entry** or **Submit Post** for compliance. Edits to earlier submissions still require **Update Entry** or **Update Post**.
+
+The same recovery applies to wash goals, downtime details, employee names and weekly schedules after applying shift edits. To share the schedule, choose **Save draft**. Save any work you need before closing the tab or switching devices. If storage fails, finish and submit before leaving. Checklist answers have separate tab recovery. Use **Save Draft** for a server copy and save photos and signatures explicitly.
+
+Finish imports and close open dialogs first. On other Site Entry screens, leadership, imports, administration and editable reports, automatic reloads stay off. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
 
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.

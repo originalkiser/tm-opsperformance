@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from './EntryDraftNotice'
 import { InteractiveReportTable } from './ReportTableLayout'
 import OwnershipWashGoals from './OwnershipWashGoals'
 import { ownershipBusinessDate } from '../utils/ownershipBusinessDate'
@@ -57,7 +59,6 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [editingDate, setEditingDate] = useState(() => ownershipBusinessDate(locations.find(l => l.id === selectedLocId)?.timezone))
-  const [draft, setDraft]     = useState(EMPTY_DRAFT)
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving]   = useState(false)
   const [now, setNow]         = useState(new Date())
@@ -99,15 +100,17 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   const editingEntry = siteEntries.find(e => e.log_date === editingDate)
   const isEditingToday = editingDate === businessDate
 
-  useEffect(() => {
-    setDraft(editingEntry ? {
+  const base = editingEntry ? {
       yesterday_conversion_pct: editingEntry.yesterday_conversion_pct ?? '',
       biggest_challenge: editingEntry.biggest_challenge || '',
       what_you_did:      editingEntry.what_you_did      || '',
       plan_for_today:    editingEntry.plan_for_today     || '',
       goal_action_today: editingEntry.goal_action_today || '',
-    } : EMPTY_DRAFT)
-  }, [editingEntry?.id, editingDate, selectedLocId])
+  } : EMPTY_DRAFT
+  const loadFailed = saveError.startsWith('Unable to load')
+  const recovery = useEntryDraft('ownership', profile?.id, selectedLocId, editingDate, base,
+    !loading && !loadFailed, editingEntry?.updated_at)
+  const { value: draft, change: setDraft } = recovery
 
   const status = useMemo(
     () => ownershipLogStatus(todayEntry, location?.timezone, now),
@@ -115,6 +118,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   )
 
   const handleSave = async () => {
+    if (loading || saving || loadFailed || recovery.conflict) return
     setSaving(true)
     const payload = {
       location_id: selectedLocId,
@@ -129,6 +133,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
     }
     const { error: saveError } = await supabase.from('ownership_log_entries').upsert(payload, { onConflict: 'location_id,log_date' })
     if (saveError) { setSaving(false); setSaveError('Post was not saved. Please try again.'); return }
+    recovery.clear()
     setSaveError('')
     setSaving(false)
     setRefresh(value => value + 1)
@@ -143,7 +148,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div data-update-block={saving || loading || !!saveError || undefined} className="space-y-5">
       {/* Site picker + status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <select
@@ -174,6 +179,8 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
             </button>
           )}
         </div>
+        {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
+        <fieldset disabled={saving || loading || loadFailed || recovery.conflict}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
             <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">Yesterday's Conversion</label>
@@ -198,16 +205,17 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
             <textarea rows={2} value={draft.plan_for_today} onChange={e => setDraft(d => ({ ...d, plan_for_today: e.target.value }))} className={inputCls + ' resize-none'} />
           </div>
           <div>
-            <OwnershipWashGoals key={selectedLocId} locationId={selectedLocId} />
+            <OwnershipWashGoals account={profile?.id} key={selectedLocId} locationId={selectedLocId} />
             <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS</label>
             <textarea aria-label="WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS" rows={2} value={draft.goal_action_today} onChange={e => setDraft(d => ({ ...d, goal_action_today: e.target.value }))} className={inputCls + ' resize-none'} />
           </div>
         </div>
+        </fieldset>
         {saveError && <p role="alert" className="text-red-700 dark:text-red-300">{saveError}</p>}
         <div className="mt-4 flex items-center gap-3">
           <button
             onClick={handleSave}
-            disabled={saving || loading || saveError.startsWith('Unable to load')}
+            disabled={saving || loading || loadFailed || recovery.conflict}
             className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50"
           >
             {saving ? 'Saving…' : editingEntry ? 'Update Post' : 'Submit Post'}

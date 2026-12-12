@@ -1,3 +1,4 @@
+import { entryDraftBindings } from './entryDraftBindings.js'
 import { InteractiveReportTable } from './reportTableLayoutBindings.js'
 import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
@@ -15,6 +16,7 @@ export function ownershipHarness(file, props, globals = {}, exportName = 'defaul
       if (!Object.is(hooks[i], next)) { hooks[i] = next; dirty = true }
     }]
   }
+  const useRef = initial => hooks[cursor++] ||= { current: initial }
   const useEffect = (fn, deps) => {
     const i = cursor++, old = hooks[i]
     if (!old || deps.some((value, j) => !Object.is(value, old.deps[j]))) {
@@ -25,7 +27,7 @@ export function ownershipHarness(file, props, globals = {}, exportName = 'defaul
     .replace(/^import .*\n/gm, '')
     + (exportName === 'EditModal' ? '\nexport { EditModal }' : '')
   const mod = { exports: {} }
-  const bindings = { InteractiveReportTable, React, useState, useEffect, useMemo: fn => fn(), ...globals }
+  const bindings = { ...entryDraftBindings(useRef, useState, useEffect), InteractiveReportTable, React, useState, useEffect, useMemo: fn => fn(), ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => {
     do { dirty = false; cursor = 0; pending = []; tree = mod.exports[exportName](props); pending.forEach(fn => fn()) } while (dirty)

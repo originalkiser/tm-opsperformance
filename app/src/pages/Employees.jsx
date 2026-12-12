@@ -1,3 +1,5 @@
+import useEntryDraft from '../hooks/useEntryDraft'
+import EntryDraftNotice from '../components/EntryDraftNotice'
 import EmployeeConsolidation, { EmployeeConsolidationHistory } from '../components/EmployeeConsolidation'
 import PosEmployeeAliases from '../components/PosEmployeeAliases'
 import PreviewReadOnly from '../components/PreviewReadOnly'
@@ -13,7 +15,7 @@ import { addRosterEmployee, consolidatedRosterIds, filterRoster, loadConsolidate
 
 const control = 'rounded border border-gray-300 dark:border-tm-dark-border bg-white dark:bg-tm-dark-card p-2 text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal'
 export default function Employees({ embedded = false } = {}) {
-  const { user, profile, locations = [] } = useAuth()
+  const { user, profile, managerPreview, locations = [] } = useAuth()
   const [params] = useSearchParams()
   const [selected, setSelected] = useState(() => params.get('site') || '')
   const [view, setView] = useState(() => params.get('section') === 'history' ? 'history' : 'roster')
@@ -36,17 +38,17 @@ export default function Employees({ embedded = false } = {}) {
             </nav>}
             {view === 'history' && ['admin', 'store'].includes(profile.role)
               ? <PreviewReadOnly><HistoricalEmployeeMappings locationId={locationId} isAdmin={profile.role === 'admin'} /></PreviewReadOnly>
-              : <PreviewReadOnly><Roster locationId={locationId} isAdmin={profile.role === 'admin'} /></PreviewReadOnly>}</div>
+              : <PreviewReadOnly><Roster account={managerPreview ? null : user.id} locationId={locationId} isAdmin={profile.role === 'admin'} /></PreviewReadOnly>}</div>
           : <p>No location is assigned. Ask Admin to check your access.</p>}
       </>}
     </main>
   </div>
 }
 
-export function Roster({ locationId, isAdmin }) {
+export function Roster({ locationId, isAdmin, account }) {
   const [rows, setRows] = useState([]), [filter, setFilter] = useState('active')
   const [consolidations, setConsolidations] = useState([])
-  const [name, setName] = useState(''), [editing, setEditing] = useState(null), [editName, setEditName] = useState('')
+  const [editing, setEditing] = useState(null)
   const [selected, setSelected] = useState([]), [review, setReview] = useState(false), [primary, setPrimary] = useState(''), [confirmed, setConfirmed] = useState(false)
   const [consolidating,setConsolidating] = useState(false)
   const [verified, setVerified] = useState(false)
@@ -62,12 +64,17 @@ export function Roster({ locationId, isAdmin }) {
     finally { if (alive.current && version === request.current) setLoading(false) }
   }
   useEffect(() => { alive.current = true; reload(); return () => { alive.current = false; request.current++ } }, [locationId])
-  async function save(action, success) {
+  const adding = useEntryDraft('employee', account, locationId, 'new', { name: '' }, verified)
+  const rename = useEntryDraft('rename', account, locationId, editing?.id, { name: editing?.name || '' }, verified && !!editing)
+  const name = adding.value.name
+  const editName = rename.value.name
+  async function save(action, success, recovery) {
     if (saving.current) return
     saving.current = true; setBusy(true); setError(''); setMessage('')
     try {
       await action()
-      if (alive.current) { setMessage(success); setName(''); await reload() }
+      recovery?.clear()
+      if (alive.current) { setMessage(success); await reload() }
     } catch (e) { if (alive.current) setError(rosterError(e)) }
     finally { saving.current = false; if (alive.current) setBusy(false) }
   }
@@ -83,10 +90,11 @@ export function Roster({ locationId, isAdmin }) {
   return <section className="tm-employee-roster space-y-4" aria-label="Employee roster">
     <h2 className="tm-operations-heading font-brand font-bold">Employee roster</h2>
     <p className="text-sm">Your existing roster is ready to review. Deactivation keeps employee records and historical sales. Names are reserved across active and inactive employees at this location.</p>
-    <form className="tm-employee-add flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); save(() => addRosterEmployee(supabase, locationId, name), 'Employee added.') }}>
-      <label>Employee name <input className={control} value={name} onChange={e => setName(e.target.value)} disabled={disabled || review} required /></label>
+    <form className="tm-employee-add flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); save(() => addRosterEmployee(supabase, locationId, name), 'Employee added.', adding) }}>
+      <label>Employee name <input className={control} value={name} onChange={e => adding.change({ name: e.target.value })} disabled={disabled || review} required /></label>
       <button className={control} disabled={disabled || review || !name.trim()}>Add Employee</button>
     </form>
+    {adding.info && <EntryDraftNotice info={adding.info} saving={busy} />}
     <div className="tm-employee-filters flex flex-wrap gap-2 items-center">
       <label>Status <select className={control} value={filter} disabled={disabled || review} onChange={e => { setFilter(e.target.value); setSelected([]); setEditing(null) }}>
         <option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option><option value="consolidated">Consolidated Records</option>
@@ -108,7 +116,7 @@ export function Roster({ locationId, isAdmin }) {
           {isAdmin && <div className="text-xs break-all text-gray-500 dark:text-tm-dark-muted">ID: {row.id}</div>}
         </div>
         {!isConsolidatedView && <>
-          <button className={control} disabled={disabled || review} onClick={() => { setEditing(row); setEditName(row.name) }}>Edit Name</button>
+          <button className={control} disabled={disabled || review} onClick={() => { setEditing(row) }}>Edit Name</button>
           <button className={control} disabled={disabled || review} onClick={() => save(() => updateRosterEmployee(supabase, row, { is_active: row.is_active !== true }), 'Employee status updated.')}>
             {row.is_active === true ? 'Deactivate' : 'Activate'}</button>
         </>}
@@ -120,12 +128,13 @@ export function Roster({ locationId, isAdmin }) {
     {editing && !review && <form aria-label="Edit employee name" className="border rounded p-3 space-y-3" onSubmit={e => {
       e.preventDefault()
       if (window.confirm(`Change “${editing.name}” to “${editName.trim()}”? Historical sales retain their originally recorded names and may appear separately in Team Member Sales. No Daily Logs will be renamed.`))
-        save(() => updateRosterEmployee(supabase, editing, { name: editName }), 'Employee name updated. Historical sales retain their original names.')
+        save(() => updateRosterEmployee(supabase, editing, { name: editName }), 'Employee name updated. Historical sales retain their original names.', rename)
     }}>
       <p>Historical sales retain their original names. This changes the roster display name only.</p>
-      <label>New display name <input className={control} value={editName} onChange={e => setEditName(e.target.value)} disabled={busy} required /></label>
-      <button className={control} disabled={disabled || !editName.trim() || editName === editing.name}>Confirm name change</button>
-      <button type="button" className={control} disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+      {rename.info && <EntryDraftNotice info={rename.info} saving={busy} />}
+      <label>New display name <input className={control} value={editName} onChange={e => rename.change({ name: e.target.value })} disabled={busy || rename.conflict} required /></label>
+      <button className={control} disabled={disabled || rename.conflict || !editName.trim() || editName === editing.name}>Confirm name change</button>
+      <button type="button" className={control} disabled={busy} onClick={() => { rename.clear(); setEditing(null) }}>Cancel</button>
     </form>}
 
     {review && <section aria-label="Duplicate review" className="border-2 border-tm-teal rounded p-4 space-y-3">

@@ -10,10 +10,10 @@ const Goals = () => null
 const goalNode = h => h.find(node => node.type === Goals)
 const textareas = h => h.all(node => node.type === 'textarea')
 const click = (h, label) => h.find(node => node.type === 'button' && node.props.children === label).props.onClick()
-function section(api, locations = [a], date = '2026-10-19T16:00:00Z') {
+function section(api, locations = [a], date = '2026-10-19T16:00:00Z', profile) {
   let instant = date, tick
   class Clock extends Date { constructor(...args) { super(...(args.length ? args : [instant])) } }
-  const h = ownershipHarness('OwnershipLogSection', { locations }, {
+  const h = ownershipHarness('OwnershipLogSection', { locations, profile }, {
     supabase: api.client, OwnershipWashGoals: Goals, ownershipBusinessDate,
     ownershipLogStatus: () => 'none', STATUS_LABEL: {}, TmLoader: () => null,
     Date: Clock, setInterval: fn => { tick = fn; return 1 }, clearInterval() {},
@@ -141,4 +141,39 @@ test('Store supplied location remains the only choice; Admin supplied locations 
   admin.find(n => n.type === 'select').props.onChange({ target: { value: 'b' } }); await admin.flush()
   assert.equal(goalNode(admin).props.locationId, 'b')
   store.unmount(); admin.unmount()
+})
+
+test('post recovery waits for the last change, isolates accounts and never submits a draft', async t => {
+  const entries = new Map()
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value), removeItem: key => entries.delete(key),
+  } })
+  t.after(() => { delete globalThis.sessionStorage })
+  const api = ownershipApi()
+  const open = async (id, site = a, date) => {
+    const h = section(api, [site], date, { id })
+    await h.flush()
+    return h
+  }
+  const h = await open('first')
+  textareas(h)[0].props.onChange({ target: { value: 'first field' } })
+  t.mock.timers.tick(2000)
+  textareas(h)[1].props.onChange({ target: { value: 'second field' } })
+  t.mock.timers.tick(2499)
+  assert.equal(entries.size, 0)
+  t.mock.timers.tick(1)
+  assert.equal(entries.size, 1)
+  h.unmount()
+  for (const other of [await open('second'), await open('first', b), await open('first', a, '2026-10-20T16:00:00Z')]) {
+    assert.equal(textareas(other)[0].props.value, '')
+    other.unmount()
+  }
+  const restored = await open('first')
+  assert.deepEqual(textareas(restored).slice(0, 2).map(t => t.props.value), ['first field', 'second field'])
+  assert.equal(api.writes.length, 0)
+  await click(restored, 'Submit Post')
+  assert.equal(entries.size, 0)
+  assert.equal(api.writes.length, 1)
+  restored.unmount()
 })

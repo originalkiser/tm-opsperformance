@@ -11,6 +11,7 @@ const source = readFileSync(new URL('../src/hooks/useVersionCheck.js', import.me
   .replace('import.meta.env.DEV', 'false')
 
 function mount({ build = '100', marker = '', path = '/reports', hidden = false, offline = false } = {}) {
+  let now = 0
   const window = new EventTarget()
   const document = Object.assign(new EventTarget(), { hidden, report: 'sites', blocked: false })
   document.querySelector = selector => selector === '[data-update-block]'
@@ -31,7 +32,7 @@ function mount({ build = '100', marker = '', path = '/reports', hidden = false, 
   let target = '200', shell = async () => target, failing = offline, pending = false
   let nextTimer = 0
   const context = {
-    window, document, navigator: { onLine: true }, Event, URL, AbortController, BUILD_ID: build,
+    Date: { now: () => now }, window, document, navigator: { onLine: true }, Event, URL, AbortController, BUILD_ID: build,
     UPDATE_PARAM, isUpdateScreen, updateUrl, loadedUpdate, hasUpdateWork,
     pendingViewWrites: () => pending,
     DOMParser: class {
@@ -60,6 +61,7 @@ function mount({ build = '100', marker = '', path = '/reports', hidden = false, 
   const hook = runInNewContext(source + '\nuseVersionCheck(path, true)', { ...context, path })
   return {
     window, document, hook, state, requests,
+    advance: ms => { now += ms },
     get reloads() { return reloads },
     set target(value) { target = value },
     set shell(value) { shell = value },
@@ -249,4 +251,32 @@ test('navigation, an open editor or a draft cancels a queued manual update', asy
     await settle()
     assert.equal(app.reloads, 0)
   }
+})
+
+test('Daily Entry waits 30 seconds after activity and cancels if typing resumes during deployment check', async () => {
+  const app = mount({ path: '/' })
+  await settle()
+  app.advance(29_999)
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, true)
+  app.document.dispatchEvent(new Event('input'))
+  app.advance(29_999)
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, true)
+  app.advance(1)
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, false)
+  app.shell = async () => { app.document.dispatchEvent(new Event('keydown')); return '200' }
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+  app.interval(1000)
+  app.advance(30_000)
+  app.document.blocked = true
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, true)
+  app.document.blocked = false
+  app.shell = async () => '200'
+  app.interval(1000)
+  await app.fire(2000)
+  assert.equal(app.reloads, 1)
 })

@@ -140,3 +140,7 @@ Open the Friday briefing shared with your location. The text and images appear i
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
 In **Weekend Forecast**, review the Friday–Sunday forecast and any screenshots saved when the briefing was published. An unavailable field means the weather provider did not supply that information. Each site has one row with three day cards. On a narrow screen, swipe across the row to see Sunday.
+
+## Recovering unfinished entries
+
+Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking and Ownership Log keep a draft in this tab after 2.5 seconds. Reopen the same site and date in this tab to continue. Drafts do not count for compliance. Use **Save Entry** or **Submit Post** to finish. Save before closing the tab or changing devices.
