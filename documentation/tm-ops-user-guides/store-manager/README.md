@@ -66,7 +66,7 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 
 ## Area Manager Compliance
 
-An active Store account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
+An active Store account with an Area Manager Compliance assignment can open **Site Entry → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Daily checklists are required Monday through Friday only. Weekend entries are optional and excluded from Daily scores, missing periods and exports. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
 
 For each responsibility select **Complete**, **Action Required**, or **N/A**. For Action Required, enter each site's corrective action details, location and follow-up date. For N/A, explain why the responsibility does not apply. Open the supporting evidence where available. **Open record and photos** uses your existing site record permissions.
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { shiftDate } from '../utils/budgetRevenue'
-import { actionStatusLabels, addScores, onTimePercent, percent, responsibilityTiming, score, timingLabels } from './areaManagerComplianceScoring'
+import { actionStatusLabels, addScores, isRequiredPeriod, onTimePercent, percent, responsibilityTiming, score, timingLabels } from './areaManagerComplianceScoring'
 import AreaComplianceHistory from './AreaComplianceHistory'
 import { exportCsv, exportXlsx } from '../utils/exportTable'
 import { control, frequencies, readCompliance, statuses, timeLabel, today } from './areaManagerCompliance'
@@ -33,7 +33,8 @@ export default function AreaComplianceReport({ directory }) {
   const key = [cadence, from, through, market, account, refresh].join('/')
   const valid = from && through && through >= from && through <= shiftDate(from, 91)
   const settled = result?.key === key ? result : null
-  const rows = settled?.rows?.filter(row => status === 'all' || statusOf(row) === status) || []
+  const rows = settled?.rows?.filter(row =>
+    isRequiredPeriod(cadence, row.first_day) && (status === 'all' || statusOf(row) === status)) || []
   const totals = addScores(rows)
   const accounts = [...new Map(directory.assignments.map(row => [row.account_id, row.name])).entries()]
   const markets = [...new Set(directory.assignments.map(row => row.market))].sort()
@@ -117,6 +118,7 @@ export default function AreaComplianceReport({ directory }) {
         <button className={control} onClick={() => setRefresh(value => value + 1)}>Reload</button>
       </div>
     </details>
+    {cadence === 'daily' && <p>Daily compliance and exports include Monday through Friday only.</p>}
     <details>
       <summary className="cursor-pointer font-semibold">Report Information</summary>
       <p>Signed Complete and documented Action Required responses earn the same review credit. On-time compliance counts only reviews completed before their individual deadline. Late reviews still count toward overall compliance. Signed N/A and responsibilities whose deadlines are still ahead are excluded when applicable. An overdue responsibility without a signed review earns zero. Signature timing is measured separately against the submission deadline.</p>

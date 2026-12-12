@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ChecklistSignature from '../components/ChecklistSignature'
-import { actionStatusLabels, canSubmit, timingLabels } from './areaManagerComplianceScoring'
+import { actionStatusLabels, canSubmit, isRequiredPeriod, timingLabels } from './areaManagerComplianceScoring'
 import AreaComplianceHistory from './AreaComplianceHistory'
 import AreaComplianceEvidence from './AreaComplianceEvidence'
 import { control, periodFor, readCompliance, statuses, timeLabel, writeCompliance } from './areaManagerCompliance'
@@ -52,6 +52,7 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
   const mounted = useRef(true)
   const dirty = changes !== synced
   const pending = dirty || busy || drawing || !!signature
+  const required = isRequiredPeriod(cadence, period)
   const editable = data.editable && !saved?.submitted_at
   const ready = canSubmit(data.questions, answers)
 
@@ -131,9 +132,9 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
   }
 
   return <section className="space-y-3">
-    <p className="text-sm">
+    {required ? <p className="text-sm">
       Period starting {period} · Due {timeLabel(data.due_at, assignment.timezone)} ({assignment.timezone})
-    </p>
+    </p> : <p role="status">No daily checklist is required on weekends. Optional entries for {period} do not affect compliance.</p>}
     {!editable && !saved?.submitted_at && <p>This period is read-only.</p>}
     {saved?.submitted_at && <p>
       Completed {timeLabel(saved.completed_at, assignment.timezone)} · Signed and submitted {timeLabel(saved.submitted_at, assignment.timezone)}
@@ -154,7 +155,7 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
         return <li key={id} className="space-y-2 py-3">
           <fieldset className="space-y-2" disabled={!editable || upcoming}>
             <legend className="font-semibold">{question.text}</legend>
-            {timing && <p className="text-sm">Review due {timeLabel(timing.due_at, assignment.timezone)}
+            {required && timing && <p className="text-sm">Review due {timeLabel(timing.due_at, assignment.timezone)}
               {upcoming && ` · Opens ${timeLabel(timing.opens_at, assignment.timezone)}. Reload after it opens.`}
               {recorded?.timing_status && ` · ${timingLabels[recorded.timing_status]}`}</p>}
             <label className="flex flex-col gap-1">Response
