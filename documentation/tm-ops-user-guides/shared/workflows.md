@@ -68,6 +68,8 @@ Budget Tracking and Ownership Log keep a draft in this browser tab 2.5 seconds a
 
 The same recovery applies to wash goals, downtime details, employee names and weekly schedules after applying shift edits. To share the schedule, choose **Save draft**. Save any work you need before closing the tab or switching devices. If storage fails, finish and submit before leaving. Checklist answers have separate tab recovery. Use **Save Draft** for a server copy and save photos and signatures explicitly.
 
-Finish imports and close open dialogs first. On other Site Entry screens, leadership, imports, administration and editable reports, automatic reloads stay off. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
+Finish imports and close open dialogs first. The idle update also works on the checklist list, clean weekly planner, administration directory and selected compliance reports. Active checklist forms, imports and other unverified editing screens still require confirmation. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
 
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
+
+Open **Settings → App version → Check for Updates** from the account menu. If a reload returns the old page, **Update Now** can retry without waiting for another release. A signed-in account reports its build when the app loads, returns to the foreground and every ten minutes while visible. Guest QR pages and Manager View do not report.

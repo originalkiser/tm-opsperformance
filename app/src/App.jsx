@@ -1,3 +1,8 @@
+import { UpdateContext } from './contexts/UpdateContext'
+import { useEffect } from 'react'
+import { BUILD_ID } from './utils/applicationUpdate'
+import { mergeSettings } from './utils/appVersions'
+import { supabase } from './lib/supabase'
 import { managementAudits } from './utils/managementAudits.js'
 import NavBar from './components/NavBar'
 import SiteEntryLayout from './components/SiteEntryLayout'
@@ -67,11 +72,24 @@ function ReportsRoute() {
   return allowed ? <Reports /> : <Navigate to="/" replace />
 }
 
-function VersionWatcher() {
+function VersionWatcher({ children }) {
   const { pathname } = useLocation()
-  const { user, profile, loading, locationError, repairingLocation } = useAuth()
+  const { user, profile, loading, locationError, repairingLocation, managerPreview } = useAuth()
   const update = useVersionCheck(pathname, !!user && !!profile && !loading && !locationError && !repairingLocation)
-  return <UpdateBanner {...update} />
+  const account = !managerPreview && user?.id === profile?.id && profile?.is_active && !profile.deleted_at ? user?.id : null
+  useEffect(() => {
+    if (!account || !BUILD_ID || import.meta.env.DEV) return
+    const report = () => {
+      if (!document.hidden) mergeSettings(supabase, account, { appBuild: BUILD_ID }).catch(() => {
+        // A failed check-in must never interrupt data entry. Retry on the next foreground check.
+      })
+    }
+    report()
+    document.addEventListener('visibilitychange', report)
+    const timer = setInterval(report, 600_000)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', report) }
+  }, [account])
+  return <UpdateContext.Provider value={update}><UpdateBanner {...update} />{children}</UpdateContext.Provider>
 }
 
 function ViewPages({ children }) {
@@ -82,7 +100,7 @@ function ViewPages({ children }) {
 function AccountApp() {
   return (
       <AuthProvider>
-        <VersionWatcher />
+        <VersionWatcher>
 
           <TargetsBanner />
           <DailyLogSaveNotice />
@@ -130,6 +148,7 @@ function AccountApp() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></ViewPages>
 
+        </VersionWatcher>
       </AuthProvider>
 
   )

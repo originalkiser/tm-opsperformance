@@ -16,7 +16,7 @@ function mount({ build = '100', marker = '', path = '/reports', hidden = false, 
   const document = Object.assign(new EventTarget(), { hidden, report: 'sites', blocked: false })
   document.querySelector = selector => selector === '[data-update-block]'
     ? document.blocked
-    : { dataset: { report: document.report } }
+    : selector === '[data-update-safe-view]' ? document.safeView : { dataset: { report: document.report } }
   const routerState = { usr: { report: 'sites' }, idx: 3 }
   window.location = { href: 'https://local.test/tm-opsperformance/?keep=1' + marker + '#/reports?view=1' }
   let reloads = 0
@@ -279,4 +279,58 @@ test('Daily Entry waits 30 seconds after activity and cancels if typing resumes 
   app.interval(1000)
   await app.fire(2000)
   assert.equal(app.reloads, 1)
+})
+
+test('a stalled release allows explicit cache-busting retry without an automatic loop', async () => {
+  const app = mount({ marker: '&tm-update=200' })
+  await settle()
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+  app.pending = true
+  await app.hook.applyNow()
+  assert.equal(app.reloads, 0)
+  app.pending = false
+  app.interval(1000)
+  await settle()
+  assert.equal(app.reloads, 1)
+  assert.match(app.window.location.href, /tm-update=200&tm-retry=0#\/reports/)
+})
+
+test('explicit version check recovers from a failed check and distinguishes a current build', async () => {
+  const app = mount({ offline: true })
+  await settle()
+  assert.equal(app.state[2], 'failed')
+  app.failing = false
+  app.target = '100'
+  await app.hook.checkNow()
+  assert.equal(app.state[2], 'checked')
+  assert.equal(app.state[3], '100')
+  assert.equal(app.state[0], null)
+  app.target = '300'
+  await app.hook.checkNow()
+  assert.equal(app.state[0].version, '300')
+})
+
+test('a safe list can update after inactivity, but opening an editor cancels that reload', async () => {
+  const app = mount({ path: '/checklists' })
+  await settle()
+  app.advance(30000)
+  app.document.safeView = true
+  app.interval(1000)
+  assert.equal(app.state[0].deferred, false)
+  app.document.safeView = false
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+})
+
+test('browser cancellation unlocks manual retry without a repeated automatic reload', async () => {
+  const app = mount()
+  await settle()
+  await app.fire(2000)
+  await app.fire(12000)
+  assert.equal(app.state[0].stalled, true)
+  await app.fire(2000)
+  assert.equal(app.reloads, 1)
+  await app.hook.applyNow()
+  assert.equal(app.reloads, 2)
 })

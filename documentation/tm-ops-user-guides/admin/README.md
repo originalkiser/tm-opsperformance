@@ -236,3 +236,9 @@ Use **Customer Reviews** for market notes, five-star recognition, and one-star c
 ## Recovering unfinished entries
 
 Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking and Ownership Log keep a draft in this tab after 2.5 seconds. Reopen the same site and date in this tab to continue. Drafts do not count for compliance. Use **Save Entry** or **Submit Post** to finish. Save before closing the tab or changing devices. This also applies to the report editors for Budget Tracking and Ownership Log and the Targets tab under Daily Entry.
+
+## App updates
+
+Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.
+
+Super Admins can open **Administration → System Settings → App Versions**. Use **Refresh versions**, search by account or site, or filter by status. **Outdated** means the last reported build is older than the latest release. **Not reported** includes users who have yet to load a version that supports reporting. Each active account has one reported build. Devices sharing an account may differ.

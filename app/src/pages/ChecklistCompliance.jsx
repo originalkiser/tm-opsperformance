@@ -105,7 +105,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active reporting account is required to view completion reporting.</p></div>
   return <div className="min-h-screen bg-tm-cream text-slate-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
     {!embedded && <NavBar />}
-    <Content className="mx-auto max-w-7xl space-y-2 p-2 sm:p-3">
+    <Content data-update-safe-view={!exporting && !exclusion || undefined} className="mx-auto max-w-7xl space-y-2 p-2 sm:p-3">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-widest text-tm-blue dark:text-tm-teal">Operations reporting</p>{!embedded && <h1 className="mt-1 text-2xl font-bold">{reportName}</h1>}<p className="mt-1 text-sm text-slate-600 dark:text-tm-dark-muted">{profile.role === 'admin' ? 'All reporting locations' : 'Your assigned reporting locations'} · {dailyEntry ? 'Morning entry completion' : 'Daily and weekly compliance'}</p></div>
         {!dailyEntry && <Link to="/checklists" className="rounded-md border border-tm-blue px-3 py-2 text-sm font-semibold dark:border-tm-teal">Back to Manager Checklists</Link>}

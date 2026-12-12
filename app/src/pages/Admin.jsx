@@ -1,3 +1,4 @@
+import AppVersions from '../components/AppVersions'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -684,6 +685,9 @@ export default function Admin() {
   let content
   if (authorized && tool) {
     switch (tool.id) {
+      case 'app-versions':
+        content = <AppVersions />
+        break
       case 'cash-on-hand':
         content = budgetLocations.length
           ? <AdminCashOnHandPanel locations={budgetLocations} selectedLocationId={scopedAdminSite(budgetLocations, site) || budgetLocations[0].id} onLocationChange={selectSite} />

@@ -1,9 +1,12 @@
+import { useUpdate } from '../contexts/UpdateContext'
+import { BUILD_ID } from '../utils/applicationUpdate'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function SettingsModal({ onClose }) {
   const { managerPreview, profile } = useAuth()
+  const update = useUpdate()
   const dialogRef = useRef(null)
   useEffect(() => {
     const dialog = dialogRef.current
@@ -56,6 +59,23 @@ export default function SettingsModal({ onClose }) {
           <p className="text-sm font-brand font-semibold text-[var(--tm-text)]">{profile?.name || '—'}</p>
           <p className="text-xs text-[var(--tm-muted)]">{profile?.role}</p>
         </div>
+
+        {update && <section className="space-y-2 rounded-lg border border-current/20 p-4 text-sm">
+          <h3 className="font-semibold">App version</h3>
+          <p>Installed {BUILD_ID || 'Development'}</p>
+          <p role="status">{update.checkState === 'checking' ? 'Checking for updates…'
+            : update.checkState === 'failed' ? 'Update check failed. Check your connection and try again.'
+            : update.latest === BUILD_ID ? 'TM Ops is up to date.'
+            : update.latest ? 'Latest release ' + update.latest : 'Version not checked yet.'}</p>
+          <button type="button" className="tm-focus min-h-11 rounded-md border px-3 font-semibold"
+            disabled={update.checkState === 'checking'} onClick={update.checkNow}>Check for Updates</button>
+          {update.notice && <button type="button" className="tm-focus min-h-11 rounded-md bg-tm-teal px-3 font-semibold text-tm-navy"
+            disabled={!!newPw || !!confirm || pwStatus === 'saving'} onClick={() => {
+              dismiss()
+              setTimeout(update.applyNow, 0)
+            }}>Update Now</button>}
+          {update.notice && (newPw || confirm) && <p>Finish the password change or clear both fields before updating.</p>}
+        </section>}
 
         {/* Change password */}
         <div>
