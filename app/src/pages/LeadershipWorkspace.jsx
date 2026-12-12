@@ -13,7 +13,7 @@ import NavBar from '../components/NavBar'
 import DeleteDraftButton from '../leadership/DeleteDraftButton'
 import LeadershipEditor, { ActionsList, button, field, panel, primary } from '../leadership/LeadershipEditor'
 import { SnapshotView } from '../leadership/MeetingSnapshot'
-import { leadershipAccountability, leadershipWeek, meetingTypes } from '../leadership/meetingModel.js'
+import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } from '../leadership/meetingModel.js'
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args)
@@ -102,7 +102,7 @@ function StoreBriefings({ data, today, busy, action, preview }) {
     {!!data.recaps.length && <section className={panel + ' space-y-2'}><h2 className="font-bold">Weekly GM 1:1 recap</h2>
       {data.recaps.map(recap => <article key={recap.id} className="space-y-2">
         <h3 className="text-sm font-semibold">{recap.meeting_date}</h3>
-        {sharedFields.one_on_one.filter(([key]) => recap.body[key]).map(([key, name]) => <div key={key}>
+        {sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
           <h4 className="text-sm font-semibold">{name}</h4>
           <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
         </div>)}

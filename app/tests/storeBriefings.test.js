@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { transformSync } from 'esbuild'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import * as model from '../src/leadership/meetingModel.js'
+
+// Compile the original imports too, so a missing binding fails during render.
+const source = readFileSync(new URL('../src/pages/LeadershipWorkspace.jsx', import.meta.url), 'utf8')
+const { code } = transformSync(source + '\nexport { StoreBriefings }', { loader: 'jsx', format: 'cjs' })
+const dependencies = {
+  '../leadership/meetingModel.js': model,
+  '../leadership/LeadershipEditor': { ActionsList: () => null, panel: '', primary: '' },
+  '../leadership/FridayBriefingContent': { FridayBriefingView: () => null },
+  '../leadership/MeetingSnapshot': { SnapshotView: () => null },
+}
+const mod = { exports: {} }
+new Function('module', 'exports', 'require', 'React', code)(mod, mod.exports, id => dependencies[id] || {}, React)
+const render = recaps => renderToStaticMarkup(React.createElement(mod.exports.StoreBriefings, {
+  data: { briefings: [{ id: 'b', market: 'Test market' }], recaps, actions: [] },
+}))
+
+test('store briefing renders GM-visible fields alongside Friday content and omits private notes', () => {
+  const html = render([{ id: 'r', body: { summary: 'Weekly plan', support: 'Coach on Monday', private: 'Never display' } }])
+  assert.match(html, /Test market/)
+  assert.match(html, /Weekly plan/)
+  assert.match(html, /Coach on Monday/)
+  assert.doesNotMatch(html, /Never display/)
+})
+
+test('empty weeks and incomplete recaps leave the store briefing usable', () => {
+  assert.doesNotMatch(render([]), /Weekly GM 1:1 recap/)
+  assert.match(render([{ id: 'r', body: null }]), /My commitments/)
+})
