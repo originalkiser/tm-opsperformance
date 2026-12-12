@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addScores, canSubmit, onTimePercent, percent, responsibilityTiming, score } from '../src/leadership/areaManagerComplianceScoring.js'
+import { addScores, canSubmit, isRequiredPeriod, onTimePercent, percent, responsibilityTiming, score } from '../src/leadership/areaManagerComplianceScoring.js'
 
 const questions = [{ id: 1 }, { id: 2 }, { id: 3 }]
 const action = { details: 'Reviewed photographs with the site', location_id: 'fixture-site', follow_up_on: '2026-12-15' }
@@ -45,4 +45,15 @@ test('an individual review can be overdue before the checklist signature deadlin
   }
   assert.deepEqual(questions.map(question => responsibilityTiming(weekly, question)), ['overdue', 'pending', 'upcoming'])
   assert.deepEqual(score(weekly), { credited: 0, expected: 1, onTime: 0, late: 0 })
+})
+
+test('Daily counts Monday through Friday only, including across a month boundary', () => {
+  const dates = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']
+  const week = dates.map(first_day => ({ cadence: 'daily', first_day, questions }))
+  assert.deepEqual(week.filter(row => isRequiredPeriod(row.cadence, row.first_day)).map(row => row.first_day), dates.slice(1, 6))
+  assert.equal(addScores(week).expected, 15)
+  const signedSaturday = { ...week[6], submitted_at: '2026-12-05T20:00:00Z', answers: { 1: { timing_status: 'late' } } }
+  assert.deepEqual(addScores([week[0], signedSaturday]), { expected: 0, credited: 0, late: 0, onTime: 0 })
+  assert.equal(score({ ...week[0], cadence: 'weekly' }).expected, 3)
+  assert.equal(score({ cadence: 'monthly', first_day: '2026-11-01', questions }).expected, 3)
 })
