@@ -190,3 +190,63 @@ test('holds the update guard across sequential asynchronous work and releases af
   await assert.rejects(operation, /Save failed/)
   assert.equal(hasUpdateWork(), false)
 })
+
+test('one manual click waits through repeated activity without needing a two-second idle window', async () => {
+  const app = mount()
+  app.pending = true
+  await settle()
+  await app.hook.applyNow()
+  assert.equal(app.state[0].queued, true)
+  assert.equal(app.reloads, 0)
+  app.pending = false
+  app.shell = async () => { app.pending = true; return '200' }
+  app.interval(1000)
+  await settle()
+  assert.equal(app.reloads, 0)
+  app.pending = false
+  app.shell = async () => '200'
+  app.interval(1000)
+  await settle()
+  assert.equal(app.reloads, 1)
+})
+
+test('protected screens require explicit confirmation and recheck for work before reload', async () => {
+  const app = mount({ path: '/' })
+  await settle()
+  await app.fire(2000)
+  assert.equal(app.reloads, 0)
+  let prompts = 0
+  app.window.confirm = () => { prompts++; return false }
+  await app.hook.applyNow()
+  assert.equal(prompts, 1)
+  assert.equal(app.reloads, 0)
+  app.window.confirm = () => { app.pending = true; return true }
+  await app.hook.applyNow()
+  assert.equal(app.reloads, 0)
+  app.pending = false
+  app.window.confirm = () => true
+  await app.hook.applyNow()
+  assert.equal(app.reloads, 1)
+})
+
+test('navigation, an open editor or a draft cancels a queued manual update', async () => {
+  for (const reason of ['navigation', 'editor', 'draft']) {
+    const app = mount({ path: '/admin' })
+    app.window.confirm = () => true
+    app.pending = true
+    await settle()
+    await app.hook.applyNow()
+    if (reason === 'navigation') app.window.location.href += '&other=1'
+    if (reason === 'editor') app.document.blocked = true
+    const warn = event => event.preventDefault()
+    if (reason === 'draft') app.window.addEventListener('beforeunload', warn)
+    app.pending = false
+    app.interval(1000)
+    assert.equal(app.state[0].queued, false)
+    app.document.blocked = false
+    app.window.removeEventListener('beforeunload', warn)
+    app.interval(1000)
+    await settle()
+    assert.equal(app.reloads, 0)
+  }
+})

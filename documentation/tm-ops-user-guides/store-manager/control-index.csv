@@ -253,7 +253,7 @@
 "typeFilter","Dashboard"
 "Unassigned","Site Entry / Weekly Labor Planner"
 "Update Entry","Site Entry / Daily Entry"
-"Update Now","Account and navigation · optional while a pending update can safely reload the current screen"
+"Update Now","Account and navigation · request an available update after saving, with confirmation on protected screens"
 "Update Post","Site Entry / Daily Entry"
 "Update Targets","Site Entry / Daily Entry"
 "Use current approved cap ( latestCap h)","Site Entry / Weekly Labor Planner"

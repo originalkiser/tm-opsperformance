@@ -60,8 +60,8 @@ Super Admins validate and publish dated workbook snapshots through Import Center
 
 ## Automatic application updates
 
-TM Ops checks for a newer version every minute while the app is visible and checks again when you return to it. A small message appears when an update is available. The app reloads automatically on eligible viewing screens, such as Dashboard, standard Reports views, and Help & Training. You can select **Update Now** when it appears to start the same protected update sooner.
+TM Ops checks for a newer version every minute while the app is visible and checks again when you return to it. A small message appears when an update is available. The app reloads automatically on eligible viewing screens, such as Dashboard, standard Reports views, and Help & Training. Select **Update Now** to request a reload. If a background request is running, stay on the page. TM Ops waits for it to finish.
 
-If the message says the update will apply when safe, finish saving or submitting your work and close any open editor. Site Entry, leadership, imports, administration, and editable reporting views defer updates while you remain on those screens. After you finish, return to Dashboard or Help & Training and leave the tab visible. Pending writes and uploads can also delay the update.
+Save your changes, finish imports and close open dialogs first. On Site Entry, leadership, imports, administration and editable reports, automatic reloads stay off. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
 
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
