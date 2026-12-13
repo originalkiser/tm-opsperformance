@@ -34,8 +34,8 @@ test('combined result counts a shared day once, leaves signup gap separate and p
 test('gap details include local hours for non-event days and respect site selection',()=>{
   const row={name:'First',id:'a',date:'2026-12-07',complete:false,expectedHours:10,coveredHours:9,
     backupHours:2,missingHours:'12:00',coveragePct:90,station:'GWO',backupStation:'RNV'}
-  const data={sites:[],rows:[row,{...row,id:'b',name:'Second'}]}
+  const data={failed:['GWO','XYZ'],empty:['RNV'],sites:[],rows:[row,{...row,id:'b',name:'Second'}]}
   const html=renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab:'Combined',initialSite:'a'}))
-  for(const text of ['90.0%','2 used a backup station','<summary','First','12:00','2026-12-07','RNV']) assert.ok(html.includes(text))
-  assert.ok(!html.includes('Second'))
+  for(const text of ['90.0%','2 covered hours used a backup station','Weather download failed for GWO','No archive readings returned for RNV','<summary','First','12:00','2026-12-07','RNV']) assert.ok(html.includes(text))
+  assert.ok(!html.includes('Second') && !html.includes('XYZ'))
 })

@@ -40,9 +40,32 @@ export function parseObservations(csv) {
 
 export async function loadObservations(sites, range, signal) {
   const primary = new Set(sites.map(s => stations[s.code]).filter(Boolean))
-  const extra = new Set([...primary].map(id => backupStations[id]).filter(id => id && !primary.has(id)))
-  const results = await Promise.allSettled([primary,extra].map(ids => fetchStations(ids,range,signal)))
-  return new Map(results.flatMap(result => result.status === 'fulfilled' ? [...result.value] : []))
+  // Serialize downloads so the secondary batch cannot compete with the primary.
+  // Give every attempt its own deadline. Keep successful readings across retries.
+  const observations = new Map()
+  const failed = [], empty = []
+  async function collect(ids, attempts) {
+    let pending = [...ids]
+    for (let i=0; i<attempts && pending.length; i++) {
+      signal?.throwIfAborted()
+      try {
+        const timeout = AbortSignal.timeout(45000)
+        const batch = await fetchStations(pending,range,signal ? AbortSignal.any([signal,timeout]) : timeout)
+        for (const id of pending) if (batch.has(id)) observations.set(id,batch.get(id))
+        pending = pending.filter(id=>!observations.has(id))
+        if (i===attempts-1) empty.push(...pending)
+      } catch {
+        signal?.throwIfAborted()
+        if (i===attempts-1) failed.push(...pending)
+      }
+    }
+  }
+  await collect(primary,2)
+  // A backup can also be another location's primary. Check what actually arrived.
+  const extra = new Set([...primary].map(id => backupStations[id]).filter(id => id && !observations.has(id)))
+  await collect(extra,1)
+  const unavailable = ids => [...new Set(ids)].filter(id=>!observations.has(id))
+  return { observations, failed:unavailable(failed), empty:unavailable(empty).filter(id=>!failed.includes(id)) }
 }
 
 async function fetchStations(ids, range, signal) {
@@ -106,12 +129,13 @@ function calendar(site, observations, now, backup) {
       const useRain = !primaryRain && spare.some(o=>o.hasRain ?? o.known)
       const useSky = !primarySky && spare.some(o=>o.hasSky ?? o.known)
       const filled = useRain || useSky
-      if (filled) backupHours++
       if (main.some(o=>o.wet) || (useRain && spare.some(o=>o.wet))) rain++
       if (main.some(o=>o.cloud) || (useSky && spare.some(o=>o.cloud))) cloud++
       if (main.some(o=>o.storm) || (filled && spare.some(o=>o.storm))) storm++
-      if ((primaryRain || useRain) && (primarySky || useSky)) coveredHours++
-      else {
+      if ((primaryRain || useRain) && (primarySky || useSky)) {
+        coveredHours++
+        if (filled) backupHours++
+      } else {
         const at=open+i*60
         gaps.push(String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0'))
       }
