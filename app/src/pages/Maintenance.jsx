@@ -84,7 +84,8 @@ export function Board() {
   const jobs = scoped(data?.jobs)
   const todo = jobs.filter(j => j.status !== 'Completed')
   const parts = todo.filter(j => j.parts.trim() || j.status === 'Waiting for parts')
-  const downtime = scoped(data?.downtime)
+  const downtime = scoped(data?.downtime).sort((a,b) => Number(!!a.ended_at) - Number(!!b.ended_at))
+  const ongoing = downtime.filter(row => !row.ended_at).length
   const pm = sites.filter(s => !site || site === s.id).map(s => ({
     ...s, checklist: data?.pm?.find(row => row.location_id === s.id),
   }))
@@ -93,7 +94,17 @@ export function Board() {
   const rows = lists[tabs.indexOf(tab)]
   return <main className="mx-auto max-w-screen-xl space-y-4 p-4">
     <header className="rounded-xl bg-tm-navy p-5 text-white">
-      <h1 className="text-2xl font-bold">Maintenance</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Maintenance</h1>
+        <button type="button" className={button + ' inline-flex min-h-11 items-center gap-3 bg-white text-tm-navy'}
+          disabled={!!editing} onClick={() => setTab('Downtime')}>
+          View downtime
+          {data && !error && <span className={'rounded-full px-2 py-1 text-sm ' +
+            (ongoing ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700')}>
+            {ongoing} ongoing
+          </span>}
+        </button>
+      </div>
       <p className="mt-1 text-sm">Open repairs and ongoing downtime carry forward. Select a week for PM checklists, downtime history and completed repairs.</p>
     </header>
     <fieldset disabled={!!editing} className="flex min-w-0 flex-wrap items-end gap-3 text-sm">
