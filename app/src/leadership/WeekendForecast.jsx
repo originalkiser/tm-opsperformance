@@ -4,16 +4,16 @@ import { supabase } from '../lib/supabase'
 import { fetchSiteForecast, forecastDates } from './weekendWeather'
 import { weatherCoordinates } from './weatherCoordinates'
 
-const forecastColumns = (weekdays, width) => [
+const forecastColumns = weekdays => [
   { key: 'name', label: 'Location', type: 'text', value: site => site.name, reportKey: true, width: 136 },
   ...weekdays.map((label, index) => ({
-    key: label, label, heading: <span title="Sort by forecast high">{label}</span>, width,
+    key: label, label, heading: <span title="Sort by forecast high">{label}</span>, width: 96,
     type: 'number', value: site => site.days[index]?.high,
   })),
 ]
 
-const weekend = forecastColumns(['Fri', 'Sat', 'Sun'], 166)
-const workweek = forecastColumns(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], 96)
+const weekend = forecastColumns(['Fri', 'Sat', 'Sun'])
+const workweek = forecastColumns(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])
 
 function weatherIcon(conditions) {
   const text = conditions.join(' ')
@@ -27,31 +27,16 @@ function weatherIcon(conditions) {
   return '—'
 }
 
-function ForecastDay({ day, label, monday }) {
+function ForecastDay({ day }) {
   const conditions = day?.conditions ?? []
   const summary = conditions.join(', ') || 'Unavailable'
   const alerts = day?.alerts
   const high = day?.high == null ? '—' : day.high + '°'
   const low = day?.low == null ? '—' : day.low + '°'
-  if (monday) {
-    const details = [summary, ...(alerts || [])].join(' · ')
-    return <div title={details} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-slate-100 px-1 py-2 text-sm dark:bg-tm-dark-bg">
-      <span role="img" aria-label={details} className="text-3xl leading-tight">{weatherIcon(conditions)}</span>
-      <span className="whitespace-nowrap font-semibold tabular-nums" aria-label={`High ${high}, low ${low}`}>{high}<span className="font-normal opacity-75">/{low}</span></span>
-    </div>
-  }
-  return <div className="min-w-0 space-y-0.5 rounded-md bg-slate-100 px-2 py-1.5 text-left text-xs dark:bg-tm-dark-bg">
-    <div className="flex flex-wrap items-baseline gap-x-1.5">
-      <time dateTime={day?.date} className="font-medium">{label}</time>
-      <span aria-hidden="true">{weatherIcon(conditions)}</span>
-      <span className="font-semibold tabular-nums" aria-label={`High ${high}, low ${low}`}>{high} / {low}</span>
-    </div>
-    <p className="line-clamp-2 whitespace-normal" title={summary}>{summary}</p>
-    <p className="tabular-nums">Open-hours rain {day?.rain == null ? '—' : day.rain + '%'}</p>
-    {!!alerts?.length && <p className="whitespace-normal font-semibold text-amber-800 dark:text-amber-300">
-      <span aria-hidden="true">⚠ </span>{alerts.join(', ')}
-    </p>}
-    {alerts == null && <p className="whitespace-normal">Alerts unavailable</p>}
+  const details = [summary, ...(alerts || [])].join(' · ')
+  return <div title={details} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-slate-100 px-1 py-2 text-sm dark:bg-tm-dark-bg">
+    <span role="img" aria-label={details} className="text-3xl leading-tight">{weatherIcon(conditions)}</span>
+    <span className="whitespace-nowrap font-semibold tabular-nums" aria-label={`High ${high}, low ${low}`}>{high}<span className="font-normal opacity-75">/{low}</span></span>
   </div>
 }
 
@@ -100,7 +85,7 @@ export function WeekendForecast({ forecast, loading = false, historical = false,
     return <tr key={site.locationId}>
       <th scope="row" data-report-key className="align-top whitespace-normal">{site.name}</th>
       {columns.slice(1).map(({ label }, index) => <td key={label} className="align-top">
-        <ForecastDay monday={monday} day={site.days[index]} label={label} />
+        <ForecastDay day={site.days[index]} />
       </td>)}
     </tr>
   }
@@ -108,14 +93,13 @@ export function WeekendForecast({ forecast, loading = false, historical = false,
   return <div className="space-y-2">
     <p className="text-sm">Latest forecast update {updated
       ? <time dateTime={updated.toISOString()} className="font-semibold">{updated.toLocaleString()}</time>
-      : 'unavailable'} · National Weather Service{monday && ' · High / low (°F)'}</p>
-    {!monday && <p className="text-xs">Temperatures in °F use available forecast hours. Rain chance is the highest hourly probability during local operating hours.</p>}
+      : 'unavailable'} · National Weather Service · High / low (°F)</p>
     {!monday && !sites.some(site => site.days.some(day => day.high != null)) && !historical && <p role="status" className="text-sm">
       No temperatures are available for this weekend. Add a screenshot or planning notes below.
     </p>}
     {historical
       ? <div className="report-table-scroll rounded-md border border-slate-200 dark:border-tm-dark-border" tabIndex={0} role="region" aria-label={monday ? 'Saved five-day forecast' : 'Saved weekend forecast'}>
-        <table className="report-table min-w-[38rem] text-left">
+        <table className={monday ? 'report-table min-w-[38rem] text-left' : 'report-table min-w-[26.5rem] text-left'}>
           <colgroup>{columns.map(column => <col key={column.key} style={{ width: column.width }} />)}</colgroup>
           <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
           <tbody>{sites.map(siteRow)}</tbody>
