@@ -23,10 +23,10 @@ function getWeather(path, ttl = 15 * 60_000) {
   return result
 }
 
-export function forecastDates(friday) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(friday || '') ||
-      new Date(friday + 'T12:00:00Z').getUTCDay() !== 5) return []
-  return [friday, shiftDate(friday, 1), shiftDate(friday, 2)]
+export function forecastDates(start, monday = false) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '') ||
+      new Date(start + 'T12:00:00Z').getUTCDay() !== (monday ? 1 : 5)) return []
+  return Array.from({ length: monday ? 5 : 3 }, (_, index) => shiftDate(start, index))
 }
 
 export function summarizeForecast({ hourly, alerts, dates, location, settings }) {
@@ -43,9 +43,9 @@ export function summarizeForecast({ hourly, alerts, dates, location, settings })
     ...period, local: local(period.startTime),
   }))
 
-  return dates.map((date, index) => {
+  return dates.map(date => {
     const hours = periods.filter(period => period.local.slice(0, 10) === date)
-    const window = index === 2 ? schedule.sun : schedule.monSat
+    const window = new Date(date + 'T12:00:00Z').getUTCDay() === 0 ? schedule.sun : schedule.monSat
     const open = hours.filter(period => {
       const time = period.local.slice(11, 16)
       return time >= window.open && time < window.close

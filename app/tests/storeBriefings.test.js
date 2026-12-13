@@ -13,6 +13,7 @@ const dependencies = {
   '../leadership/meetingModel.js': model,
   '../leadership/LeadershipEditor': { ActionsList: () => null, panel: '', primary: '' },
   '../leadership/FridayBriefingContent': { FridayBriefingView: () => null },
+  '../leadership/WeekendForecast': { WeekendForecast: ({monday,historical}) => monday && historical ? 'Saved weather' : null },
   '../leadership/MeetingSnapshot': { SnapshotView: () => null },
 }
 const mod = { exports: {} }
@@ -44,4 +45,13 @@ test('completed Monday and personal GM views expose no meeting edit controls', (
   assert.match(html,/Weekly summary/)
   assert.equal(html.match(/View only/g).length,2)
   assert.doesNotMatch(html,/Hidden notes|<button|<textarea|<input/)
+})
+
+test('completed Monday keeps checklist, review, KPIs and saved forecast in meeting order', () => {
+  const html = renderToStaticMarkup(React.createElement(mod.exports.StoreBriefings, {data:{
+    mondays:[{id:'m',market:'North',body:{leadership:'Team news'},snapshot:{mondayRecap:true}}],
+    briefings:[],recaps:[],actions:[],
+  }}))
+  assert.match(html,/Updates.*Team news.*Checklist Compliance.*Checklist Photo Review.*Last Week and MTD KPIs.*Saved weather/)
+  assert.doesNotMatch(html,/<button|<textarea|<input/)
 })

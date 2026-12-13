@@ -50,3 +50,12 @@ test('draft forecast uses the shared report layout with day columns sorted by nu
   })
   assert.equal((html.match(/scope="row"/g) || []).length, 2)
 })
+
+test('Monday cards use five large icons and high/low pairs without forecast paragraphs', () => {
+  const days = ['07','08','09','10','11'].map(d => day('2026-12-' + d))
+  const html = render({ monday:true, historical:true, forecast:{sites:[{locationId:'one',name:'North',days}]} })
+  assert.match(html,/Mon.*Tue.*Wed.*Thu.*Fri/)
+  assert.equal(html.match(/text-3xl/g).length,5)
+  assert.equal(html.match(/High 63°, low 40°/g).length,5)
+  assert.doesNotMatch(html,/Open-hours rain|>Sunny</)
+})

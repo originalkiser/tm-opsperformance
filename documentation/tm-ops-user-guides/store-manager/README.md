@@ -23,6 +23,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 Open **Site Entry → Leadership Briefings**. Choose **Week containing** and expand a dated **Monday Market Recap** or **My weekly GM 1:1**. Market meetings include completed Monday recaps and published Friday briefings for your current market when your location was included. Only your own completed 1:1 at your assigned site appears, with its shared summary, support commitments and saved performance and compliance figures. Drafts and private coaching notes are hidden. Meeting content is view only. Original Friday recipients can still use **Acknowledge briefing**. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
+New Monday recaps show **Updates**, shared text and images, checklist results and photo review notes, Last Week and MTD KPIs, and the saved Monday–Friday **5-Day Forecast**. Each icon sits above the high and low in °F. A dash means the forecast was unavailable. Original checklist evidence retains its existing permissions.
+
 In newer Friday briefings, the performance snapshot covers Sunday through scheduled Friday. Partial and provisional figures are labeled. Expand your location for the daily and weekly completion details saved with the briefing.
 
 ## Store Manager operating cadence
