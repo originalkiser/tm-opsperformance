@@ -91,7 +91,7 @@ test('an unavailable secondary request preserves primary data and backup request
   })
   const {observations:obs,failed}=await loadObservations([{code:'1518',name:'Private'}],range)
   assert.deepEqual(failed,['RNV'])
-  assert.deepEqual(requests,[['GWO'],['RNV']])
+  assert.deepEqual(requests,[['GWO','RNV'],['GWO'],['RNV']])
   assert.equal(obs.get('GWO')[0].known,true)
   for(const id of Object.values(stations)) assert.ok(backupStations[id] && backupStations[id]!==id)
 })
@@ -105,7 +105,7 @@ test('retry missing primary stations before backup and retain successful primary
     return new Response(header+id+',2026-12-07 14:53,0,CLR,M,M,M')
   })
   const result=await loadObservations([{code:'1518'},{code:'1519'}],range)
-  assert.deepEqual(calls,[['GWO','GLH'],['GLH'],['RNV']])
+  assert.deepEqual(calls,[['GWO','GLH','RNV'],['GLH'],['RNV']])
   assert.equal(result.observations.size,3)
   assert.deepEqual(result.failed,[])
   assert.deepEqual(result.empty,[])
@@ -138,4 +138,48 @@ test('a lost primary batch cannot skip shared backups across the 20 locations',a
     assert.ok(observations.has(backupStations[id]))
     assert.equal(failed.includes(id),!observations.has(id))
   }
+})
+
+test('December schedule retrieves 23 unique stations together and fills all 39 simulated gaps',async t=>{
+  const dates={start:'2026-12-01',end:'2026-12-12'}
+  const sites=Object.keys(stations).map(code=>({code,hours:{active:'winter'}}))
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const ids=new URL(url).searchParams.getAll('station')
+    calls.push(ids)
+    const lines=['station,valid,p01i,skyc1,skyc2,skyc3,wxcodes']
+    for(const id of ids) {
+      let skip=id==='IFP'?39:0
+      for(let i=0;i<12;i++){
+        const date=shiftDate(dates.start,i)
+        const hours=i===5?10:11
+        for(let j=0;j<hours;j++){
+          if(skip>0){skip--;continue}
+          const stamp=new Date(Date.parse(date+'T14:53Z')+j*3600000).toISOString().slice(0,16).replace('T',' ')
+          lines.push(id+','+stamp+',0,CLR,M,M,M')
+        }
+      }
+    }
+    return new Response(lines.join('\n'))
+  })
+  const {observations}=await loadObservations(sites,dates)
+  assert.equal(calls.length,1)
+  assert.equal(new Set(calls[0]).size,23)
+  const rows=sites.flatMap(s=>impactRows(s,dates,observations.get(stations[s.code]),Date.parse('2026-12-14'),observations.get(backupStations[stations[s.code]])))
+  const sum=key=>rows.reduce((n,r)=>n+r[key],0)
+  assert.equal(sum('coveredHours'),2620)
+  assert.equal(sum('backupHours'),39)
+  assert.equal(sum('coveredHours')-sum('backupHours'),2581)
+})
+
+test('rate limited refresh keeps prior readings only within the same range and does not retry',async t=>{
+  let calls=0
+  t.mock.method(globalThis,'fetch',async ()=>{calls++;return new Response('',{status:429})})
+  const prior={...range,observations:new Map([['GWO',[{time:now}]]])}
+  const result=await loadObservations([fixture()],range,undefined,prior)
+  assert.equal(calls,1)
+  assert.deepEqual(result.retained,['GWO'])
+  assert.equal(result.errors.get('GWO'),'HTTP 429')
+  const other=await loadObservations([fixture()],{...range,start:'2026-12-01'},undefined,prior)
+  assert.equal(other.observations.size,0)
 })

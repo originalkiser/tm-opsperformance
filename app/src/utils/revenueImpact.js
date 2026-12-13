@@ -38,34 +38,48 @@ export function parseObservations(csv) {
   return byStation
 }
 
-export async function loadObservations(sites, range, signal) {
-  const primary = new Set(sites.map(s => stations[s.code]).filter(Boolean))
-  // Serialize downloads so the secondary batch cannot compete with the primary.
-  // Give every attempt its own deadline. Keep successful readings across retries.
+export async function loadObservations(sites, range, signal, previous) {
+  const primary = [...new Set(sites.map(s => stations[s.code]).filter(Boolean))]
+  const backup = [...new Set(primary.map(id => backupStations[id]).filter(Boolean))]
+  const all = [...new Set([...primary,...backup])]
   const observations = new Map()
-  const failed = [], empty = []
-  async function collect(ids, attempts) {
-    let pending = [...ids]
-    for (let i=0; i<attempts && pending.length; i++) {
-      signal?.throwIfAborted()
-      try {
-        const timeout = AbortSignal.timeout(45000)
-        const batch = await fetchStations(pending,range,signal ? AbortSignal.any([signal,timeout]) : timeout)
-        for (const id of pending) if (batch.has(id)) observations.set(id,batch.get(id))
-        pending = pending.filter(id=>!observations.has(id))
-        if (i===attempts-1) empty.push(...pending)
-      } catch {
-        signal?.throwIfAborted()
-        if (i===attempts-1) failed.push(...pending)
+  const errors = new Map()
+  let stopped = false
+  async function collect(ids) {
+    const pending = ids.filter(id=>!observations.has(id))
+    if (!pending.length || stopped) return
+    signal?.throwIfAborted()
+    try {
+      const timeout = AbortSignal.timeout(45000)
+      const batch = await fetchStations(pending,range,signal ? AbortSignal.any([signal,timeout]) : timeout)
+      for (const id of pending) {
+        errors.delete(id)
+        if (batch.has(id)) observations.set(id,batch.get(id))
       }
+    } catch (error) {
+      signal?.throwIfAborted()
+      const reason = error.status ? 'HTTP '+error.status : error.name==='TimeoutError' ? 'timeout' :
+        error instanceof TypeError ? 'network error' : 'unexpected archive response'
+      for (const id of pending) errors.set(id,reason)
+      stopped = [401,403,429].includes(error.status) || error.retryAfter
     }
   }
-  await collect(primary,2)
-  // A backup can also be another location's primary. Check what actually arrived.
-  const extra = new Set([...primary].map(id => backupStations[id]).filter(id => id && !observations.has(id)))
-  await collect(extra,1)
-  const unavailable = ids => [...new Set(ids)].filter(id=>!observations.has(id))
-  return { observations, failed:unavailable(failed), empty:unavailable(empty).filter(id=>!failed.includes(id)) }
+  // One archive request normally covers both sources. Only retry missing IDs.
+  await collect(all)
+  await collect(primary)
+  await collect(backup)
+  const missing = all.filter(id=>!observations.has(id))
+  const failed = missing.filter(id=>errors.has(id))
+  const empty = missing.filter(id=>!errors.has(id))
+  const retained = []
+  if (previous?.start===range.start && previous.end===range.end) {
+    for (const id of missing) {
+      if (!previous.observations.has(id)) continue
+      observations.set(id,previous.observations.get(id))
+      retained.push(id)
+    }
+  }
+  return { observations, failed, empty, retained, errors }
 }
 
 async function fetchStations(ids, range, signal) {
@@ -80,7 +94,9 @@ async function fetchStations(ids, range, signal) {
   params.set('report_type','3')
   const response = await fetch('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?'+params,
     { signal, credentials:'omit', referrerPolicy:'no-referrer', redirect:'error' })
-  if (!response.ok) throw Error('Weather archive unavailable')
+  if (!response.ok) throw Object.assign(Error('Weather archive unavailable'), {
+    status:response.status, retryAfter:response.headers?.has('Retry-After'),
+  })
   return parseObservations(await response.text())
 }
 
