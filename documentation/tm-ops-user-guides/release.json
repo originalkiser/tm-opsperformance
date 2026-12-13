@@ -1,9 +1,9 @@
 {
-  "version": "1.14",
-  "applicationRelease": "Maintenance and Weekly PM",
+  "version": "1.15",
+  "applicationRelease": "Manager meeting views",
   "applicationCommit": null,
   "whatsNew": [
-    "Where enabled, select Request Service/Repair on Weekly PM items to send them to Maintenance upon submission.",
-    "Authorized facilities users can review downtime, manage parts and repairs, and read submitted Weekly PM responses across locations."
+    "Open Site Entry → Leadership Briefings and choose a week to read completed Monday market recaps, published Friday briefings and your own completed GM 1:1.",
+    "Meeting content is read-only. Private coaching notes and drafts stay restricted."
   ]
 }
