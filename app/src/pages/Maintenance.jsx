@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom'
+import { shiftDate } from '../utils/budgetRevenue'
 import { useEffect, useState } from 'react'
 import NavBar from '../components/NavBar'
 import { useDisplayAuth } from '../contexts/AuthContext'
@@ -58,6 +60,7 @@ export default function Maintenance() {
 }
 
 export function Board() {
+  const navigate = useNavigate()
   const [date, setDate] = useState(() => localChecklistDate(Intl.DateTimeFormat().resolvedOptions().timeZone))
   const week = weeklyPeriodStart(date)
   const [version, refresh] = useState(0)
@@ -113,6 +116,9 @@ export function Board() {
       </select></label>
       <label>Week containing<input className={field} type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} /></label>
       <button className={button} onClick={() => refresh(v => v+1)}>Refresh</button>
+      <button className={button} onClick={() => navigate('/reports', { state: {
+        report:'revenue_impact', impactTab:'Downtime', impactSite:site, dateRange:{start:week,end:shiftDate(week,6)},
+      } })}>Revenue Impact</button>
       <button disabled={!data} className={button+' bg-tm-navy text-white'} onClick={() => edit({ location_id: site })}>New repair</button>
       <div className="flex w-full flex-wrap gap-2">{tabs.map((name,i) =>
         <button key={name} aria-pressed={tab === name} className={button+(tab === name ? ' bg-tm-navy text-white' : '')}

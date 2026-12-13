@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { shiftDate } from '../utils/budgetRevenue'
+import { cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
+import { InteractiveReportTable } from './ReportTableLayout'
+
+const control = 'rounded-lg border px-3 py-2 text-sm font-semibold bg-white dark:bg-tm-dark-card dark:border-tm-dark-border'
+const panel = 'rounded-xl border bg-white p-4 dark:bg-tm-dark-card dark:border-tm-dark-border'
+const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
+const money = n => n == null ? '—' : dollars.format(n)
+const pct = n => n == null ? '—' : n.toFixed(1)+'%'
+const sum = (rows,key) => rows.length && rows.every(r=>r[key]!=null) ? rows.reduce((n,r)=>n+r[key],0) : null
+const format = (value,type) => value==null ? '—' : type==='money' ? money(value) :
+  type==='percent' ? pct(value) : typeof value==='number' ? value.toLocaleString('en-US',{maximumFractionDigits:2}) : value
+
+const fields = [
+  ['name','Location','text',175],['date','Business date','text',126],['cause','Event','text',144],
+  ['status','Assessment','text',146],['loss','Est. retail loss','money',138],['hours','Down hours'],
+  ['retail','Retail sales','money'],['expected','Avg. retail','money'],['drop','Retail drop','percent'],
+  ['sample','Days used'],['basis','Comparison','text',160],['club','New member $','money',134],
+  ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
+  ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['station','Station','text'],
+  ['coverage','Weather data','text',132],['total','Actual revenue','money',138],['plan','Plan','money'],
+]
+const summaryFields = [
+  fields[0], ['days','Event days'], ['qualifying','≥5% days'], fields[4], fields[5],
+  ['missing','Unscored'], ['overlap','Both events'], fields[11],fields[12],fields[13],fields[14],
+  ['period','Period revenue','money',145],['goal','Period plan','money',140],
+]
+const makeColumns = list => list.map(([key,label,type,width])=>({key,label,type:type==='text'?'text':'number',width:width||118,
+  reportKey:key==='name',value:row=>row[key]}))
+
+const columns=makeColumns(fields)
+const summaryColumns=makeColumns(summaryFields)
+
+function exportRows(rows,fields) {
+  const quote = v => '"' + String(typeof v==='string' && /^[\s]*[=+@-]/.test(v) ? "'"+v : v??'').replaceAll('"','""') + '"'
+  const csv = [fields.map(f=>f[1]),...rows.map(row=>fields.map(([k])=>row[k]))]
+    .map(line=>line.map(quote).join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+  a.download='revenue-impact.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
+function comparison(actual,goal) {
+  return actual!=null && goal>0 ? pct(100*(actual/goal-1))+' vs plan' : 'Plan comparison unavailable'
+}
+
+function ImpactResults({data,initialSite,initialTab}) {
+  const [tab,setTab]=useState(initialTab)
+  const [market,setMarket]=useState('')
+  const [site,setSite]=useState(initialSite || '')
+  const [summary,setSummary]=useState(true)
+  const [only,setOnly]=useState(false)
+  const markets=[...new Set(data.sites.map(s=>s.market).filter(Boolean))].sort()
+  const visible=data.rows.filter(r=>(!site||r.id===site)&&(!market||r.market===market))
+  const events=visible.filter(r=>tab==='Downtime'?r.minutes>0:tab==='Weather'?r.weather:r.event)
+  const qualifying=events.filter(r=>r.qualifies)
+  const rows=only ? qualifying : tab==='All days' ? visible : events
+  const missing=events.filter(r=>r.loss==null).length
+  const incomplete=visible.filter(r=>!r.complete).length
+  const overlap=events.filter(r=>r.cause==='Both').length
+  const loss=events.length ? sum(events.filter(r=>r.loss!=null),'loss') :
+    visible.length && (tab==='Downtime'||!incomplete) ? 0 : null
+  const actual=sum(visible,'total'), goal=sum(visible,'plan')
+  const potential=actual!=null && loss!=null && !missing ? actual+loss : null
+  const cards=[
+    ['Est. retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
+    ['Operating hours down',format(sum(visible,'hours')),overlap+' days with both events'],
+    ['Period revenue',money(actual),comparison(actual,goal)],
+    [incomplete && tab!=='Downtime' ? 'Potential · partial' : 'Potential revenue',money(potential),comparison(potential,goal)],
+  ]
+  const grouped=summary && tab!=='All days'
+  const displayFields=grouped ? summaryFields : fields
+  const displayRows=grouped ? data.sites.flatMap(s=>{
+    const selected=rows.filter(r=>r.id===s.id)
+    if (!selected.length) return []
+    const period=visible.filter(r=>r.id===s.id)
+    const scored=selected.filter(r=>r.loss!=null)
+    return [{id:s.id,name:s.name,days:selected.length,qualifying:selected.filter(r=>r.qualifies).length,
+      missing:selected.length-scored.length,overlap:selected.filter(r=>r.cause==='Both').length,
+      hours:sum(selected,'hours'),loss:sum(scored,'loss'),club:sum(selected,'club'),clubGap:sum(scored,'clubGap'),
+      saleGap:sum(scored,'saleGap'),washGap:sum(scored,'washGap'),period:sum(period,'total'),goal:sum(period,'plan')}]
+  }) : rows
+  return <div className="min-w-0 space-y-3">
+    <div className="flex flex-wrap gap-2 items-center">
+      <div role="group" aria-label="Revenue impact views" className="flex flex-wrap gap-1">
+        {['Combined','Downtime','Weather','All days'].map(name=><button key={name} type="button" aria-pressed={tab===name}
+          className={control+' aria-pressed:!bg-tm-navy aria-pressed:!text-white dark:aria-pressed:!bg-tm-teal dark:aria-pressed:!text-tm-navy'}
+          onClick={()=>{setTab(name);setOnly(false)}}>{name}</button>)}
+      </div>
+      <select className={control} aria-label="Market" value={market} onChange={e=>{setMarket(e.target.value);setSite('')}}>
+        <option value="">All markets</option>{markets.map(m=><option key={m}>{m}</option>)}
+      </select>
+      <select className={control+' max-w-full'} aria-label="Location" value={site} onChange={e=>setSite(e.target.value)}>
+        <option value="">All locations</option>{data.sites.filter(s=>!market||market===s.market).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+      {tab!=='All days' && <select className={control} aria-label="Group by" value={grouped?'site':'day'}
+        onChange={e=>setSummary(e.target.value==='site')}>
+        <option value="site">By location</option><option value="day">Daily detail</option>
+      </select>}
+      <label className="text-sm"><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)} /> Qualifying only</label>
+      <button className={control+' ml-auto'} disabled={!rows.length} onClick={()=>exportRows(displayRows,displayFields)}>Export CSV</button>
+    </div>
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map(([title,value,detail])=><section key={title} className={panel}>
+        <h3 className="text-sm font-medium">{title}</h3><p className="my-1 text-2xl font-bold tabular-nums">{value}</p>
+        <p className="text-xs">{detail}</p>
+      </section>)}
+    </div>
+    <p className="text-sm">Official DVT {data.source || 'unavailable'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    {(incomplete>0 || missing>0) && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+      Estimates may be partial. {incomplete} location-days have incomplete weather. {missing} event days lack sales or a usable baseline. Check All days for coverage.
+    </p>}
+    <details className={panel+' space-y-2 text-sm'}>
+      <summary className="cursor-pointer font-semibold">How estimates work</summary>
+      <p>For each location, compare retail sales with the same weekday over the prior eight weeks. Exclude missing sales and days with operating downtime. Use at least four days with complete, unaffected weather when possible. Mixed weather means fewer than four clean days were available, so all comparable non-downtime days were used. Fewer than four comparisons or a nonpositive average leaves the estimate blank.</p>
+      <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
+      <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
+      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. An hourly report with more than 0.01 inch of precipitation, a thunderstorm or overcast skies flags the day. Counts reflect observed hour slots. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
+    </details>
+    {!rows.length ? <p className={panel}>{visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
+      <div className={panel+' min-w-0'}>
+        <InteractiveReportTable key={String(grouped)} id={grouped?'impact-summary':'impact-detail'} label="Revenue Impact"
+          columns={grouped?summaryColumns:columns} rows={displayRows}
+          defaultSort={{col:'loss',dir:'desc'}}
+          renderRow={row=><tr key={row.id+(row.date||'')}>{displayFields.map(([key,,type])=>
+            <td key={key} data-report-key={key==='name'||undefined} className={'p-2 text-sm tabular-nums '+(type==='text'?'':'text-right ')+(key==='loss' && row.loss>0?'font-bold text-red-700 dark:text-red-300':'')}>
+              {grouped && key==='name' ? <button className="text-left font-semibold underline" onClick={()=>{setSite(row.id);setSummary(false)}}>{row.name}</button> : format(row[key],type)}
+            </td>)}</tr>} />
+      </div>}
+  </div>
+}
+
+export default function RevenueImpact({range,initialSite,initialTab='Combined'}) {
+  const {start,end}=range
+  const [result,setResult]=useState(null)
+  const [attempt,retry]=useState(0)
+  const key=[start,end,attempt].join(':')
+  useEffect(()=>{
+    if (!start || !end || start>end || shiftDate(start,92)<end) return
+    const controller=new AbortController()
+    async function load() {
+      const {data:sites,error}=await supabase.rpc('revenue_impact',{p_start:start,p_end:end}).abortSignal(controller.signal)
+      if (error || !sites?.length) throw Error('Revenue Impact is unavailable for this account or period.')
+      let observations=new Map()
+      try {
+        observations=await loadObservations(sites,{start,end},AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]))
+      } catch { /* Preserve available downtime and flag missing weather. */ }
+      if (controller.signal.aborted) return
+      const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code])))
+        .map(r=>({...r,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
+          coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
+          rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
+      setResult({key,sites,rows,source:sites[0].source})
+    }
+    load().catch(()=>{if(!controller.signal.aborted) setResult({key,error:'Revenue Impact could not load. Check access and refresh.'})})
+    return ()=>controller.abort()
+  },[start,end,key])
+  if (!start||!end||start>end||shiftDate(start,92)<end) return <p role="status">Choose a range of 1–93 days.</p>
+  return <div className="min-w-0 space-y-3">
+    <div className="flex justify-end"><button className={control} onClick={()=>retry(n=>n+1)}>Refresh impact</button></div>
+    {result?.key!==key ? <p role="status">Loading sales, downtime and historical weather…</p> :
+      result.error ? <p role="alert">{result.error}</p> :
+        <ImpactResults data={result} initialSite={initialSite} initialTab={initialTab} />}
+  </div>
+}

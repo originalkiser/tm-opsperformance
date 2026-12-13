@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { transformSync } from 'esbuild'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const source=readFileSync(new URL('../src/components/RevenueImpact.jsx',import.meta.url),'utf8')
+  .replace(/^import .*\n/gm,'')+'\nexport {ImpactResults}'
+const mod={exports:{}}
+function Table({rows,renderRow}) {
+  return React.createElement('table',null,React.createElement('tbody',null,rows.map(renderRow)))
+}
+new Function('module','exports','React','InteractiveReportTable','useState','cutoff',
+  transformSync(source,{loader:'jsx',format:'cjs'}).code)(mod,mod.exports,React,Table,React.useState,5)
+test('combined result counts a shared day once, leaves signup gap separate and preserves below-cutoff hours',()=>{
+  const common={id:'a',name:'Test site',hours:2,minutes:120,complete:true,event:true,total:100,plan:120,clubGap:7}
+  const data={sites:[{id:'a',name:'Test site'}],rows:[
+    {...common,cause:'Both',date:'2026-12-01',loss:10,weather:true,qualifies:true},
+    {...common,cause:'Downtime',date:'2026-12-02',loss:0,weather:false,qualifies:false},
+  ]}
+  const view=initialTab=>renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab}))
+  assert.match(view('Combined'),/\$210\.00/)
+  assert.match(view('Combined'),/1 of 2 event days/)
+  assert.match(view('Downtime'),/Operating hours down<\/h3><p[^>]*>4</)
+  assert.match(view('Weather'),/1 of 1 event days/)
+  assert.match(view('All days'),/2026-12-01/)
+})

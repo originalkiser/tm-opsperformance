@@ -7,9 +7,9 @@ const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 
 const noop = () => null
 
 const CustomerReviews = () => null
-function reports(initial, location = {}, role = 'admin') {
+function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
-    useAuth: () => ({ profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
+    supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
     useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
@@ -33,7 +33,7 @@ function reports(initial, location = {}, role = 'admin') {
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
+    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Revenue Impact', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
@@ -108,6 +108,14 @@ test('Admin and Store can open Customer Reviews inside Reports with its own filt
     assert.equal(report.find(node => node.type === CustomerReviews), undefined)
     button().props.onClick()
     assert.ok(report.find(node => node.type === CustomerReviews))
+    report.unmount()
+  }
+})
+
+test('revenue impact is available to admins and facilities, hidden from ordinary store accounts', () => {
+  for (const [role, maintenance, visible] of [['admin',false,true],['store',false,false],['store',true,true]]) {
+    const report=reports('revenue_impact',{},role,maintenance)
+    assert.equal(!!report.find(n=>n.props['data-report-id']==='revenue_impact' && n.props['aria-pressed']),visible)
     report.unmount()
   }
 })
