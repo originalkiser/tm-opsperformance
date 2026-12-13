@@ -68,6 +68,9 @@ function ImpactResults({data,initialSite,initialTab}) {
   const qualifying=events.filter(r=>r.qualifies)
   const rows=only ? qualifying : tab==='All days' ? visible : events
   const missing=events.filter(r=>!r.pending && r.loss==null).length
+  const relevant=new Set(visible.flatMap(r=>[r.station,r.backupStation]))
+  const failed=(data.failed||[]).filter(id=>relevant.has(id))
+  const empty=(data.empty||[]).filter(id=>relevant.has(id))
   const gaps=visible.filter(r=>!r.complete)
   const incomplete=gaps.length
   const expected=sum(visible,'expectedHours')
@@ -124,7 +127,9 @@ function ImpactResults({data,initialSite,initialTab}) {
     </div>
     <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
-    {expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup} used a backup station</p>}
+    {failed.length>0 && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Weather download failed for {failed.join(', ')}. Select Refresh impact to retry. Estimates use available readings only.</p>}
+    {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
+    {expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
     {incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <summary className="cursor-pointer font-semibold">Weather gaps · {incomplete} {incomplete===1?'location-day has':'location-days have'} incomplete weather. Estimates may be partial. <span className="underline">View locations and dates</span></summary>
       <p className="my-2">Missing hours show local start times across all selected days, including days without a confirmed event.</p>
@@ -165,10 +170,7 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
     async function load() {
       const {data:sites,error}=await supabase.rpc('revenue_impact',{p_start:start,p_end:end}).abortSignal(controller.signal)
       if (error || !sites?.length) throw Error('Revenue Impact is unavailable for this account or period.')
-      let observations=new Map()
-      try {
-        observations=await loadObservations(sites,{start,end},AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]))
-      } catch { /* Preserve available downtime and flag missing weather. */ }
+      const {observations,failed,empty}=await loadObservations(sites,{start,end},controller.signal)
       if (controller.signal.aborted) return
       const through=sites.flatMap(s=>Object.entries(s.sales||{}).filter(([,v])=>v[0]!=null || v[2]!=null)
         .map(([date])=>date)).sort().at(-1)
@@ -178,7 +180,7 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
           status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
           coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
           rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
-      setResult({key,sites,rows,through})
+      setResult({key,sites,rows,through,failed,empty})
     }
     load().catch(()=>{if(!controller.signal.aborted) setResult({key,error:'Revenue Impact could not load. Check access and refresh.'})})
     return ()=>controller.abort()

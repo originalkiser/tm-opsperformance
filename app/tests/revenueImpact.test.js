@@ -89,8 +89,53 @@ test('an unavailable secondary request preserves primary data and backup request
     if(ids.includes('RNV')) throw Error('Unavailable')
     return new Response('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\nGWO,2026-12-07 14:53,0,CLR,M,M,M')
   })
-  const obs=await loadObservations([{code:'1518',name:'Private'}],range)
+  const {observations:obs,failed}=await loadObservations([{code:'1518',name:'Private'}],range)
+  assert.deepEqual(failed,['RNV'])
   assert.deepEqual(requests,[['GWO'],['RNV']])
   assert.equal(obs.get('GWO')[0].known,true)
   for(const id of Object.values(stations)) assert.ok(backupStations[id] && backupStations[id]!==id)
+})
+
+test('retry missing primary stations before backup and retain successful primary readings',async t=>{
+  const calls=[]
+  const header='station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\n'
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(new URL(url).searchParams.getAll('station'))
+    const id=['GWO','GLH','RNV'][calls.length-1]
+    return new Response(header+id+',2026-12-07 14:53,0,CLR,M,M,M')
+  })
+  const result=await loadObservations([{code:'1518'},{code:'1519'}],range)
+  assert.deepEqual(calls,[['GWO','GLH'],['GLH'],['RNV']])
+  assert.equal(result.observations.size,3)
+  assert.deepEqual(result.failed,[])
+  assert.deepEqual(result.empty,[])
+})
+
+test('failed primary and partial backup are not counted as recovered hours',async t=>{
+  let calls=0
+  t.mock.method(globalThis,'fetch',async ()=>{
+    if (++calls<3) throw Error('download failed')
+    return new Response('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\nRNV,2026-12-07 14:53,M,CLR,M,M,M')
+  })
+  const {observations,failed}=await loadObservations([fixture()],range)
+  assert.deepEqual(failed,['GWO'])
+  const d=impactRows(fixture(),range,[],now,observations.get('RNV'))[0]
+  assert.equal(d.coveredHours,0)
+  assert.equal(d.backupHours,0)
+  assert.equal(d.weather,null)
+})
+
+test('a lost primary batch cannot skip shared backups across the 20 locations',async t=>{
+  let requests=0
+  t.mock.method(globalThis,'fetch',async url=>{
+    if (++requests<=2) return new Response('unavailable',{status:503})
+    const lines=new URL(url).searchParams.getAll('station').map(id=>id+',2026-12-07 14:53,0,CLR,M,M,M')
+    return new Response('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\n'+lines.join('\n'))
+  })
+  const sites=Object.keys(stations).map(code=>({code}))
+  const {observations,failed}=await loadObservations(sites,range)
+  for(const id of Object.values(stations)){
+    assert.ok(observations.has(backupStations[id]))
+    assert.equal(failed.includes(id),!observations.has(id))
+  }
 })
