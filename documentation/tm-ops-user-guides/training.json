@@ -227,10 +227,10 @@
       "store"
     ],
     "image": "leadership/friday-market-performance-desktop.jpg",
-    "alt": "Friday briefing snapshot with WTD and MTD performance tables, market subtotal, and daily and weekly compliance summaries.",
+    "alt": "Friday WTD and MTD tables showing seven color-coded KPIs and bordered market subtotals.",
     "steps": [
       "Administrators select a market in Friday Weekend Push or Monday Market Recap. An assigned Store Manager can view the snapshot in a published Friday briefing.",
-      "Review each location and the market subtotal. Scroll sideways for additional metrics. Open Report Information to review data limits.",
+      "Choose 7 target KPIs or use Columns & filters to select metrics. Use Fit width or zoom each period. Select a heading to sort and drag its edge to resize. The subtotal includes every location even with filters applied.",
       "Review daily and weekly checklist compliance for WTD on Friday or Last Week on Monday. Unscored pending weeks are excluded."
     ],
     "notes": []

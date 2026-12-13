@@ -11,7 +11,7 @@ export function useReportTableLayout(tableId, accountId, columns, defaultSort) {
   const sort = config.sort
   const width = column => preview?.key === column.key ? preview.width : config.widths?.[column.key] ?? column.width ?? 112
   return {
-    sort, width, unsaved,
+    sort, width, unsaved, config, update,
     reset: () => { setPreview(null); reset() },
     preview: setPreview,
     resize: (key, value) => update(previous => ({ ...previous, widths: { ...previous.widths, [key]: value } })),

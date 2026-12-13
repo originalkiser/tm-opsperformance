@@ -140,7 +140,7 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
     {!part && snapshot.layout === 'friday-v3' && compliance}
     {marketLayout && <MarketReportInformation revised={snapshot.layout !== 'market-v1'} friday={snapshot.layout === 'friday-v3'} />}
     {(snapshot.periods || []).map(period => marketLayout
-      ? <MarketPerformance key={period.label} period={period} interactive={interactive} />
+      ? <MarketPerformance key={period.label} period={period} legacy={snapshot.layout === 'market-v1'} />
       : snapshot.layout === 'gm-performance-v1' ? <GmPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.officialSourceAt && <p className="text-sm">Official DVT · {new Date(period.officialSourceAt).toLocaleString()}</p>}

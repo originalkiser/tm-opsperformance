@@ -199,7 +199,7 @@ export default function LeadershipWorkspace() {
   const loading = !managerPreview && loadedWeek !== week
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar />
-    <main className="mx-auto max-w-screen-xl space-y-4 p-4 sm:p-6">
+    <main className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>

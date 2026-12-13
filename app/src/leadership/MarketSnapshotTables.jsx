@@ -2,7 +2,7 @@ import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { Fragment, useState } from 'react'
 import { complianceStatusLabels } from '../utils/checklistCompliance.js'
 import ReportInformation from '../components/ReportInformation'
-import { marketColumns } from './marketSnapshot.js'
+import MarketKpis from './MarketKpis'
 
 const formats = {
   money: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
@@ -14,7 +14,7 @@ const display = (value, format = 'count') => Number.isFinite(value) ? formats[fo
 const pctTone = value => value === 1 ? 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100'
   : value === 0 ? 'bg-red-100 text-red-950 dark:bg-red-950 dark:text-red-100'
     : Number.isFinite(value) ? 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : ''
-const rowStyle = row => row.total ? 'bg-tm-sky/30 font-semibold dark:bg-tm-dark-card' : 'even:bg-slate-50 dark:even:bg-tm-dark-card'
+const rowStyle = row => row.total ? 'market-total font-bold' : 'even:bg-slate-50 dark:even:bg-tm-dark-card'
 
 function CompactTable({ title, primary, headings, rows, cells, location, details, layoutId, sortValues }) {
   const renderRow = row => <Fragment key={row.label}><tr className={rowStyle(row)}>
@@ -39,34 +39,14 @@ function CompactTable({ title, primary, headings, rows, cells, location, details
   </div>
 }
 
-export function MarketPerformance({ period, interactive }) {
-  const [location, setLocation] = useState('')
-  const [metric, setMetric] = useState('')
-  const filterable = interactive && !!period.dataThrough
-  const columns = filterable && metric ? marketColumns.filter(([key]) => key === metric) : marketColumns
-  const rows = filterable && location ? period.rows.filter(row => row.label === location && !row.total) : period.rows
-  return <section className="space-y-1">
+export function MarketPerformance({ period, legacy }) {
+  return <section className="min-w-0 space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
     {period.dataThrough && <p className="text-sm">Data through {period.dataThrough} · Official DVT</p>}
-    {filterable && <div className="flex flex-wrap gap-3 text-sm">
-      <label>Location <select className="rounded border px-2 py-1" value={location} onChange={event => setLocation(event.target.value)}>
-        <option value="">All locations</option>{period.rows.filter(row => !row.total).map(row => <option key={row.label}>{row.label}</option>)}
-      </select></label>
-      <label>Metric <select className="rounded border px-2 py-1" value={metric} onChange={event => setMetric(event.target.value)}>
-        <option value="">All metrics</option>{marketColumns.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
-    </div>}
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
     {period.rows.some(row => row.partial?.length) && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Available data only. One or more site-days are missing for the marked metric.</p>}
     {period.rows.some(row => row.provisional) && <p className="text-xs text-amber-800 dark:text-amber-300">Includes provisional financial data. Affected locations are marked below.</p>}
-    {!!period.rows.length && <CompactTable title={period.label + ' market performance'} primary="Site # - City"
-      headings={columns.map(([, label]) => label)} rows={rows}
-      layoutId={interactive ? `draft-market-performance-${period.label}${metric ? '-' + metric : ''}` : undefined}
-      sortValues={row => columns.map(([key]) => row.values[key])}
-      location={row => <>{row.label}{row.provisional && <span className="block text-xs font-normal">Provisional</span>}</>}
-      cells={row => columns.map(([key, , format]) => <td key={key} data-report-number>
-        {display(row.values[key], format)}{row.partial?.includes(key) && ' *'}
-      </td>)} />}
+    {!!period.rows.length && <MarketKpis period={period} legacy={legacy} display={display} />}
   </section>
 }
 

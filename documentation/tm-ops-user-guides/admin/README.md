@@ -225,6 +225,12 @@ Use the same column headings, resize handles and **Reset Layout** on Budget Trac
 
 Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountability and labor reports use the same column controls where available to your role. Scroll the table horizontally on a narrow screen. You can also focus a resize handle and use the left or right arrow key. Layout choices are saved for your account on the current device. Reset restores the report's defaults. Finalized meeting snapshots and printable schedules retain their published layout.
 
+### Market performance tables
+
+In Monday Market Recap and Friday Weekend Push, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
+
+**Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
+
 ### Friday Weekend Push briefing
 
 In **Leadership Workspace → Friday Weekend Push**, expand **Edit briefing**. Add text blocks and use Bold, Italic, Heading, or Bullet. Paste a screenshot at the cursor with Command+V, drag images after a block, or use Add images. PNG, JPEG, and WebP are supported up to 8 MB each and 12 images per briefing. Use the image caption and Move up, Move down, or Remove image controls to arrange the briefing. Wait for **Draft saved** before leaving or publishing. Prior Friday fields remain visible under **Previously saved briefing fields**.

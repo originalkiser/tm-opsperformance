@@ -1,0 +1,19 @@
+.meeting-kpis [data-band] { font-weight: 700; }
+.meeting-kpis [data-band="0"] { background: #fee2e2; color: #991b1b; }
+.meeting-kpis [data-band="1"] { background: #ffdab0; color: #923300; }
+.meeting-kpis [data-band="2"] { background: #fff19b; color: #694b00; }
+.meeting-kpis [data-band="3"] { background: #d9f99d; color: #31550e; }
+.meeting-kpis [data-band="4"] { background: #087443; color: white; }
+.meeting-kpis .report-table :is(th, td) { padding: .42em .32em; }
+.meeting-kpis .report-table thead th { padding-right: 12px; }
+.meeting-kpis .report-table tbody td[data-report-number] { white-space: normal; }
+.meeting-kpis .report-table thead button:not(.site-column-resize) { width: 100%; font-size: .92em; }
+.meeting-kpis > details:has(ul) { padding: .35rem .6rem; }
+.meeting-kpis > details ul { max-height: 45vh; overflow: auto; }
+.report-table .market-total { background: #d2f3ef; color: #10233f; }
+.report-table .market-total > * { border-block: 2px solid #0d847c; }
+.report-table .market-total > :first-child { border-left: 2px solid #0d847c; }
+.report-table .market-total > :last-child { border-right: 2px solid #0d847c; }
+@media (pointer: coarse) {
+  .meeting-kpis .report-table thead th { padding-right: 24px; }
+}
