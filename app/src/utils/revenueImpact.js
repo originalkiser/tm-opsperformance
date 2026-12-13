@@ -7,6 +7,11 @@ export const stations = {
   1519:'GLH',1520:'RNV',1521:'BPT',1522:'BPT',1524:'BMT',1525:'LFT',1526:'ESF',
   1527:'LFT',1528:'PIE',1529:'PIE',1530:'PMU',1531:'CGI',1532:'CGI',
 }
+// Secondary observations are used only for missing fields in the same local hour.
+export const backupStations = {
+  HQZ:'DAL', TKI:'ADS', IFP:'EED', ABQ:'AEG', ADS:'DAL', GWO:'RNV', GLH:'RNV',
+  RNV:'GLH', BPT:'BMT', BMT:'BPT', LFT:'ARA', ESF:'AEX', PIE:'TPA', PMU:'UOX', CGI:'SIK',
+}
 export const cutoff = 5
 const number = v => v != null && String(v).trim() && Number.isFinite(+v) ? +v : null
 const round = n => Math.round(n * 100) / 100
@@ -19,20 +24,30 @@ export function parseObservations(csv) {
   for (const line of lines) {
     const [station,stamp,rain,a,b,c,codes] = line.split(',')
     const time = Date.parse(stamp?.replace(' ','T') + ':00Z')
-    if (!Number.isFinite(time) || !codes) continue
+    if (!Number.isFinite(time) || codes == null) continue
     if (!byStation.has(station)) byStation.set(station, [])
-    const wet = number(rain) > 0.01
+    const inches = number(rain)
+    const hasRain = rain === 'T' || (inches != null && inches >= 0)
+    const hasSky = !!a && a !== 'M'
+    const wet = inches > 0.01
     const storm = /TS|TORNADO|\+FC/.test(codes)
     const cloud = [a,b,c].includes('OVC')
     byStation.get(station).push({ time, wet, storm, cloud,
-      known: (number(rain) != null || rain === 'T') && a !== 'M' })
+      hasRain, hasSky, known: hasRain && hasSky })
   }
   return byStation
 }
 
 export async function loadObservations(sites, range, signal) {
+  const primary = new Set(sites.map(s => stations[s.code]).filter(Boolean))
+  const extra = new Set([...primary].map(id => backupStations[id]).filter(id => id && !primary.has(id)))
+  const results = await Promise.allSettled([primary,extra].map(ids => fetchStations(ids,range,signal)))
+  return new Map(results.flatMap(result => result.status === 'fulfilled' ? [...result.value] : []))
+}
+
+async function fetchStations(ids, range, signal) {
   const params = new URLSearchParams()
-  for (const station of new Set(sites.map(s => stations[s.code]).filter(Boolean))) params.append('station',station)
+  for (const station of ids) params.append('station',station)
   if (!params.has('station')) return new Map()
   for (const key of ['p01i','skyc1','skyc2','skyc3','wxcodes']) params.append('data',key)
   params.set('sts',shiftDate(range.start,-56)+'T00:00Z')
@@ -47,7 +62,7 @@ export async function loadObservations(sites, range, signal) {
 }
 
 // Convert instants once, then intersect and merge intervals in site-local wall time.
-function calendar(site, observations, now) {
+function calendar(site, observations, now, backup) {
   const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone:site.timezone || DEFAULT_TIMEZONE,
     year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23' })
   const local = t => {
@@ -57,10 +72,10 @@ function calendar(site, observations, now) {
   const events = (site.events || []).map(([start,end]) => [local(Date.parse(start)),local(end ? Date.parse(end) : now)])
   const hours = getEffectiveSchedule(site.hours, site)
   const byDate = new Map()
-  for (const obs of observations) {
+  for (const [source, list] of [[0, observations], [1, backup]]) for (const obs of list) {
     const stamp = local(obs.time), date = stamp.slice(0,10)
     if (!byDate.has(date)) byDate.set(date,[])
-    byDate.get(date).push({ ...obs, at:minute(stamp.slice(11)) })
+    byDate.get(date).push({ ...obs, source, at:minute(stamp.slice(11)) })
   }
   return { today:local(now).slice(0,10), day(date) {
     const window = new Date(date+'T12:00Z').getUTCDay() === 0 ? hours.sun : hours.monSat
@@ -74,19 +89,45 @@ function calendar(site, observations, now) {
       minutes += Math.max(0,b-Math.max(cursor,a))
       cursor = Math.max(b,cursor)
     }
-    const records = (byDate.get(date)||[]).filter(o => o.at>=open && o.at<close)
-    const count = key => new Set(records.filter(o=>o[key]).map(o=>Math.floor(o.at/60))).size
-    const rain=count('wet'), storm=count('storm'), cloud=count('cloud')
-    const complete = count('known') >= Math.ceil((close-open)/60) && close>open
+    const slots = new Map()
+    for (const obs of byDate.get(date)||[]) {
+      if (obs.at<open || obs.at>=close) continue
+      const slot = Math.floor((obs.at-open)/60)
+      if (!slots.has(slot)) slots.set(slot,[[],[]])
+      slots.get(slot)[obs.source].push(obs)
+    }
+    const expectedHours = Math.max(0,Math.ceil((close-open)/60))
+    let coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
+    const gaps=[]
+    for (let i=0;i<expectedHours;i++) {
+      const [main, spare] = slots.get(i) || [[],[]]
+      const primaryRain = main.some(o=>o.hasRain ?? o.known)
+      const primarySky = main.some(o=>o.hasSky ?? o.known)
+      const useRain = !primaryRain && spare.some(o=>o.hasRain ?? o.known)
+      const useSky = !primarySky && spare.some(o=>o.hasSky ?? o.known)
+      const filled = useRain || useSky
+      if (filled) backupHours++
+      if (main.some(o=>o.wet) || (useRain && spare.some(o=>o.wet))) rain++
+      if (main.some(o=>o.cloud) || (useSky && spare.some(o=>o.cloud))) cloud++
+      if (main.some(o=>o.storm) || (filled && spare.some(o=>o.storm))) storm++
+      if ((primaryRain || useRain) && (primarySky || useSky)) coveredHours++
+      else {
+        const at=open+i*60
+        gaps.push(String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0'))
+      }
+    }
+    const complete = expectedHours>0 && coveredHours===expectedHours
     const weather = rain+storm+cloud>0 ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, weather, complete, rain, storm, cloud, retail, club, total, washes, sales,
+    return { date, minutes, weather, complete, coveredHours, expectedHours, backupHours,
+      backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
+      coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
   }}
 }
 
-export function impactRows(site,range,observations=[],now=Date.now()) {
-  const cal = calendar(site,observations,now)
+export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) {
+  const cal = calendar(site,observations,now,backup)
   const days = new Map(), rows = []
   for (let date=shiftDate(range.start,-56); date<=range.end && date<cal.today; date=shiftDate(date,1)) {
     const day = cal.day(date)

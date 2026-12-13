@@ -1,8 +1,9 @@
 {
-  "version": "1.16",
-  "applicationRelease": "Downtime reporting",
+  "version": "1.17",
+  "applicationRelease": "Revenue Impact weather coverage",
   "applicationCommit": null,
   "whatsNew": [
+    "Revenue Impact uses a backup weather station and shows hourly coverage. Select Weather gaps to see affected dates and locations.",
     "Maintenance, downtime charts and Revenue Impact exclude canceled incidents. No action is needed.",
     "Open Site Entry → Leadership Briefings and choose a week to read completed Monday market recaps, published Friday briefings and your own completed GM 1:1.",
     "Meeting content is read-only. Private coaching notes and drafts stay restricted."
