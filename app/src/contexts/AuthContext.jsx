@@ -20,6 +20,17 @@ export function AuthProvider({ children }) {
   let storage = null
   try { storage = typeof window !== 'undefined' ? window.sessionStorage : null } catch { /* Blocked storage must not prevent sign-in. */ }
   const preference = viewPreference?.userId === user?.id ? viewPreference : loadManagerView(storage, user?.id)
+  const [maintenanceUser, setMaintenanceUser] = useState(null)
+  useEffect(() => {
+    let current = true
+    setMaintenanceUser(null)
+    if (!preference?.manager && profile?.id && profile.is_active && !profile.deleted_at) {
+      supabase.rpc('configuration_capabilities').then(({ data, error }) => {
+        if (current && !error && data?.maintenance === true) setMaintenanceUser(profile.id)
+      })
+    }
+    return () => { current = false }
+  }, [profile?.id, profile?.is_active, profile?.deleted_at, preference?.manager])
   const view = managerViewState(user, profile, locations, preference)
   setManagerViewReadOnly(view.active)
   const persistView = next => {
@@ -133,7 +144,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, locations, loading, signOut, updateProfileSettings,
+    <AuthContext.Provider value={{ maintenance: !!user && maintenanceUser === user.id, user, profile, locations, loading, signOut, updateProfileSettings,
       locationError, repairingLocation, locationRepairMessage, locationSelectionVersion, reloadMyLocation,
       managerViewAllowed: view.allowed, managerPreview: view.active, previewReadOnly: view.active, previewSiteId: view.site,
       actualLocations: locations, setManagerPreview, setPreviewSite }}>

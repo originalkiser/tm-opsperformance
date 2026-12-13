@@ -112,7 +112,7 @@ The **Performance snapshot** groups wash volume and product mix, revenue perform
 4. **Save draft** to continue later or **Complete meeting** to finalize the record. The form requires at least one scheduled interview to complete a 1:1. Use **Copy recap email** or select the text manually. Send it through your normal email workflow and record the post-call follow-up. The application does not send the email.
 5. For previous weeks, use **Week containing**, then **Resume draft** or **View record**. The completed record keeps the saved metrics even if the underlying reports change.
 
-Private discussion, PTO details, coaching, review notes, damage claims and improper sales audit responses are restricted to the creator and reviewer while they retain leadership scope. The GM can read the completed shared recap and assigned actions. Keep personnel details out of recap text and shared action fields.
+Private discussion, PTO details, coaching, review notes, damage claims and improper sales audit responses are restricted to the creator and reviewer while they retain leadership scope, plus Super Admins explicitly authorized for full Leadership access. The GM can read the completed shared recap and assigned actions. Keep personnel details out of recap text and shared action fields.
 
 ### Monday and Friday
 
@@ -248,3 +248,15 @@ Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking 
 Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.
 
 Super Admins can open **Administration → System Settings → App Versions**. Use **Refresh versions**, search by account or site, or filter by status. **Outdated** means the last reported build is older than the latest release. **Not reported** includes users who have yet to load a version that supports reporting. Each active account has one reported build. Devices sharing an account may differ.
+
+## Maintenance and Weekly PM
+
+When service routing is enabled, complete the normal Weekly PM answer and check **Request Service/Repair** beside any item that needs attention. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per selected, visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
+
+After activation, designated facilities users and Super Admins can open **Maintenance** across locations. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
+
+- **To do** includes open work from prior weeks. Choose **Edit repair**, record parts and work notes, update the status and choose **Save repair**. A correction that removes a request flags it for review. Check the work before marking it Completed.
+- **Parts needed** shows open repairs with parts entered or waiting for parts. Clear the parts field and change the status when parts arrive.
+- **Downtime** includes ongoing incidents and the selected week's history. Use **Create repair** to start a job from an incident, or **New repair** for other work.
+- **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
+- **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.

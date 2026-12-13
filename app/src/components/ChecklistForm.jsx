@@ -34,6 +34,16 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const dirty = !readonly && (JSON.stringify(answers) !== JSON.stringify(row.answers) || name !== row.manager_name || signatureDirty)
   latestDirty.current = dirty
   const canFlagPhoto = admin && !previewReadOnly && !transport?.guest && row.status === 'submitted' && !correcting
+  const [serviceEnabled, setServiceEnabled] = useState(false)
+  useEffect(() => {
+    let current = true
+    if (row.template_key === 'weekly_pm' && !readonly) {
+      supabase.rpc('pm_service_enabled').then(({ data, error }) => {
+        if (current) setServiceEnabled(!error && data === true)
+      })
+    }
+    return () => { current = false }
+  }, [row.template_key, readonly])
   const operationalChecklist = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm'].includes(row.template_key)
   const weeklyTiming = capabilities?.weekly_timing || row.weekly_timing
   const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key)
@@ -274,7 +284,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       {dirtySignatures[signatureKey] && <p role="status" className="text-amber-800 dark:text-amber-200">Save this drawn signature before submitting. Use Save signature above; drawing alone does not save it.</p>}
     </div>
   }
-  function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...previous[id], [field]: value } })); setErrors({}) }
+  function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...(field === 'service' ? { value: '' } : {}), ...previous[id], [field]: value } })); setErrors({}) }
   function close() {
     if (busy || working.current) return
     if (!dirty || window.confirm('Close this draft? Unsaved answers can be recovered in this browser tab. Unsaved photos and drawings cannot.')) onClose()
@@ -322,6 +332,19 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           <input type="radio" name={item.id} value={option} checked={answers[item.id]?.value === option} onChange={() => change(item.id, 'value', option)} className="w-5 h-5 shrink-0" />{option}</label>)}</div>}
         {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
           <textarea className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.explanation || ''} onChange={event => change(item.id, 'explanation', event.target.value)} /></label>}
+        {row.template_key === 'weekly_pm' && (serviceEnabled || answers[item.id]?.service) &&
+          <div className="rounded-lg bg-sky-50 px-3 text-sm text-slate-900 dark:bg-slate-800 dark:text-white">
+            <label className="flex min-h-11 items-center gap-2 font-semibold">
+              <input type="checkbox" className="h-5 w-5" checked={answers[item.id]?.service === true}
+                onChange={event => change(item.id, 'service', event.target.checked)} />
+              Request Service/Repair
+            </label>
+            {answers[item.id]?.service && <label className="block pb-3">Repair details or parts needed (optional)
+              <textarea className="mt-1 block w-full rounded border bg-transparent p-2" maxLength={500}
+                value={answers[item.id]?.service_note || ''} onChange={event => change(item.id, 'service_note', event.target.value)} />
+              {!readonly && <span>Sent to Maintenance when the checklist is submitted.</span>}
+            </label>}
+          </div>}
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>

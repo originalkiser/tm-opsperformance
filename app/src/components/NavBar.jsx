@@ -10,7 +10,7 @@ import TargetsBell from './TargetsBell'
 import { resourceAccess } from '../utils/resourceLibrary'
 
 export default function NavBar() {
-  const { profile, signOut, managerPreview } = useAuth()
+  const { profile, signOut, managerPreview, maintenance } = useAuth()
   const { pathname } = useLocation()
   const isManager = profile?.role === 'admin'
   const [showSettings, setShowSettings] = useState(false)
@@ -38,6 +38,7 @@ export default function NavBar() {
   const primary = [
     { path: '/insights', label: 'Dashboard' },
     { path: '/', label: 'Site Entry', children: ['/employees', '/weekly-labor-planner', '/checklists', ...(!isManager ? ['/am-entry/leadership'] : [])] },
+    ...(maintenance && !managerPreview ? [{ path: '/maintenance', label: 'Maintenance' }] : []),
     ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
     ...(isManager || (!managerPreview && profile?.role === 'store' && profile.is_active === true && !profile.deleted_at) ? [
       { path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance', '/reports/compliance/area-manager'] },
