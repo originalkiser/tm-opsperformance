@@ -133,6 +133,12 @@ Where Checklist Compliance or Daily Entry compliance is available, select a head
 
 Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountability and labor reports use the same column controls where available to your role. Scroll the table horizontally on a narrow screen. You can also focus a resize handle and use the left or right arrow key. Layout choices are saved for your account on the current device. Reset restores the report's defaults. Finalized meeting snapshots and printable schedules retain their published layout.
 
+### Market performance tables
+
+In an assigned Friday Weekend Push briefing, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
+
+**Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
+
 ### Friday Weekend Push briefing
 
 Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Acknowledge the briefing using the existing control.

@@ -1,9 +1,9 @@
 {
-  "version": "1.12",
-  "applicationRelease": "Friday Weekend Push forecasts",
+  "version": "1.13",
+  "applicationRelease": "Market meeting tables",
   "applicationCommit": null,
   "whatsNew": [
-    "Friday Weekend Push shows National Weather Service forecasts for active locations in the selected market.",
-    "Published briefings preserve the forecast displayed at publication. Meeting leaders can still attach forecast screenshots and planning notes."
+    "Monday Market Recap and Friday Weekend Push tables expand with the window. Choose 7 target KPIs for a quick view or choose your own columns and filters.",
+    "Zoom, resize and sort each period independently. Color guide explains the targets. Bordered subtotals always cover the full market."
   ]
 }
