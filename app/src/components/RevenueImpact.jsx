@@ -86,7 +86,7 @@ function ImpactResults({data,initialSite,initialTab}) {
   const actual=sum(published,'total'), goal=sum(published,'plan')
   const potential=actual!=null && loss!=null && !missing ? actual+loss : null
   const cards=[
-    ['Est. retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
+    [missing ? 'Est. retail loss · partial' : 'Est. retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
     ['Operating hours down',format(sum(visible,'hours')),overlap+' days with both events'],
     ['Period revenue',money(actual),comparison(actual,goal)],
     [incomplete && tab!=='Downtime' ? 'Potential · partial' : 'Potential revenue',money(potential),comparison(potential,goal)],
@@ -129,7 +129,7 @@ function ImpactResults({data,initialSite,initialTab}) {
         <p className="text-xs">{detail}</p>
       </section>)}
     </div>
-    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
     {failed.length>0 && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Weather download failed for {failed.join(', ')}{reasons.length ? ' ('+reasons.join(', ')+')' : ''}. Try Refresh impact later. Estimates use available readings only.</p>}
     {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
@@ -149,13 +149,13 @@ function ImpactResults({data,initialSite,initialTab}) {
       {loss!=null && <section>
         <h4 className="font-semibold">Estimated retail loss for scored events in this view</h4>
         <dl className="mt-2 grid gap-2 tabular-nums sm:grid-cols-3">
-          {[[ 'Previous 5% cutoff',loss+reduction,qualifying.length+excluded.length],
+          {[[ '5% comparison',loss+reduction,qualifying.length+excluded.length],
             ['Current '+cutoff+'% cutoff',loss,qualifying.length],
             ['Reduction',reduction,excluded.length]].map(([label,amount,count])=>
               <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(amount)} · {count} {count===1?'location-day':'location-days'}</dd></div>)}
         </dl>
       </section>}
-      <p>For each location, compare retail sales with the same weekday over the prior eight weeks. Exclude missing sales and days with operating downtime. Use at least four days with complete, unaffected weather when possible. Mixed weather means fewer than four clean days were available, so all comparable non-downtime days were used. Fewer than four comparisons or a nonpositive average leaves the estimate blank.</p>
+      <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. All four dates need reported sales and no operating downtime. If any date is unavailable or the average is zero or less, the estimate stays blank. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
       <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. An hourly report with more than 0.01 inch of precipitation, a thunderstorm or overcast skies flags the day. Counts reflect observed hour slots. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
@@ -193,7 +193,7 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
       const now=Date.now()
       const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code]),now,observations.get(backupStations[stations[s.code]])))
         .map(r=>({...r,pending:!through||r.date>through,
-          status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
+          status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,
           coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
           rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
       setResult({key,sites,rows,through,failed,empty,retained,errors})

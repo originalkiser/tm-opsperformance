@@ -1,8 +1,9 @@
 {
-  "version": "1.20",
-  "applicationRelease": "Revenue Impact cutoff",
+  "version": "1.21",
+  "applicationRelease": "Four-week Revenue Impact",
   "applicationCommit": null,
   "whatsNew": [
+    "Revenue Impact uses the last four matching weekdays in all weather. Estimates require four days with sales and no operating downtime. The 10% cutoff stays in place.",
     "Weather and downtime estimates now require a retail drop of at least 10%. Open How estimates work to compare the previous 5% cutoff.",
     "Revenue Impact retrieves primary and backup weather together and identifies readings retained after a failed refresh. Select Weather gaps to see affected dates and locations.",
     "Maintenance, downtime charts and Revenue Impact exclude canceled incidents. No action is needed.",
