@@ -27,7 +27,7 @@ const fields = [
   ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
 ]
 const summaryFields = [
-  fields[0], ['days','Event days'], ['qualifying','≥5% days'], fields[4], fields[5],
+  fields[0], ['days','Event days'], ['qualifying','≥'+cutoff+'% days'], fields[4], fields[5],
   ['missing','Unscored'], ['overlap','Both events'], fields[11],fields[12],fields[13],fields[14],
   ['period','Period revenue','money',145],['goal','Period plan','money',140],
 ]
@@ -66,6 +66,8 @@ function ImpactResults({data,initialSite,initialTab}) {
   const pending=visible.length-published.length
   const events=visible.filter(r=>tab==='Downtime'?r.minutes>0:tab==='Weather'?r.weather:r.event)
   const qualifying=events.filter(r=>r.qualifies)
+  const excluded=events.filter(r=>r.excludedByCutoff!=null)
+  const reduction=sum(excluded,'excludedByCutoff') ?? 0
   const rows=only ? qualifying : tab==='All days' ? visible : events
   const missing=events.filter(r=>!r.pending && r.loss==null).length
   const relevant=new Set(visible.flatMap(r=>[r.station,r.backupStation]))
@@ -144,6 +146,15 @@ function ImpactResults({data,initialSite,initialTab}) {
     {missing>0 && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Estimates may be partial. {missing} event days lack sales or a usable baseline.</p>}
     <details className={panel+' space-y-2 text-sm'}>
       <summary className="cursor-pointer font-semibold">How estimates work</summary>
+      {loss!=null && <section>
+        <h4 className="font-semibold">Estimated retail loss for scored events in this view</h4>
+        <dl className="mt-2 grid gap-2 tabular-nums sm:grid-cols-3">
+          {[[ 'Previous 5% cutoff',loss+reduction,qualifying.length+excluded.length],
+            ['Current '+cutoff+'% cutoff',loss,qualifying.length],
+            ['Reduction',reduction,excluded.length]].map(([label,amount,count])=>
+              <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(amount)} · {count} {count===1?'location-day':'location-days'}</dd></div>)}
+        </dl>
+      </section>}
       <p>For each location, compare retail sales with the same weekday over the prior eight weeks. Exclude missing sales and days with operating downtime. Use at least four days with complete, unaffected weather when possible. Mixed weather means fewer than four clean days were available, so all comparable non-downtime days were used. Fewer than four comparisons or a nonpositive average leaves the estimate blank.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>

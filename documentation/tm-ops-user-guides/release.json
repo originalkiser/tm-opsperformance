@@ -1,8 +1,9 @@
 {
-  "version": "1.19",
-  "applicationRelease": "Revenue Impact weather coverage",
+  "version": "1.20",
+  "applicationRelease": "Revenue Impact cutoff",
   "applicationCommit": null,
   "whatsNew": [
+    "Weather and downtime estimates now require a retail drop of at least 10%. Open How estimates work to compare the previous 5% cutoff.",
     "Revenue Impact retrieves primary and backup weather together and identifies readings retained after a failed refresh. Select Weather gaps to see affected dates and locations.",
     "Maintenance, downtime charts and Revenue Impact exclude canceled incidents. No action is needed.",
     "Open Site Entry → Leadership Briefings and choose a week to read completed Monday market recaps, published Friday briefings and your own completed GM 1:1.",

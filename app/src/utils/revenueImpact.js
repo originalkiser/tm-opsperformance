@@ -12,7 +12,7 @@ export const backupStations = {
   HQZ:'DAL', TKI:'ADS', IFP:'EED', ABQ:'AEG', ADS:'DAL', GWO:'RNV', GLH:'RNV',
   RNV:'GLH', BPT:'BMT', BMT:'BPT', LFT:'ARA', ESF:'AEX', PIE:'TPA', PMU:'UOX', CGI:'SIK',
 }
-export const cutoff = 5
+export const cutoff = 10
 const number = v => v != null && String(v).trim() && Number.isFinite(+v) ? +v : null
 const round = n => Math.round(n * 100) / 100
 const minute = s => Number(s.slice(0,2))*60 + Number(s.slice(3,5))
@@ -192,7 +192,9 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) 
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
       event, qualifies, expected, drop, sample:baseline.length, fallback:clean.length<4,
       status:day.retail==null ? 'Sales missing' : expected==null ? 'Need 4 days' : expected<=0 ? 'No baseline' :
-        !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below 5%',
+        !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below '+cutoff+'%',
+      // Isolate the effect of raising the cutoff without changing the baseline.
+      excludedByCutoff:event && !qualifies && drop!=null && drop>=5-1e-9 ? round(expected-day.retail) : null,
       loss:gap('retail'), clubGap:gap('club'), washGap:gap('washes'), saleGap:gap('sales') })
   }
   return rows
