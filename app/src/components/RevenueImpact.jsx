@@ -23,7 +23,7 @@ const fields = [
   ['retail','Retail sales','money'],['expected','Avg. retail','money'],['drop','Retail drop','percent'],
   ['sample','Days used'],['basis','Comparison','text',160],['club','New member $','money',134],
   ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
-  ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['station','Station','text'],
+  ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['cloudPct','Avg. cloud cover','percent',148],['station','Station','text'],
   ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
 ]
 const summaryFields = [
@@ -158,7 +158,7 @@ function ImpactResults({data,initialSite,initialTab}) {
       <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. All four dates need reported sales and no operating downtime. If any date is unavailable or the average is zero or less, the estimate stays blank. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
-      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. An hourly report with more than 0.01 inch of precipitation, a thunderstorm or overcast skies flags the day. Counts reflect observed hour slots. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
+      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. More than 0.01 inch of precipitation in an hour or a reported thunderstorm or tornado qualifies the day. Clouds alone require at least 90% average cover across operating hours with sky readings in every slot. We use the low end of each station category and weight hours by open minutes. Overcast hours are shown for reference. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
     </details>
     {!rows.length ? <p className={panel}>{visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
       <div className={panel+' min-w-0'}>

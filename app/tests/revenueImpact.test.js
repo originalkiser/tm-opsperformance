@@ -214,3 +214,35 @@ test('rate limited refresh keeps prior readings only within the same range and d
   const other=await loadObservations([fixture()],{...range,start:'2026-12-01'},undefined,prior)
   assert.equal(other.observations.size,0)
 })
+
+const skyDay = (codes, close='17:00') => {
+  const site={...fixture(),events:[],hours:{standard:{monSat:{open:'07:00',close},sun:{open:'08:00',close:'18:00'}}}}
+  const csv=['station,valid,p01i,skyc1,skyc2,skyc3,skyc4,wxcodes',
+    ...codes.map((code,i)=>'GWO,2026-12-07 '+(13+i)+':10,0,'+code+',M,M,M,M')].join('\n')
+  return day(site,parseObservations(csv).get('GWO'))
+}
+test('cloud-only days need 90% time-weighted sky coverage and complete sky observations',()=>{
+  const clear=Array(9).fill('CLR'), overcast=Array(9).fill('OVC')
+  const one=skyDay(['OVC',...clear])
+  assert.deepEqual([one.cloud,one.cloudPct,one.weather,one.loss],[1,10,false,0])
+  const exact=skyDay([...overcast,'CLR'])
+  assert.deepEqual([exact.cloudPct,exact.weather,exact.loss],[90,true,10])
+  const below=skyDay([...overcast.slice(0,7),'BKN','BKN','BKN','BKN'],'17:30')
+  assert.ok(below.cloudPct<90)
+  assert.equal(below.weather,false)
+  const partial=skyDay([...overcast,'VV'])
+  assert.deepEqual([partial.cloudPct,partial.weather,partial.loss],[null,null,null])
+  assert.equal(skyDay(['OVC','CLR'],'08:30').cloudPct,100*60/90)
+})
+test('weather uses cumulative sky layers, independent rain and storms, and backup only for missing sky',()=>{
+  const site={...fixture(),events:[],hours:{standard:{monSat:{open:'07:00',close:'08:00'},sun:{open:'08:00',close:'18:00'}}}}
+  const obs=(sky,rain='0',codes='M')=>parseObservations('station,valid,p01i,skyc1,skyc2,skyc3,skyc4,wxcodes\nGWO,2026-12-07 13:53,'+rain+','+sky+','+codes).get('GWO')
+  const spare=obs('FEW,SCT,BKN,OVC')
+  const check=(main)=>impactRows(site,range,main,now,spare)[0]
+  assert.equal(check(obs('M,M,M,M')).cloudPct,100)
+  assert.equal(check(obs('FEW,SCT,BKN,M')).cloudPct,62.5)
+  assert.equal(check(obs('CLR,M,M,M','0.01')).weather,false)
+  assert.equal(check(obs('CLR,M,M,M','0.02')).weather,true)
+  assert.equal(check(obs('CLR,M,M,M','0','TS')).weather,true)
+  assert.equal(check(obs('CLR,M,M,M','0','+FC')).weather,true)
+})
