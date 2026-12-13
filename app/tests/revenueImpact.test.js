@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { shiftDate } from '../src/utils/budgetRevenue.js'
-import { impactRows, parseObservations } from '../src/utils/revenueImpact.js'
+import { impactRows, parseObservations, loadObservations, stations, backupStations } from '../src/utils/revenueImpact.js'
 
 const start='2026-12-07'
 const range={start,end:start}
@@ -57,4 +57,40 @@ test('uses four clean comparisons and excludes a prior downtime day',()=>{
   assert.equal(d.sample,4)
   assert.equal(d.expected,100)
   assert.equal(d.fallback,false)
+})
+
+test('backup fills only missing measurements, preserves primary events and counts each hour once',()=>{
+  const f=fixture()
+  f.hours={standard:{monSat:{open:'07:30',close:'10:30'},sun:{open:'08:00',close:'18:00'}}}
+  const header='station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\n'
+  const obs=parseObservations(header+[
+    'GWO,2026-12-07 13:53,0,CLR,M,M,M',
+    'GWO,2026-12-07 14:53,0.3,M,M,M,TSRA',
+    'RNV,2026-12-07 13:53,0.4,OVC,M,M,TSRA',
+    'RNV,2026-12-07 14:53,0,CLR,M,M,M',
+    'RNV,2026-12-07 15:53,0.2,OVC,M,M,M',
+  ].join('\n'))
+  const base=day(f,obs.get('GWO'))
+  assert.equal(base.missingHours,'08:30, 09:30')
+  const d=impactRows(f,range,obs.get('GWO'),now,obs.get('RNV'))[0]
+  assert.deepEqual([d.coveragePct,d.backupHours,d.rain,d.cloud,d.storm,d.complete,d.minutes],[100,2,2,1,1,true,90])
+  assert.equal(d.missingHours,null)
+  const partial=impactRows(f,range,[],now,obs.get('RNV').slice(0,1))[0]
+  assert.equal(partial.coveredHours,1)
+  assert.equal(partial.complete,false)
+})
+
+test('an unavailable secondary request preserves primary data and backup requests omit private fields',async t=>{
+  const requests=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const ids=new URL(url).searchParams.getAll('station')
+    requests.push(ids)
+    assert.ok(!url.includes('Private'))
+    if(ids.includes('RNV')) throw Error('Unavailable')
+    return new Response('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\nGWO,2026-12-07 14:53,0,CLR,M,M,M')
+  })
+  const obs=await loadObservations([{code:'1518',name:'Private'}],range)
+  assert.deepEqual(requests,[['GWO'],['RNV']])
+  assert.equal(obs.get('GWO')[0].known,true)
+  for(const id of Object.values(stations)) assert.ok(backupStations[id] && backupStations[id]!==id)
 })

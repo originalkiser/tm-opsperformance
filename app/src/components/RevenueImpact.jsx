@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue'
-import { cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
+import { backupStations, cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
 import { InteractiveReportTable } from './ReportTableLayout'
 
 const control = 'rounded-lg border px-3 py-2 text-sm font-semibold bg-white dark:bg-tm-dark-card dark:border-tm-dark-border'
@@ -13,6 +13,10 @@ const sum = (rows,key) => rows.length && rows.every(r=>r[key]!=null) ? rows.redu
 const format = (value,type) => value==null ? '—' : type==='money' ? money(value) :
   type==='percent' ? pct(value) : typeof value==='number' ? value.toLocaleString('en-US',{maximumFractionDigits:2}) : value
 
+const weatherFields = [
+  ['coveragePct','Coverage %','percent'],['coveredHours','Covered hrs'],['expectedHours','Open hrs'],
+  ['backupHours','Backup hrs'],['backupStation','Backup station','text',138],['missingHours','Missing hours (local)','text',200],
+]
 const fields = [
   ['name','Location','text',175],['date','Business date','text',126],['cause','Event','text',144],
   ['status','Assessment','text',146],['loss','Est. retail loss','money',138],['hours','Down hours'],
@@ -20,7 +24,7 @@ const fields = [
   ['sample','Days used'],['basis','Comparison','text',160],['club','New member $','money',134],
   ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
   ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['station','Station','text'],
-  ['coverage','Weather data','text',132],['total','Actual revenue','money',138],['plan','Plan','money'],
+  ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
 ]
 const summaryFields = [
   fields[0], ['days','Event days'], ['qualifying','≥5% days'], fields[4], fields[5],
@@ -30,6 +34,8 @@ const summaryFields = [
 const makeColumns = list => list.map(([key,label,type,width])=>({key,label,type:type==='text'?'text':'number',width:width||118,
   reportKey:key==='name',value:row=>row[key]}))
 
+const gapFields=[fields[0],fields[1],...weatherFields,['station','Primary station','text',138]]
+const gapColumns=makeColumns(gapFields)
 const columns=makeColumns(fields)
 const summaryColumns=makeColumns(summaryFields)
 
@@ -62,7 +68,11 @@ function ImpactResults({data,initialSite,initialTab}) {
   const qualifying=events.filter(r=>r.qualifies)
   const rows=only ? qualifying : tab==='All days' ? visible : events
   const missing=events.filter(r=>!r.pending && r.loss==null).length
-  const incomplete=visible.filter(r=>!r.complete).length
+  const gaps=visible.filter(r=>!r.complete)
+  const incomplete=gaps.length
+  const expected=sum(visible,'expectedHours')
+  const covered=sum(visible,'coveredHours')
+  const backup=sum(visible,'backupHours')
   const overlap=events.filter(r=>r.cause==='Both').length
   const loss=events.length ? sum(events.filter(r=>r.loss!=null),'loss') :
     visible.length && (tab==='Downtime'||!incomplete) ? 0 : null
@@ -114,15 +124,22 @@ function ImpactResults({data,initialSite,initialTab}) {
     </div>
     <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
-    {(incomplete>0 || missing>0) && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-      Estimates may be partial. {incomplete} location-days have incomplete weather. {missing} event days lack sales or a usable baseline. Check All days for coverage.
-    </p>}
+    {expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup} used a backup station</p>}
+    {incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+      <summary className="cursor-pointer font-semibold">Weather gaps · {incomplete} {incomplete===1?'location-day has':'location-days have'} incomplete weather. Estimates may be partial. <span className="underline">View locations and dates</span></summary>
+      <p className="my-2">Missing hours show local start times across all selected days, including days without a confirmed event.</p>
+      <InteractiveReportTable id="impact-weather-gaps" label="Weather gaps" columns={gapColumns} rows={gaps}
+        defaultSort={{col:'date',dir:'asc'}}
+        renderRow={row=><tr key={row.id+row.date}>{gapFields.map(([key,,type])=>
+          <td key={key} data-report-key={key==='name'||undefined} className="p-2 tabular-nums">{format(row[key],type)}</td>)}</tr>} />
+    </details>}
+    {missing>0 && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Estimates may be partial. {missing} event days lack sales or a usable baseline.</p>}
     <details className={panel+' space-y-2 text-sm'}>
       <summary className="cursor-pointer font-semibold">How estimates work</summary>
       <p>For each location, compare retail sales with the same weekday over the prior eight weeks. Exclude missing sales and days with operating downtime. Use at least four days with complete, unaffected weather when possible. Mixed weather means fewer than four clean days were available, so all comparable non-downtime days were used. Fewer than four comparisons or a nonpositive average leaves the estimate blank.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
-      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. An hourly report with more than 0.01 inch of precipitation, a thunderstorm or overcast skies flags the day. Counts reflect observed hour slots. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
+      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. An hourly report with more than 0.01 inch of precipitation, a thunderstorm or overcast skies flags the day. Counts reflect observed hour slots. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
     </details>
     {!rows.length ? <p className={panel}>{visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
       <div className={panel+' min-w-0'}>
@@ -155,7 +172,8 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
       if (controller.signal.aborted) return
       const through=sites.flatMap(s=>Object.entries(s.sales||{}).filter(([,v])=>v[0]!=null || v[2]!=null)
         .map(([date])=>date)).sort().at(-1)
-      const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code])))
+      const now=Date.now()
+      const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code]),now,observations.get(backupStations[stations[s.code]])))
         .map(r=>({...r,pending:!through||r.date>through,
           status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
           coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',

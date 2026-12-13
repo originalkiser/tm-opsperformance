@@ -30,3 +30,12 @@ test('combined result counts a shared day once, leaves signup gap separate and p
   assert.match(view('Combined'),/\$210\.00/)
   assert.match(view('Combined'),/Operating hours down<\/h3><p[^>]*>6</)
 })
+
+test('gap details include local hours for non-event days and respect site selection',()=>{
+  const row={name:'First',id:'a',date:'2026-12-07',complete:false,expectedHours:10,coveredHours:9,
+    backupHours:2,missingHours:'12:00',coveragePct:90,station:'GWO',backupStation:'RNV'}
+  const data={sites:[],rows:[row,{...row,id:'b',name:'Second'}]}
+  const html=renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab:'Combined',initialSite:'a'}))
+  for(const text of ['90.0%','2 used a backup station','<summary','First','12:00','2026-12-07','RNV']) assert.ok(html.includes(text))
+  assert.ok(!html.includes('Second'))
+})
