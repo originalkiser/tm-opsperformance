@@ -582,6 +582,7 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
     const map = {}
 
     filtered.forEach(r => {
+      if (r.status === 'cancelled') return
       let key
       if (groupBy === 'day')      key = r.started_at?.slice(0, 10)
       if (groupBy === 'location') key = locMap[r.location_id] || r.location_id
@@ -590,7 +591,7 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
       if (!key) return
       if (!map[key]) map[key] = { label: groupBy === 'day' ? new Date(key + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : key, count: 0, durationMs: 0 }
       map[key].count++
-      if (r.ended_at && r.started_at) map[key].durationMs += durationMsFor(r)
+      if (r.status === 'resolved' && r.ended_at && r.started_at) map[key].durationMs += durationMsFor(r)
     })
 
     return Object.entries(map)
