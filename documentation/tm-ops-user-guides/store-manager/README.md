@@ -157,6 +157,16 @@ Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking 
 
 Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.
 
+## Revenue Impact
+
+Open **Reports → Revenue Impact** or choose **Revenue Impact** in Maintenance to start with the selected location and week. This report is for admins, assigned area managers and authorized facilities personnel. Ordinary store accounts do not have access.
+
+Choose up to 93 days. **Downtime** and **Weather** show affected dates. **Combined** counts each site and day once, including days with both events. Select a site name for **Daily detail** or use **All days** to see gaps. Use **Qualifying only** to narrow the table and **Export CSV** to download its values. **Refresh impact** reloads the source data.
+
+TM Ops compares completed Official DVT retail sales with the prior eight matching weekdays. It excludes downtime and missing sales, preferring four or more days with complete, unaffected weather. Mixed weather includes all usable non-downtime comparisons when fewer than four clean days exist. With fewer than four usable dates, the estimate is unavailable. At a drop of 5% or more, the full retail shortfall is shown. A measured smaller drop shows $0. Potential revenue adds the retail shortfall once. New membership revenue and volume gaps are separate estimates.
+
+Iowa Environmental Mesonet station reports flag more than 0.01 inch of hourly precipitation, thunderstorms or overcast skies during local operating hours. Weather near the wash may differ. The current operating schedule applies to historical dates. Down hours merge overlapping intervals. Estimates do not establish causation or change official sales, downtime or bonus records.
+
 ## Maintenance and Weekly PM
 
 When service routing is enabled, complete the normal Weekly PM answer and check **Request Service/Repair** beside any item that needs attention. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per selected, visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.

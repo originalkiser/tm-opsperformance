@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { shiftDate } from '../src/utils/budgetRevenue.js'
+import { impactRows, parseObservations } from '../src/utils/revenueImpact.js'
+
+const start='2026-12-07'
+const range={start,end:start}
+const now=Date.parse('2026-12-10T12:00Z')
+const outage=['2026-12-07T15:00:00Z','2026-12-07T17:00:00Z']
+const fixture=(retail=95,n=8)=>{
+  const sales={[start]:[retail,17,230,18,2]}
+  for(let i=1;i<=n;i++) sales[shiftDate(start,-7*i)]=['100','20','250','20','3']
+  return {id:'a',code:'1518',timezone:'America/Chicago',sales,events:[outage]}
+}
+const day=(site,obs=[])=>impactRows(site,range,obs,now)[0]
+test('5% is inclusive, full gap below baseline, preserves measured zeros and missing revenue',()=>{
+  const d=day(fixture())
+  assert.equal(d.loss,5)
+  assert.equal(d.saleGap,1)
+  assert.equal(d.washGap,2)
+  assert.equal(d.clubGap,3)
+  assert.equal(day(fixture(95.01)).loss,0)
+  assert.equal(day(fixture(0)).loss,100)
+  assert.equal(day(fixture(null)).loss,null)
+  assert.equal(day(fixture(50,3)).loss,null)
+  assert.equal(day(fixture(120)).minutes,120)
+  assert.deepEqual(impactRows(fixture(),range,[],Date.parse(start+'T18:00Z')),[])
+})
+test('overlapping and overnight outages merge within local opening hours, including Sunday',()=>{
+  const f=fixture()
+  f.events.push(['2026-12-07T16:00Z','2026-12-07T18:00Z'],['2026-12-06T23:00Z','2026-12-07T14:00Z'])
+  const rows=impactRows(f,{start:'2026-12-06',end:start},[],now)
+  assert.deepEqual(rows.map(r=>r.minutes),[60,240])
+  f.events=[['2026-12-07T03:00Z','2026-12-07T10:00Z']]
+  assert.equal(day(f).minutes,0)
+})
+test('weather is site-local, counts unique reported hours and combines events only once',()=>{
+  const obs=parseObservations('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\nGWO,2026-12-07 08:53,1.1,OVC,M,M,TSRA\nGWO,2026-12-07 14:53,0.01,CLR,M,M,M\nGWO,2026-12-07 15:53,0.02,BKN,OVC,M,TSRA').get('GWO')
+  const f=fixture()
+  const d=day(f,[...obs,...obs])
+  assert.deepEqual([d.rain,d.storm,d.cloud,d.loss,d.cause],[1,1,1,5,'Both'])
+  f.events=[]
+  assert.equal(day(f,obs).cause,'Weather')
+  assert.equal(day(f,obs.slice(0,2)).loss,null)
+  assert.equal(day(f,obs.slice(0,2)).weather,null)
+  assert.throws(()=>parseObservations('server unavailable'))
+})
+test('uses four clean comparisons and excludes a prior downtime day',()=>{
+  const f=fixture(), obs=[]
+  for(let i=1;i<=5;i++){
+    const date=shiftDate(start,-7*i)
+    for(let h=13;h<=25;h++) obs.push({time:Date.parse(date+'T00:00Z')+h*3600000,known:true})
+  }
+  f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
+  f.sales['2026-11-30'][0]=12000
+  const d=day(f,obs)
+  assert.equal(d.sample,4)
+  assert.equal(d.expected,100)
+  assert.equal(d.fallback,false)
+})
