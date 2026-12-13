@@ -23,6 +23,7 @@ test('combined result counts a shared day once, leaves signup gap separate and p
   const view=initialTab=>renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab}))
   assert.match(view('Combined'),/\$210\.00/)
   assert.match(view('Combined'),/1 of 2 event days/)
+  assert.match(view('Weather'),/Prior 4 matching weekdays/)
   assert.ok(view('Combined').includes('$17.00 · 2 location-days'))
   assert.ok(view('Combined').includes('$7.00 · 1 location-day'))
   assert.ok(view('Weather').includes('$10.00 · 1 location-day'))

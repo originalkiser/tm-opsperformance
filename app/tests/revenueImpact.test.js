@@ -55,18 +55,39 @@ test('weather is site-local, counts unique reported hours and combines events on
   assert.equal(day(f,obs.slice(0,2)).weather,null)
   assert.throws(()=>parseObservations('server unavailable'))
 })
-test('uses four clean comparisons and excludes a prior downtime day',()=>{
-  const f=fixture(), obs=[]
-  for(let i=1;i<=5;i++){
+test('the last four matching weekdays include bad weather and ignore older high sales',()=>{
+  const f=fixture(80)
+  const obs=[]
+  for(let i=1;i<=8;i++){
     const date=shiftDate(start,-7*i)
-    for(let h=13;h<=25;h++) obs.push({time:Date.parse(date+'T00:00Z')+h*3600000,known:true})
+    f.sales[date][0]=i>4 ? 1000 : i===1 ? 40 : 100
+    for(let h=13;h<=25;h++) obs.push({time:Date.parse(date+'T00:00Z')+h*3600000,known:true,wet:i===1,cloud:i===2})
   }
-  f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
-  f.sales['2026-11-30'][0]=12000
   const d=day(f,obs)
-  assert.equal(d.sample,4)
-  assert.equal(d.expected,100)
-  assert.equal(d.fallback,false)
+  assert.deepEqual([d.sample,d.expected,d.loss,d.qualifies],[4,85,0,false])
+  assert.equal(day(f).expected,85)
+  f.sales['2026-11-30'][0]=0
+  assert.equal(day(f).expected,75)
+})
+
+test('prior downtime or missing sales leave the estimate unscored even with older history',()=>{
+  for(const reason of ['downtime','missing']){
+    const f=fixture(50)
+    if(reason==='downtime') f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
+    else delete f.sales['2026-11-30']
+    const d=day(f)
+    assert.deepEqual([d.sample,d.expected,d.loss,d.qualifies,d.minutes,d.status],[3,null,null,false,120,'Need 4 days'])
+  }
+})
+
+test('each report date rolls forward independently across a year boundary',()=>{
+  const f=fixture()
+  f.events=[]
+  const dates=['2026-12-11','2026-12-18','2026-12-25','2027-01-01','2027-01-08','2027-01-15']
+  dates.forEach((date,i)=>{ f.sales[date]=[100+i*10] })
+  const rows=impactRows(f,{start:dates[4],end:dates[5]},[],Date.parse('2027-01-17'))
+  assert.equal(rows[0].expected,115)
+  assert.equal(rows.at(-1).expected,125)
 })
 
 test('backup fills only missing measurements, preserves primary events and counts each hour once',()=>{

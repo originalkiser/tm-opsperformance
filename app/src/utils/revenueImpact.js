@@ -13,6 +13,7 @@ export const backupStations = {
   RNV:'GLH', BPT:'BMT', BMT:'BPT', LFT:'ARA', ESF:'AEX', PIE:'TPA', PMU:'UOX', CGI:'SIK',
 }
 export const cutoff = 10
+const comparisonWeeks = 4
 const number = v => v != null && String(v).trim() && Number.isFinite(+v) ? +v : null
 const round = n => Math.round(n * 100) / 100
 const minute = s => Number(s.slice(0,2))*60 + Number(s.slice(3,5))
@@ -87,7 +88,7 @@ async function fetchStations(ids, range, signal) {
   for (const station of ids) params.append('station',station)
   if (!params.has('station')) return new Map()
   for (const key of ['p01i','skyc1','skyc2','skyc3','wxcodes']) params.append('data',key)
-  params.set('sts',shiftDate(range.start,-56)+'T00:00Z')
+  params.set('sts',range.start+'T00:00Z')
   params.set('ets',shiftDate(range.end,2)+'T00:00Z')
   params.set('tz','Etc/UTC')
   params.set('format','onlycomma')
@@ -169,16 +170,15 @@ function calendar(site, observations, now, backup) {
 export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) {
   const cal = calendar(site,observations,now,backup)
   const days = new Map(), rows = []
-  for (let date=shiftDate(range.start,-56); date<=range.end && date<cal.today; date=shiftDate(date,1)) {
+  for (let date=shiftDate(range.start,-7*comparisonWeeks); date<=range.end && date<cal.today; date=shiftDate(date,1)) {
     const day = cal.day(date)
     days.set(date,day)
     if (date<range.start) continue
-    const eligible = Array.from({length:8},(_,i)=>days.get(shiftDate(date,-7*(i+1))))
+    // Fixed local weekdays. Never replace an excluded date with a more distant week.
+    const baseline = Array.from({length:comparisonWeeks},(_,i)=>days.get(shiftDate(date,-7*(i+1))))
       .filter(d=>d.retail!=null && !d.minutes)
-    const clean = eligible.filter(d=>d.weather===false)
-    const baseline = clean.length>=4 ? clean : eligible
-    const average = key => baseline.length>=4 && baseline.every(d=>d[key]!=null)
-      ? baseline.reduce((sum,d)=>sum+d[key],0)/baseline.length : null
+    const average = key => baseline.length===comparisonWeeks && baseline.every(d=>d[key]!=null)
+      ? baseline.reduce((sum,d)=>sum+d[key],0)/comparisonWeeks : null
     const expected = average('retail')
     const drop = expected>0 && day.retail!=null ? 100*(expected-day.retail)/expected : null
     const event = day.minutes>0 || day.weather===true
@@ -190,7 +190,7 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) 
     }
     rows.push({ ...day, id:site.id, name:site.name, market:site.market, station:stations[site.code],
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
-      event, qualifies, expected, drop, sample:baseline.length, fallback:clean.length<4,
+      event, qualifies, expected, drop, sample:baseline.length, basis:baseline.length===comparisonWeeks ? 'Same day · 4 weeks' : baseline.length+' of 4 available',
       status:day.retail==null ? 'Sales missing' : expected==null ? 'Need 4 days' : expected<=0 ? 'No baseline' :
         !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below '+cutoff+'%',
       // Isolate the effect of raising the cutoff without changing the baseline.
