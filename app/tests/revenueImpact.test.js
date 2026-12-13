@@ -7,19 +7,29 @@ const start='2026-12-07'
 const range={start,end:start}
 const now=Date.parse('2026-12-10T12:00Z')
 const outage=['2026-12-07T15:00:00Z','2026-12-07T17:00:00Z']
-const fixture=(retail=95,n=8)=>{
+const fixture=(retail=90,n=8)=>{
   const sales={[start]:[retail,17,230,18,2]}
   for(let i=1;i<=n;i++) sales[shiftDate(start,-7*i)]=['100','20','250','20','3']
   return {id:'a',code:'1518',timezone:'America/Chicago',sales,events:[outage]}
 }
 const day=(site,obs=[])=>impactRows(site,range,obs,now)[0]
-test('5% is inclusive, full gap below baseline, preserves measured zeros and missing revenue',()=>{
+test('10% is inclusive, full gap below baseline, preserves measured zeros and missing revenue',()=>{
   const d=day(fixture())
-  assert.equal(d.loss,5)
+  assert.equal(d.loss,10)
   assert.equal(d.saleGap,1)
   assert.equal(d.washGap,2)
   assert.equal(d.clubGap,3)
-  assert.equal(day(fixture(95.01)).loss,0)
+  assert.equal(d.excludedByCutoff,null)
+  for(const [retail,excluded] of [[90.01,9.99],[95,5],[95.01,null]]) {
+    const row=day(fixture(retail))
+    assert.deepEqual([row.loss,row.clubGap,row.saleGap,row.washGap,row.excludedByCutoff,row.status,row.minutes],
+      [0,0,0,0,excluded,'Below 10%',120])
+  }
+  const weatherOnly={...fixture(95),events:[]}
+  const rain=[{time:Date.parse(start+'T15:00Z'),wet:true,known:true}]
+  assert.equal(day(weatherOnly,rain).excludedByCutoff,5)
+  assert.equal(day(weatherOnly,[]).excludedByCutoff,null)
+  assert.equal(day(fixture(95),rain).excludedByCutoff,5)
   assert.equal(day(fixture(0)).loss,100)
   assert.equal(day(fixture(null)).loss,null)
   assert.equal(day(fixture(50,3)).loss,null)
@@ -38,7 +48,7 @@ test('weather is site-local, counts unique reported hours and combines events on
   const obs=parseObservations('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\nGWO,2026-12-07 08:53,1.1,OVC,M,M,TSRA\nGWO,2026-12-07 14:53,0.01,CLR,M,M,M\nGWO,2026-12-07 15:53,0.02,BKN,OVC,M,TSRA').get('GWO')
   const f=fixture()
   const d=day(f,[...obs,...obs])
-  assert.deepEqual([d.rain,d.storm,d.cloud,d.loss,d.cause],[1,1,1,5,'Both'])
+  assert.deepEqual([d.rain,d.storm,d.cloud,d.loss,d.cause],[1,1,1,10,'Both'])
   f.events=[]
   assert.equal(day(f,obs).cause,'Weather')
   assert.equal(day(f,obs.slice(0,2)).loss,null)
