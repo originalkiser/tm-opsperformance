@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { DarkModeContext } from './contexts/DarkModeContext'
 import { useDarkMode } from './hooks/useDarkMode'
 import Login from './pages/Login'
+import Maintenance from './pages/Maintenance'
 import Dashboard from './pages/Dashboard'
 import Admin from './pages/Admin'
 import Employees from './pages/Employees'
@@ -131,6 +132,7 @@ function AccountApp() {
             <Route path="/admin/area-manager-compliance" element={<ProtectedRoute><ManagerRoute><AreaManagerCompliancePage administration /></ManagerRoute></ProtectedRoute>} />
             <Route path="/reports/compliance/area-manager" element={<ProtectedRoute><AreaManagerCompliancePage report /></ProtectedRoute>} />
             <Route path="/am-entry/leadership/compliance" element={<ProtectedRoute><AreaManagerCompliancePage /></ProtectedRoute>} />
+            <Route path="/maintenance" element={<ProtectedRoute><Maintenance /></ProtectedRoute>} />
             <Route path="/am-entry/leadership" element={<ProtectedRoute><LeadershipWorkspace /></ProtectedRoute>} />
             <Route path="/pos-performance" element={<ProtectedRoute><Navigate to="/reports" replace state={{ report: 'sites' }} /></ProtectedRoute>} />
             <Route path="/pos-import-center" element={<ProtectedRoute><ManagerRoute><ImportCenter /></ManagerRoute></ProtectedRoute>} />

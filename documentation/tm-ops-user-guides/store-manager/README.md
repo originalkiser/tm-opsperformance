@@ -154,3 +154,15 @@ Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking 
 ## App updates
 
 Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.
+
+## Maintenance and Weekly PM
+
+When service routing is enabled, complete the normal Weekly PM answer and check **Request Service/Repair** beside any item that needs attention. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per selected, visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
+
+After activation, designated facilities users and Super Admins can open **Maintenance** across locations. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
+
+- **To do** includes open work from prior weeks. Choose **Edit repair**, record parts and work notes, update the status and choose **Save repair**. A correction that removes a request flags it for review. Check the work before marking it Completed.
+- **Parts needed** shows open repairs with parts entered or waiting for parts. Clear the parts field and change the status when parts arrive.
+- **Downtime** includes ongoing incidents and the selected week's history. Use **Create repair** to start a job from an incident, or **New repair** for other work.
+- **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
+- **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.

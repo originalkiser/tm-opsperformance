@@ -1,9 +1,9 @@
 {
-  "version": "1.13",
-  "applicationRelease": "Market meeting tables",
+  "version": "1.14",
+  "applicationRelease": "Maintenance and Weekly PM",
   "applicationCommit": null,
   "whatsNew": [
-    "Monday Market Recap and Friday Weekend Push tables expand with the window. Choose 7 target KPIs for a quick view or choose your own columns and filters.",
-    "Zoom, resize and sort each period independently. Color guide explains the targets. Bordered subtotals always cover the full market."
+    "Where enabled, select Request Service/Repair on Weekly PM items to send them to Maintenance upon submission.",
+    "Authorized facilities users can review downtime, manage parts and repairs, and read submitted Weekly PM responses across locations."
   ]
 }
