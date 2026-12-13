@@ -16,7 +16,8 @@ test('maintenance filters sites, carries open jobs, and separates PM, parts and 
     sites:[{id:'a',name:'First'},{id:'b',name:'Second'}],
     jobs:[{id:'1',location_id:'a',status:'Open',parts:'',description:'Pump'},
       {id:'2',location_id:'b',status:'Waiting for parts',parts:'Seal',description:'Air'}],
-    downtime:[{id:'d',location_id:'b',reason:'Service'}],
+    downtime:[{id:'closed',location_id:'b',reason:'Resolved',ended_at:'2026-12-08'},
+      {id:'d',location_id:'b',reason:'Service'}],
     pm:[{location_id:'a',status:'submitted',submitted_at:'2026-12-09',items:[{text:'Sample',answer:'Yes'}]}],
   }
   const h=locationHelpHarness('pages/Maintenance',{localChecklistDate,weeklyPeriodStart,
@@ -29,9 +30,18 @@ test('maintenance filters sites, carries open jobs, and separates PM, parts and 
   assert.equal(articles(),1)
   tab('Weekly PM')
   assert.equal(h.all(n=>n.type==='details').length,2)
+  const shortcut = () => h.find(n=>n.type==='button' && n.props.children[0]==='View downtime')
+  const count = () => shortcut().props.children[1].props.children[0]
+  assert.equal(count(),1)
+  shortcut().props.onClick()
+  assert.equal(articles(),2)
+  assert.equal(h.find(n=>n.type==='h2').props.children.join(''),'Second · Service')
   tab('Downtime')
-  assert.equal(articles(),1)
+  assert.equal(articles(),2)
   h.find(n=>n.type==='select').props.onChange({target:{value:'a'}})
+  assert.equal(articles(),0)
+  assert.equal(count(),0)
+  shortcut().props.onClick()
   assert.equal(articles(),0)
   tab('To do')
   assert.equal(articles(),1)

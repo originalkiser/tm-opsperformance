@@ -165,6 +165,6 @@ After activation, designated facilities users and Super Admins can open **Mainte
 
 - **To do** includes open work from prior weeks. Choose **Edit repair**, record parts and work notes, update the status and choose **Save repair**. A correction that removes a request flags it for review. Check the work before marking it Completed.
 - **Parts needed** shows open repairs with parts entered or waiting for parts. Clear the parts field and change the status when parts arrive.
-- **Downtime** includes ongoing incidents and the selected week's history. Use **Create repair** to start a job from an incident, or **New repair** for other work.
+- **View downtime** at the top of Maintenance shows the ongoing count for the selected location or all locations. It opens **Downtime** with ongoing incidents first, followed by resolved incidents for the selected week. Use **Create repair** to start a job from an incident, or **New repair** for other work.
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
