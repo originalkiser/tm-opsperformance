@@ -606,7 +606,7 @@
 "View compliance report","Leadership Workspace / Area Manager Compliance (assigned account or active Admin)"
 "View corrective action details","Reports / Compliance / Area Manager Compliance (expand corrective actions for the selected status)"
 "View details","Reports · Site Entry / Daily Entry"
-"View downtime","Maintenance / ongoing count and selected week history for facilities users and Super Admins"
+"View downtime","Maintenance / active count and selected week resolved history for facilities users and Super Admins"
 "View record","AM Entry / Leadership Workspace / History"
 "View signature","Area Manager Compliance / Submission history and audit trail (signed submission)"
 "View submission history","Site Entry / Checklists and audits"
