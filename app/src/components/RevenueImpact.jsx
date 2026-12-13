@@ -56,15 +56,17 @@ function ImpactResults({data,initialSite,initialTab}) {
   const [only,setOnly]=useState(false)
   const markets=[...new Set(data.sites.map(s=>s.market).filter(Boolean))].sort()
   const visible=data.rows.filter(r=>(!site||r.id===site)&&(!market||r.market===market))
+  const published=visible.filter(r=>!r.pending)
+  const pending=visible.length-published.length
   const events=visible.filter(r=>tab==='Downtime'?r.minutes>0:tab==='Weather'?r.weather:r.event)
   const qualifying=events.filter(r=>r.qualifies)
   const rows=only ? qualifying : tab==='All days' ? visible : events
-  const missing=events.filter(r=>r.loss==null).length
+  const missing=events.filter(r=>!r.pending && r.loss==null).length
   const incomplete=visible.filter(r=>!r.complete).length
   const overlap=events.filter(r=>r.cause==='Both').length
   const loss=events.length ? sum(events.filter(r=>r.loss!=null),'loss') :
     visible.length && (tab==='Downtime'||!incomplete) ? 0 : null
-  const actual=sum(visible,'total'), goal=sum(visible,'plan')
+  const actual=sum(published,'total'), goal=sum(published,'plan')
   const potential=actual!=null && loss!=null && !missing ? actual+loss : null
   const cards=[
     ['Est. retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
@@ -77,7 +79,7 @@ function ImpactResults({data,initialSite,initialTab}) {
   const displayRows=grouped ? data.sites.flatMap(s=>{
     const selected=rows.filter(r=>r.id===s.id)
     if (!selected.length) return []
-    const period=visible.filter(r=>r.id===s.id)
+    const period=published.filter(r=>r.id===s.id)
     const scored=selected.filter(r=>r.loss!=null)
     return [{id:s.id,name:s.name,days:selected.length,qualifying:selected.filter(r=>r.qualifies).length,
       missing:selected.length-scored.length,overlap:selected.filter(r=>r.cause==='Both').length,
@@ -110,7 +112,8 @@ function ImpactResults({data,initialSite,initialTab}) {
         <p className="text-xs">{detail}</p>
       </section>)}
     </div>
-    <p className="text-sm">Official DVT {data.source || 'unavailable'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
     {(incomplete>0 || missing>0) && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
       Estimates may be partial. {incomplete} location-days have incomplete weather. {missing} event days lack sales or a usable baseline. Check All days for coverage.
     </p>}
@@ -150,11 +153,14 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
         observations=await loadObservations(sites,{start,end},AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]))
       } catch { /* Preserve available downtime and flag missing weather. */ }
       if (controller.signal.aborted) return
+      const through=sites.flatMap(s=>Object.entries(s.sales||{}).filter(([,v])=>v[0]!=null || v[2]!=null)
+        .map(([date])=>date)).sort().at(-1)
       const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code])))
-        .map(r=>({...r,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
+        .map(r=>({...r,pending:!through||r.date>through,
+          status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,basis:r.fallback?'Mixed weather':'Clean days',
           coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
           rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
-      setResult({key,sites,rows,source:sites[0].source})
+      setResult({key,sites,rows,through})
     }
     load().catch(()=>{if(!controller.signal.aborted) setResult({key,error:'Revenue Impact could not load. Check access and refresh.'})})
     return ()=>controller.abort()

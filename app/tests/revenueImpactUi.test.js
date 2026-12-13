@@ -25,4 +25,8 @@ test('combined result counts a shared day once, leaves signup gap separate and p
   assert.match(view('Downtime'),/Operating hours down<\/h3><p[^>]*>4</)
   assert.match(view('Weather'),/1 of 1 event days/)
   assert.match(view('All days'),/2026-12-01/)
+  data.rows.push({...common,cause:'Downtime',date:'2026-12-03',total:null,plan:999,pending:true,loss:null})
+  assert.match(view('Combined'),/awaiting sales/)
+  assert.match(view('Combined'),/\$210\.00/)
+  assert.match(view('Combined'),/Operating hours down<\/h3><p[^>]*>6</)
 })
