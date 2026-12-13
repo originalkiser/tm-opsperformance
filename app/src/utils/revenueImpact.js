@@ -18,22 +18,31 @@ const number = v => v != null && String(v).trim() && Number.isFinite(+v) ? +v : 
 const round = n => Math.round(n * 100) / 100
 const minute = s => Number(s.slice(0,2))*60 + Number(s.slice(3,5))
 
+// METAR sky layers are cumulative. Use the lower bound in eighths for each category.
+// https://www.weather.gov/lzk/metar.htm
+const skyEighths = new Map(Object.entries({CLR:0, SKC:0, FEW:1, SCT:3, BKN:5, OVC:8}))
+
 export function parseObservations(csv) {
   const [header, ...lines] = csv.trim().split(/\r?\n/)
-  if (header !== 'station,valid,p01i,skyc1,skyc2,skyc3,wxcodes') throw Error('Weather archive unavailable')
+  if (!/^station,valid,p01i,skyc1,skyc2,skyc3(,skyc4)?,wxcodes$/.test(header)) throw Error('Weather archive unavailable')
+  const width=header.split(',').length
   const byStation = new Map()
   for (const line of lines) {
-    const [station,stamp,rain,a,b,c,codes] = line.split(',')
+    const cells=line.split(',')
+    if (cells.length!==width) continue
+    const [station,stamp,rain] = cells
+    const codes=cells.at(-1)
     const time = Date.parse(stamp?.replace(' ','T') + ':00Z')
     if (!Number.isFinite(time) || codes == null) continue
     if (!byStation.has(station)) byStation.set(station, [])
     const inches = number(rain)
     const hasRain = rain === 'T' || (inches != null && inches >= 0)
-    const hasSky = !!a && a !== 'M'
+    const eighths = Math.max(...cells.slice(3,-1).map(code=>skyEighths.get(code) ?? -1))
+    const hasSky = eighths>=0
     const wet = inches > 0.01
     const storm = /TS|TORNADO|\+FC/.test(codes)
-    const cloud = [a,b,c].includes('OVC')
-    byStation.get(station).push({ time, wet, storm, cloud,
+    const skyPct = hasSky ? eighths*12.5 : null
+    byStation.get(station).push({ time, wet, storm, skyPct,
       hasRain, hasSky, known: hasRain && hasSky })
   }
   return byStation
@@ -87,7 +96,7 @@ async function fetchStations(ids, range, signal) {
   const params = new URLSearchParams()
   for (const station of ids) params.append('station',station)
   if (!params.has('station')) return new Map()
-  for (const key of ['p01i','skyc1','skyc2','skyc3','wxcodes']) params.append('data',key)
+  for (const key of ['p01i','skyc1','skyc2','skyc3','skyc4','wxcodes']) params.append('data',key)
   params.set('sts',range.start+'T00:00Z')
   params.set('ets',shiftDate(range.end,2)+'T00:00Z')
   params.set('tz','Etc/UTC')
@@ -138,6 +147,7 @@ function calendar(site, observations, now, backup) {
     }
     const expectedHours = Math.max(0,Math.ceil((close-open)/60))
     let coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
+    let skyMinutes=0, weightedCover=0
     const gaps=[]
     for (let i=0;i<expectedHours;i++) {
       const [main, spare] = slots.get(i) || [[],[]]
@@ -147,7 +157,14 @@ function calendar(site, observations, now, backup) {
       const useSky = !primarySky && spare.some(o=>o.hasSky ?? o.known)
       const filled = useRain || useSky
       if (main.some(o=>o.wet) || (useRain && spare.some(o=>o.wet))) rain++
-      if (main.some(o=>o.cloud) || (useSky && spare.some(o=>o.cloud))) cloud++
+      // One weight per local slot, even with multiple observations or a partial last hour.
+      const sky=(useSky ? spare : main).filter(o=>o.skyPct!=null)
+      if (sky.length) {
+        const duration=Math.min(60,close-open-i*60)
+        skyMinutes+=duration
+        weightedCover+=duration*sky.reduce((sum,o)=>sum+o.skyPct,0)/sky.length
+        if (sky.some(o=>o.skyPct===100)) cloud++
+      }
       if (main.some(o=>o.storm) || (filled && spare.some(o=>o.storm))) storm++
       if ((primaryRain || useRain) && (primarySky || useSky)) {
         coveredHours++
@@ -158,9 +175,10 @@ function calendar(site, observations, now, backup) {
       }
     }
     const complete = expectedHours>0 && coveredHours===expectedHours
-    const weather = rain+storm+cloud>0 ? true : complete ? false : null
+    const cloudPct = skyMinutes>0 && skyMinutes===close-open ? weightedCover/skyMinutes : null
+    const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, weather, complete, coveredHours, expectedHours, backupHours,
+    return { date, minutes, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
       backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
