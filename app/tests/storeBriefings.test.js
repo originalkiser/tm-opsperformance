@@ -33,3 +33,15 @@ test('empty weeks and incomplete recaps leave the store briefing usable', () => 
   assert.doesNotMatch(render([]), /Weekly GM 1:1 recap/)
   assert.match(render([{ id: 'r', body: null }]), /My commitments/)
 })
+
+test('completed Monday and personal GM views expose no meeting edit controls', () => {
+  const html = renderToStaticMarkup(React.createElement(mod.exports.StoreBriefings, {data:{
+    mondays:[{id:'m',market:'North',body:{priorities:'Team priority',private:'Hidden notes'}}],
+    briefings:[],recaps:[{id:'r',body:{summary:'Weekly summary'}}],actions:[],
+  }}))
+  assert.match(html,/Team priority/)
+  assert.match(html,/My weekly GM 1:1/)
+  assert.match(html,/Weekly summary/)
+  assert.equal(html.match(/View only/g).length,2)
+  assert.doesNotMatch(html,/Hidden notes|<button|<textarea|<input/)
+})

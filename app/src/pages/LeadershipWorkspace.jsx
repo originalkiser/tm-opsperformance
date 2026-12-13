@@ -72,6 +72,30 @@ function Accountability({ data, week, today, complete, busy }) {
 
 function StoreBriefings({ data, today, busy, action, preview }) {
   return <div className="space-y-4">
+    {!preview && <section className={panel + ' space-y-3'}>
+      <h2 className="text-lg font-bold">Monday Market Recap</h2>
+      {!data.mondays?.length && <p className="text-sm">No completed market recap for this week.</p>}
+      {data.mondays?.map(meeting => <details key={meeting.id} className="space-y-3 border-t pt-3">
+        <summary className="cursor-pointer font-semibold">{meeting.market} · {meeting.meeting_date} · View only</summary>
+        {sharedFields.monday.filter(([key]) => meeting.body?.[key]).map(([key, label]) => <div key={key}>
+          <h3 className="font-semibold">{label}</h3>
+          <p className="whitespace-pre-wrap break-words text-sm">{meeting.body[key]}</p>
+        </div>)}
+        <SnapshotView snapshot={meeting.snapshot || {}} />
+      </details>)}
+    </section>}
+    {!preview && <section className={panel + ' space-y-3'}>
+      <h2 className="text-lg font-bold">My weekly GM 1:1</h2>
+      {!data.recaps.length && <p className="text-sm">No completed 1:1 for you this week.</p>}
+      {data.recaps.map(recap => <details key={recap.id} className="space-y-3 border-t pt-3">
+        <summary className="cursor-pointer font-semibold">{recap.meeting_date} · View only</summary>
+        {sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
+          <h3 className="font-semibold">{name}</h3>
+          <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
+        </div>)}
+        {recap.snapshot && <SnapshotView snapshot={recap.snapshot} />}
+      </details>)}
+    </section>}
     <section className={panel + ' space-y-3'}>
       <h2 className="text-lg font-bold">Friday Weekend Push</h2>
       {preview ? <p className="text-sm">GM acknowledgments and assigned actions are available to the signed-in store account.</p> :
@@ -95,19 +119,10 @@ function StoreBriefings({ data, today, busy, action, preview }) {
           <WeekendForecast forecast={briefing.snapshot.weekendForecast} historical />
           <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
         </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
-        {briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
+        {briefing.recipient === false ? <p className="text-sm">View only</p> : briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
           <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', briefing.id)}>Acknowledge briefing</button>}
       </article>)}
     </section>
-    {!!data.recaps.length && <section className={panel + ' space-y-2'}><h2 className="font-bold">Weekly GM 1:1 recap</h2>
-      {data.recaps.map(recap => <article key={recap.id} className="space-y-2">
-        <h3 className="text-sm font-semibold">{recap.meeting_date}</h3>
-        {sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
-          <h4 className="text-sm font-semibold">{name}</h4>
-          <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
-        </div>)}
-      </article>)}
-    </section>}
     <section className={panel}><h2 className="font-bold">My commitments</h2>
       {!data.actions.length && <p className="text-sm">No commitments to display.</p>}
       <ActionsList actions={data.actions} people={[]} today={today} busy={busy} complete={id => action('leadership_complete_action', id)} />
@@ -115,9 +130,14 @@ function StoreBriefings({ data, today, busy, action, preview }) {
   </div>
 }
 
-const empty = { sites: [], markets: [], people: [], entries: [], actions: [], assignments: [], briefings: [], recaps: [] }
+const empty = { sites: [], markets: [], people: [], entries: [], actions: [], assignments: [], mondays: [], briefings: [], recaps: [] }
 
 export default function LeadershipWorkspace() {
+  const { profile, managerPreview } = useAuth()
+  return <Workspace key={JSON.stringify([profile?.id, profile?.role, profile?.location_id, managerPreview])} />
+}
+
+function Workspace() {
   const { profile, locations, managerPreview } = useAuth()
   const compliance = useComplianceAccess()
   const admin = profile?.role === 'admin' && !managerPreview

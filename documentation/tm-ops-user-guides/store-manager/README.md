@@ -21,7 +21,7 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 ## Leadership Briefings
 
-Open **Site Entry → Leadership Briefings**. Choose **Week containing**, read the Friday briefing and use **Acknowledge briefing** after reviewing it. Published briefings appear for eligible assigned GMs. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
+Open **Site Entry → Leadership Briefings**. Choose **Week containing** and expand a dated **Monday Market Recap** or **My weekly GM 1:1**. Market meetings include completed Monday recaps and published Friday briefings for your current market when your location was included. Only your own completed 1:1 at your assigned site appears, with its shared summary, support commitments and saved performance and compliance figures. Drafts and private coaching notes are hidden. Meeting content is view only. Original Friday recipients can still use **Acknowledge briefing**. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
 In newer Friday briefings, the performance snapshot covers Sunday through scheduled Friday. Partial and provisional figures are labeled. Expand your location for the daily and weekly completion details saved with the briefing.
 
@@ -135,13 +135,13 @@ Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountabil
 
 ### Market performance tables
 
-In an assigned Friday Weekend Push briefing, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
+In Monday Market Recap or Friday Weekend Push, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
 
 **Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
 
 ### Friday Weekend Push briefing
 
-Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Acknowledge the briefing using the existing control.
+Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Use Acknowledge briefing if assigned.
 
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
