@@ -184,12 +184,12 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
             onClick={() => save(current.current.filter(item => item.id !== block.id))}>Remove {block.kind}</button>
         </div>
       </div>)}
-      <button type="button" className={button} disabled={busy || uploading || totalBlocks.length >= 32} onClick={addText}>Add text</button>
       <label className="block rounded-lg border border-dashed p-3 text-sm">
-        Add images. Paste a screenshot into a text block with Command+V, or drop images after the desired block.
+        Add images. Paste a screenshot into a text block with Ctrl+V or Command+V, or drop images after the desired block.
         <input className="mt-2 block max-w-full" type="file" accept={imageAccept} multiple disabled={busy || uploading}
           onChange={event => { const files = Array.from(event.target.files); event.target.value = ''; void upload(files, selected.current) }} />
       </label>
+      <button type="button" className={button} disabled={busy || uploading || totalBlocks.length >= 32} onClick={addText}>Add text</button>
       {uploading && <p role="status">Uploading images…</p>}
       {error && <p role="alert">{error}</p>}
     </div>

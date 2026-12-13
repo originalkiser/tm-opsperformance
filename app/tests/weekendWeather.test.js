@@ -54,3 +54,8 @@ test('caches overlapping provider requests and preserves alert failure separatel
   assert.equal(a.days[0].alerts, null)
   assert.equal(calls.length, 3)
 })
+
+test('Monday through Friday crosses a year boundary', () => {
+  assert.deepEqual(forecastDates('2026-12-28', true),
+    ['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01'])
+})

@@ -78,10 +78,20 @@ function StoreBriefings({ data, today, busy, action, preview }) {
       {data.mondays?.map(meeting => <details key={meeting.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{meeting.market} · {meeting.meeting_date} · View only</summary>
         {sharedFields.monday.filter(([key]) => meeting.body?.[key]).map(([key, label]) => <div key={key}>
-          <h3 className="font-semibold">{label}</h3>
+          <h3 className="font-semibold">{key === 'leadership' && meeting.snapshot?.mondayRecap ? 'Updates' : label}</h3>
           <p className="whitespace-pre-wrap break-words text-sm">{meeting.body[key]}</p>
         </div>)}
-        <SnapshotView snapshot={meeting.snapshot || {}} />
+        {meeting.snapshot?.mondayRecap ? <>
+          <FridayBriefingView body={meeting.body} entryId={meeting.id} />
+          <h3 className="font-bold">Checklist Compliance</h3>
+          <SnapshotView snapshot={meeting.snapshot} part="compliance" />
+          <h3 className="font-bold">Checklist Photo Review</h3>
+          <FridayBriefingView body={meeting.body} entryId={meeting.id} section="photo_review" />
+          <h3 className="font-bold">Last Week and MTD KPIs</h3>
+          <SnapshotView snapshot={meeting.snapshot} part="performance" />
+          <h3 className="font-bold">5-Day Forecast</h3>
+          <WeekendForecast monday forecast={meeting.snapshot.weekForecast} historical />
+        </> : <SnapshotView snapshot={meeting.snapshot || {}} />}
       </details>)}
     </section>}
     {!preview && <section className={panel + ' space-y-3'}>

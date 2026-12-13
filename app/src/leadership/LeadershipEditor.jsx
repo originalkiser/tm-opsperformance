@@ -107,8 +107,12 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
   const scopeKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
   const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date && draft.market === entry.market && draft.location_id === entry.location_id ? entry.snapshot : null
-  const { forecast, loading: forecastLoading } = useWeekendForecast(draft.meeting_date, scoped, !locked && draft.kind === 'friday')
-  const publishSnapshot = draft.kind === 'friday' && forecast ? { ...snapshot, weekendForecast: forecast } : snapshot
+  const monday = draft.kind === 'monday'
+  const showMonday = monday && (!locked || draft.snapshot?.mondayRecap)
+  const { forecast, loading: forecastLoading } = useWeekendForecast(draft.meeting_date, scoped, !locked && !gmMeeting, monday)
+  const publishSnapshot = monday && snapshot
+    ? { ...snapshot, mondayRecap: true, weekForecast: forecast }
+    : draft.kind === 'friday' && forecast ? { ...snapshot, weekendForecast: forecast } : snapshot
   const carry = openActionsForMeeting(data.actions, draft).filter(action => action.entry_id !== draft.id)
   const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
   const recap = gmMeeting ? recapEmail(draft, {
@@ -135,13 +139,23 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         } }))}
         ensureDraft={async () => ready && await autosave.persist(draft, snapshot || {}) ? autosave.getSaved().id : null}
         onUploading={setUploadingBriefing} />
-  const briefing = <section className={panel + ' grid gap-3'}>
+  const briefing = showMonday ? <section className={panel + ' grid gap-3'}>
+    {locked ? <>
+      <h3 className="font-bold">Updates</h3>
+      <p className="whitespace-pre-wrap break-words">{draft.body.leadership}</p>
+    </> : <Input label="Updates" type="notes" value={draft.body.leadership}
+      change={value => set('body', { ...draft.body, leadership: value })} />}
+    {briefingContent()}
+    {sharedFields.monday.slice(1).filter(([key]) => draft.body[key]).map(([key, label]) =>
+      <div key={key}><h4 className="font-semibold">{label}</h4><p className="whitespace-pre-wrap">{draft.body[key]}</p></div>)}
+  </section> : <section className={panel + ' grid gap-3'}>
     <h3 className="font-bold">{gmMeeting ? 'Recap and commitments' : 'Briefing and priorities'}</h3>
     {draft.kind === 'friday' ? briefingContent() :
       sharedFields[draft.kind].map(([key, label]) => <Input key={key} label={label} type="notes"
         value={draft.body[key]} change={value => set('body', { ...draft.body, [key]: value })} />)}
   </section>
   const showFridaySections = draft.kind === 'friday' && (!locked || draft.snapshot?.layout === 'friday-v3')
+  const splitMarket = showMonday || showFridaySections
   const selectedFlags = sectionBriefingBlocks(draft.body, 'photo_review').filter(block => block.photoFlag)
   function togglePhotoFlag(row, include) {
     setDraft(previous => {
@@ -159,7 +173,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const photoReview = <section className={panel + ' space-y-3'}>
     <h3 className="font-bold">Checklist Photo Review</h3>
     {draft.market && draft.meeting_date && <FridayPhotoReview market={draft.market}
-      range={meetingRanges('friday', draft.meeting_date, scoped)[0]} userId={viewer.id}
+      range={meetingRanges(draft.kind, draft.meeting_date, scoped)[0]} userId={viewer.id}
       selected={selectedFlags} toggle={togglePhotoFlag} locked={locked} openSubmission={openPhotoSubmission} />}
     {photoError && <p role="alert">{photoError}</p>}
     {briefingContent('photo_review')}
@@ -229,7 +243,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       </>}
       <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
     </fieldset>
-    {!gmMeeting && <fieldset disabled={busy || (locked && draft.kind !== 'friday')} className="min-w-0">{briefing}</fieldset>}
+    {!gmMeeting && <fieldset disabled={busy || (locked && !splitMarket)} className="min-w-0">{briefing}</fieldset>}
     {showFridaySections && <section className={panel + ' space-y-3'}>
       <h3 className="font-bold">Customer Reviews</h3>
       {fridayReviewSections.map(([key, label]) => <section className="space-y-2" key={key}>
@@ -254,16 +268,16 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
     </section>}
     {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
-      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : showFridaySections ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
-      {locked ? showFridaySections ? <>
+      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : splitMarket ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
+      {locked ? splitMarket ? <>
         <h3 className="font-bold">Checklist Compliance</h3>
         <SnapshotView snapshot={draft.snapshot} part="compliance" />
         {photoReview}
-        <h3 className="font-bold">WTD and MTD Performance</h3>
+        <h3 className="font-bold">{monday ? 'Last Week and MTD KPIs' : 'WTD and MTD Performance'}</h3>
         <SnapshotView snapshot={draft.snapshot} part="performance" />
       </> : <SnapshotView snapshot={draft.snapshot} /> :
         <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
-          setCapture={setCapture} scopeKey={scopeKey} between={showFridaySections ? photoReview : null} />}
+          setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
     </section>}
     {showFridaySections && <section className={panel + ' space-y-3'}>
       <h3 className="font-bold">Weekend Forecast</h3>
@@ -272,6 +286,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       {!locked && <p className="text-sm">Add Friday–Sunday planning notes or attach a forecast screenshot.</p>}
       {briefingContent('forecast')}
     </section>}
+    <MeetingExtras compact={showMonday} hasActions={draft.actions.length > 0 || carry.length > 0} locked={locked}>
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
         <OnlineCancellationReport label="Last Week online cancellation requests" accountId={viewer.id}
@@ -303,6 +318,12 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       {locked && !draft.coaching.recap_sent && <button type="button" className={button} disabled={busy} onClick={() => recordRecap(draft.id)}>Record recap email sent</button>}
       <p role="status" className="text-sm">{copyStatus}</p>
     </section>}
+    </MeetingExtras>
+    {showMonday && <section className={panel + ' space-y-3'}>
+      <h3 className="font-bold">5-Day Forecast</h3>
+      <WeekendForecast monday forecast={locked ? snapshot?.weekForecast : forecast}
+        loading={forecastLoading} historical={locked} />
+    </section>}
     {!locked && <div className="flex flex-wrap gap-2">
       <button className={button} type="submit" value="draft" formNoValidate disabled={busy || uploadingBriefing || !ready || autosave.status === 'saving'}>Save draft</button>
       <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || uploadingBriefing || !canFinish || !ready || autosave.status === 'saving'}>
@@ -311,6 +332,15 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     </div>}
     {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}</p>}
   </form></>
+}
+
+function MeetingExtras({ compact, hasActions, locked, children }) {
+  if (!compact) return children
+  if (locked && !hasActions) return null
+  return <details open={hasActions} className="space-y-3">
+    <summary className="cursor-pointer font-semibold">{locked ? 'Action items' : 'Online cancellations and action items'}</summary>
+    {children}
+  </details>
 }
 
 function SnapshotCapture({ kind, date, locations, scopeKey, setCapture, between }) {

@@ -43,20 +43,30 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
       await db.exec(await readFile(new URL(file, migrations),'utf8'))
     }
     await db.exec(await readFile(new URL('20261213060000_store_meeting_views.sql',migrations),'utf8'))
+    await db.exec(await readFile(new URL('20261213140000_monday_recap.sql',migrations),'utf8'))
     const read = async () => (await db.query("select public.leadership_workspace('2026-12-07') as w")).rows[0].w
     const snapshot = {periods:[{label:'Last Week'},{label:'MTD'}]}
     await actor(3)
     const monday = await save({ kind:'monday', meeting_date:'2026-12-07', market:'North',status:'draft',body:{priorities:'Market notes'} })
+    const image = user(7)
+    const upload = id => db.query("insert into storage.objects values ('leadership-briefing-images',$1)", [monday.id+'/'+id])
+    const images = async () => (await db.query('select name from storage.objects')).rows.length
+    await upload(image)
     await actor(4)
+    assert.equal(await images(),0)
     assert.deepEqual((await read()).mondays,[])
     await actor(3)
-    const finished=await save({...monday,status:'complete',snapshot})
+    const blocks = [{kind:'image',id:image,caption:'Market'}, {kind:'text',id:user(8),text:'Next section'}]
+    const finished=await save({...monday,status:'complete',snapshot,body:{...monday.body,briefing_content:JSON.stringify(blocks)}})
+    await assert.rejects(upload(user(9)))
     const friday=await save({kind:'friday',market:'North',meeting_date:'2026-12-11',status:'published',body:{expectations:'Friday'},snapshot})
     await actor(4)
+    assert.equal(await images(),1)
     assert.equal((await read()).mondays[0].body.priorities,'Market notes')
     assert.equal((await read()).briefings[0].id,friday.id)
     await assert.rejects(save({...finished,status:'draft'}))
     await actor(5)
+    assert.equal(await images(),0)
     assert.deepEqual((await read()).mondays,[])
     assert.deepEqual((await read()).briefings,[])
     const site='10000000-0000-4000-8000-000000000001'

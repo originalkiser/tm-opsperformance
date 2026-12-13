@@ -229,13 +229,13 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
     <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
     <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
     {(!firstPeriod || !secondPeriod || !compliance) && <p role="status">Loading performance and checklist coverage…</p>}
-    {friday ? <>
+    {market ? <>
       <h3 className="font-bold">Checklist Compliance</h3>
       <SnapshotView snapshot={snapshot} interactive part="compliance" />
       {compliance?.complianceError && <button type="button" className="rounded border px-3 py-2 text-sm"
         onClick={() => setRetry(value => value + 1)}>Retry checklist compliance</button>}
       {between}
-      <h3 className="font-bold">WTD and MTD Performance</h3>
+      <h3 className="font-bold">{friday ? 'WTD and MTD Performance' : 'Last Week and MTD KPIs'}</h3>
       <SnapshotView snapshot={snapshot} interactive part="performance" />
     </> : <SnapshotView snapshot={snapshot} interactive />}
   </div>

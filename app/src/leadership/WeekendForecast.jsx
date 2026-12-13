@@ -4,14 +4,16 @@ import { supabase } from '../lib/supabase'
 import { fetchSiteForecast, forecastDates } from './weekendWeather'
 import { weatherCoordinates } from './weatherCoordinates'
 
-const weekdays = ['Fri', 'Sat', 'Sun']
-const columns = [
+const forecastColumns = (weekdays, width) => [
   { key: 'name', label: 'Location', type: 'text', value: site => site.name, reportKey: true, width: 136 },
   ...weekdays.map((label, index) => ({
-    key: label, label, heading: <span title="Sort by forecast high">{label}</span>, width: 166,
+    key: label, label, heading: <span title="Sort by forecast high">{label}</span>, width,
     type: 'number', value: site => site.days[index]?.high,
   })),
 ]
+
+const weekend = forecastColumns(['Fri', 'Sat', 'Sun'], 166)
+const workweek = forecastColumns(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], 96)
 
 function weatherIcon(conditions) {
   const text = conditions.join(' ')
@@ -25,12 +27,19 @@ function weatherIcon(conditions) {
   return '—'
 }
 
-function ForecastDay({ day, label }) {
+function ForecastDay({ day, label, monday }) {
   const conditions = day?.conditions ?? []
   const summary = conditions.join(', ') || 'Unavailable'
   const alerts = day?.alerts
   const high = day?.high == null ? '—' : day.high + '°'
   const low = day?.low == null ? '—' : day.low + '°'
+  if (monday) {
+    const details = [summary, ...(alerts || [])].join(' · ')
+    return <div title={details} className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-slate-100 px-1 py-2 text-sm dark:bg-tm-dark-bg">
+      <span role="img" aria-label={details} className="text-3xl leading-tight">{weatherIcon(conditions)}</span>
+      <span className="whitespace-nowrap font-semibold tabular-nums" aria-label={`High ${high}, low ${low}`}>{high}<span className="font-normal opacity-75">/{low}</span></span>
+    </div>
+  }
   return <div className="min-w-0 space-y-0.5 rounded-md bg-slate-100 px-2 py-1.5 text-left text-xs dark:bg-tm-dark-bg">
     <div className="flex flex-wrap items-baseline gap-x-1.5">
       <time dateTime={day?.date} className="font-medium">{label}</time>
@@ -46,10 +55,10 @@ function ForecastDay({ day, label }) {
   </div>
 }
 
-export function useWeekendForecast(friday, locations, enabled) {
+export function useWeekendForecast(start, locations, enabled, monday = false) {
   const [result, setResult] = useState(null)
-  const dates = useMemo(() => forecastDates(friday), [friday])
-  const scope = [friday, ...locations.map(location => location.id)].join(':')
+  const dates = useMemo(() => forecastDates(start, monday), [start, monday])
+  const scope = [start, ...locations.map(location => location.id)].join(':')
   useEffect(() => {
     if (!enabled || !dates.length || !locations.length) return
     let current = true
@@ -73,9 +82,10 @@ export function useWeekendForecast(friday, locations, enabled) {
   }
 }
 
-export function WeekendForecast({ forecast, loading = false, historical = false }) {
+export function WeekendForecast({ forecast, loading = false, historical = false, monday = false }) {
+  const columns = monday ? workweek : weekend
   if (loading) return <p role="status" className="text-sm">Loading National Weather Service forecasts…</p>
-  if (!forecast?.sites?.length) return historical ? null : <p role="status" className="text-sm">
+  if (!forecast?.sites?.length) return monday ? <p role="status">Five-day forecast unavailable.</p> : historical ? null : <p role="status" className="text-sm">
     Automatic forecast unavailable for these dates. Add a screenshot or planning notes below.
   </p>
 
@@ -89,8 +99,8 @@ export function WeekendForecast({ forecast, loading = false, historical = false 
   function siteRow(site) {
     return <tr key={site.locationId}>
       <th scope="row" data-report-key className="align-top whitespace-normal">{site.name}</th>
-      {weekdays.map((label, index) => <td key={label} className="align-top">
-        <ForecastDay day={site.days[index]} label={label} />
+      {columns.slice(1).map(({ label }, index) => <td key={label} className="align-top">
+        <ForecastDay monday={monday} day={site.days[index]} label={label} />
       </td>)}
     </tr>
   }
@@ -98,20 +108,20 @@ export function WeekendForecast({ forecast, loading = false, historical = false 
   return <div className="space-y-2">
     <p className="text-sm">Latest forecast update {updated
       ? <time dateTime={updated.toISOString()} className="font-semibold">{updated.toLocaleString()}</time>
-      : 'unavailable'} · National Weather Service</p>
-    <p className="text-xs">Temperatures in °F use available forecast hours. Rain chance is the highest hourly probability during local operating hours.</p>
-    {!sites.some(site => site.days.some(day => day.high != null)) && !historical && <p role="status" className="text-sm">
+      : 'unavailable'} · National Weather Service{monday && ' · High / low (°F)'}</p>
+    {!monday && <p className="text-xs">Temperatures in °F use available forecast hours. Rain chance is the highest hourly probability during local operating hours.</p>}
+    {!monday && !sites.some(site => site.days.some(day => day.high != null)) && !historical && <p role="status" className="text-sm">
       No temperatures are available for this weekend. Add a screenshot or planning notes below.
     </p>}
     {historical
-      ? <div className="report-table-scroll rounded-md border border-slate-200 dark:border-tm-dark-border" tabIndex={0} role="region" aria-label="Saved weekend forecast">
+      ? <div className="report-table-scroll rounded-md border border-slate-200 dark:border-tm-dark-border" tabIndex={0} role="region" aria-label={monday ? 'Saved five-day forecast' : 'Saved weekend forecast'}>
         <table className="report-table min-w-[38rem] text-left">
           <colgroup>{columns.map(column => <col key={column.key} style={{ width: column.width }} />)}</colgroup>
           <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
           <tbody>{sites.map(siteRow)}</tbody>
         </table>
       </div>
-      : <InteractiveReportTable id="friday-weekend-forecast-cards" label="Weekend Forecast" columns={columns}
+      : <InteractiveReportTable id={monday ? 'monday-five-day-forecast' : 'friday-weekend-forecast-cards'} label={monday ? '5-Day Forecast' : 'Weekend Forecast'} columns={columns}
         rows={sites} renderRow={siteRow} />}
   </div>
 }
