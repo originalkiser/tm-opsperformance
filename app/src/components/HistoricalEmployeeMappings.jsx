@@ -56,7 +56,7 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
   const visibleAliases = state?.aliases.filter(alias =>
     filter === 'all' || (filter === 'review' ? alias.needsReview : alias.approved.length > 0))
   const selectedEmployee = state?.roster.find(row => row.id === employeeId)
-  return <section aria-label="Historical employee name mapping" className="space-y-3 border-t pt-4">
+  return <section data-update-safe-view={!busy && !edit && !selectedNames.length && !consolidating || undefined} aria-label="Historical employee name mapping" className="space-y-3 border-t pt-4">
     <h2 className="text-xl font-bold">Historical name mapping</h2>
     <p>Select every recorded name you have verified belongs to the same person. Consolidation updates Team Sales attribution and preserves original Daily Logs.</p>
     <p className="text-sm">Sales below use the existing cumulative checkpoint differences, not a sum of running totals. Exact recorded spellings are separate. Blank names remain unresolved. Dates cannot distinguish two people using the same name on the same day: leave that activity unmapped.</p>

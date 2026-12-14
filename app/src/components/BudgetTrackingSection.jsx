@@ -298,7 +298,7 @@ function TargetsTab({ locations, allLocations, account }) {
   const inputCls = 'w-full border border-gray-300 dark:border-tm-dark-border rounded-lg px-3 py-2 text-sm bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 focus:ring-tm-teal font-brand'
 
   return (
-    <div className="space-y-5">
+    <div data-update-block={loading || saving || !!problem || !!confirmOtherId || undefined} className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <select
           value={selectedLocId}
@@ -411,7 +411,7 @@ export default function BudgetTrackingSection({ locations, allLocations, profile
   }
 
   return (
-    <div data-update-block={tab === 'targets' || undefined} className="space-y-4">
+    <div className="space-y-4">
       {TABS.length > 1 && (
         <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm w-fit">
           {TABS.map(t => (

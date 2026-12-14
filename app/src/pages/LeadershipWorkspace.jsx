@@ -1,3 +1,4 @@
+import { meetingResume, reopenMeeting } from '../leadership/meetingUpdate.js'
 import { WeekendForecast } from '../leadership/WeekendForecast'
 import { fridayReviewSections } from '../leadership/fridayBriefing'
 import { FridayBriefingView } from '../leadership/FridayBriefingContent'
@@ -154,9 +155,11 @@ function Workspace() {
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin','store'].includes(profile.role)
   const zone = locations[0]?.timezone
   const today = shiftDate(lastCompletedBusinessDate(zone), 1)
-  const [date, setDate] = useState(today)
+  const [resume] = useState(() => meetingResume(window.history.state, profile?.id, allowed && admin))
+  const [restoring, setRestoring] = useState(!!resume)
+  const [date, setDate] = useState(resume?.date ?? today)
   const week = leadershipWeek(date)
-  const [tab, setTab] = useState('accountability')
+  const [tab, setTab] = useState(resume?.kind ?? 'accountability')
   const [data, setData] = useState(empty)
   const [loadedWeek, setLoadedWeek] = useState(null)
   const [entry, setEntry] = useState(null)
@@ -178,6 +181,27 @@ function Workspace() {
     }).catch(failure => { if (active) setError(failure.message) })
     return () => { active = false }
   }, [allowed, managerPreview, week, refresh, profile?.id])
+
+  useEffect(() => {
+    if (!window.history.state?.tmMeeting) return
+    const { tmMeeting, ...state } = window.history.state
+    window.history.replaceState(state, '')
+  }, [])
+
+  useEffect(() => {
+    if (!restoring) return
+    if (error || !admin || !allowed) { setRestoring(false); return }
+    if (loadedWeek !== week) return
+    let active = true
+    reopenMeeting(resume, data.entries, rpc).then(saved => {
+      if (!active) return
+      if (saved) show(saved)
+      else setError('This meeting is no longer available. Check your meeting list.')
+    }).catch(() => {
+      if (active) setError('Could not reopen the saved meeting. Open it from your meeting list.')
+    }).finally(() => { if (active) setRestoring(false) })
+    return () => { active = false }
+  }, [restoring, resume, data.entries, loadedWeek, week, admin, allowed, error])
 
   async function run(operation) {
     if (pending.current) return
@@ -229,14 +253,14 @@ function Workspace() {
   const loading = !managerPreview && loadedWeek !== week
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar />
-    <main data-update-safe-view={!entry && !busy && !loading || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
+    <main data-update-safe-view={!entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
         {compliance.visible && <Link to="/am-entry/leadership/compliance" className="mt-2 inline-block py-2 text-sm font-semibold text-tm-teal underline">Area Manager Compliance</Link>}
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
-      {!allowed ? <p role="alert">An active account is required.</p> : entry ? (
+      {!allowed ? <p role="alert">An active account is required.</p> : restoring ? <p role="status">Reopening your saved meeting…</p> : entry ? (
         <LeadershipEditor key={editorKey} entry={entry} sites={sites} data={data} viewer={profile}
           today={today} busy={busy} close={saved => {
             if (saved?.meeting_date) setDate(saved.meeting_date)

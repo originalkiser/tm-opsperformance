@@ -62,7 +62,7 @@ export function AreaManagerCompliance({ access, report = false, administration =
   if (!access.visible) return <p role="alert">{access.error || 'An Area Manager Compliance assignment is required.'}</p>
   const assignments = directory?.assignments.filter(row => row.account_id === access.id) || []
   const assignment = assignments.find(row => row.id === selection) || assignments.find(row => !row.ends_before) || assignments[0]
-  return <section className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface">
+  return <section data-update-safe-view={!report && !administration && !pending && !error && !!directory || undefined} className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="font-brand text-xl font-bold">{title}{administration ? ' Administration' : ''}</h1>
       {!report && !administration && <nav className="flex flex-wrap gap-3">

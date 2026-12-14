@@ -10,7 +10,7 @@ const messages = {
 export default function EntryDraftNotice({ info, saving }) {
   const { status, discard, restore } = info
   const blocked = ['pending', 'failed', 'conflict'].includes(status)
-  return <div data-update-block={blocked || undefined} className="my-2 flex flex-wrap gap-3 text-sm">
+  return <div data-update-save={status === 'pending' || undefined} data-update-error={status === 'failed' || undefined} data-update-block={blocked || undefined} className="my-2 flex flex-wrap gap-3 text-sm">
     <span role="status">{messages[status]}</span>
     {status === 'conflict' && <button type="button" disabled={saving} className="underline" onClick={restore}>Restore draft</button>}
     {status !== 'unavailable' && <button type="button" disabled={saving} className="underline"

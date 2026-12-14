@@ -726,7 +726,7 @@ export default function Admin() {
 
   return <div className="min-h-screen bg-[var(--tm-canvas)] text-[var(--tm-text)]">
     <NavBar />
-    <main className="mx-auto max-w-screen-xl space-y-4 px-4 py-5 sm:px-6">
+    <main data-update-safe-view data-update-watch={requestedTool ? true : undefined} className="mx-auto max-w-screen-xl space-y-4 px-4 py-5 sm:px-6">
       <header>
         {(requestedTool || category) && authorized && <Link to={returnHref} className="mb-2 inline-flex min-h-11 items-center text-sm font-semibold underline">
           {category && requestedTool ? `Back to ${category.label}` : 'Back to Administration'}

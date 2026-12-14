@@ -24,7 +24,11 @@ function mount({ build = '100', marker = '', path = '/reports', hidden = false, 
   window.history = {
     state: routerState,
     replaceState: (state, _, url) => {
-      assert.equal(state, routerState)
+      if (state.tmMeeting) {
+        assert.equal(state.usr, routerState.usr)
+        assert.equal(state.idx, routerState.idx)
+        window.history.state = state
+      } else assert.equal(state, routerState)
       window.location.href = url.href
     },
   }
@@ -393,4 +397,83 @@ test('hidden tabs and unfinished text composition cannot reload', async () => {
   app.document.dispatchEvent(new Event('compositionend'))
   await app.idle()
   assert.equal(app.reloads,1)
+})
+
+import { meetingReady, meetingResume, reopenMeeting } from '../src/leadership/meetingUpdate.js'
+
+test('Site Entry and Daily Log automatically resume after saves and errors clear', async () => {
+  const app = mount({ path: '/' })
+  let guard = '[data-update-save]'
+  app.document.querySelectorAll = selector => selector === guard ? [{}] : []
+  await settle()
+  for (const [selector, reason] of [['[data-update-save]', 'saving'], ['[data-update-error]', 'error'], ['[data-update-log-warning]', 'log'], ['dialog[open]', 'editor']]) {
+    guard = selector
+    await app.idle(30000)
+    assert.equal(app.state[0].reason, reason)
+    assert.equal(app.reloads, 0)
+  }
+  guard = ''
+  app.document.dispatchEvent(new Event('input'))
+  await app.idle(9999)
+  assert.equal(app.reloads, 0)
+  await app.idle(1)
+  assert.equal(app.reloads, 1)
+})
+
+test('clean editors can auto-update across routes and pause for staged imports', async () => {
+  for (const path of ['/login','/guest-checklists','/admin','/resources','/pos-import-center','/import-center/monthly-budget',
+    '/daily-pos-import','/sales-reconciliation','/am-entry/leadership/compliance','/checklists','/employees','/weekly-labor-planner']) {
+    const app = mount({ path })
+    app.document.safeView = true
+    app.document.querySelectorAll = selector => selector === '[data-update-import]' ? [{}] : []
+    await settle()
+    await app.idle()
+    assert.equal(app.reloads, 0, path)
+    app.document.querySelectorAll = () => []
+    await app.idle(1000)
+    assert.equal(app.reloads, 1, path)
+  }
+})
+
+test('admin edits remain protected until the control closes', async () => {
+  const app = mount({path:'/admin'})
+  app.document.safeView = true
+  app.document.closest = () => true
+  app.document.isConnected = true
+  await settle()
+  app.document.dispatchEvent(new Event('change'))
+  await app.idle()
+  assert.equal(app.reloads, 0)
+  app.document.isConnected = false
+  await app.idle(1000)
+  assert.equal(app.reloads, 1)
+})
+
+test('a saved meeting resumes by pointer only after account and access checks', async () => {
+  const app = mount({ path: '/am-entry/leadership/' })
+  const record = { id:'m', kind:'monday', can_open:true, notes:'private' }
+  const query = app.document.querySelector
+  app.document.querySelector = selector => selector === '[data-update-meeting]' ? {dataset:{
+    updateMeeting:'m', updateAccount:'a', updateKind:'monday', updateDate:'2026-12-14', notes:record.notes,
+  }} : query(selector)
+  await settle()
+  for (const args of [[null,{}],[record,{pending:true}],[record,{status:'failed'}],[record,{},true],[record,{},false,true],[record,{},false,false,true]]) {
+    app.document.safeView = meetingReady(...args)
+    await app.idle()
+    assert.equal(app.reloads, 0)
+  }
+  app.document.safeView = meetingReady(record, {status:'saved'})
+  await app.idle(1000)
+  assert.equal(app.reloads, 1)
+  const state = app.window.history.state
+  assert.equal(meetingResume(state,'b',true), null)
+  assert.equal(meetingResume(state,'a',false), null)
+  const pointer = meetingResume(state,'a',true)
+  assert.deepEqual({...pointer}, {id:'m',account:'a',kind:'monday',date:'2026-12-14'})
+  assert.equal(await reopenMeeting(pointer,[{...record,can_open:false}],assert.fail), null)
+  assert.equal(await reopenMeeting(pointer,[record],async (name, params) => {
+    assert.equal(name,'leadership_open_entry')
+    assert.equal(params.p_id,'m')
+    return record
+  }), record)
 })

@@ -131,7 +131,7 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
     }
   }
 
-  return <section className="space-y-3">
+  return <section data-update-block={pending || undefined} className="space-y-3">
     {required ? <p className="text-sm">
       Period starting {period} · Due {timeLabel(data.due_at, assignment.timezone)} ({assignment.timezone})
     </p> : <p role="status">No daily checklist is required on weekends. Optional entries for {period} do not affect compliance.</p>}
@@ -232,7 +232,7 @@ function CorrectiveActions({ actions, assignment, onResolved, disabled }) {
       onResolved()
     } catch (failure) { setError(failure.message) } finally { setBusy(false) }
   }
-  return <details className="rounded border border-slate-300 p-3">
+  return <details data-update-block={!!selected || busy || undefined} className="rounded border border-slate-300 p-3">
     <summary className="cursor-pointer font-bold">Corrective actions ({actions.filter(item => !item.resolved_at).length} open)</summary>
     {!actions.length && <p>No corrective actions recorded.</p>}
     <ul>{actions.map(item => <li key={item.id} className="space-y-2 border-b py-3">

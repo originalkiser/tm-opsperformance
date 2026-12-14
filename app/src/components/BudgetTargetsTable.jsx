@@ -204,7 +204,7 @@ export default function BudgetTargetsTable({ locations, profile, onSaved }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div data-update-import={importing || undefined} className="space-y-4">
       {importing && <MonthlyBudgetImport locations={locations} onClose={() => setImporting(false)} onSaved={(importMonth, result) => { setImporting(false); setMonth(importMonth); fetchTargets(importMonth); onSaved?.(); setImportResult(`Imported ${result.sites} sites; ${result.changed_sites} changed; ${result.pending_membership} membership baselines pending.`) }} />}
       {importResult && <p role="status">{importResult}</p>}
       <div className="flex items-center gap-2">

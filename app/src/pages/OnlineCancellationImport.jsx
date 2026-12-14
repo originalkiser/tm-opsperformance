@@ -79,7 +79,7 @@ export function CancellationForm({ locations, checking }) {
     } finally { setBusy(false) }
   }
 
-  return <section aria-label="Online Cancellation Requests" className="space-y-3 rounded-xl border p-4">
+  return <section data-update-import={busy || !!source || undefined} aria-label="Online Cancellation Requests" className="space-y-3 rounded-xl border p-4">
     <h2 className="font-bold">Online Cancellation Requests</h2>
     {/* The file dialog can restore window focus before dispatching change.
         Keep this input mounted while the focus handler rechecks access. */}

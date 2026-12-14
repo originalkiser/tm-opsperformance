@@ -58,7 +58,7 @@ export default function ChecklistQrAdmin({ location }) {
     popup.document.body.append(heading, description, img)
     img.src = secret.image
   }
-  return <section className="space-y-3 border rounded p-4" aria-label="Store checklist QR management">
+  return <section data-update-block={busy || !!secret || undefined} className="space-y-3 border rounded p-4" aria-label="Store checklist QR management">
     <h2 className="font-bold text-xl">Store QR · {location?.site_code || 'Select a store'}</h2>
     <p>Anyone who scans this code can access this store’s checklists and private checklist evidence, including work begun by a signed-in manager. It does not grant access to other stores or TM Ops reports.</p>
     <p>Status: {grant?.is_active ? 'Active' : 'Not active'}</p>

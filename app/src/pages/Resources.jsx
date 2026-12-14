@@ -96,7 +96,7 @@ export default function Resources() {
   const home = () => { setQuery(''); setCategory(''); setBrand('') }
   const back = () => { if (searching) setQuery(''); else if (brand) setBrand(''); else setCategory('') }
   const manufacturer = catalogManufacturers(catalog, category).find(c => c.brand_key === brand)
-  return <div className="tm-bold-page tm-operations-page tm-resources-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
+  return <div data-update-safe-view={!editing && !busy && !metadata.title || undefined} data-update-block={busy || undefined} className="tm-bold-page tm-operations-page tm-resources-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
     <NavBar />
     <main className="resource-center max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
       <header className="tm-operations-title rounded-2xl bg-tm-navy text-white p-6 sm:p-8 border border-tm-blue shadow-md">

@@ -91,6 +91,7 @@ function Closures({ locations, closures, refresh }) {
         p_date: date, p_location: location || null, p_reason: description,
       })
       if (error || data !== true) throw new Error()
+      if (description !== null) setReason(current => current === reason ? '' : current)
       setMessage(description === null ? 'Closure removed.' : 'Closure saved.')
       refresh()
     } catch {
@@ -99,7 +100,7 @@ function Closures({ locations, closures, refresh }) {
       setBusy(false)
     }
   }
-  return <details>
+  return <details data-update-block={busy || !!reason || undefined}>
     <summary className="cursor-pointer font-semibold">Manage closure dates</summary>
     <form className="my-3 flex flex-wrap items-end gap-2" onSubmit={event => {
       event.preventDefault()
@@ -150,7 +151,7 @@ function MlaZeroActivity({ locations, confirmations, refresh }) {
       setBusy(false)
     }
   }
-  return <details>
+  return <details data-update-block={busy || !!evidence || undefined}>
     <summary className="cursor-pointer font-semibold">Confirm Unlimited Detailed zero activity</summary>
     <form onSubmit={confirm} className="my-3 flex flex-wrap items-end gap-2">
       <label className="grid gap-1 text-sm">Micrologic location<select className={control} required disabled={busy} value={site}
@@ -405,7 +406,8 @@ export default function PosImportCenter() {
   const coverage = data ? coverageRows(data, start, end, new Date(), { dvtCutover }).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
   if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
-  return <section aria-label="POS Reports" className="report-toolbar space-y-3">
+  return <section data-update-import={busy || jobs.some(job => !job.results && !job.preview?.repeat &&
+    !['Duplicate in batch', 'Superseded in batch'].includes(job.status)) || undefined} aria-label="POS Reports"  className="report-toolbar space-y-3">
     <header className="space-y-2">
       <p className="text-sm">Upload daily or MTD financial reports and membership workbooks together.</p>
     </header>

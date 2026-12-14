@@ -28,7 +28,7 @@ export default function PosHistoricalReview({ jobs, busy, run }) {
     })
   }
 
-  return <details className="space-y-3 rounded-xl border p-4 text-sm dark:border-tm-dark-border">
+  return <details data-update-block={!!(reason || rollbackReason || manifest) || undefined} className="space-y-3 rounded-xl border p-4 text-sm dark:border-tm-dark-border">
     <summary className="cursor-pointer font-semibold">Historical reprocessing</summary>
     <p>Preview original workbooks using Review import, then lock and approve the reviewed manifest here. Workbook files stay in this browser.</p>
     {!manifest && <div className="space-y-2">

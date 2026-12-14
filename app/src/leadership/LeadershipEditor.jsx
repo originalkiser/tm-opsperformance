@@ -1,3 +1,4 @@
+import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
 import ChecklistForm from '../components/ChecklistForm'
@@ -125,6 +126,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
   const autosave = useMeetingDraft(entry, draft, ready, save)
   const savedDraft = autosave.saved || entry
+  const safeToUpdate = meetingReady(savedDraft, autosave, busy, uploadingBriefing, photoSubmission)
   const scopeLocked = locked || !!entry.id || !!autosave.saved?.id || autosave.status === 'saving'
   const support = !locked && scoped.length === 1 && draft.meeting_date
     ? { sites: scoped, date: draft.meeting_date, viewer } : null
@@ -202,7 +204,14 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
 
   return <>{photoSubmission && <ChecklistForm key={photoSubmission.record.id} initial={photoSubmission.record} user={viewer} previewReadOnly
     locationLabel={photoSubmission.name} onClose={() => setPhotoSubmission(null)} />}
-    <form className="space-y-4" onSubmit={event => {
+    <form className="space-y-4"
+      data-update-safe-view={safeToUpdate || undefined}
+      data-update-error={autosave.status === 'failed' || undefined}
+      data-update-save={autosave.status === 'saving' || undefined}
+      data-update-block={busy || uploadingBriefing || !!photoSubmission || undefined}
+      data-update-meeting={safeToUpdate ? savedDraft.id : undefined}
+      data-update-account={viewer.id} data-update-date={savedDraft.meeting_date} data-update-kind={savedDraft.kind}
+      onSubmit={event => {
     event.preventDefault()
     const status = event.nativeEvent.submitter?.value
     if (uploadingBriefing || !['draft', 'published', 'complete'].includes(status)) return

@@ -23,7 +23,7 @@ export default function Login() {
   }
 
   return (
-    <main className="tm-login flex min-h-screen items-center justify-center px-4 py-6">
+    <main data-update-safe-view={!email && !password && !loading || undefined} data-update-block={loading || undefined} className="tm-login flex min-h-screen items-center justify-center px-4 py-6">
       <div className="tm-shared-panel w-full max-w-sm rounded-2xl border p-6 shadow-xl sm:p-8">
         <h1 className="mb-6 text-center font-brand text-xl font-bold">TM Ops Performance</h1>
 

@@ -21,9 +21,10 @@ async function setFlag(id, reason, notes, addressed = null) {
 export function FlagChecklistPhoto({ file }) {
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
+  const [savedFlag, setSavedFlag] = useState({ reason: '', notes: '' })
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  return <details className="rounded border p-2">
+  return <details data-update-block={busy || savedFlag.reason !== reason || savedFlag.notes !== notes || undefined} className="rounded border p-2">
     <summary className="cursor-pointer">Flag for market meeting action</summary>
     <div className="grid gap-2">
       <label>Flag reason <select className={control} value={reason} onChange={e => setReason(e.target.value)}>
@@ -34,7 +35,7 @@ export function FlagChecklistPhoto({ file }) {
         value={notes} onChange={event => setNotes(event.target.value)} /></label>
       <button type="button" className={control} disabled={!reason || busy} onClick={async () => {
         setBusy(true); setStatus('')
-        try { await setFlag(file.id, reason, notes); setStatus('Flag saved for market meeting.') }
+        try { await setFlag(file.id, reason, notes); setSavedFlag({ reason, notes }); setStatus('Flag saved for market meeting.') }
         catch (error) { setStatus(error.message) } finally { setBusy(false) }
       }}>Save photo flag</button>
       {status && <p role="status">{status}</p>}
