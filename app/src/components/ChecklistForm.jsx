@@ -10,7 +10,7 @@ import ChecklistCamera from './ChecklistCamera'
 import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
-export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
+export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
   const recoveryKey = record => transport ? `tm_checklist_draft_${transport.guest ? transport.recoveryKey : user?.id}_${record.id}_${rowRecoveryId(record)}` : `tm_checklist_draft_${user.id}_${record.id}`
   const cached = record => { try { return JSON.parse(sessionStorage.getItem(recoveryKey(record)) || 'null') } catch { return null } }
   const recovery = useRef(cached(initial))
@@ -18,7 +18,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const key = recoveryKey(row)
   const [signatureReset, setSignatureReset] = useState(0)
   const [evidence, setEvidence] = useState(initialEvidence), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
-  const [errors, setErrors] = useState({}), [evidenceUrl, setEvidenceUrl] = useState(''), [dirtySignatures, setDirtySignatures] = useState({})
+  const [errors, setErrors] = useState({}), [evidencePreview, setEvidencePreview] = useState(null), [dirtySignatures, setDirtySignatures] = useState({})
   const [capabilities, setCapabilities] = useState(initialCapabilities), [versions, setVersions] = useState(null)
   const [actorName, setActorName] = useState(''), [evidenceReady, setEvidenceReady] = useState(false)
   const activity = useRef(0), latestDirty = useRef(false)
@@ -33,7 +33,9 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const signatureDirty = Object.values(dirtySignatures).some(Boolean)
   const dirty = !readonly && (JSON.stringify(answers) !== JSON.stringify(row.answers) || name !== row.manager_name || signatureDirty)
   latestDirty.current = dirty
-  const canFlagPhoto = admin && !previewReadOnly && !transport?.guest && row.status === 'submitted' && !correcting
+  // AM compliance can review a photo without gaining any checklist editing privileges.
+  const canFlagPhoto = (previewReadOnly ? reviewSubmittedPhotos && !transport : admin) &&
+    !transport?.guest && !row.preview_only && row.status === 'submitted' && !correcting
   const [serviceEnabled, setServiceEnabled] = useState(false)
   useEffect(() => {
     let current = true
@@ -58,15 +60,15 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   }, [])
   function clearEvidence() {
     if (preview.current) URL.revokeObjectURL(preview.current)
-    preview.current = null; setEvidenceUrl('')
+    preview.current = null; setEvidencePreview(null)
   }
-  function openEvidence(file) {
+  function openEvidence(file, flagPanel = null) {
     return action(async () => {
       const controller = new AbortController()
       evidenceRequest.current = controller
       const blob = transport ? await transport.download(row, file, controller.signal) : await downloadChecklistEvidence(supabase, file, user.id, controller.signal)
       if (!alive.current || controller.signal.aborted) return
-      preview.current = URL.createObjectURL(blob); setEvidenceUrl(preview.current)
+      preview.current = URL.createObjectURL(blob); setEvidencePreview({ url: preview.current, flagPanel })
     })
   }
   useEffect(() => {
@@ -357,8 +359,14 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     {errors._name && <p role="alert">{errors._name}</p>}
     {signatureControl()}
     {errors._signature && <p role="alert">{errors._signature}</p>}
-    {evidenceUrl && <figure aria-label="Private checklist evidence" className="border rounded p-3 space-y-2">
-      <img src={evidenceUrl} alt="Saved checklist photo or manager signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
+    {evidencePreview && <figure aria-label="Private checklist evidence" className="border rounded p-3 space-y-2">
+      <img src={evidencePreview.url} alt="Saved checklist photo or manager signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
+      {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
+        const panel = evidencePreview.flagPanel
+        panel.open = true
+        panel.querySelector('summary')?.focus()
+        panel.scrollIntoView({ block: 'center' })
+      }}>Flag for meeting review</button>}
       <button className="min-h-12 px-4 border rounded" onClick={clearEvidence}>Close evidence</button>
     </figure>}
     {transport && row.status === 'submitted' && <div className="space-y-2">
@@ -392,7 +400,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
 }
 function EvidenceLinks({ files, onOpen, canFlag }) {
   return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <div key={file.id}>
-    <button type="button" className="min-h-11 px-2 underline" onClick={() => onOpen(file)}>View saved {file.kind} {index + 1}</button>
+    <button type="button" className="min-h-11 px-2 underline" onClick={event => onOpen(file, canFlag && file.kind === 'photo' ? event.currentTarget.parentElement.querySelector('details') : null)}>View saved {file.kind} {index + 1}</button>
     {canFlag && file.kind === 'photo' && <FlagChecklistPhoto file={file} />}
   </div>)}</div>
 }

@@ -88,11 +88,11 @@ function Entries({ sites, period }) {
   </div>
 }
 
-function Checklists({ source, assignment, sites, cadence, period }) {
+export function Checklists({ source, assignment, sites, cadence, period }) {
   const [records, setRecords] = useState(null)
   const [record, setRecord] = useState(null)
   const [error, setError] = useState('')
-  const { user } = useAuth()
+  const { user, profile, managerPreview } = useAuth()
   const keys = source === 'shifts' ? ['opening', 'midday', 'closing'] : [source === 'pm' ? 'weekly_pm' : 'weekly']
   useEffect(() => {
     let active = true
@@ -124,6 +124,9 @@ function Checklists({ source, assignment, sites, cadence, period }) {
       })}</ul>
     </div>)}
     {record && <ChecklistForm key={record.id} initial={record} user={user} previewReadOnly
+      reviewSubmittedPhotos={profile?.role === 'admin' && profile.is_active && !profile.deleted_at &&
+        user?.id === profile.id && !managerPreview && sites.some(site => site.id === record.location_id) &&
+        records?.some(row => row.id === record.id && row.can_open && row.submitted_at != null)}
       locationLabel={sites.find(site => site.id === record.location_id)?.name} onClose={() => setRecord(null)} />}
   </div>
 }

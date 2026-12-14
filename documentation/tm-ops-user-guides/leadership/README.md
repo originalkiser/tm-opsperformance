@@ -48,3 +48,7 @@ In a GM 1:1, expand **Weekly Schedule** under **Labor Budget** to see the siteâ€
 ### Delete a saved meeting draft
 
 Authorized leadership users can select **Delete Draft** next to **Resume draft** in the meeting list or next to **Back to workspace** in the saved draft. Choose **Cancel** to keep the draft. Confirm **Delete Draft** to permanently remove the draft and its saved notes and action items. The workspace returns to the same week and meeting category. Completed meetings, published briefings, and commitments carried forward from earlier meetings remain available.
+
+## Flag a checklist photo for meeting review
+
+In **Area Manager Compliance**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the marketâ€™s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.

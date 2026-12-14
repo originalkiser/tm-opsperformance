@@ -25,7 +25,7 @@ export function FlagChecklistPhoto({ file }) {
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   return <details data-update-block={busy || savedFlag.reason !== reason || savedFlag.notes !== notes || undefined} className="rounded border p-2">
-    <summary className="cursor-pointer">Flag for market meeting action</summary>
+    <summary className="cursor-pointer font-semibold text-tm-blue dark:text-tm-teal">Flag for meeting review</summary>
     <div className="grid gap-2">
       <label>Flag reason <select className={control} value={reason} onChange={e => setReason(e.target.value)}>
         <option value="">Select a reason</option>
