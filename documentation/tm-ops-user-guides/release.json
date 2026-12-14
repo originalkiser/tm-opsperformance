@@ -1,8 +1,9 @@
 {
-  "version": "1.38",
-  "applicationRelease": "GM scorecard comparison",
+  "version": "1.39",
+  "applicationRelease": "Operational access",
   "applicationCommit": null,
   "whatsNew": [
+    "Detailed Daily Logs follow site permissions. Companywide performance totals remain available. The anonymous downtime connection has been retired.",
     "In GM 1:1 preparation, compare all ten Site Manager Scorecard ratings for the meeting month and previous month.",
     "Super Admins can choose a response type and use + Add Question beneath each checklist or audit section.",
     "Add text and paste screenshots into New Action Items in a weekly GM 1:1. The selected GM sees them after Finalize & Share.",

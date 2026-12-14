@@ -10,7 +10,7 @@ import ManagementAuditQrCodes from '../components/ManagementAuditQrCodes'
 import ChecklistQrAdmin from '../components/ChecklistQrAdmin'
 import { adminCategories, availableAdminTools, scopedAdminSite } from '../utils/administration.js'
 import { createEmployeeIfMissing, duplicateEmployeeGroups } from '../utils/employeeIdentity.js'
-import { supabase, supabasePublicKey } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import NavBar from '../components/NavBar'
 import TmLoader from '../components/TmLoader'
@@ -1473,20 +1473,6 @@ function DowntimeAdminTab({ locations }) {
   const [newType,       setNewType]       = useState('reason')
   const [loadingLogs,   setLoadingLogs]   = useState(false)
   const [showCancelled, setShowCancelled] = useState(false)
-  const [showApiKey,  setShowApiKey]  = useState(false)
-  const [copiedItem,  setCopiedItem]  = useState('')
-
-  const sbUrl  = import.meta.env.VITE_SUPABASE_URL       || ''
-  const sbAnon = supabasePublicKey || ''
-  const maskedKey = sbAnon ? sbAnon.slice(0, 20) + '…' + sbAnon.slice(-6) : '(not set)'
-
-  const copyText = (text, key) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopiedItem(key)
-      setTimeout(() => setCopiedItem(''), 2000)
-    })
-  }
-
   const enabledLocations = locations.filter(l => l.downtime_tracking_enabled)
 
   useEffect(() => { fetchReasons() }, [])
@@ -1666,132 +1652,6 @@ function DowntimeAdminTab({ locations }) {
           )
         )}
       </div>
-
-      {/* PowerBI / Data Lake guide */}
-      <div className="pt-6 border-t border-gray-200 dark:border-tm-dark-border">
-        <h3 className="text-sm font-brand font-bold text-tm-blue dark:text-tm-teal mb-2 tracking-wide">Data Connection — PowerBI / Data Lake</h3>
-        <p className="text-xs text-gray-500 dark:text-tm-dark-muted mb-4">Use the credentials and snippets below to connect PowerBI or any data pipeline to the downtime log.</p>
-
-        {/* Credentials card */}
-        <div className="bg-gray-50 dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg divide-y divide-gray-200 dark:divide-tm-dark-border mb-4 overflow-hidden">
-
-          {/* API Base URL */}
-          <div className="px-4 py-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-brand font-bold text-[10px] uppercase tracking-wide text-gray-400 dark:text-tm-dark-muted">API Base URL</span>
-              {sbUrl && (
-                <button onClick={() => copyText(sbUrl, 'url')}
-                  className="text-[10px] px-2 py-0.5 rounded bg-tm-blue/10 dark:bg-tm-blue/20 text-tm-blue dark:text-tm-sky hover:bg-tm-blue/20 font-brand transition-colors">
-                  {copiedItem === 'url' ? '✓ Copied' : 'Copy'}
-                </button>
-              )}
-            </div>
-            <code className="text-xs font-mono text-gray-700 dark:text-tm-dark-text break-all">{sbUrl || '(not set)'}</code>
-          </div>
-
-          {/* Anon key */}
-          <div className="px-4 py-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="font-brand font-bold text-[10px] uppercase tracking-wide text-gray-400 dark:text-tm-dark-muted">Anon API Key</span>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setShowApiKey(v => !v)}
-                  className="text-[10px] font-brand font-semibold text-tm-teal hover:text-tm-blue dark:hover:text-tm-sky transition-colors">
-                  {showApiKey ? 'Hide' : 'Show'}
-                </button>
-                {sbAnon && (
-                  <button onClick={() => copyText(sbAnon, 'key')}
-                    className="text-[10px] px-2 py-0.5 rounded bg-tm-blue/10 dark:bg-tm-blue/20 text-tm-blue dark:text-tm-sky hover:bg-tm-blue/20 font-brand transition-colors">
-                    {copiedItem === 'key' ? '✓ Copied' : 'Copy'}
-                  </button>
-                )}
-              </div>
-            </div>
-            <code className="text-xs font-mono text-gray-700 dark:text-tm-dark-text break-all select-all">
-              {showApiKey ? sbAnon || '(not set)' : maskedKey}
-            </code>
-            <p className="text-[10px] text-gray-400 dark:text-tm-dark-muted font-brand mt-1">
-              Use for both <code>apikey</code> and <code>Authorization: Bearer</code> headers. Read-only access enforced by RLS.
-            </p>
-          </div>
-
-          {/* Full endpoint */}
-          {(() => {
-            const endpoint = `${sbUrl}/rest/v1/downtime_logs?select=*,locations(name,site_code)&order=started_at.desc`
-            return (
-              <div className="px-4 py-3">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-brand font-bold text-[10px] uppercase tracking-wide text-gray-400 dark:text-tm-dark-muted">Full Endpoint URL</span>
-                  {sbUrl && (
-                    <button onClick={() => copyText(endpoint, 'endpoint')}
-                      className="text-[10px] px-2 py-0.5 rounded bg-tm-blue/10 dark:bg-tm-blue/20 text-tm-blue dark:text-tm-sky hover:bg-tm-blue/20 font-brand transition-colors">
-                      {copiedItem === 'endpoint' ? '✓ Copied' : 'Copy'}
-                    </button>
-                  )}
-                </div>
-                <code className="text-xs font-mono text-gray-700 dark:text-tm-dark-text break-all">{endpoint}</code>
-              </div>
-            )
-          })()}
-
-          {/* Headers */}
-          {(() => {
-            const key = showApiKey ? sbAnon : '{SUPABASE_ANON_KEY}'
-            const headersText = `apikey: ${sbAnon}\nAuthorization: Bearer ${sbAnon}`
-            return (
-              <div className="px-4 py-3">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-brand font-bold text-[10px] uppercase tracking-wide text-gray-400 dark:text-tm-dark-muted">Required Headers</span>
-                  {sbAnon && (
-                    <button onClick={() => copyText(headersText, 'headers')}
-                      className="text-[10px] px-2 py-0.5 rounded bg-tm-blue/10 dark:bg-tm-blue/20 text-tm-blue dark:text-tm-sky hover:bg-tm-blue/20 font-brand transition-colors">
-                      {copiedItem === 'headers' ? '✓ Copied' : 'Copy'}
-                    </button>
-                  )}
-                </div>
-                <div className="text-xs font-mono text-gray-700 dark:text-tm-dark-text">
-                  <div>apikey: {key}</div>
-                  <div>Authorization: Bearer {key}</div>
-                </div>
-              </div>
-            )
-          })()}
-        </div>
-
-        {/* Power Query M */}
-        {(() => {
-          const pqm = `let
-  url  = "${sbUrl}/rest/v1/downtime_logs"
-       & "?select=id,location_id,started_at,ended_at,downtime_type,reason"
-       & ",details,resolution_notes,corrective_action_needed,corrective_action"
-       & ",status,created_at,locations(name,site_code)&order=started_at.desc",
-  hdrs = [apikey="${sbAnon}",
-          Authorization="Bearer ${sbAnon}"],
-  src  = Json.Document(Web.Contents(url,[Headers=hdrs])),
-  tbl  = Table.FromList(src,Splitter.SplitByNothing()),
-  exp1 = Table.ExpandRecordColumn(tbl,"Column1",
-           {"id","location_id","started_at","ended_at","downtime_type","reason",
-            "details","resolution_notes","corrective_action_needed","corrective_action",
-            "status","created_at","locations"}),
-  exp2 = Table.ExpandRecordColumn(exp1,"locations",
-           {"name","site_code"},{"location_name","site_code"})
-in exp2`
-          return (
-            <div className="bg-gray-50 dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 dark:border-tm-dark-border">
-                <span className="font-brand font-bold text-[10px] uppercase tracking-wide text-gray-400 dark:text-tm-dark-muted">Power Query M — paste into PowerBI</span>
-                <button onClick={() => copyText(pqm, 'pqm')}
-                  className="text-[10px] px-2 py-0.5 rounded bg-tm-blue/10 dark:bg-tm-blue/20 text-tm-blue dark:text-tm-sky hover:bg-tm-blue/20 font-brand transition-colors">
-                  {copiedItem === 'pqm' ? '✓ Copied' : 'Copy'}
-                </button>
-              </div>
-              <pre className="px-4 py-3 text-[10px] font-mono text-gray-700 dark:text-tm-dark-text whitespace-pre-wrap leading-relaxed overflow-x-auto">
-                {showApiKey ? pqm : pqm.replace(new RegExp(sbAnon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), maskedKey)}
-              </pre>
-            </div>
-          )
-        })()}
-      </div>
-
     </div>
   )
 }
