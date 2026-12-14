@@ -150,7 +150,7 @@ Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountabil
 
 In Monday Market Recap or Friday Weekend Push, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
 
-A full day requires all three daily checklists. Mint green marks KPIs that meet target. Light blue separates market totals. Weekly results include each overlapping cycle and identify pending locations. Expand a location to check dates. In new market meetings, Member Penetration uses the same official wash counts shown in the table.
+A full day requires all three daily checklists. Muted green marks KPIs that meet target. Light blue separates market totals. Weekly results include each overlapping cycle and identify pending locations. Expand a location to check dates. In new market meetings, Member Penetration uses the same official wash counts shown in the table.
 
 **Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
 
