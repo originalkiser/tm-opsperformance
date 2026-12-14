@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { marketChecklistTables, marketColumns, marketPerformanceRows } from '../src/leadership/marketSnapshot.js'
+import { weeklyCoverage, marketChecklistTables, marketColumns, marketPerformanceRows } from '../src/leadership/marketSnapshot.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 
 const friday = { label: 'WTD', start: '2026-12-08', end: '2026-12-09' }
@@ -186,4 +186,58 @@ test('Friday current weekly progress reconciles submitted, pending and overdue d
   const [prior] = marketChecklistTables(data, [site], previous, null, ['weekly'], 'prior')
   assert.equal(prior.rows[0].values.percent, 0)
   assert.deepEqual(prior.rows[0].values.counts, [0, 0])
+})
+
+test('official market penetration pairs DVT washes and ignores unrelated POS gaps and provisional flags', () => {
+  const sites = buildSitePerformance({locations, range:friday, records:[], goals:[], entries:[], logs:[], budgetRows:[]})
+  const byId = new Map(locations.map(({id},i) => [id, {takeover:'2026-01-01',cutoff:friday.end,
+    periods:dates.map(date=>({date,grain:'daily',values:i ? {G:'20',H:'40'} : {G:'279',H:'384'}}))}]))
+  sites[0].provisionalFinancial = true
+  const read = () => marketPerformanceRows(sites, friday, {byId})
+  const [a,b,total] = read()
+  assert.equal(a.values.penetration,558/768)
+  assert.equal(b.values.penetration,0.5)
+  assert.equal(total.values.penetration,598/848)
+  assert.ok(!total.partial.includes('penetration'))
+  assert.equal(a.provisional,false)
+  delete byId.get('A').periods[0].values.G
+  assert.ok(read()[0].partial.includes('penetration'))
+  assert.equal(read()[2].values.penetration,319/464)
+})
+
+test('confirmed zero sales preserve opportunities without inventing a rate or overwriting invalid cells', () => {
+  const sites = buildSitePerformance({locations:locations.slice(0,1),range:friday,records:[],goals:[],entries:[],logs:[],budgetRows:[]})
+  const periods = [{date:dates[0],grain:'daily',values:{BF:'20',CV:'0'}},
+    {date:dates[1],grain:'daily',values:{CR:'2',BF:'5',CO:'1',CP:'0'}}]
+  const read = () => marketPerformanceRows(sites,friday,{byId:new Map([['A',{takeover:friday.start,cutoff:friday.end,periods}]])})[0]
+  assert.equal(read().values.conversion,2/25)
+  assert.equal(read().values.p_mix,0.5)
+  assert.ok(!read().partial.includes('p_mix'))
+  assert.equal(periods[0].values.CR,undefined)
+  periods[0].invalid=['CR']
+  assert.ok(read().partial.includes('conversion'))
+  periods[0].invalid=[]
+  delete periods[0].values.CV
+  assert.ok(read().partial.includes('conversion'))
+  periods[0].values.CR='0'
+  periods[1].values={CR:'0',BF:'5'}
+  assert.equal(read().values.conversion,0)
+  assert.equal(read().values.p_mix,null)
+  assert.ok(!read().partial.includes('p_mix'))
+  periods.pop()
+  assert.ok(read().partial.includes('p_mix'))
+})
+
+test('the Monday recap distinguishes scored and pending cycles during the December cutover', () => {
+  const data = {locations, submissions:[], weekly_cycle_start:'2026-12-08',
+    weekly_periods:locations.flatMap(site => ['2026-11-30','2026-12-08'].map((period_date,i)=>({
+      location_id:site.id, period_date, score:i && site.id==='B'?null:100,
+      weekly_timing:{due_date:i?'2026-12-14':'2026-12-07',phase:'pending'},
+    })))}
+  const [,table] = marketChecklistTables(data,locations,{start:'2026-12-06',end:'2026-12-12'},null)
+  assert.deepEqual(weeklyCoverage(table),[
+    {start:'2026-11-30',end:'2026-12-07',pending:[]},
+    {start:'2026-12-08',end:'2026-12-14',pending:['1702 - B']},
+  ])
+  assert.deepEqual(table.rows.map(row=>row.values.total),[2,1,3])
 })

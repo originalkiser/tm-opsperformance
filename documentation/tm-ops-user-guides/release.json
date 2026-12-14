@@ -1,8 +1,9 @@
 {
-  "version": "1.29",
-  "applicationRelease": "Automatic updates across TM Ops",
+  "version": "1.30",
+  "applicationRelease": "Market meeting coverage and member penetration",
   "applicationCommit": null,
   "whatsNew": [
+    "Market meetings use mint green for on-target KPIs and light blue for totals. They show checklist cycles, pending sites and affected KPIs. Member Penetration now uses official DVT wash counts when available.",
     "Automatic updates resume across TM Ops once work is safe, including Site Entry, Daily Log and saved meetings.",
     "Daily Log time menus support 15-minute handoffs. Choose Shared Hour to assign sales to two sellers and split opportunities. Check flagged sales before ranking.",
     "Online Cancellation Requests keeps your CSV selection while access is checked and shows when the import has been saved.",
