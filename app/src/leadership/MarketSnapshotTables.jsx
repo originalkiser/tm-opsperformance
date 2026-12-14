@@ -2,6 +2,7 @@ import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { Fragment, useState } from 'react'
 import { complianceStatusLabels } from '../utils/checklistCompliance.js'
 import ReportInformation from '../components/ReportInformation'
+import { weeklyCoverage, marketColumns } from './marketSnapshot.js'
 import MarketKpis from './MarketKpis'
 
 const formats = {
@@ -40,11 +41,13 @@ function CompactTable({ title, primary, headings, rows, cells, location, details
 }
 
 export function MarketPerformance({ period, legacy }) {
+  const gaps = marketColumns.filter(([key]) => period.rows.some(row => row.partial?.includes(key)))
+    .map(([, label]) => label)
   return <section className="min-w-0 space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
     {period.dataThrough && <p className="text-sm">Data through {period.dataThrough} · Official DVT</p>}
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
-    {period.rows.some(row => row.partial?.length) && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Available data only. One or more site-days are missing for the marked metric.</p>}
+    {gaps.length > 0 && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Partial or unavailable data for {gaps.join(', ')}. Asterisks identify affected rows.</p>}
     {period.rows.some(row => row.provisional) && <p className="text-xs text-amber-800 dark:text-amber-300">Includes provisional financial data. Affected locations are marked below.</p>}
     {!!period.rows.length && <MarketKpis period={period} legacy={legacy} display={display} />}
   </section>
@@ -61,6 +64,7 @@ export function MarketCompliance({ table, interactive }) {
   const [expanded, setExpanded] = useState({})
   const expandable = table.rows.filter(row => row.details?.length)
   const daily = table.cadence === 'daily'
+  const cycles = weeklyCoverage(table)
   const title = table.title ?? (daily ? 'Daily Checklist Compliance' : 'Weekly Checklist Compliance')
   const unit = daily ? 'days' : 'weeks'
   const names = daily ? ['Opening', 'Mid-Day', 'Closing'] : ['Weekly Administrative', 'Weekly PM']
@@ -86,6 +90,10 @@ export function MarketCompliance({ table, interactive }) {
     {table.progress
       ? <p className="text-xs">Dates follow the checklist cycle. Pending requirements are due by Monday at 11:59 p.m. local time.</p>
       : <p className="text-xs font-semibold">Overall compliance {display(table.rows.at(-1)?.values?.percent, 'percent')}</p>}
+    {daily && <p className="text-xs">A full day requires submitted Opening, Mid-Day and Closing checklists. Expand a location to see each date.</p>}
+    {cycles.length > 1 && <p className="text-xs">The selected dates overlap {cycles.length} checklist cycles. Completed cycles count immediately. Pending cycles stay out of the score until their deadline.</p>}
+    {cycles.map(cycle => <p className="text-xs" key={cycle.start}>{cycle.start} – {cycle.end}
+      {!!cycle.pending.length && <> · Pending at {cycle.pending.join(', ')}</>}</p>)}
     {!table.progress && !!table.pending && <p className="text-xs text-amber-800 dark:text-amber-300">{table.pending} pending site-weeks excluded from scoring.</p>}
     {table.rows.some(row => !row.values) && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">Checklist data is unavailable for one or more locations.</p>}
     {!!expandable.length && <div className="flex gap-2">
@@ -131,7 +139,7 @@ export function MarketCompliance({ table, interactive }) {
 export function MarketReportInformation({ revised = false, friday = false }) {
   return <ReportInformation>
     {revised ? <>
-    <p>Retail Washes and Member Penetration use matching wash coverage. Wash Revenue uses Site Performance total revenue. Plan variance compares actuals with targets for matching dates. An asterisk marks available totals with partial coverage.</p>
+    <p>Member Penetration divides member washes by total washes for matching dates. Market totals use summed counts. Wash Revenue uses Site Performance total revenue. Plan variance compares actuals with targets for matching dates. An asterisk marks available totals with partial coverage.</p>
     <p>Member Growth % and Net New Daily Members use active membership balances. {friday ? 'Friday reporting uses completed Official DVT dates.' : 'Earlier snapshots can include provisional financials.'}</p>
     <p>Expand a location for checklist and morning entry details. Weekly compliance follows the checklist deadlines in effect at the time.</p>
     </> : <>

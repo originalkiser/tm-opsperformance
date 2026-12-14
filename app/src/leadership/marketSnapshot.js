@@ -32,14 +32,29 @@ export const siteLabel = ({ site_code, name }) => {
   return site && !startsWithCode ? `${site} - ${name}` : name
 }
 
+// Interpret blank sales only on confirmed zero-sale days. Keep the published
+// workbook and other reports intact. A missing row or Excel error is not zero.
+function marketSales(period) {
+  if (period.grain !== 'daily' || period.provisional) return period
+  const v = period.values
+  if (['CR', 'CO', 'CP', 'CV', 'BF'].some(key => period.invalid?.includes(key))) return period
+  const zero = key => typeof v[key] === 'string' && !!v[key].trim() && Number(v[key]) === 0
+  if (['CO', 'CP', 'CV'].some(key => v[key] != null && !zero(key))) return period
+  if (!zero('CR') && !(v.CR == null && zero('CV') && Number(v.BF) > 0)) return period
+  return { ...period, values: { ...v, CR: '0', CO: '0', CP: '0',
+    ...(Number(v.BF) > 0 ? { CV: '0' } : {}) } }
+}
+
 export function marketPerformanceRows(sites, range, authority) {
+  const officialData = authority && { ...authority, byId: new Map([...authority.byId].map(([id, site]) =>
+    [id, { ...site, periods: site.periods.map(marketSales) }])) }
   function row(label, group, total = false) {
     const report = summarizeSitePerformance(group, { partialMembership: true })
     const availableBalances = group.filter(site => site.members != null && site.membersThrough >= range.start && site.membersThrough <= range.end)
     const keys = { growth: 'memberGrowthPct', netDaily: 'netNewDaily', comparison: 'availablePlanComparison', washRevenue: 'revenue' }
     const values = Object.fromEntries(marketColumns.map(([key]) => [key, report[keys[key] ?? key] ?? null]))
     values.members = availableBalances.length ? sum(availableBalances.map(site => site.members)) : null
-    const official = authority && summarizeOfficialPerformance(authority, group.map(site => site.location.id), range)
+    const official = officialData && summarizeOfficialPerformance(officialData, group.map(site => site.location.id), range)
     const officialKeys = { ...sitePerformanceDvtKeys, retailWashes: 'opp', members: 'members',
       washRevenue: 'revenue', gr: 'gr', rating: 'rating', growth: 'memberGrowthPct', netDaily: 'netNewDaily' }
     if (official) {
@@ -57,11 +72,25 @@ export function marketPerformanceRows(sites, range, authority) {
         ? official[officialKeys[key]].status !== 'complete' : values[key] != null && (key === 'members'
         ? availableBalances.length < group.length || availableBalances.some(site => site.membersThrough < range.end)
         : report.coverage[keys[key] ?? key]?.days < report.coverage[keys[key] ?? key]?.expected)),
-      provisional: group.some(site => site.provisionalFinancial),
+      provisional: !official && group.some(site => site.provisionalFinancial),
     }
   }
   const ordered = [...sites].sort((a, b) => siteLabel(a.location).localeCompare(siteLabel(b.location), undefined, { numeric: true }))
   return [...ordered.map(site => row(siteLabel(site.location), [site])), row('Market subtotal', ordered, true)]
+}
+
+export function weeklyCoverage(table) {
+  if (table.cadence !== 'weekly' || table.progress) return []
+  const periods = new Map()
+  for (const row of table.rows) {
+    for (const detail of row.details ?? []) {
+      if (!periods.has(detail.period)) periods.set(detail.period, {
+        start: detail.period, end: detail.dueDate || detail.end, pending: [],
+      })
+      if (detail.score === null && table.pending) periods.get(detail.period).pending.push(row.label)
+    }
+  }
+  return [...periods.values()].sort((a, b) => a.start.localeCompare(b.start))
 }
 
 function weeklyProgressTotals(rows) {

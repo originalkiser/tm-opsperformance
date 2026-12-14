@@ -12,6 +12,7 @@ export const dvtRevenueAndWashMetrics = {
 
 const reportingMetrics = {
   ...dvtRevenueAndWashMetrics,
+  penetration: { column: 'G', denominator: 'H' },
   ms: { column: 'CR' },
   cancellations: { column: 'CT' },
   declines: { column: 'CU' },
@@ -151,6 +152,7 @@ export const sitePerformanceDvtKeys = {
   reactivations: 'reactivations',
   tw: 'tw',
   mw: 'mw',
+  penetration: 'penetration',
   opp: 'retailWashes',
   retailMix: 'retailMix',
   redeemMix: 'redeemMix',
