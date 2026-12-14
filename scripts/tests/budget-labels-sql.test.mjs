@@ -24,11 +24,20 @@ async function editor(db, action, key = null, revision = null, label = null, hel
 }
 async function read(db) { return (await db.query('select public.budget_tracker_labels() result')).rows[0].result }
 
-test('installation seeds only the fixed wording catalog, grants nobody, and preserves existing functions/data', async () => {
+test('original budget wording matches the entry catalog before cash reconciliation',async()=>{
+  const db = await fixture()
+  try {
+    const later = budgetLabelFields.filter(({id}) => id.startsWith('cash-reconciliation-'))
+    assert.deepEqual(later.map(({id}) => id.slice('cash-reconciliation-'.length)),
+      ['heading','count','revenue','hand','expected','deposit','variance'])
+    assert.deepEqual(await read(db), budgetLabelFields.filter(item => !later.includes(item)).map(({ id, label, helper }) => ({ id, label, helper })))
+  } finally { await db.close() }
+})
+
+test('installation grants nobody, and preserves existing functions/data', async () => {
   const db = await fixture()
   try {
     assert.equal((await root(db, 'select count(*)::integer n from configuration_private.super_admins'))[0].n, 0)
-    assert.deepEqual(await read(db), budgetLabelFields.map(({ id, label, helper }) => ({ id, label, helper })))
     assert.equal((await root(db, 'select value::text from public.actuals'))[0].value, '123.456')
     assert.equal((await root(db, 'select goal::text from public.budget_targets'))[0].goal, '987.654')
     assert.equal((await root(db, 'select count(*)::integer n from public.checklist_templates'))[0].n, 7)

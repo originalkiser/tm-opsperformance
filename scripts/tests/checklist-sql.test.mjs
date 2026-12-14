@@ -56,10 +56,25 @@ async function ready(db,row) {
  return answers(row)
 }
 
-test('migration seeds exactly approved templates; leaves operational data unchanged; closes all new write paths',async()=>{
+test('pilot template wording matches the approved pre-photo baseline',async()=>{
  const {db}=await setup();try{
   const rows=await root(db,'select key,name,cadence,definition from public.checklist_templates order by key')
-  assert.deepEqual(rows,structuredClone(checklistTemplates).sort((a,b)=>a.key.localeCompare(b.key)))
+  const expected=structuredClone(checklistTemplates).sort((a,b)=>a.key.localeCompare(b.key))
+  const rollout=readFileSync(new URL('../../app/supabase/migrations/20261116031924_opening_trap_door_inspections.sql',import.meta.url),'utf8')
+  const baseline=JSON.parse(rollout.split('$baseline$')[1])
+  assert.deepEqual(baseline.map(i=>i.id),['opening-9','opening-10'])
+  const opening=expected.find(r=>r.key==='opening')
+  for(const [i,key] of ['entry','exit'].entries()){
+   const index=opening.definition.findIndex(item=>item.id===baseline[i].id)
+   assert.deepEqual(opening.definition[index],{...baseline[i],...JSON.parse(rollout.split('$'+key+'$')[1])})
+   opening.definition[index]=baseline[i]
+  }
+  assert.deepEqual(rows,expected)
+  } finally { await db.close() }
+})
+
+test('migration leaves operational data unchanged; closes all new write paths',async()=>{
+ const {db}=await setup();try{
   assert.deepEqual((await root(db,'select * from public.actuals'))[0],{id:1,value:'123.456'})
   assert.deepEqual((await root(db,'select * from public.budget_targets'))[0],{id:1,goal:'987.654'})
   assert.equal((await root(db,"select count(*)::int n from public.checklist_pilot_access"))[0].n,1)
