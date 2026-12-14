@@ -78,6 +78,15 @@ Wait for **Draft saved** before leaving. Finish every required response, draw an
 
 Use **View compliance report** to see your own active market assignments, filter periods, see overall and on-time compliance, expand details, or export CSV and Excel. The corrective-action panel separates overdue, open, and resolved issues. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.
 
+## Daily Log handoffs and shared sales
+
+In **Site Entry → Daily Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.
+
+- **Handoff** — Add a checkpoint at 15, 30 or 45 minutes past the hour. Enter running totals at each checkpoint and select the employee responsible for the increase since the preceding entry.
+- **Shared Hour** — For two simultaneous sellers, enter the first employee and the location’s running totals at the end of the interval. Choose **Shared Hour**, pick the **Second seller** and enter just their sales by tier. The first seller gets the remaining sales. Review the estimated opportunities and choose **Apply split**. Two rows show the allocation at the same time. The second holds the location totals. Use **Review shared hour** to adjust the pair.
+- **Check the split** — Opportunities are divided as evenly as whole counts permit, with at least one per sale. The first seller gets an odd opportunity by default. You can give it to the second when possible. Member washes are split approximately in half. Enter a separate checkpoint when staffing changes.
+- **Review warnings** — A sale without positive opportunities under the location’s formula leaves that seller unranked in Team Sales for periods containing the entry. Check the names, sales tiers and running wash totals, then correct the entry and refresh the report.
+
 ## Reviewing Manager Checklists
 
 In **Site Entry → Manager Checklists**, select a historical **Checklist date**. Open a submitted Opening, Mid-Day, Closing, Weekly Administrative, or Weekly PM checklist from **Checklist submission review**. You can read the submitted answers and comments and view the associated photos and signatures at your assigned site. Reviewing a submission from another author does not give you permission to edit it.

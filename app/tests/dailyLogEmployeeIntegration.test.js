@@ -45,7 +45,7 @@ for(const view of ['table','card'])for(const formula of ['simple','detailed'])te
 })
 test('split-hour selection inserts at original location/date without employee ID; repeated saves PATCH',async()=>{
  const h=log();h.render();await h.flush()
- h.find(n=>n.type==='button'&&n.props.children==='+').props.onClick();await h.flush()
+ h.find(n=>n.props['aria-label']==='Time options for 8:00 AM').props.onChange({target:{value:'08:15:00'}});await h.flush()
  const pickers=h.all(n=>n.type===Picker);assert.equal(pickers.length,14)
  pickers[1].props.onChange('Cam');await h.save();await h.save()
  const split=h.db.find(r=>r.split_index===1)
@@ -55,12 +55,12 @@ test('split-hour selection inserts at original location/date without employee ID
 
 test('card hour selector addresses existing split checkpoints without changing their identity',async()=>{
  const h=log();h.render();await h.flush()
- h.find(n=>n.type==='button'&&n.props.children==='+').props.onClick();await h.flush()
+ h.find(n=>n.props['aria-label']==='Time options for 8:00 AM').props.onChange({target:{value:'08:15:00'}});await h.flush()
  h.all(n=>n.type===Picker)[1].props.onChange('Cam');await h.save()
  h.find(n=>n.type==='button'&&String(n.props.children).includes('Switch to Card')).props.onClick();await h.flush()
  const hour=h.find(n=>n.type==='select')
- assert.ok(h.find(n=>n.type==='option'&&n.props.value==='08:00:00:1'))
- hour.props.onChange({target:{value:'08:00:00:1'}});await h.flush()
+ assert.ok(h.find(n=>n.type==='option'&&n.props.value==='08:15:00:1'))
+ hour.props.onChange({target:{value:'08:15:00:1'}});await h.flush()
  assert.equal(h.picker().props.value,'Cam')
  assert.equal(h.live().find(r=>r.split_index===1).id,h.db.find(r=>r.split_index===1).id)
 })

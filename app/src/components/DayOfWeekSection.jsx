@@ -173,14 +173,15 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
           ? Math.max(0, h.total_washes - h.member_washes)
           : Math.max(0, h.total_washes - h.member_washes + ms)
 
-        const dowKey = `${dow}::${h.time_slot}`
+        const hourSlot = h.time_slot.slice(0, 2) + ':00:00'
+        const dowKey = `${dow}::${hourSlot}`
         if (!hourlyDowRaw[dowKey]) hourlyDowRaw[dowKey] = { tw: 0, mw: 0, ms: 0, opp: 0 }
         hourlyDowRaw[dowKey].tw += h.total_washes; hourlyDowRaw[dowKey].mw += h.member_washes
         hourlyDowRaw[dowKey].ms += ms;             hourlyDowRaw[dowKey].opp += opp
 
-        if (!hourlyAllRaw[h.time_slot]) hourlyAllRaw[h.time_slot] = { tw: 0, mw: 0, ms: 0, opp: 0 }
-        hourlyAllRaw[h.time_slot].tw += h.total_washes; hourlyAllRaw[h.time_slot].mw += h.member_washes
-        hourlyAllRaw[h.time_slot].ms += ms;             hourlyAllRaw[h.time_slot].opp += opp
+        if (!hourlyAllRaw[hourSlot]) hourlyAllRaw[hourSlot] = { tw: 0, mw: 0, ms: 0, opp: 0 }
+        hourlyAllRaw[hourSlot].tw += h.total_washes; hourlyAllRaw[hourSlot].mw += h.member_washes
+        hourlyAllRaw[hourSlot].ms += ms;             hourlyAllRaw[hourSlot].opp += opp
       })
     })
 

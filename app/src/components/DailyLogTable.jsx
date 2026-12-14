@@ -1,3 +1,5 @@
+import SharedHour from './SharedHour'
+import { checkpointChanges, salesWithoutOpportunities } from '../utils/sharedSales.js'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { cumulativeLogWarnings, confirmCumulativeLeave } from '../utils/dailyLogValidation.js'
 import DailyLogRevenueGoal from './DailyLogRevenueGoal'
@@ -40,6 +42,11 @@ export const TIME_SLOTS = [
   { label: '7:00 PM',  value: '19:00:00' },
   { label: '8:00 PM',  value: '20:00:00' },
 ]
+
+const timeLabel = slot => {
+  const hour = Number(slot.slice(0, 2))
+  return `${hour % 12 || 12}:${slot.slice(3, 5)} ${hour >= 12 ? 'PM' : 'AM'}`
+}
 
 const COLUMN_DEFS = [
   { key: 'total_washes',   label: 'Total\nWashes'   },
@@ -121,7 +128,7 @@ const parseTimeToSlot = (str) => {
   const ampm = m[3].toUpperCase()
   if (ampm === 'PM' && h !== 12) h += 12
   if (ampm === 'AM' && h === 12) h = 0
-  return `${String(h).padStart(2, '0')}:00:00`
+  return `${String(h).padStart(2, '0')}:${m[2].padStart(2, '0')}:00`
 }
 
 // RFC-4180-style TSV parser — handles quoted fields with embedded newlines/tabs
@@ -215,6 +222,7 @@ export default function DailyLogTable({
   metricThresholds,
   downtimeEnabled = false,
 }) {
+  const [sharing, setSharing] = useState(null)
   const [validationSaveWarning, setValidationSaveWarning] = useState(false)
   const cumulativeWarningsRef = useRef([])
   const [lossDraft, setLossDraft] = useState(null)
@@ -644,7 +652,7 @@ export default function DailyLogTable({
 
   useEffect(() => {
     const handler = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey && !e.target.closest('[data-plans-lost], [role="combobox"]')) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey && !e.target.closest('dialog, [data-plans-lost], [role="combobox"]')) {
         e.preventDefault()
         undo()
       }
@@ -676,6 +684,7 @@ export default function DailyLogTable({
   // END of the storage array so no other row's index ever shifts.
 
   const addSplit = (timeSlotValue) => {
+    if (!logLoaded || rowsRef.current.some((r, i) => r.time_slot === timeSlotValue && !removedSplitIndices.has(i))) return
     historyRef.current = [
       ...historyRef.current.slice(-(MAX_HISTORY - 1)),
       rowsRef.current.map(r => ({ ...r })),
@@ -685,9 +694,36 @@ export default function DailyLogTable({
     const next = [...rowsRef.current, emptyRow(locationId, selectedDate, timeSlotValue, nextSplitIndex)]
     rowsRef.current = next
     setRows(next)
+    setCardHour(`${timeSlotValue}:${nextSplitIndex}`)
+  }
+
+  const applyShared = (second, result) => {
+    const current = rowsRef.current
+    const row = current[sharing]
+    if (!canEdit || !logLoaded || !row || result.error) return
+    const snapshot = current.map(r => ({ ...r }))
+    historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
+    const existing = pairedIndex(sharing)
+    const split = 1 + Math.max(...current.filter(r => r.time_slot === row.time_slot).map(r => r.split_index ?? 0))
+    const closing = { ...emptyRow(locationId, selectedDate, row.time_slot, split), ...result.closing,
+      employee_name: second, reactivations: row.reactivations }
+    const next = [...current]
+    const last = existing ?? current.length
+    if (existing != null) snapshot.employeeChanges = [last]
+    next[last] = existing == null ? closing : { ...current[last], ...result.closing, employee_name: second }
+    next[sharing] = { ...row, ...result.first }
+    rowsRef.current = next
+    setRows(next)
+    persistence.current.protectClosing(row, next[last])
+    scheduleBatch([last, sharing])
+    setSharing(null)
+    setCardHour(`${row.time_slot}:${next[last].split_index}`)
   }
 
   const removeSplit = (index) => {
+    const slot = rowsRef.current[index].time_slot
+    if (groupInfo[slot]?.count > 1 && rowHasData(rowsRef.current[index]) &&
+        !window.confirm('Remove this entry and its running totals? To keep the closing totals and reassign sales, cancel and choose Review shared hour.')) return
     const snapshot = rowsRef.current.map(r => ({ ...r }))
     snapshot.employeeChanges = [index]
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
@@ -697,6 +733,7 @@ export default function DailyLogTable({
     rowsRef.current = next
     setRows(next)
     setRemovedSplitIndices(prev => new Set(prev).add(index))
+    setCardHour(time_slot.slice(0, 2) + ':00:00')
     scheduleBatch([index])
   }
 
@@ -814,7 +851,7 @@ export default function DailyLogTable({
       const y    = BANNER_H + HEADER_H + i * ROW_H
       const alt  = i % 2 === 0
       const { memberships_sold, opportunities, p_mix, conversion } = compute(reportCounts.get(row) ?? row, opportunitiesFormula)
-      const slotLabel = TIME_SLOTS.find(s => s.value === row.time_slot)?.label || ''
+      const slotLabel = timeLabel(row.time_slot)
       const ordinal   = i - groupInfo[row.time_slot].first + 1
       const vals = {
         employee_name: row.employee_name || '',
@@ -921,7 +958,7 @@ export default function DailyLogTable({
         const headerRow = ['Name', 'Time', ...orderedCols.map(c => c.label.replace('\n', ' ')), 'Memberships Sold', 'Opportunities', 'P-Mix', 'Conversion']
         const dataRows = displayRows.map(({ row }, i) => {
           const { memberships_sold, opportunities, p_mix, conversion } = compute(reportCounts.get(row) ?? row, opportunitiesFormula)
-          const slotLabel = TIME_SLOTS.find(s => s.value === row.time_slot)?.label || ''
+          const slotLabel = timeLabel(row.time_slot)
           const ordinal   = i - groupInfo[row.time_slot].first + 1
           return [
             row.employee_name || '', ordinal > 1 ? `${slotLabel} (${ordinal})` : slotLabel,
@@ -969,8 +1006,17 @@ export default function DailyLogTable({
     try { parsed.slice(1).forEach(cells => {
       const slot = parseTimeToSlot(cells[timeIdx]?.trim())
       if (!slot) return
-      const slotIdx = TIME_SLOTS.findIndex(s => s.value === slot)
-      if (slotIdx < 0) return
+      if (!TIME_SLOTS.some(s => s.value.slice(0, 2) === slot.slice(0, 2))) return
+      if (!['00', '15', '30', '45'].includes(slot.slice(3, 5))) throw new Error('Use quarter-hour times.')
+      const ordinal = Number(cells[timeIdx].match(/\((?:split )?(\d+)\)/i)?.[1] ?? 1)
+      const matches = next.map((r, i) => ({ r, i })).filter(({ r, i }) => r.time_slot === slot && !removedSplitIndices.has(i))
+        .sort((a, b) => a.r.split_index - b.r.split_index)
+      let slotIdx = matches[ordinal - 1]?.i
+      if (slotIdx == null) {
+        if (ordinal !== matches.length + 1) throw new Error('Paste split entries in order.')
+        const split = 1 + Math.max(0, ...next.filter(r => r.time_slot === slot).map(r => r.split_index))
+        slotIdx = next.push(emptyRow(locationId, selectedDate, slot, split)) - 1
+      }
       const updatedRow = { ...next[slotIdx] }
       Object.entries(colMap).forEach(([ci, field]) => {
         // blank cells paste as empty string — toInt treats '' as 0
@@ -1082,7 +1128,7 @@ export default function DailyLogTable({
 
   // Per-hour group bounds/size, and each row's 1-based position within its
   // hour's group (1 = the base row, 2 = the first split, ...) — drives the
-  // "+" placement (last row of the group), the group outline, and the
+  // group outline and the
   // "(2)"/"(3)" suffix on split rows.
   const groupInfo = {}
   let groupParity = -1
@@ -1094,10 +1140,38 @@ export default function DailyLogTable({
     g.count++
   })
 
+  const pairedIndex = index => {
+    const group = groupInfo[rows[index]?.time_slot]
+    return group?.count === 2 ? displayRows[group.last].storageIndex : null
+  }
+  const partner = sharing == null ? null : pairedIndex(sharing)
+  const endRow = rows[partner ?? sharing]
+  const flagged = salesWithoutOpportunities(reportRows, opportunitiesFormula)
+  const timeActions = (row, index, label) => {
+    const hour = row.time_slot.slice(0, 2)
+    const choices = ['15','30','45'].map(m => `${hour}:${m}:00`)
+      .filter(slot => !groupInfo[slot])
+    const group = groupInfo[row.time_slot]
+    const single = group?.count === 1
+    const pair = group?.count === 2
+    if (!canEdit || (!choices.length && !single && !pair)) return <span>{label}</span>
+    return <select aria-label={`Time options for ${label}`} value="" disabled={!logLoaded}
+      className="max-w-32 rounded border border-current/20 bg-transparent px-1 py-1 text-xs dark:bg-tm-dark-card"
+      onChange={e => {
+        const choice = e.target.value
+        if (choice === 'share') setSharing(displayRows[group.first].storageIndex)
+        else if (choices.includes(choice)) addSplit(choice)
+      }}>
+      <option value="">{label}</option>
+      {choices.map(slot => <option key={slot} value={slot}>Add {timeLabel(slot)}</option>)}
+      {(single || pair) && <option value="share">{pair ? 'Review shared hour' : 'Shared Hour'}</option>}
+    </select>
+  }
+
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div data-update-block={!logLoaded || !!saveError || !!lossError || showPasteModal || showDowntimeModal || reorderMode || undefined}>
+    <div data-update-block={sharing != null || !logLoaded || !!saveError || !!lossError || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
         <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex items-center justify-between gap-3 shadow-md">
@@ -1210,6 +1284,15 @@ export default function DailyLogTable({
         </div>
       </div>
 
+      {canEdit && sharing != null && rows[sharing] && <SharedHour
+        row={endRow} firstName={rows[sharing].employee_name} label={timeLabel(rows[sharing].time_slot)} employees={employees}
+        interval={checkpointChanges(reportRows.filter(r => partner == null || r !== rows[sharing])).get(endRow)}
+        existing={partner == null ? null : checkpointChanges(reportRows).get(endRow).change} formula={opportunitiesFormula}
+        onApply={applyShared} onClose={() => setSharing(null)} />}
+      {canEdit && <p className="mb-2 text-xs">Use the time menu for 15-minute handoffs. For two sellers, enter one employee and the closing totals, then choose Shared Hour.</p>}
+      {flagged.length > 0 && <p role="alert" className="mb-2 rounded-lg bg-amber-100 p-2 text-sm text-amber-950">
+        Sales without opportunities · {flagged.map(r => (r.employee_name || 'Unassigned') + ' at ' + timeLabel(r.time_slot)).join(', ')}. Check running totals and seller names. Affected sellers are unranked in Team Sales until corrected.
+      </p>}
       {saveError && (
         <div className="mb-2 px-3 py-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-xs rounded-lg">
           {saveError}
@@ -1246,8 +1329,8 @@ export default function DailyLogTable({
                   {displayRows.map(({ row }) => {
                     const split = row.split_index ?? 0
                     const value = split > 0 ? `${row.time_slot}:${split}` : row.time_slot
-                    const label = TIME_SLOTS.find(s => s.value === row.time_slot)?.label
-                    return <option key={value} value={value}>{label}{split > 0 ? ` (split ${split})` : ''}</option>
+                    const label = timeLabel(row.time_slot)
+                    return <option key={value} value={value}>{label}{groupInfo[row.time_slot].count > 1 ? ` (${displayRows.findIndex(d => d.row === row) - groupInfo[row.time_slot].first + 1})` : ''}</option>
                   })}
                 </select>
               </div>
@@ -1274,6 +1357,7 @@ export default function DailyLogTable({
             </div>
           </div>
 
+          {canEdit && <div className="mb-3 text-sm">Time options {timeActions(cardRow, cardSlotIdx, timeLabel(cardRow.time_slot))}</div>}
           {/* Input grid */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             {[
@@ -1394,7 +1478,7 @@ export default function DailyLogTable({
             </thead>
             <tbody>
               {displayRows.map(({ row, storageIndex: i }, pos) => {
-                const slot = TIME_SLOTS.find(s => s.value === row.time_slot)
+                const slot = { label: timeLabel(row.time_slot) }
                 const { memberships_sold, opportunities, p_mix, conversion } = compute(reportCounts.get(row) ?? row, opportunitiesFormula)
                 const dim     = dirtySet.current.has(i) ? 'opacity-90' : ''
                 const isSplit = (row.split_index ?? 0) > 0
@@ -1427,23 +1511,7 @@ export default function DailyLogTable({
                     </td>
                     <td className={`border border-gray-200 dark:border-tm-dark-border px-1.5 py-1.5 text-center font-medium text-gray-700 dark:text-tm-dark-muted w-28 whitespace-nowrap ${topCls} ${bottomCls}`}>
                       <div className="flex items-center justify-center gap-1 whitespace-nowrap">
-                        <span className="whitespace-nowrap">
-                          {slot?.label}{ordinal > 1 ? ` (${ordinal})` : ''}
-                        </span>
-                        {canEdit && isLast && (
-                          <div className="relative group shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => addSplit(row.time_slot)}
-                              className="text-tm-teal hover:text-tm-blue dark:hover:text-white leading-none text-sm font-bold px-0.5"
-                            >
-                              +
-                            </button>
-                            <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-tm-navy dark:bg-black text-white text-[10px] font-brand px-1.5 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-20 shadow">
-                              Split this hour
-                            </span>
-                          </div>
-                        )}
+                        {timeActions(row, i, slot.label + (ordinal > 1 ? ` (${ordinal})` : ''))}
                         {canEdit && isSplit && (
                           <div className="relative group shrink-0">
                             <button

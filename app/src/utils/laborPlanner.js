@@ -29,13 +29,13 @@ export function summarizeTraffic(rows, endExclusive) {
     const deltas = hourlyDeltasByDay(sorted)
     for (let index = 0; index < sorted.length;) {
       const start = index
-      const slot = sorted[index].time_slot
+      const slot = sorted[index].time_slot.slice(0, 2)
       let total = 0
-      while (sorted[index]?.time_slot === slot) total += deltas[index++].total_washes
-      const hour = minutes(slot)
+      while (sorted[index]?.time_slot.slice(0, 2) === slot) total += deltas[index++].total_washes
+      const hour = Number(slot) * 60
       // A skipped baseline would fold multiple hours into one. A first populated
       // reading after 8 AM has no reliable prior checkpoint.
-      if (start ? hour - minutes(sorted[start - 1].time_slot) !== 60 : hour !== 480) continue
+      if (start ? hour - Number(sorted[start - 1].time_slot.slice(0, 2)) * 60 !== 60 : hour !== 480) continue
       if (start && Number(sorted[index - 1].total_washes) < Number(sorted[start - 1].total_washes)) continue
       const key = day + ':' + hour
       traffic[key] ??= { total: 0, samples: 0 }

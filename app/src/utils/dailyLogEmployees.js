@@ -231,9 +231,24 @@ export function dailyLogPersistence(client, locationId, date, onSaved = () => {}
       entry.revision++
       return entry.key
     },
+    // A failed second-seller insert must never reduce the saved shop totals.
+    protectClosing(first, closing) {
+      entryFor(first).closing = entryFor(closing)
+    },
     flush() { return enqueue(async () => {
       const errors = []
-      for (const entry of entries.values()) { try { await drain(entry) } catch (error) { errors.push(error) } }
+      const failed = new Set()
+      for (const entry of entries.values()) {
+        if (failed.has(entry)) continue
+        try {
+          if (entry.closing?.desired) {
+            try { await drain(entry.closing) }
+            catch (error) { failed.add(entry.closing); throw error }
+          }
+          entry.closing = null
+          await drain(entry)
+        } catch (error) { errors.push(error) }
+      }
       if (errors.length) throw errors[0]
     }) },
     loss(value) {
