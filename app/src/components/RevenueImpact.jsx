@@ -21,7 +21,7 @@ const fields = [
   ['name','Location','text',175],['date','Business date','text',126],['cause','Event','text',144],
   ['status','Assessment','text',146],['loss','Est. retail loss','money',138],['hours','Down hours'],
   ['retail','Retail sales','money'],['expected','Avg. retail','money'],['drop','Retail drop','percent'],
-  ['sample','Days used'],['basis','Comparison','text',160],['club','New member $','money',134],
+  ['sample','Days used'],['basis','Comparison','text',235],['club','New member $','money',134],
   ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
   ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['cloudPct','Avg. cloud cover','percent',148],['station','Station','text'],
   ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
@@ -129,7 +129,7 @@ function ImpactResults({data,initialSite,initialTab}) {
         <p className="text-xs">{detail}</p>
       </section>)}
     </div>
-    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays (3 if one had downtime) · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
     {failed.length>0 && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Weather download failed for {failed.join(', ')}{reasons.length ? ' ('+reasons.join(', ')+')' : ''}. Try Refresh impact later. Estimates use available readings only.</p>}
     {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
@@ -155,7 +155,7 @@ function ImpactResults({data,initialSite,initialTab}) {
               <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(amount)} · {count} {count===1?'location-day':'location-days'}</dd></div>)}
         </dl>
       </section>}
-      <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. All four dates need reported sales and no operating downtime. If any date is unavailable or the average is zero or less, the estimate stays blank. Older dates never replace missing ones.</p>
+      <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. If one date had downtime during operating hours, TM Ops averages the other three. Two or more downtime dates or missing retail sales on any remaining date leave the estimate blank. A reported zero counts. The average must be positive to estimate a loss. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
       <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. More than 0.01 inch of precipitation in an hour or a reported thunderstorm or tornado qualifies the day. Clouds alone require at least 90% average cover across operating hours with sky readings in every slot. We use the low end of each station category and weight hours by open minutes. Overcast hours are shown for reference. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
