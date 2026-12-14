@@ -14,7 +14,7 @@ function navigation(profile, pathname = '/') {
   return locationHelpHarness('components/NavBar', {
     Link, useAuth: () => ({ profile, signOut() {} }), useLocation: () => ({ pathname }),
     useDarkModeCtx: () => [false, () => {}], resourceAccess, tmLogo: '',
-    SettingsModal: () => null, TargetsBell: () => null, HelpPanel: () => null,
+    SettingsModal: () => null, TargetsBell: () => null, BriefingBell: () => null, BriefingBanner: () => null, HelpPanel: () => null,
   })
 }
 

@@ -77,3 +77,9 @@ Finish imports, uploads and signatures, resolve save errors and close open dialo
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
 
 Open **Settings → App version → Check for Updates** from the account menu. If a reload returns the old page, **Update Now** can retry without waiting for another release. A signed-in account reports its build when the app loads, returns to the foreground and every ten minutes while visible. Guest QR pages and Manager View do not report.
+
+## Meeting alerts
+
+Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time.
+
+Newly shared Monday recaps and published Friday pushes alert active store accounts in the included market. A GM 1:1 alerts only the selected GM. Drafts stay private. In **Accountability → Meeting acknowledgments**, expand a meeting to see pending recipients and acknowledgment times in your local time. Select **Refresh acknowledgments** for the latest status. Earlier meetings do not generate new alerts.

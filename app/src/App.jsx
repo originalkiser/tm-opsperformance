@@ -1,3 +1,4 @@
+import { BriefingProvider } from './leadership/BriefingAlerts'
 import { UpdateContext } from './contexts/UpdateContext'
 import { useEffect } from 'react'
 import { BUILD_ID } from './utils/applicationUpdate'
@@ -108,7 +109,7 @@ function ViewPages({ children }) {
 function AccountApp() {
   return (
       <AuthProvider>
-        <VersionWatcher>
+        <VersionWatcher><BriefingProvider>
 
           <TargetsBanner />
           <DailyLogSaveNotice />
@@ -157,7 +158,7 @@ function AccountApp() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></ViewPages>
 
-        </VersionWatcher>
+        </BriefingProvider></VersionWatcher>
       </AuthProvider>
 
   )

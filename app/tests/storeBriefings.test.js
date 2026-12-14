@@ -55,3 +55,17 @@ test('completed Monday keeps checklist, review, KPIs and saved forecast in meeti
   assert.match(html,/Updates.*Team news.*Checklist Compliance.*Checklist Photo Review.*Last Week and MTD KPIs.*Saved weather/)
   assert.doesNotMatch(html,/<button|<textarea|<input/)
 })
+
+test('only assigned meetings offer acknowledgment and the linked briefing opens', () => {
+  const data = { mondays:[{id:'m'}], briefings:[{id:'f',recipient:true}], recaps:[{id:'g'}], actions:[] }
+  const view = items => renderToStaticMarkup(React.createElement(mod.exports.StoreBriefings, {
+    data, inbox: {items}, target:'g',
+  }))
+  const fresh = view([{id:'m'},{id:'g'}])
+  assert.equal(fresh.match(/Acknowledge briefing/g).length,3)
+  assert.equal(fresh.match(/ open=""/g).length,1)
+  assert.match(fresh,/id="selected-briefing" data-briefing="g"/)
+  const read = view([{id:'g',acknowledged_at:'2026-12-14T12:00:00Z'}])
+  assert.equal(read.match(/Acknowledge briefing/g).length,1)
+  assert.match(read,/Acknowledged /)
+})
