@@ -299,3 +299,9 @@ In **Area Manager Compliance**, expand the supporting checklist and select **Ope
 Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. Use **Add action** separately for a tracked assignment with an owner and due date.
 
 **Finalize & Share** makes this section available to the selected GM. Keep private notes in the coaching fields. The copyable email includes text and image references. Images stay in TM Ops.
+
+## Add a question to a checklist section
+
+In **Administration → Checklists & Audits → Checklist and audit templates**, select the template. At the end of the desired section, choose **Question type** and select **+ Add Question**. Type over the selected placeholder. Set **Allow N/A** if appropriate and move the question within the section if needed. The original controls at the end of the template are also available.
+
+Enter a revision note, choose **Save unpublished draft**, then **Preview complete checklist** and **Publish new version**. Only newly started checklists use the published change.

@@ -10,6 +10,8 @@ export default function ChecklistAdmin({ templates, reload }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [note, setNote] = useState('')
   const [preview, setPreview] = useState(null), [oldVersion, setOldVersion] = useState(null), [revisions, setRevisions] = useState(null), [type, setType] = useState('completion')
   const [newSection, setNewSection] = useState('')
+  const [sectionTypes, setSectionTypes] = useState(new Map())
+  const focusQuestion = useRef(null)
   const active = useRef(true), flight = useRef(false), generation = useRef(0)
   useEffect(() => { active.current = true; return () => { active.current = false; generation.current++ } }, [])
   const operational = allowsOperationalFollowups(key)
@@ -33,10 +35,16 @@ export default function ChecklistAdmin({ templates, reload }) {
   const change = (index, patch) => { setPreview(null); setItems(old => old.map((i, n) => n === index ? { ...i, ...patch } : i)) }
   const select = next => {
     if (dirty && !window.confirm('Discard unsaved template edits? Saved drafts remain available.')) return
-    run(async current => { const value = await templateEditorAction(supabase, 'read', next); if (current()) { setKey(next); accept(value); setNote('') } })
+    run(async current => { const value = await templateEditorAction(supabase, 'read', next); if (current()) { setKey(next); setSectionTypes(new Map()); accept(value); setNote('') } })
   }
   const move = (index, direction) => {
     setPreview(null); setItems(old => moveChecklistQuestion(old, index, direction))
+  }
+  function addQuestion(section, questionType, index) {
+    const question = newChecklistQuestion(questionType, section)
+    focusQuestion.current = question.id
+    setPreview(null)
+    setItems(old => [...old.slice(0, index), question, ...old.slice(index)])
   }
   const addFollowup = (parent, index) => {
     const trigger = parent.failure_values.find(value => parent.options.includes(value)) ?? parent.options[0]
@@ -67,11 +75,19 @@ export default function ChecklistAdmin({ templates, reload }) {
       <fieldset disabled={busy} className="space-y-4">
         {items.map((item, index) => { const removalReason = questionRemovalReason(key, item, items, state.published.definition)
           const parent = item.condition && items.find(question => question.id === item.condition.item_id)
-          return <div key={item.id} className="border rounded p-3 space-y-2 dark:border-tm-dark-border">
+          return <div key={item.id} className="space-y-2">
+          <div className="border rounded p-3 space-y-2 dark:border-tm-dark-border">
           {(index === 0 || items[index - 1].section !== item.section) && <div className="space-y-2"><label className="block font-semibold">Section heading<input aria-label={`Section heading ${index + 1}`} className={`${control} block w-full`} maxLength={200} value={item.section} onChange={e => {
             const section = e.target.value; setPreview(null); setItems(old => old.map(i => i.section === item.section ? { ...i, section } : i))
           }} /></label><div className="flex flex-wrap gap-2">{[-1,1].map(direction => <button key={direction} className={control} disabled={moveChecklistSection(items, item.section, direction) === items} onClick={() => { setPreview(null); setItems(old => moveChecklistSection(old,item.section,direction)) }}>Move section {direction < 0 ? 'up' : 'down'}</button>)}</div></div>}
-          <label className="block">Question {index + 1}<textarea aria-label={`Question ${index + 1}`} maxLength={2000} className={`${control} block w-full`} value={item.text} onChange={e => change(index, { text: e.target.value })} /></label>
+          <label className="block">Question {index + 1}<textarea aria-label={`Question ${index + 1}`} ref={node => {
+            if (node && focusQuestion.current === item.id) {
+              focusQuestion.current = null
+              node.focus()
+              node.select()
+              node.scrollIntoView({ block: 'center' })
+            }
+          }} maxLength={2000} className={`${control} block w-full`} value={item.text} onChange={e => change(index, { text: e.target.value })} /></label>
           <label className="block">Instructions<textarea aria-label={`Instructions ${index + 1}`} maxLength={2000} className={`${control} block w-full`} value={item.instruction || ''} onChange={e => change(index, { instruction: e.target.value })} /></label>
           <div className="flex flex-wrap items-center gap-3">
             <label><input aria-label={`Critical ${index + 1}`} type="checkbox" checked={item.critical} onChange={e => change(index, { critical: e.target.checked })} /> Critical</label>
@@ -91,12 +107,27 @@ export default function ChecklistAdmin({ templates, reload }) {
             aria-label={`Add written follow-up to Question ${index + 1}`} onClick={() => addFollowup(item, index)}>Add written follow-up to Question {index + 1}</button>}
           {removalReason && <p id={`removal-${item.id}`} className="text-sm text-slate-600 dark:text-tm-dark-muted">{removalReason}</p>}
           <p className="text-sm">{item.type === 'text' ? 'Written response' : item.options.join(' / ')}{item.na_allowed && ' / N/A'}{item.signature_required && ' · Required signature'}{item.photo_on_failure && ' · At least one photo on failure (preserved)'}</p>
+          </div>
+          {items[index + 1]?.section !== item.section && <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-100 p-3 dark:bg-tm-dark-surface">
+            <label className="grid gap-1 text-sm font-semibold">Question type
+              <select className={control} aria-label={`Question type for ${item.section}`}
+                value={sectionTypes.get(item.section) || 'completion'}
+                onChange={e => setSectionTypes(new Map(sectionTypes).set(item.section, e.target.value))}>
+                {Object.entries(questionPresets).map(([key, preset]) =>
+                  <option key={key} value={key}>{preset.options.join(' / ') || 'Written response'}</option>)}
+              </select>
+            </label>
+            <button type="button" className="min-h-11 rounded-lg bg-tm-navy px-4 font-semibold text-white"
+              aria-label={`Add question to ${item.section}`} disabled={!item.section.trim()}
+              onClick={() => addQuestion(item.section, sectionTypes.get(item.section) || 'completion', index + 1)}>
+              + Add Question
+            </button>
+          </div>}
         </div>})}
-        <div className="flex flex-wrap gap-2"><label>New question type <select aria-label="New question type" className={control} value={type} onChange={e => setType(e.target.value)}>{Object.keys(questionPresets).map(t => <option key={t}>{t}</option>)}</select></label><label>Add to section <select aria-label="Add to section" className={control} value={sections.includes(newSection) ? newSection : sections.at(-1) || ''} onChange={e => setNewSection(e.target.value)}>{sections.map(s => <option key={s}>{s}</option>)}</select></label><button className={control} onClick={() => { setPreview(null); setItems(old => {
-          const section = sections.includes(newSection) ? newSection : old.at(-1)?.section || 'New section'
-          const index = old.reduce((last,item,i) => item.section === section ? i : last,-1)
-          return [...old.slice(0,index+1),newChecklistQuestion(type,section),...old.slice(index+1)]
-        }) }}>Add question</button></div>
+        <div className="flex flex-wrap gap-2"><label>New question type <select aria-label="New question type" className={control} value={type} onChange={e => setType(e.target.value)}>{Object.keys(questionPresets).map(t => <option key={t}>{t}</option>)}</select></label><label>Add to section <select aria-label="Add to section" className={control} value={sections.includes(newSection) ? newSection : sections.at(-1) || ''} onChange={e => setNewSection(e.target.value)}>{sections.map(s => <option key={s}>{s}</option>)}</select></label><button className={control} onClick={() => {
+          const section = sections.includes(newSection) ? newSection : items.at(-1)?.section || 'New section'
+          addQuestion(section, type, items.findLastIndex(item => item.section === section) + 1)
+        }}>Add question</button></div>
         <label className="block">Revision / publication note<textarea aria-label="Revision / publication note" maxLength={2000} className={`${control} w-full block`} value={note} onChange={e => setNote(e.target.value)} /></label>
         <div className="flex flex-wrap gap-2">
           <button className={control} disabled={!dirty || photoBudget(items) > 180} onClick={() => run(async current => {

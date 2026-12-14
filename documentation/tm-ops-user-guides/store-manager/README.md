@@ -199,3 +199,5 @@ After activation, designated facilities users and Super Admins can open **Mainte
 Authorized leaders can flag submitted checklist photos for meeting review. Your original submission stays locked. No additional submission is required.
 
 In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Tracked assignments remain under **My commitments**.
+
+When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
