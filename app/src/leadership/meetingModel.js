@@ -1,3 +1,4 @@
+import { sectionBriefingBlocks } from './fridayBriefing.js'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue.js'
 import { sunday } from '../utils/laborPlanner.js'
 
@@ -106,6 +107,10 @@ export function meetingRanges(kind, date, locations, now = new Date()) {
   return [primary, { label: 'MTD', start: lastComplete.slice(0, 7) + '-01', end: lastComplete }]
 }
 
+export function newActionItems(body) {
+  return sectionBriefingBlocks(body, 'new_actions').filter(block => block.kind === 'image' || block.text.trim())
+}
+
 export function recapEmail(entry, { gm, site, reviewer }, actions) {
   const lines = [
     `Subject: Weekly GM 1:1 recap | ${site} | ${entry.meeting_date}`,
@@ -113,6 +118,9 @@ export function recapEmail(entry, { gm, site, reviewer }, actions) {
   ]
   if (entry.body.summary?.trim()) lines.push('', entry.body.summary.trim())
   if (entry.body.support?.trim()) lines.push('', 'Support commitments', entry.body.support.trim())
+  const items = newActionItems(entry.body)
+  if (items.length) lines.push('', 'New Action Items', ...items.map(block =>
+    block.kind === 'text' ? block.text.trim() : '[View image in TM Ops] ' + block.caption.trim()))
   if (actions.length) {
     lines.push('', 'Action items')
     for (const action of actions) lines.push(`- ${action.action} | Owner: ${action.owner} | Target: ${action.target} | Due: ${action.due_date}`)

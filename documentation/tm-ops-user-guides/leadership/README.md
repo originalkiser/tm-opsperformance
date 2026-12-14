@@ -52,3 +52,9 @@ Authorized leadership users can select **Delete Draft** next to **Resume draft**
 ## Flag a checklist photo for meeting review
 
 In **Area Manager Compliance**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
+
+## GM 1:1 · New Action Items
+
+Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. Use **Add action** separately for a tracked assignment with an owner and due date.
+
+**Finalize & Share** makes this section available to the selected GM. Keep private notes in the coaching fields. The copyable email includes text and image references. Images stay in TM Ops.
