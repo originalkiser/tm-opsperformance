@@ -36,6 +36,8 @@ Use **← Back to Checklists** at the top or bottom of a checklist to return to 
 
 For a completed checklist or management audit, choose **Print / Save PDF**. The browser's Save as PDF dialog suggests a filename with the site number, site name, checklist type, and reporting date, such as `1520-Cleveland-Closing-Checklist-2026-12-06.pdf`. For weekly, monthly, and quarterly checklists, the filename uses the period start shown on the saved submission.
 
+Closure dates saved in the Import Center exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
+
 Compliance controls select daily or weekly scope, date shortcut or manual range, market, site, status, excluded dates and detail expansion. Exports reflect the selected reporting scope. A submission may be complete, late, pending, overdue, missing or in progress depending on the view and deadline.
 
 ## Resources and reports

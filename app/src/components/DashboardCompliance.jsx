@@ -14,14 +14,8 @@ const statusStyles = {
 }
 
 async function loadCompliance(range) {
-  const [checklist, calendar] = await Promise.all([
-    fetchChecklistCompliance(supabase, range),
-    supabase.rpc('pos_import_center_coverage_report', { p_start: range.start, p_end: range.end }),
-  ])
-  if (calendar.error || !Array.isArray(calendar.data?.closures)) {
-    throw new Error('Closure records could not be verified.')
-  }
-  return { checklist, closures: calendar.data.closures }
+  const checklist = await fetchChecklistCompliance(supabase, range)
+  return { checklist, closures: checklist.closures }
 }
 
 export default function DashboardCompliance({ locations }) {

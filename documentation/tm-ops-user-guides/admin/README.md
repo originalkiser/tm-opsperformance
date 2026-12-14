@@ -4,6 +4,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
+Closure dates saved in the Import Center exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
+
 [Automatic application updates](../shared/workflows.md#automatic-application-updates) show a countdown on eligible screens once your work is safe. **Update Now** skips the countdown. Save or submit your work before leaving an entry or administration screen.
 
 Admins can use the common [Site Entry and Resources workflows](../shared/workflows.md) across authorized sites. Menu → Manager View selects a site and previews the store experience read-only. Return to Admin View to make authorized changes.

@@ -65,7 +65,7 @@ export function marketPerformanceRows(sites, range, authority) {
 }
 
 function weeklyProgressTotals(rows) {
-  const cells = rows.flatMap(row => row.cells)
+  const cells = rows.flatMap(row => row.cells).filter(cell => cell.status !== 'not_applicable')
   const submitted = cells.filter(cell => cell.status === 'submitted')
   const overdue = cells.filter(cell => cell.status !== 'submitted' && cell.displayStatus === 'overdue').length
   return {
