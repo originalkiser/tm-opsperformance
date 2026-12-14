@@ -91,7 +91,7 @@ function ScoreModal({ location, month, existing, profile, onClose, onSaved }) {
   const inputCls = 'w-16 border border-gray-300 dark:border-tm-dark-border rounded-lg px-2 py-1.5 text-sm text-center bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 focus:ring-tm-teal'
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center">
+    <div data-update-block className="fixed inset-0 z-[300] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white dark:bg-tm-dark-card rounded-2xl shadow-2xl z-10 w-full max-w-lg mx-4 max-h-[90vh] flex flex-col">
         <div className="bg-tm-navy dark:bg-tm-dark-nav text-white px-5 py-3.5 rounded-t-2xl flex items-center justify-between shrink-0">

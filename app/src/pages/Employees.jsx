@@ -87,7 +87,7 @@ export function Roster({ locationId, isAdmin, account }) {
   const visibleRows = filterRoster(rows, filter, consolidatedIds)
   const isConsolidatedView = filter === 'consolidated'
   const reviewRows = rows.filter(row => selected.includes(row.id))
-  return <section className="tm-employee-roster space-y-4" aria-label="Employee roster">
+  return <section data-update-safe-view={!editing && !review && !selected.length && !busy && !loading && !name || undefined} className="tm-employee-roster space-y-4" aria-label="Employee roster">
     <h2 className="tm-operations-heading font-brand font-bold">Employee roster</h2>
     <p className="text-sm">Your existing roster is ready to review. Deactivation keeps employee records and historical sales. Names are reserved across active and inactive employees at this location.</p>
     <form className="tm-employee-add flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); save(() => addRosterEmployee(supabase, locationId, name), 'Employee added.', adding) }}>

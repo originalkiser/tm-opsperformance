@@ -583,7 +583,7 @@
 "typeFilter","Dashboard · Reports"
 "Unassigned","Site Entry / Weekly Labor Planner"
 "Update Entry","Reports · Site Entry / Daily Entry"
-"Update Now","Account and navigation · request an available update after saving, with confirmation on protected screens"
+"Update Now","Account and navigation · skip the update countdown after saving. Protected screens may ask for confirmation."
 "Update Post","Reports · Site Entry / Daily Entry"
 "Update Target","AM Entry · Import Center"
 "Update Targets","Reports · Site Entry / Daily Entry"

@@ -4,7 +4,9 @@ import { BUILD_ID, UPDATE_PARAM, hasUpdateWork, isUpdateScreen, loadedUpdate, up
 
 const VERSION_URL = `${import.meta.env.BASE_URL}version.json`
 const POLL_INTERVAL = 60_000
-const NOTICE_DELAY = 2_000
+const IDLE_MS = 10_000
+const NOTICE_MS = 3_000
+const RETRY_MS = 15_000
 
 async function fetchDeployment(url, signal, read) {
   const request = new AbortController()
@@ -61,31 +63,39 @@ export function useVersionCheck(path, ready) {
     let problem = null
     let applying = false
     let navigating = false
-    let waiting = true
-    let applyTimer, navigationTimer
+    let nextAttempt = 0
+    let navigationTimer
     const controller = new AbortController()
-
-    const activity = () => { lastActivity.current = Date.now() }
-    const events = ['input', 'keydown', 'pointerdown', 'touchstart', 'wheel', 'compositionstart', 'compositionend']
-    events.forEach(event => document.addEventListener(event, activity, true))
     let requested = null
-    const automaticScreen = () => {
-      if (screen.current.path === '/') {
-        return !!document.querySelector('[data-entry-content="true"]') &&
-          Date.now() - lastActivity.current >= 30_000
+    let edits = 0
+    let composing = false
+    const activity = event => {
+      lastActivity.current = Date.now()
+      if (event.type === 'compositionstart') composing = true
+      if (event.type === 'compositionend') composing = false
+      if (event.type === 'input' || event.type === 'compositionstart') {
+        edits++
+        requested = null
       }
-      if (document.querySelector('[data-update-safe-view]') && ['/admin', '/reports/compliance/area-manager', '/weekly-labor-planner', '/checklists', '/checklist-compliance', '/reports'].includes(screen.current.path)) {
-        // Only opt in when a verified, read-only view is mounted.
-        return Date.now() - lastActivity.current >= 30_000
-      }
-      const report = document.querySelector('[data-report].tm-reports-page')?.dataset.report
-      return isUpdateScreen(screen.current.path, report)
     }
+    const events = ['input', 'keydown', 'pointerdown', 'compositionstart', 'compositionend']
+    events.forEach(event => document.addEventListener(event, activity, true))
+
+    // Safety is independent of the click that initiated a manual update.
+    const safeScreen = () => {
+      const { path } = screen.current
+      if (path === '/') return !!document.querySelector('[data-entry-content="true"]')
+      if (document.querySelector('[data-update-safe-view]') &&
+          ['/admin', '/reports/compliance/area-manager', '/weekly-labor-planner', '/checklists',
+            '/checklist-compliance', '/reports', '/employees', '/am-entry/leadership'].includes(path)) return true
+      return isUpdateScreen(path, document.querySelector('[data-report].tm-reports-page')?.dataset.report)
+    }
+    const idle = () => Date.now() - lastActivity.current >= IDLE_MS
 
     const blocker = () => {
       if (!screen.current.ready || document.hidden) return 'waiting'
       if (navigator.onLine === false) return 'offline'
-      if (document.querySelector('[data-update-block]')) return 'editor'
+      if (composing || document.querySelector('[data-update-block]')) return 'editor'
       if (screen.current.path === '/' && Array.from(document.querySelectorAll?.('input') || [])
         .some(input => input.validity?.badInput)) return 'draft'
       if (!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))) return 'draft'
@@ -99,34 +109,38 @@ export function useVersionCheck(path, ready) {
     const apply = async () => {
       if (!version || applying || navigating || blocker()) return
       const manual = requestValid()
-      if (!manual && !automaticScreen()) return
+      if (!manual && (!safeScreen() || !idle())) return
+      const revision = edits
+      const path = screen.current.path
       const href = window.location.href
       const target = version
       // Keep an unsuccessful navigation marked, so a stale HTML response cannot
       // trigger another automatic reload for the same deployment.
       if (!manual && new URL(href).searchParams.get(UPDATE_PARAM) === target) return
       const url = updateUrl(href, target)
-      if (manual) url.searchParams.set('tm-retry', String(Date.now()))
+      // Give each attempt a fresh URL, including retries of a stale edge response.
+      url.searchParams.set('tm-retry', String(Date.now()))
       requested = null
       problem = null
       applying = true
       try {
         const body = await fetchDeployment(url, controller.signal, response => response.text())
-        if (controller.signal.aborted || version !== target || window.location.href !== href) return
+        if (controller.signal.aborted || version !== target || window.location.href !== href || path !== screen.current.path || revision !== edits) return
         if (!body) { problem = 'Could not download the update. Try again.'; return }
         const html = new DOMParser().parseFromString(body, 'text/html')
         if (html.querySelector('meta[name="tm-build"]')?.content !== target) {
           problem = 'The new version is still reaching this site. Try again shortly.'
           return
         }
-        if (controller.signal.aborted || version !== target || window.location.href !== href) return
+        if (controller.signal.aborted || version !== target || window.location.href !== href || path !== screen.current.path || revision !== edits) return
         const reason = blocker()
         if (reason) {
           if (manual && reason === 'busy') requested = { href, version, path: screen.current.path }
           return
         }
-        if (!automaticScreen()) {
-          if (!manual || !window.confirm('Reload TM Ops now? Unsaved changes will be lost. Continue only if you have saved your work and finished any imports.')) return
+        if (!manual && !idle()) return
+        if (!safeScreen()) {
+          if (!manual || !window.confirm('This screen may have unsaved work. Reload and discard any unsaved changes?')) return
           if (blocker() || window.location.href !== href) return
         }
 
@@ -148,6 +162,8 @@ export function useVersionCheck(path, ready) {
         if (version === target) problem = 'Could not load the update. Check your connection and retry.'
       } finally {
         applying = false
+        if (problem) nextAttempt = Date.now() + RETRY_MS
+        if (!controller.signal.aborted && !navigating) refreshNotice(false)
       }
     }
     applyNow.current = () => {
@@ -156,31 +172,24 @@ export function useVersionCheck(path, ready) {
       return refreshNotice()
     }
 
-    const refreshNotice = (retry = false) => {
-      const available = version
-      const reason = available && blocker()
+    // Re-evaluate every second. A short background request or an edit during
+    // the download must not strand a release until the next manifest poll.
+    const refreshNotice = (allowStart = true) => {
+      if (!version) { setNotice(null); return }
+      const reason = blocker()
       if (!requestValid() || (reason && reason !== 'busy')) requested = null
-      const deferred = !!available && (!!reason || !automaticScreen())
-      const queued = !!requested || applying
-      const failure = problem
-      const entry = screen.current.path === '/'
-      const stalled = !!available && new URL(window.location.href).searchParams.get(UPDATE_PARAM) === available
-      setNotice(previous => {
-        if (!available) return null
-        if (previous?.version === available && previous.deferred === deferred && previous.stalled === stalled && previous.reason === reason && previous.queued === queued && previous.entry === entry && previous.failure === failure) return previous
-        return { version: available, deferred, stalled, reason, queued, entry, failure }
-      })
-      if (requested && !reason) {
-        clearTimeout(applyTimer)
-        waiting = true
-        return apply()
-      }
-      if (deferred || stalled || !version) clearTimeout(applyTimer)
-      else if (retry || waiting) {
-        clearTimeout(applyTimer)
-        applyTimer = setTimeout(apply, NOTICE_DELAY)
-      }
-      waiting = deferred || stalled || !version
+      const safe = safeScreen()
+      const stalled = new URL(window.location.href).searchParams.get(UPDATE_PARAM) === version
+      const automatic = safe && !stalled && !problem
+      const remaining = Math.ceil(Math.max(0, nextAttempt - Date.now(),
+        lastActivity.current + IDLE_MS - Date.now()) / 1000)
+      const start = allowStart && !reason && !applying && !navigating &&
+        (!!requested || (safe && !stalled && remaining === 0))
+      const notice = { version, stalled, reason, queued: !!requested || applying || start,
+        automatic, seconds: automatic && !reason ? remaining : null, failure: problem }
+      setNotice(previous => previous && Object.keys(notice).every(key => previous[key] === notice[key])
+        ? previous : notice)
+      if (start) return apply()
     }
 
     const check = async () => {
@@ -194,9 +203,9 @@ export function useVersionCheck(path, ready) {
         if (typeof v !== 'string' || !/^\d+$/.test(v)) throw new Error('Invalid version')
         setLatest(v)
         setCheckState('checked')
-        if (version !== v) problem = null
+        if (version !== v) { problem = null; nextAttempt = Date.now() + NOTICE_MS }
         version = Number(v) > Number(BUILD_ID) ? v : null
-        refreshNotice(true)
+        refreshNotice()
       } catch {
         if (!controller.signal.aborted) {
           setLatest(null)
@@ -220,7 +229,6 @@ export function useVersionCheck(path, ready) {
       events.forEach(event => document.removeEventListener(event, activity, true))
       clearTimeout(navigationTimer)
       controller.abort()
-      clearTimeout(applyTimer)
       clearInterval(poll)
       clearInterval(recheckSafety)
       window.removeEventListener('focus', check)
