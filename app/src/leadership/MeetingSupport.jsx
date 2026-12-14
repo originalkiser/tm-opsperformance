@@ -6,7 +6,8 @@ import DayOfWeekSection from '../components/DayOfWeekSection'
 import LaborScheduleMatrix from '../components/LaborScheduleMatrix'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import TeamSalesTable from '../components/TeamSalesTable'
-import { totalScore } from '../components/OwnershipScorecardSection'
+import { CATEGORIES, CATEGORY_LABEL, MAX_TOTAL, scorecardMonths, totalScore } from '../utils/scorecard.js'
+import { InteractiveReportTable } from '../components/ReportTableLayout'
 import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { supabase } from '../lib/supabase'
@@ -171,6 +172,32 @@ function MeetingNegativeReviews({ site, end }) {
   </>
 }
 
+export function ScorecardComparison({ site, months, rows }) {
+  const periods = months.map((month, i) => ({
+    key: i === 0 ? 'current' : 'previous',
+    label: new Date(month + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+    entry: rows.find(row => row.score_month === month),
+  }))
+  return <div className="min-w-0 space-y-2">
+    <p className="font-semibold">{site.name} · Scores out of 10</p>
+    {periods.filter(p => !p.entry).map(p => <p key={p.key}>No scorecard saved for {p.label}.</p>)}
+    <InteractiveReportTable id="gm-meeting-scorecard" label="Site Manager Scorecard" rows={CATEGORIES}
+      columns={[
+        { key: 'metric', label: 'Scoring metric', type: 'text', width: 232, value: row => CATEGORY_LABEL[row.key] },
+        ...periods.map(({key, label, entry}) => ({key, label, type: 'number', width: 134, value: row => entry?.[row.key] ?? null})),
+      ]}
+      renderRow={row => <tr key={row.key} className="border-t">
+        <th scope="row" className="p-2 text-left">{CATEGORY_LABEL[row.key]}</th>
+        {periods.map(p => <td key={p.key} className="p-2 tabular-nums">{p.entry?.[row.key] ?? '—'}</td>)}
+      </tr>}
+      footerGroup footer={<tr className="border-t-2 bg-sky-100 font-bold text-tm-navy">
+        <th scope="row" className="p-2 text-left">Total out of {MAX_TOTAL}</th>
+        {periods.map(p => <td key={p.key} className="p-2">{p.entry ? totalScore(p.entry) : '—'}</td>)}
+      </tr>} />
+    <p className="text-xs">A dash means no score was recorded. Totals sum the recorded scores.</p>
+  </div>
+}
+
 function Evidence({ kind, sites, date, viewer }) {
   const site = sites[0]
   const [lastWeek, mtd] = meetingRanges('one_on_one', date, sites)
@@ -215,12 +242,14 @@ function Evidence({ kind, sites, date, viewer }) {
         .lte('period_date', mtd.end).not('submitted_at', 'is', null).order('period_date', { ascending: false }).limit(4))
       render = rows => <AssessmentRecords rows={rows} site={site} viewer={viewer} />
       break
-    case 'scorecards':
-      load = () => read(supabase.from('ownership_scorecard_entries').select('*')
-        .eq('location_id', site.id).lte('score_month', mtd.start).order('score_month', { ascending: false }).limit(1))
-      render = rows => rows.length ? <p>Latest saved scorecard · {rows[0].score_month} · Total score {totalScore(rows[0])}</p>
-        : <p>No Site Manager Scorecard available for the meeting period.</p>
-      break
+    case 'scorecards': {
+      const months = scorecardMonths(date)
+      return <ReadPanel load={() => read(supabase.from('ownership_scorecard_entries')
+        .select(['score_month', ...CATEGORIES.map(c => c.key)].join(','))
+        .eq('location_id', site.id).in('score_month', months))}>
+        {rows => <ScorecardComparison site={site} months={months} rows={rows} />}
+      </ReadPanel>
+    }
     case 'ownership':
       load = () => read(supabase.from('ownership_log_entries').select('log_date,biggest_challenge,plan_for_today,goal_action_today')
         .eq('location_id', site.id).gte('log_date', range.start).lte('log_date', range.end).order('log_date', { ascending: false }))

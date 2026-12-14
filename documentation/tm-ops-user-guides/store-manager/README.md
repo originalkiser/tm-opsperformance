@@ -201,3 +201,5 @@ Authorized leaders can flag submitted checklist photos for meeting review. Your 
 In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Tracked assignments remain under **My commitments**.
 
 When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
+
+For the weekly ADP termination check, choose **N/A** when there are no terminations to process.

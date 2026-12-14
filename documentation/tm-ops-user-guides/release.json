@@ -1,8 +1,9 @@
 {
-  "version": "1.37",
-  "applicationRelease": "Add questions by section",
+  "version": "1.38",
+  "applicationRelease": "GM scorecard comparison",
   "applicationCommit": null,
   "whatsNew": [
+    "In GM 1:1 preparation, compare all ten Site Manager Scorecard ratings for the meeting month and previous month.",
     "Super Admins can choose a response type and use + Add Question beneath each checklist or audit section.",
     "Add text and paste screenshots into New Action Items in a weekly GM 1:1. The selected GM sees them after Finalize & Share.",
     "Area managers can flag submitted photos for meeting review directly from AM Compliance, including the enlarged photo preview.",

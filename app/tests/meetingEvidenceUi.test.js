@@ -68,3 +68,20 @@ test('weekly GM snapshot groups the shared metric values and keeps historical sn
     { snapshot: { layout: 'market-v2', periods: [{ ...period, label: 'Last Week' }, period] } }, 'SnapshotView')
   assert.deepEqual(recap.all(node => node.type === MarketPerformance).map(node => node.props.period.label), ['Last Week', 'MTD'])
 })
+
+test('GM scorecards use exact adjacent months with all ten categories, zeros and missing scores', async () => {
+  const scoring = await import('../src/utils/scorecard.js')
+  const months = scoring.scorecardMonths('2027-01-01')
+  assert.deepEqual(months,['2027-01-01','2026-12-01'])
+  assert.deepEqual(scoring.scorecardMonths('2026-03-31'),['2026-03-01','2026-02-01'])
+  const render = rows => renderToStaticMarkup(locationHelpHarness('leadership/MeetingSupport',
+    scoring,{site:{name:'Test'},months,rows},'ScorecardComparison').render())
+  const jan = {score_month:months[0],problem_solving:0,communication:8}
+  const dec = {score_month:months[1],problem_solving:9,communication:7}
+  const html=render([dec,jan])
+  assert.equal(scoring.CATEGORIES.length,10)
+  for(const label of Object.values(scoring.CATEGORY_LABEL)) assert.ok(html.includes(label))
+  assert.match(html,/Jan 2027.*Dec 2026.*Problem Solving.*>0<.*>9<.*Total out of 100.*>8<.*>16</)
+  const missing=render([dec,{...jan,score_month:'2026-11-01'}])
+  assert.match(missing,/No scorecard saved for Jan 2027.*Problem Solving.*>—<.*>9</)
+})

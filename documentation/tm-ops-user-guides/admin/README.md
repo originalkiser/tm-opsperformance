@@ -305,3 +305,7 @@ Choose the location, GM, reviewer, meeting date and time first. Under **New Acti
 In **Administration → Checklists & Audits → Checklist and audit templates**, select the template. At the end of the desired section, choose **Question type** and select **+ Add Question**. Type over the selected placeholder. Set **Allow N/A** if appropriate and move the question within the section if needed. The original controls at the end of the template are also available.
 
 Enter a revision note, choose **Save unpublished draft**, then **Preview complete checklist** and **Publish new version**. Only newly started checklists use the published change.
+
+## Compare Site Manager Scorecards
+
+In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Compare the ten ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
