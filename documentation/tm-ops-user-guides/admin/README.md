@@ -219,7 +219,7 @@ Upload Official DVT, seven Micrologic Sales Commissions files, one all-location 
 
 ### Online Cancellation Requests
 
-Open **Import Center → Online Cancellation Requests** with an active Admin account. Choose the original CSV, preview its dates and location codes, and select the locations and dates actually covered by the source. Confirm coverage only after checking days without requests against the original export. Review existing ticket changes and enter a correction reason before saving. The same export and scope can be uploaded again without duplicating requests.
+Open **Import Center → Online Cancellation Requests** with an active Admin account. Choose the original CSV. Check the filename, dates and locations, then select **Preview import**. The preview has not been saved. Confirm coverage only after checking days without requests against the original export. Review existing ticket changes and enter a correction reason if needed. Select **Save reviewed import** and check **Recent imports** for the date range and source count. The same export and scope can be uploaded again without duplicating requests.
 
 ### Interactive report layouts
 
