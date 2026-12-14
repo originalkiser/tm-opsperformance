@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy'
-import { allowedBriefingImages, briefingBlocks, briefingBucket, briefingImagePath, briefingLines, insertBriefingBlocks,
-  maxBriefingImageBytes, maxBriefingImages, moveBriefingBlock, pasteBriefingImages, sectionBriefingBlocks } from './fridayBriefing'
+import { allowedBriefingImages, briefingBlocks, briefingBucket, briefingImagePath, briefingLines, insertBriefingBlocks, maxBriefingImageBytes, maxBriefingImages, moveBriefingBlock, pasteBriefingImages, sectionBriefingBlocks } from './fridayBriefing'
 import { sharedFields } from './meetingModel'
 
 const input = 'w-full rounded-md border border-slate-400 bg-transparent p-2 text-sm'
@@ -70,7 +69,11 @@ export function FridayBriefingView({ body, entryId, section = 'briefing' }) {
 }
 
 export default function FridayBriefingEditor({ body, entryId, update, ensureDraft, onUploading, section = 'briefing', busy = false }) {
-  const blocks = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
+  const actionItems = section === 'new_actions'
+  const [starter] = useState(() => actionItems ? { kind: 'text', id: crypto.randomUUID(), text: '' } : null)
+  const saved = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
+  // Give a new GM section a paste target without modifying an untouched meeting.
+  const blocks = actionItems && !saved.length ? [starter] : saved
   const totalBlocks = briefingBlocks(body)
   const current = useRef(blocks)
   current.current = blocks
@@ -133,7 +136,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
         const path = briefingImagePath(meetingId, id)
         await withViewWrite(() => supabase.storage.from(briefingBucket).upload(path, file, { upsert: false, contentType: file.type })
           .then(({ error }) => { if (error) throw new Error('The image could not be uploaded. Check your access and try again.') }))
-        save(pasteBriefingImages(current.current, anchor, [{ id, kind: 'image', caption: '' }], caret))
+        save(pasteBriefingImages(current.current.filter(block => block !== starter), anchor, [{ id, kind: 'image', caption: '' }], caret))
         caret = null
         anchor = id
       }
@@ -147,7 +150,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
   }
 
   return <details open className="space-y-3" data-update-block={uploading || undefined}>
-    <summary className="cursor-pointer font-semibold">{section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
+    <summary className="cursor-pointer font-semibold">{actionItems ? 'Edit action items' : section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
     <div className="space-y-3" onPaste={event => {
       const images = Array.from(event.clipboardData.files)
       if (!images.length) return
@@ -166,7 +169,8 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
             {[['Bold', '**', '**'], ['Italic', '*', '*'], ['Heading', '\n## '], ['Bullet', '\n- ']].map(([label, before, after]) =>
               <button key={label} type="button" className={button} disabled={uploading} onClick={() => format(block.id, before, after)}>{label}</button>)}
           </div>
-          <textarea className={input} rows={5} maxLength={6000} readOnly={uploading} aria-label={'Briefing text ' + (index + 1)} value={block.text}
+          <textarea className={input} rows={5} maxLength={6000} readOnly={uploading} placeholder={actionItems ? 'Type an action item or paste a screenshot…' : undefined}
+            aria-label={(actionItems ? 'New action item text ' : 'Briefing text ') + (index + 1)} value={block.text}
             ref={node => { if (node) textareas.current.set(block.id, node); else textareas.current.delete(block.id) }}
             onChange={event => patch(block.id, { text: event.target.value })} />
           {!!block.text && <div className="space-y-2 rounded border p-2 text-sm" aria-label="Formatted preview"><BriefingText text={block.text} /></div>}

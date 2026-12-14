@@ -24,3 +24,26 @@ test('legacy body remains readable and markdown is parsed without HTML', () => {
   assert.equal(briefingImagePath(id(1), id(2)), id(1) + '/' + id(2))
   assert.throws(() => briefingImagePath(id(1), '../file'), /Invalid/)
 })
+
+test('GM action notes accept a clipboard image on a blank draft or inside existing text', async () => {
+  const { locationHelpHarness } = await import('./helpers/locationHelpHarness.js')
+  const helpers = await import('../src/leadership/fridayBriefing.js')
+  class HTMLTextAreaElement { selectionStart = 2 }
+  for (const text of ['', 'ABCD']) {
+    const body = {briefing_content:JSON.stringify(text ? [{id:id(2),section:'new_actions',kind:'text',text}] : [])}
+    let saved, uploaded
+    const h = locationHelpHarness('leadership/FridayBriefingContent', {
+      ...helpers, HTMLTextAreaElement, withViewWrite: fn => fn(),
+      supabase:{storage:{from:()=>({upload:async path => {uploaded=path;return {error:null}}})}},
+    }, {body,section:'new_actions',ensureDraft:async()=>id(1),onUploading:()=>{},update:blocks=>{saved=blocks}})
+    const area = h.find(n => n.type==='textarea')
+    assert.equal(area.props.value,text)
+    h.find(n=>n.props?.['data-briefing-block']).props.onFocus()
+    h.find(n=>n.props?.onPaste).props.onPaste({clipboardData:{files:[{type:'image/png',size:10}]},
+      target:new HTMLTextAreaElement(),preventDefault(){}})
+    await h.flush()
+    assert.deepEqual(saved.map(b=>b.text ?? b.kind),text ? ['AB','image','CD'] : ['image'])
+    assert.equal(uploaded,id(1)+'/'+saved.find(b=>b.kind==='image').id)
+    h.unmount()
+  }
+})

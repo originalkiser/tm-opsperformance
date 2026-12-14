@@ -69,3 +69,15 @@ test('only assigned meetings offer acknowledgment and the linked briefing opens'
   assert.equal(read.match(/Acknowledge briefing/g).length,1)
   assert.match(read,/Acknowledged /)
 })
+
+test('the GM recap displays shared action content and preserves the plain text recap', () => {
+  const body = { briefing_content: JSON.stringify([
+    {id:'00000000-0000-4000-8000-000000000001',kind:'text',section:'new_actions',text:'Review the display'},
+    {id:'00000000-0000-4000-8000-000000000002',kind:'image',section:'new_actions',caption:'Display example'},
+  ]) }
+  assert.match(render([{id:'r',body}]), /New Action Items/)
+  assert.doesNotMatch(render([{id:'r',body:{}}]), /New Action Items/)
+  const email=model.recapEmail({body,coaching:{private:'Private note'}},{gm:'GM',site:'Site',reviewer:'AM'},[])
+  assert.match(email,/New Action Items\nReview the display\n\[View image in TM Ops\] Display example/)
+  assert.doesNotMatch(email,/00000000|Private note/)
+})

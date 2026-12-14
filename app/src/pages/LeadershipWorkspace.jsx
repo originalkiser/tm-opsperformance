@@ -15,7 +15,7 @@ import NavBar from '../components/NavBar'
 import DeleteDraftButton from '../leadership/DeleteDraftButton'
 import LeadershipEditor, { ActionsList, button, field, panel, primary } from '../leadership/LeadershipEditor'
 import { SnapshotView } from '../leadership/MeetingSnapshot'
-import { leadershipAccountability, leadershipWeek, meetingTypes, sharedFields } from '../leadership/meetingModel.js'
+import { leadershipAccountability, leadershipWeek, meetingTypes, newActionItems, sharedFields } from '../leadership/meetingModel.js'
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args)
@@ -135,6 +135,10 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
           <h3 className="font-semibold">{name}</h3>
           <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
         </div>)}
+        {newActionItems(recap.body).length > 0 && <section className="space-y-2">
+          <h3 className="font-bold">New Action Items</h3>
+          <FridayBriefingView body={recap.body} entryId={recap.id} section="new_actions" />
+        </section>}
         {recap.snapshot && <SnapshotView snapshot={recap.snapshot} />}
         {receipt(recap)}
       </details>)}

@@ -197,3 +197,5 @@ After activation, designated facilities users and Super Admins can open **Mainte
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
 
 Authorized leaders can flag submitted checklist photos for meeting review. Your original submission stays locked. No additional submission is required.
+
+In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Tracked assignments remain under **My commitments**.
