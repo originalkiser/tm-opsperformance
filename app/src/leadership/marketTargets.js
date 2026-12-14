@@ -15,3 +15,11 @@ export function marketBand(key, value, sites = 1) {
   const perSite = key === 'netDaily' ? value / sites : value
   return limits.filter(limit => limit === 0 && limits[3] === 0 ? perSite > 0 : perSite >= limit).length
 }
+
+// Performance reports carry both raw member growth and a percentage.
+// Only the percentage is comparable to the meeting growth target.
+export function performanceBand(key, value, sites = 1) {
+  if (key === 'growth') return null
+  const target = key === 'memberGrowthPct' ? 'growth' : key === 'netNewDaily' ? 'netDaily' : key
+  return marketBand(target, value, sites)
+}

@@ -1,9 +1,9 @@
-.meeting-kpis [data-band] { font-weight: 700; }
-.meeting-kpis [data-band="0"] { background: #fee2e2; color: #991b1b; }
-.meeting-kpis [data-band="1"] { background: #ffdab0; color: #923300; }
-.meeting-kpis [data-band="2"] { background: #fff19b; color: #694b00; }
-.meeting-kpis [data-band="3"] { background: #d9f99d; color: #31550e; }
-.meeting-kpis [data-band="4"] { background: #8bce95; color: #103f20; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band] { font-weight: 700; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band="0"] { background: #fee2e2; color: #991b1b; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band="1"] { background: #ffdab0; color: #923300; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band="2"] { background: #fff19b; color: #694b00; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band="3"] { background: #d9f99d; color: #31550e; }
+:is(.meeting-kpis, .tm-kpi-scale) [data-band="4"] { background: #8bce95; color: #103f20; }
 .meeting-kpis .report-table :is(th, td) { padding: .42em .32em; }
 .meeting-kpis .report-table thead th { padding-right: 12px; }
 .meeting-kpis .report-table tbody td[data-report-number] { white-space: normal; }

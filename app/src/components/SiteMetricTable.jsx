@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import ProvisionalMtd from './ProvisionalMtd'
 import '../styles/performanceTable.css'
+import { performanceBand } from '../leadership/marketTargets.js'
+import '../leadership/marketTables.css'
 import BudgetScoreDetails, { formatBudgetScore } from './BudgetScoreDetails'
 import { displayMoney, displayCount } from '../utils/budgetDisplay'
 import { pct1 } from '../utils/budgetMath'
@@ -322,7 +324,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const exportSpec = buildExport(allColumns, fullSorted, totals, fullLabel, false)
   const visibleExport = buildExport(columns, sorted, filteredTotals, filtered ? filteredLabel : fullLabel, true)
 
-  const selectedCell = (row, c, cls) => {
+  const selectedCell = (row, c, cls, total = false) => {
+    const band = resizable && !total ? performanceBand(c.key, row[c.key]) : null
     const officialMetric = row.dvt?.[dashboard && c.key === 'opp' ? 'opportunities' : c.key]
     const coverage = row.coverage?.[c.key]
     const partial = coverage && coverage.days < coverage.expected
@@ -331,8 +334,8 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       : c.key === 'seller' && row.leader
       ? `${row.leader.verified}/${row.site.expected} supported attribution days · ${row.leader.unresolved} unresolved attributions`
       : c.key === 'gr' && !official && row.site && row.gr != null ? 'Daily Log reviews' : coverageLabel(row, c.key)
-    return <td role="cell" key={c.key} data-column={c.key} data-label={c.label} title={resizable && c.key !== 'seller' ? undefined : title}
-      className={`${cls} text-center dark:text-tm-dark-text`}>
+    return <td role="cell" key={c.key} data-band={band} data-column={c.key} data-label={c.label} title={resizable && c.key !== 'seller' ? undefined : title}
+      className={`${cls} text-center ${band == null ? 'dark:text-tm-dark-text' : ''}`}>
       {selectedValue(row, c)}{c.key === 'gr' && !official && row.site?.reviewThrough &&
         <span className="report-note report-note-inline"> · through <time dateTime={row.site.reviewThrough}>{row.site.reviewThrough.slice(5)}</time></span>}
       {!resizable && officialMetric && (officialMetric.status !== 'complete' || officialMetric.provisionalDays > 0) &&
@@ -374,13 +377,13 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     </td>
     return <td role="cell" key={key} data-column={key} data-label={label} className={`${cls} text-center dark:text-tm-dark-text`}>{r.missing || r[key] == null ? '—' : (fmtNum(r[key]) || '0')}</td>
   }
-  const totalsRow = (summary, label) => <tr key={label} role="row" className="bg-tm-sky/25 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50">
+  const totalsRow = (summary, label) => <tr key={label} role="row" className={resizable ? 'market-total font-bold' : 'bg-tm-sky/25 dark:bg-tm-teal/10 font-semibold border-t-2 border-tm-teal/50'}>
     {columns.map(c => {
       const key = c.key
       const cls = 'border border-gray-300 dark:border-tm-dark-border px-3 py-2'
       if (key === 'name') return <td role="cell" key={key} data-column={key} data-report-key data-label={c.label} className={`${cls} ${consolidated ? '' : 'sticky left-0 z-10 bg-tm-cream dark:bg-tm-dark-surface'} font-brand dark:text-tm-dark-text`}>{label}</td>
       if (key === 'nm' && !official) return <td role="cell" key={key} data-column={key} data-label={c.label} title={summary.netIncomplete ? 'Provisional Net Members subtotal' : 'Net Members total'} className={`${cls} text-center ${netMembersCls(summary.netTotal)}`}>{summary.netTotal === null ? '—' : summary.netTotal.toLocaleString('en-US')}</td>
-      if (isSelectedMetric(c)) return selectedCell(summary, c, cls)
+      if (isSelectedMetric(c)) return selectedCell(summary, c, cls, true)
       if (key === 'p_mix' || key === 'conversion') return <td role="cell" key={key} data-column={key} data-label={c.label} className={`${cls} text-center ${summary.incomplete ? 'text-gray-600 dark:text-gray-300' : key === 'p_mix' ? pmixTotalsCls(summary.p_mix) : convTotalsCls(summary.conversion)}`}>{summary[key]}</td>
       return <td role="cell" key={key} data-column={key} data-label={c.label} className={`${cls} text-center dark:text-tm-dark-text`}>{c.budget ? '—' : fmtNum(summary[key])}</td>
     })}
@@ -436,7 +439,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       <div role="region" aria-label={`${title} scrollable table`} tabIndex={0} className={`tm-performance-scroll ${consolidated ? 'report-table-scroll' : 'overflow-x-auto'} rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal`}>
         <table role="table" aria-label={title}
           style={canResize ? { width: columns.reduce((width, column) => width + widthFor(column), 0), minWidth: 0 } : undefined}
-          className={`tm-performance-table ${canResize ? 'site-resizable-table' : ''} ${consolidated || dashboard ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
+          className={`tm-performance-table ${canResize ? 'site-resizable-table' : ''} ${resizable ? 'tm-kpi-scale' : ''} ${consolidated || dashboard ? 'report-table' : `w-full ${columns.length > 4 ? 'min-w-[800px]' : ''} border-collapse text-sm tabular-nums`}`}>
           {canResize && <colgroup>{columns.map(c => <col key={c.key} style={{ width: widthFor(c) }} />)}</colgroup>}
           <thead role="rowgroup">
             <tr role="row" className="bg-tm-blue dark:bg-tm-navy text-white">

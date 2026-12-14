@@ -44,6 +44,8 @@ Compliance controls select daily or weekly scope, date shortcut or manual range,
 
 Search, open a category or folder, select a published document, watch the viewer’s availability state, and use download/browser controls if offered. Admin controls add the upload, metadata, folder/reorder, lifecycle and publication workflows.
 
+GM 1:1 and Site Performance KPI colors run from red through orange, yellow and light green to muted green. Period comparison tables color actual values. The daily net membership target scales with the number of sites. Color thresholds do not change scores or ranks.
+
 Report date presets include Today, Yesterday when enabled, Monday-based Current Week/Last Week/Two Weeks Ago, Month to Date, Last Month and a custom range. Site Performance also has explicitly labeled Sunday-based POS week presets. Choose markets/sites where supported. A single-site report uses its site picker, and single-day views use the selected range end. Sorting changes display order. Column filters and visibility affect display, while the report explains which totals still represent the selected site/market scope. See [metric conventions](metrics-and-dates.md).
 
 ## Common errors and troubleshooting

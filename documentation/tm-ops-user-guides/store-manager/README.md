@@ -152,7 +152,7 @@ In Monday Market Recap or Friday Weekend Push, widen the window, select **Fit wi
 
 A full day requires all three daily checklists. Muted green marks KPIs that meet target. Light blue separates market totals. Weekly results include each overlapping cycle and identify pending locations. Expand a location to check dates. In new market meetings, Member Penetration uses the same official wash counts shown in the table.
 
-**Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
+GM 1:1s and Site Performance use the same five colors as market meetings for matching KPIs. Light blue identifies Site Performance totals. Missing values stay neutral. The market meeting **Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
 
 ### Friday Weekend Push briefing
 

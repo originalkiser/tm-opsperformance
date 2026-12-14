@@ -1,3 +1,4 @@
+import { performanceBand } from '../leadership/marketTargets.js'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -50,7 +51,7 @@ function MetricTable({ groups, metrics, count, label, profileId, layoutId }) {
   return <>
     <ReportLayoutReset layout={layout} />
     <div role="region" aria-label={label} tabIndex={0} className="report-table-scroll">
-      <table className="report-table site-resizable-table text-left text-xs"
+      <table className="report-table site-resizable-table tm-kpi-scale text-left text-xs"
         style={{ width: columns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
         <caption className="sr-only">{label}</caption>
         <ReportLayoutColumns columns={columns} layout={layout} />
@@ -65,7 +66,7 @@ function MetricTable({ groups, metrics, count, label, profileId, layoutId }) {
             {orderReportRows(rows, columns, layout.sort).map(({ metric, cells }) =>
               <tr key={metric.key} className="border-b dark:border-tm-dark-border">
                 <th scope="row" data-column="name" className="p-2 font-medium">{metric.label}</th>
-                {cells.map((entry, i) => <td key={i} data-column={`period-${i}`} className="p-2 text-right">
+                {cells.map((entry, i) => <td key={i} data-band={performanceBand(metric.key, entry?.value, group.siteCount)} data-column={`period-${i}`} className="p-2 text-right">
                   {formatComparisonValue(entry?.value, metric)}{entry?.value == null && entry?.status && <span className="sr-only"> {entry.status}</span>}{entry?.status === 'partial' && <span title="Partial official coverage"> *</span>}
                 </td>)}
                 {cells.slice(1).map((entry, i) => {
@@ -125,7 +126,7 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
   const signature = (range) => JSON.stringify([range, operating.map(site => site.id), metadata.data?.snapshot, metadata.data?.published_at])
   const current = effective.map((range,i) => range && results[i]?.signature === signature(range) ? results[i] : null)
   const ready = metrics.length > 0 && operating.length > 0 && effective.some(Boolean) && effective.every((range,i) => !range || (current[i] && !current[i].error))
-  const group = (label, members) => ({ label, periods:current.map(result => result
+  const group = (label, members) => ({ label, siteCount: members.length, periods:current.map(result => result
     ? comparisonPeriodValues(members.map(site => site.id),result) : emptyPeriod) })
   const marketNames = [...new Set(locations.map(marketOf))].sort()
   const scopeLabel = { all:'All Sites', market:'Selected markets', site:'Selected locations', mine:'My Location' }[scope]

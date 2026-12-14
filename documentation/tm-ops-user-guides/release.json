@@ -1,8 +1,9 @@
 {
-  "version": "1.31",
-  "applicationRelease": "Market meeting KPI color scale",
+  "version": "1.32",
+  "applicationRelease": "Shared KPI colors for GM meetings and Site Performance",
   "applicationCommit": null,
   "whatsNew": [
+    "GM 1:1s and Site Performance use the market meeting KPI colors. Site Performance totals appear in light blue.",
     "Market meetings use muted green for on-target KPIs and light blue for totals. They show checklist cycles, pending sites and affected KPIs. Member Penetration now uses official DVT wash counts when available.",
     "Automatic updates resume across TM Ops once work is safe, including Site Entry, Daily Log and saved meetings.",
     "Daily Log time menus support 15-minute handoffs. Choose Shared Hour to assign sales to two sellers and split opportunities. Check flagged sales before ranking.",

@@ -1,3 +1,4 @@
+import { performanceBand } from '../../src/leadership/marketTargets.js'
 import { useRef } from 'react'
 import * as columns from '../../src/utils/performanceColumns.js'
 
@@ -5,7 +6,7 @@ import * as columns from '../../src/utils/performanceColumns.js'
 // Interactive customization/persistence are exercised with the real hook separately.
 export function kpiTableBindings(initialSort) {
   let config
-  return { ...columns, useRef, useAuth: () => ({}), KpiTableControls: () => null,
+  return { ...columns, performanceBand, useRef, useAuth: () => ({}), KpiTableControls: () => null,
     useKpiTablePreferences(tableId, userId, defaultSort, definitions = columns.KPI_COLUMNS) {
       config ||= columns.normalizePreferences({ sort: initialSort }, definitions, defaultSort)
       return { config, update(change) { config = columns.normalizePreferences(change(config), definitions, defaultSort) },
