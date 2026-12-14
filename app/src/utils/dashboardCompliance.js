@@ -23,7 +23,7 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
     const key = `${site.id}:${date}`
     const monday = mondayOf(date) === date
     const closed = closureDays.has(key) || closureDays.has(':' + date)
-    if (closed || !visible.has(site.id)) return { site, date, closed, unavailable: !visible.has(site.id), tasks: [], expected: 0, completed: 0 }
+    if (!visible.has(site.id)) return { site, date, closed, unavailable: !visible.has(site.id), tasks: [], expected: 0, completed: 0 }
     const week = weeklyPeriodStart(date, checklist.weekly_cycle_start)
     const tasks = complianceTasks.map(([task, label]) => {
       const weekly = task.startsWith('weekly')
@@ -34,6 +34,10 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
         : timing && now >= new Date(timing.due_at) ? 'overdue' : 'pending'
       return { task, label, status, required }
     })
+    if (closed) {
+      const credited = tasks.filter(task => monday && task.task.startsWith('weekly') && task.status === 'complete')
+      return { site, date, closed, tasks: credited, expected: credited.length, completed: credited.length }
+    }
     const required = tasks.filter(task => task.required)
     return { site, date, closed,
       tasks: tasks.filter(task => task.required || task.status === 'complete'),

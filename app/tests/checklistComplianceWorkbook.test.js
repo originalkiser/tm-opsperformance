@@ -51,3 +51,31 @@ test('weekly export uses existing score and identifies a late checklist without 
   assert.equal(detail.getCell('E22').value, 'Weekly PM')
   assert.equal(detail.getCell('D23').value, 'Pending')
 })
+
+test('closed Monday exempts only that site and retains credit for on-time weekly work',async()=>{
+  const monday='2026-12-14', tuesday='2026-12-08'
+  const range={start:tuesday,end:tuesday}
+  const sites=locations.map(l=>({...l,local_today:'2026-12-15'}))
+  const timing=phase=>({due_date:monday,due_at:'2026-12-15T05:00Z',phase})
+  const data={locations:sites,weekly_cycle_start:tuesday,
+    closures:[{day:monday,location_id:'Plano'},{day:monday,location_id:'Allen'}],
+    weekly_periods:sites.map(l=>({location_id:l.id,period_date:tuesday,weekly_timing:timing('overdue'),score:0})),
+    submissions:[{location_id:'Plano',template_key:'weekly',status:'draft',period_date:tuesday,weekly_timing:timing('overdue')},
+      {location_id:'Plano',template_key:'weekly_pm',status:'submitted',period_date:tuesday,weekly_timing:timing('submitted_on_time')}]}
+  const weeklyRows=buildComplianceRows(data,'weekly',range)
+  assert.deepEqual(weeklyRows.map(r=>r.score),[100,null,0])
+  assert.deepEqual(weeklyRows.map(r=>r.missing.length),[0,0,2])
+  assert.deepEqual(weeklyRows.map(r=>r.overdue.length),[0,0,2])
+  assert.deepEqual(weeklyRows[0].cells.map(c=>c.displayStatus),['excused','submitted_on_time'])
+  assert.equal(data.submissions[0].status,'draft')
+  const dailyRows=buildComplianceRows(data,'daily',{start:monday,end:monday})
+  assert.deepEqual(dailyRows.map(r=>r.score),[null,null,0])
+  const book=await buildChecklistComplianceWorkbook({dailyRows,weeklyRows,locations:sites,range:{start:tuesday,end:monday}})
+  const sheet=book.getWorksheet('Network Summary')
+  const rows=sheet.getSheetValues().filter(r=>r?.[1]?.toString().includes('Plano'))
+  assert.equal(rows[0][3],0)
+  assert.deepEqual(rows[1].slice(5,11),[1,0,1,0,'N/A',1])
+  data.closures=[{day:tuesday,location_id:null}]
+  assert.deepEqual(buildComplianceRows(data,'weekly',range).map(r=>r.score),[0,0,0])
+  assert.deepEqual(buildComplianceRows(data,'daily',range).map(r=>r.score),[null,null,null])
+})

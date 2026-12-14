@@ -76,7 +76,10 @@ export function MarketCompliance({ table, interactive }) {
     ? [values?.expected, values?.counts[0], values?.counts[1], values?.completed, values?.pending, values?.overdue]
     : [values?.complete, values?.total, values?.incomplete, values?.percent,
       ...names.map((_, i) => values?.counts[i]), values?.missing,
-      ...names.map((_, i) => values?.total ? values.counts[i] / values.total : null),
+      ...names.map((_, i) => {
+        const expected = values?.applicable?.[i] ?? values?.total
+        return expected ? values.counts[i] / expected : null
+      }),
     ]
   return <section className="space-y-1">
     <h4 className="font-bold">{title} <span className="text-xs font-normal">{table.range.start} – {table.range.end}</span></h4>

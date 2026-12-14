@@ -4,7 +4,7 @@ import { addChecklistDays, complianceRange, fetchChecklistCompliance, buildCompl
 
 const range = { start: '2026-11-09', end: '2026-11-11' }
 const site = { id: 'a', site_code: '1001', name: 'Fictional North', market: 'North', timezone: 'America/New_York', local_today: '2026-11-11' }
-const data = () => ({ generated_at: '2026-11-11T15:00:00Z', range_start: range.start, range_end: range.end, locations: [site, { ...site, id: 'b', site_code: '1002', name: 'Fictional South' }], submissions: [] })
+const data = () => ({ closures: [], generated_at: '2026-11-11T15:00:00Z', range_start: range.start, range_end: range.end, locations: [site, { ...site, id: 'b', site_code: '1002', name: 'Fictional South' }], submissions: [] })
 const submission = (template_key, status = 'submitted', period_date = range.start, location_id = 'a') => ({ location_id, template_key, status, period_date, is_pilot: false })
 
 test('daily uses all-or-nothing 3/3 and includes every site/date with missing and progress labels', () => {
@@ -98,4 +98,27 @@ test('empty scope is N/A, never 0 or 100 percent', () => {
 test('known invalid-site timezone failure has an actionable message without fallback', async () => {
   const client = { rpc: async () => ({ error: { code: '22023', message: 'Valid site time zone required for every reporting location' } }) }
   await assert.rejects(fetchChecklistCompliance(client, range), /missing or invalid time zone/)
+})
+
+test('closure calendar excludes only closed site-days and restores scores after removal', async () => {
+  const input=data()
+  input.closures=[{location_id:'a',day:range.start,reason:'private reason'}, {location_id:null,day:range.end}]
+  input.submissions=[submission('opening','draft'),submission('closing')]
+  const report=await fetchChecklistCompliance({rpc:async()=>({data:input})},range)
+  assert.ok(!JSON.stringify(report).includes('private reason'))
+  const rows=buildComplianceRows(report,'daily',range)
+  assert.deepEqual(rows.map(row=>row.score),[null,0,null,0,0,null])
+  assert.deepEqual(summarizeCompliance(rows),{total:3,complete:0,incomplete:3,percent:0,missing:9,inProgress:0,future:0})
+  assert.deepEqual(rows[0].missing,[])
+  assert.deepEqual(rows[0].inProgress,[])
+  assert.equal(rows[0].current,false)
+  assert.match(complianceCsv([rows[0]],'daily',input.generated_at),/Closed/)
+  assert.equal(buildComplianceRows({...report,closures:[]},'daily',range)[0].score,0)
+  assert.equal(report.submissions.length,2)
+})
+
+test('a missing calendar or out-of-scope closure never generates a false score', async()=>{
+  for (const closures of [undefined,null,[{day:range.start,location_id:'other'}],[{day:'bad',location_id:null}]]) {
+    await assert.rejects(fetchChecklistCompliance({rpc:async()=>({data:{...data(),closures}})},range))
+  }
 })

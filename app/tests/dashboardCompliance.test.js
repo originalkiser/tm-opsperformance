@@ -65,3 +65,11 @@ test('December 7 credits the transition period and December 8 drops the Monday r
   assert.deepEqual([closingWeek.date, closingWeek.completed, closingWeek.tasks.length], ['2026-12-07', 2, 5])
   assert.deepEqual([newWeek.date, newWeek.completed, newWeek.tasks.length], ['2026-12-08', 0, 3])
 })
+
+test('closed Monday keeps submitted weekly credit without counting the other obligations',()=>{
+  const data=sources([submission('weekly_pm','2026-12-08'),submission('weekly','2026-12-08','draft')])
+  data.closures=[{day:monday,location_id:site.id}]
+  const [row,other]=dashboardComplianceRows([site,west],data,new Date('2026-12-14T15:00Z'))
+  assert.deepEqual([row.closed,row.completed,row.expected,other.expected],[true,1,1,5])
+  assert.deepEqual(row.tasks.map(task=>task.task),['weekly_pm'])
+})
