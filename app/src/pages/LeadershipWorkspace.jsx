@@ -5,7 +5,8 @@ import { FridayBriefingView } from '../leadership/FridayBriefingContent'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useComplianceAccess } from './AreaManagerCompliance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useBriefings } from '../leadership/BriefingAlerts'
+import { Link, useLocation } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
@@ -22,7 +23,7 @@ async function rpc(name, args) {
   return data
 }
 
-function Accountability({ data, week, today, complete, busy }) {
+function Accountability({ reload, data, week, today, complete, busy }) {
   const result = leadershipAccountability(data)
   const reviewers = [...new Map(result.rows.flatMap(row => row.reviewers).map(person => [person.reviewer_id, person.name]))]
   const outstanding = data.actions.filter(action => !action.completed_at)
@@ -46,10 +47,23 @@ function Accountability({ data, week, today, complete, busy }) {
           const marketEntries = data.entries.filter(row => row.reviewer_id === id && row.status !== 'draft')
           const monday = marketEntries.filter(row => row.kind === 'monday').length
           const friday = marketEntries.filter(row => row.kind === 'friday')
-          const recipients = friday.flatMap(row => row.recipients)
+          const recipients = marketEntries.filter(row => row.can_open).flatMap(row => row.recipients)
           return <p className="text-sm" key={id}>{name} · {scope.filter(row => row.meeting?.reviewer_id === id).length}/{scope.length} GM 1:1s · {monday} Monday recaps · {friday.length} Friday briefings · {recipients.filter(row => row.acknowledged_at).length}/{recipients.length} acknowledgments</p>
         })}
       </div>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">Meeting acknowledgments</h3>
+        <button className={button} disabled={busy} onClick={reload}>Refresh acknowledgments</button>
+      </div>
+      {data.entries.filter(row => row.can_open && row.status !== 'draft').map(row =>
+        <details key={row.id} className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">{meetingTypes[row.kind]} · {row.market || data.sites.find(site => site.id === row.location_id)?.name} · {row.meeting_date} · {row.recipients.filter(r => r.acknowledged_at).length}/{row.recipients.length} acknowledged</summary>
+          {!row.recipients.length && <p>No recorded recipients.</p>}
+          <ul className="divide-y">{row.recipients.map(r => <li key={r.gm_id} className="flex flex-wrap justify-between gap-2 py-2">
+            <span>{data.people.find(person => person.id === r.gm_id)?.name || 'Former recipient'} · {data.sites.find(site => site.id === r.location_id)?.name}</span>
+            <strong>{r.acknowledged_at ? 'Acknowledged ' + new Date(r.acknowledged_at).toLocaleString() : 'Pending'}</strong>
+          </li>)}</ul>
+        </details>)}
       <InteractiveReportTable id="leadership-accountability" label="Meeting accountability" className="text-left text-sm"
       columns={[
           { key: 'location', label: 'Location', type: 'text', value: row => row.site.name },
@@ -71,12 +85,28 @@ function Accountability({ data, week, today, complete, busy }) {
   </div>
 }
 
-function StoreBriefings({ data, today, busy, action, preview }) {
+function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
+  const receipt = item => {
+    if (preview) return null
+    const recipient = inbox?.items?.find(row => row.id === item.id) ?? (item.recipient ? item : null)
+    if (!recipient) return item.recipient === false ? <p className="text-sm">View only</p> : null
+    return recipient.acknowledged_at
+      ? <p className="text-sm font-semibold">Acknowledged {new Date(recipient.acknowledged_at).toLocaleString()}</p>
+      : <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', item.id)}>Acknowledge briefing</button>
+  }
+  const disclosure = item => ({
+    ...(item.id === target ? { open: true, id: 'selected-briefing' } : {}),
+    'data-briefing': item.id,
+    onToggle: event => { if (!preview && event.currentTarget.open) inbox?.opened(item.id) },
+  })
   return <div className="space-y-4">
+    {inbox?.failed && <button className={button} onClick={inbox.reload}>Could not load acknowledgments. Retry</button>}
+    {target && ![...data.mondays, ...data.recaps, ...data.briefings].some(row => row.id === target) &&
+      <p role="status">This briefing is unavailable.</p>}
     {!preview && <section className={panel + ' space-y-3'}>
       <h2 className="text-lg font-bold">Monday Market Recap</h2>
       {!data.mondays?.length && <p className="text-sm">No completed market recap for this week.</p>}
-      {data.mondays?.map(meeting => <details key={meeting.id} className="space-y-3 border-t pt-3">
+      {data.mondays?.map(meeting => <details {...disclosure(meeting)} key={meeting.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{meeting.market} · {meeting.meeting_date} · View only</summary>
         {sharedFields.monday.filter(([key]) => meeting.body?.[key]).map(([key, label]) => <div key={key}>
           <h3 className="font-semibold">{key === 'leadership' && meeting.snapshot?.mondayRecap ? 'Updates' : label}</h3>
@@ -93,26 +123,28 @@ function StoreBriefings({ data, today, busy, action, preview }) {
           <h3 className="font-bold">5-Day Forecast</h3>
           <WeekendForecast monday forecast={meeting.snapshot.weekForecast} historical />
         </> : <SnapshotView snapshot={meeting.snapshot || {}} />}
+        {receipt(meeting)}
       </details>)}
     </section>}
     {!preview && <section className={panel + ' space-y-3'}>
       <h2 className="text-lg font-bold">My weekly GM 1:1</h2>
       {!data.recaps.length && <p className="text-sm">No completed 1:1 for you this week.</p>}
-      {data.recaps.map(recap => <details key={recap.id} className="space-y-3 border-t pt-3">
+      {data.recaps.map(recap => <details {...disclosure(recap)} key={recap.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{recap.meeting_date} · View only</summary>
         {sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
           <h3 className="font-semibold">{name}</h3>
           <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
         </div>)}
         {recap.snapshot && <SnapshotView snapshot={recap.snapshot} />}
+        {receipt(recap)}
       </details>)}
     </section>}
     <section className={panel + ' space-y-3'}>
       <h2 className="text-lg font-bold">Friday Weekend Push</h2>
       {preview ? <p className="text-sm">GM acknowledgments and assigned actions are available to the signed-in store account.</p> :
         !data.briefings.length && <p className="text-sm">No briefing for this week.</p>}
-      {data.briefings.map(briefing => <article key={briefing.id} className="space-y-3 border-t pt-3">
-        <h3 className="font-bold">{briefing.market} · {briefing.meeting_date}</h3>
+      {data.briefings.map(briefing => <details {...disclosure(briefing)} key={briefing.id} className="space-y-3 border-t pt-3">
+        <summary className="cursor-pointer font-semibold">{briefing.market} · {briefing.meeting_date}</summary>
         <FridayBriefingView body={briefing.body} entryId={briefing.id} />
         {briefing.snapshot?.layout === 'friday-v3' ? <>
           <h4 className="font-semibold">Customer Reviews</h4>
@@ -130,9 +162,8 @@ function StoreBriefings({ data, today, busy, action, preview }) {
           <WeekendForecast forecast={briefing.snapshot.weekendForecast} historical />
           <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
         </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
-        {briefing.recipient === false ? <p className="text-sm">View only</p> : briefing.acknowledged_at ? <p className="text-sm font-semibold">Acknowledged</p> :
-          <button className={primary} disabled={busy} onClick={() => action('leadership_acknowledge', briefing.id)}>Acknowledge briefing</button>}
-      </article>)}
+        {receipt(briefing)}
+      </details>)}
     </section>
     <section className={panel}><h2 className="font-bold">My commitments</h2>
       {!data.actions.length && <p className="text-sm">No commitments to display.</p>}
@@ -145,10 +176,16 @@ const empty = { sites: [], markets: [], people: [], entries: [], actions: [], as
 
 export default function LeadershipWorkspace() {
   const { profile, managerPreview } = useAuth()
-  return <Workspace key={JSON.stringify([profile?.id, profile?.role, profile?.location_id, managerPreview])} />
+  const route = useLocation()
+  const query = new URLSearchParams(route.search)
+  const date = query.get('date')
+  const linked = profile?.role === 'store' && !managerPreview && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) && query.get('briefing')
+  return <Workspace target={linked} initialDate={linked ? date : null} key={JSON.stringify([profile?.id, profile?.role, profile?.location_id, managerPreview, profile?.role === 'store' && route.key])} />
 }
 
-function Workspace() {
+function Workspace({ target, initialDate }) {
+  const inbox = useBriefings()
   const { profile, locations, managerPreview } = useAuth()
   const compliance = useComplianceAccess()
   const admin = profile?.role === 'admin' && !managerPreview
@@ -157,11 +194,21 @@ function Workspace() {
   const today = shiftDate(lastCompletedBusinessDate(zone), 1)
   const [resume] = useState(() => meetingResume(window.history.state, profile?.id, allowed && admin))
   const [restoring, setRestoring] = useState(!!resume)
-  const [date, setDate] = useState(resume?.date ?? today)
+  const [date, setDate] = useState(resume?.date ?? initialDate ?? today)
   const week = leadershipWeek(date)
   const [tab, setTab] = useState(resume?.kind ?? 'accountability')
   const [data, setData] = useState(empty)
   const [loadedWeek, setLoadedWeek] = useState(null)
+  useEffect(() => {
+    if (target && loadedWeek === week && date === initialDate) document.getElementById('selected-briefing')?.scrollIntoView({ block: 'start' })
+  }, [target, loadedWeek, week, date, initialDate])
+  // A deep link can open before the inbox finishes loading.
+  const inboxReady = Boolean(inbox?.items)
+  useEffect(() => {
+    if (inboxReady && loadedWeek === week) {
+      document.querySelectorAll('details[data-briefing][open]').forEach(node => inbox.opened(node.dataset.briefing))
+    }
+  }, [inboxReady, loadedWeek, week])
   const [entry, setEntry] = useState(null)
   const [editorKey, setEditorKey] = useState(0)
   const [refresh, setRefresh] = useState(0)
@@ -245,6 +292,7 @@ function Workspace() {
   function confirmAction(name, id) {
     return run(async () => {
       await withViewWrite(() => rpc(name, { p_id: id }))
+      if (name === 'leadership_acknowledge') inbox?.reload()
       setRefresh(value => value + 1)
     })
   }
@@ -284,9 +332,9 @@ function Workspace() {
         </nav>}
         {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :
           <p role="status">Loading leadership records…</p>) : !admin ? (
-          <StoreBriefings data={data} today={today} busy={busy} action={confirmAction} preview={managerPreview} />
+          <StoreBriefings inbox={inbox} target={date === initialDate ? target : null} data={data} today={today} busy={busy} action={confirmAction} preview={managerPreview} />
         ) : !sites.length ? <p role="status">No reporting locations are assigned to your leadership account.</p> : tab === 'accountability' ? (
-          <Accountability data={data} today={today} week={week} busy={busy}
+          <Accountability reload={() => setRefresh(n => n + 1)} data={data} today={today} week={week} busy={busy}
             complete={id => confirmAction('leadership_complete_action', id)} />
         ) : <section className={panel + ' space-y-3'}>
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,3 +1,4 @@
+import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
 import HelpPanel from './HelpPanel'
 import { useEffect, useRef, useState } from 'react'
@@ -68,6 +69,7 @@ export default function NavBar() {
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {isManager && <TargetsBell />}
+            {!isManager && <BriefingBell />}
             <details ref={menu} className="relative" onKeyDown={event => {
               if (event.key === 'Escape' && !showHelp && !showSettings) {
                 event.preventDefault()
@@ -110,6 +112,7 @@ export default function NavBar() {
           </div>
         </div>
       </nav>
+      {pathname === "/insights" && !isManager && <BriefingBanner />}
       {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </>

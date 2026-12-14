@@ -133,7 +133,7 @@ export function leadershipAccountability({ sites, markets, entries, assignments 
     const monday = finalized.find(entry => entry.kind === 'monday' && entry.site_ids.includes(site.id))
     const friday = finalized.find(entry => entry.kind === 'friday' && entry.site_ids.includes(site.id))
     return { site, reviewers: assignments.filter(item => item.location_id === site.id),
-      meeting, monday, friday, recipients: (friday?.recipients || []).filter(item => item.location_id === site.id) }
+      meeting, monday, friday, recipients: finalized.filter(entry => entry.can_open !== false).flatMap(entry => entry.recipients || []).filter(item => item.location_id === site.id) }
   })
   return {
     rows,

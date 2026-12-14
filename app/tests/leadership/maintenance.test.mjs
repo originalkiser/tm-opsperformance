@@ -44,6 +44,9 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
     }
     await db.exec(await readFile(new URL('20261213060000_store_meeting_views.sql',migrations),'utf8'))
     await db.exec(await readFile(new URL('20261213140000_monday_recap.sql',migrations),'utf8'))
+    await db.exec(await readFile(new URL('20261214163000_briefing_alerts.sql',migrations),'utf8'))
+    const inbox = async () => (await db.query('select public.leadership_inbox() items')).rows[0].items
+    const acknowledge = id => db.query('select public.leadership_acknowledge($1)',[id])
     const read = async () => (await db.query("select public.leadership_workspace('2026-12-07') as w")).rows[0].w
     const snapshot = {periods:[{label:'Last Week'},{label:'MTD'}]}
     await actor(3)
@@ -53,6 +56,7 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
     const images = async () => (await db.query('select name from storage.objects')).rows.length
     await upload(image)
     await actor(4)
+    assert.deepEqual(await inbox(),[])
     assert.equal(await images(),0)
     assert.deepEqual((await read()).mondays,[])
     await actor(3)
@@ -69,6 +73,8 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
     assert.equal(await images(),0)
     assert.deepEqual((await read()).mondays,[])
     assert.deepEqual((await read()).briefings,[])
+    assert.deepEqual(await inbox(),[])
+    await assert.rejects(acknowledge(friday.id))
     const site='10000000-0000-4000-8000-000000000001'
     const board = async () => (await db.query("select public.maintenance_board('2026-12-08') b")).rows[0].b
     await actor(2)
@@ -79,11 +85,27 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
     await actor(2)
     await save({...meeting,status:'complete',coaching:{interviews:1,private:'Private coaching'},body:{summary:'Weekly summary'},snapshot})
     await actor(4)
+    assert.deepEqual((await inbox()).map(row=>row.kind).sort(),['friday','monday','one_on_one'])
+    assert.ok(!JSON.stringify(await inbox()).includes('Private coaching'))
+    await db.query('select public.leadership_open_briefing($1)',[meeting.id])
+    assert.ok((await inbox()).find(item=>item.id===meeting.id).opened_at)
+    for (const item of await inbox()) {
+      assert.equal(item.acknowledged_at,null)
+      await acknowledge(item.id)
+    }
+    const first = await inbox()
+    await acknowledge(meeting.id)
+    assert.deepEqual(await inbox(),first)
+    await actor(2)
+    assert.ok((await read()).entries.find(e=>e.id===meeting.id).recipients[0].acknowledged_at)
+    await actor(4)
     const own = (await read()).recaps
     assert.equal(own[0].body.summary,'Weekly summary')
     assert.deepEqual(own[0].snapshot.periods,snapshot.periods)
     assert.ok(!JSON.stringify(own).includes('Private coaching'))
     await actor(6)
+    await assert.rejects(acknowledge(meeting.id))
+    assert.ok((await inbox()).every(item=>!item.acknowledged_at && item.kind!=='one_on_one'))
     assert.equal((await read()).mondays.length,1)
     assert.deepEqual((await read()).recaps,[])
     await db.exec('reset role')
@@ -91,6 +113,8 @@ test('Maintenance permissions, PM work orders and full leadership scope', { skip
     await actor(4)
     assert.deepEqual((await read()).mondays,[])
     assert.deepEqual((await read()).briefings,[])
+    assert.deepEqual((await inbox()).map(row=>row.kind),['one_on_one'])
+    await assert.rejects(acknowledge(finished.id))
     await db.exec('reset role')
     await db.query("update public.locations set market='North' where id=$1",[site])
     await db.query("update public.user_profiles set location_id=$1 where id=$2",[site,user(6)])
