@@ -336,7 +336,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     {!locked && <div className="flex flex-wrap gap-2">
       <button className={button} type="submit" value="draft" formNoValidate disabled={busy || uploadingBriefing || !ready || autosave.status === 'saving'}>Save draft</button>
       <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || uploadingBriefing || !canFinish || !ready || autosave.status === 'saving'}>
-        {draft.kind === 'friday' ? 'Publish briefing' : 'Complete meeting'}
+        {draft.kind === 'friday' ? 'Publish briefing' : 'Finalize & Share'}
       </button>
     </div>}
     {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}</p>}
