@@ -1,3 +1,4 @@
+import RainSource from './RainSource'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue'
@@ -23,7 +24,7 @@ const fields = [
   ['retail','Retail sales','money'],['expected','Avg. retail','money'],['drop','Retail drop','percent'],
   ['sample','Days used'],['basis','Comparison','text',235],['club','New member $','money',134],
   ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
-  ['rain','Rain hrs'],['storm','Storm hrs'],['cloud','Overcast hrs'],['cloudPct','Avg. cloud cover','percent',148],['station','Station','text'],
+  ['rain','Rain hrs'],['noaaHours','NOAA hrs'],['stationHours','Station rain data hrs','number',155],['storm','Storm hrs'],['cloud','Overcast hrs'],['cloudPct','Avg. cloud cover','percent',148],['station','Station','text'],
   ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
 ]
 const summaryFields = [
@@ -135,6 +136,7 @@ function ImpactResults({data,initialSite,initialTab}) {
     {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
     {retained.length>0 && <p role="status" className="text-sm">Using previously loaded readings for {retained.join(', ')} from this date range.</p>}
     {expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
+    {data.grid && <p role="status" className="text-sm"><strong>NOAA rainfall · {sum(visible,'noaaHours')||0} of {expected} operating hours</strong> · {sum(visible,'stationHours')||0} hours used station precipitation. Missing readings are unknown.</p>}
     {incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <summary className="cursor-pointer font-semibold">Weather gaps · {incomplete} {incomplete===1?'location-day has':'location-days have'} incomplete weather. Estimates may be partial. <span className="underline">View locations and dates</span></summary>
       <p className="my-2">Missing hours show local start times across all selected days, including days without a confirmed event.</p>
@@ -158,7 +160,7 @@ function ImpactResults({data,initialSite,initialTab}) {
       <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. If one date had downtime during operating hours, TM Ops averages the other three. Two or more downtime dates or missing retail sales on any remaining date leave the estimate blank. A reported zero counts. The average must be positive to estimate a loss. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
-      <p>Weather uses nearby station reports archived by the Iowa Environmental Mesonet during current configured operating hours. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. More than 0.01 inch of precipitation in an hour or a reported thunderstorm or tornado qualifies the day. Clouds alone require at least 90% average cover across operating hours with sky readings in every slot. We use the low end of each station category and weight hours by open minutes. Overcast hours are shown for reference. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
+      <p>Use NOAA replaces station precipitation for full clock hours with NOAA MRMS hourly estimates at each wash coordinate. Missing estimates and partial hours use stations. Storms and cloud cover still come from stations. Station reports are archived by the Iowa Environmental Mesonet. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. More than 0.01 inch of precipitation in an hour or a reported thunderstorm or tornado qualifies the day. Clouds alone require at least 90% average cover across operating hours with sky readings in every slot. We use the low end of each station category and weight hours by open minutes. Overcast hours are shown for reference. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
     </details>
     {!rows.length ? <p className={panel}>{visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
       <div className={panel+' min-w-0'}>
@@ -171,6 +173,16 @@ function ImpactResults({data,initialSite,initialTab}) {
             </td>)}</tr>} />
       </div>}
   </div>
+}
+
+function withRain(data,grid) {
+  const {sites,start,end,observations,now,through}=data
+  const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code]),now,observations.get(backupStations[stations[s.code]]),grid))
+        .map(r=>({...r,pending:!through||r.date>through,
+          status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,
+          coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
+          rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
+  return {...data,grid,rows}
 }
 
 export default function RevenueImpact({range,initialSite,initialTab='Combined'}) {
@@ -191,12 +203,7 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
       const through=sites.flatMap(s=>Object.entries(s.sales||{}).filter(([,v])=>v[0]!=null || v[2]!=null)
         .map(([date])=>date)).sort().at(-1)
       const now=Date.now()
-      const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code]),now,observations.get(backupStations[stations[s.code]])))
-        .map(r=>({...r,pending:!through||r.date>through,
-          status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,
-          coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
-          rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
-      setResult({key,sites,rows,through,failed,empty,retained,errors})
+      setResult(withRain({key,sites,start,end,observations,now,through,failed,empty,retained,errors},null))
     }
     load().catch(()=>{if(!controller.signal.aborted) setResult({key,error:'Revenue Impact could not load. Check access and refresh.'})})
     return ()=>controller.abort()
@@ -206,6 +213,10 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
     <div className="flex justify-end"><button className={control} onClick={()=>retry(n=>n+1)}>Refresh impact</button></div>
     {result?.key!==key ? <p role="status">Loading sales, downtime and historical weather…</p> :
       result.error ? <p role="alert">{result.error}</p> :
-        <ImpactResults data={result} initialSite={initialSite} initialTab={initialTab} />}
+        <>
+          <RainSource key={key} data={result} control={control}
+            onChange={grid=>setResult(current=>current.key===key ? withRain(current,grid) : current)} />
+          <ImpactResults data={result} initialSite={initialSite} initialTab={initialTab} />
+        </>}
   </div>
 }

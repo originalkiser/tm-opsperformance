@@ -111,7 +111,7 @@ async function fetchStations(ids, range, signal) {
 }
 
 // Convert instants once, then intersect and merge intervals in site-local wall time.
-function calendar(site, observations, now, backup) {
+function calendar(site, observations, now, backup, grid) {
   const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone:site.timezone || DEFAULT_TIMEZONE,
     year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23' })
   const local = t => {
@@ -120,6 +120,11 @@ function calendar(site, observations, now, backup) {
   }
   const events = (site.events || []).map(([start,end]) => [local(Date.parse(start)),local(end ? Date.parse(end) : now)])
   const hours = getEffectiveSchedule(site.hours, site)
+  const hourlyRain=new Map()
+  if (grid) for (const [time,readings] of grid) {
+    const mm=readings?.[site.code]
+    if (Number.isFinite(mm) && mm>=0) hourlyRain.set(local(time),mm)
+  }
   const byDate = new Map()
   for (const [source, list] of [[0, observations], [1, backup]]) for (const obs of list) {
     const stamp = local(obs.time), date = stamp.slice(0,10)
@@ -146,7 +151,7 @@ function calendar(site, observations, now, backup) {
       slots.get(slot)[obs.source].push(obs)
     }
     const expectedHours = Math.max(0,Math.ceil((close-open)/60))
-    let coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
+    let noaaHours=0, stationHours=0, coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
     let skyMinutes=0, weightedCover=0
     const gaps=[]
     for (let i=0;i<expectedHours;i++) {
@@ -155,8 +160,16 @@ function calendar(site, observations, now, backup) {
       const primarySky = main.some(o=>o.hasSky ?? o.known)
       const useRain = !primaryRain && spare.some(o=>o.hasRain ?? o.known)
       const useSky = !primarySky && spare.some(o=>o.hasSky ?? o.known)
-      const filled = useRain || useSky
-      if (main.some(o=>o.wet) || (useRain && spare.some(o=>o.wet))) rain++
+      const at=open+i*60
+      const clock=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0')
+      const mm=at%60===0 && at+60<=close ? hourlyRain.get(date+' '+clock) : undefined
+      if (mm!=null) {
+        noaaHours++
+        if (mm>0.254) rain++
+      } else {
+        if (primaryRain || useRain) stationHours++
+        if (main.some(o=>o.wet) || (useRain && spare.some(o=>o.wet))) rain++
+      }
       // One weight per local slot, even with multiple observations or a partial last hour.
       const sky=(useSky ? spare : main).filter(o=>o.skyPct!=null)
       if (sky.length) {
@@ -165,28 +178,27 @@ function calendar(site, observations, now, backup) {
         weightedCover+=duration*sky.reduce((sum,o)=>sum+o.skyPct,0)/sky.length
         if (sky.some(o=>o.skyPct===100)) cloud++
       }
-      if (main.some(o=>o.storm) || (filled && spare.some(o=>o.storm))) storm++
-      if ((primaryRain || useRain) && (primarySky || useSky)) {
+      if (main.some(o=>o.storm) || ((useRain || useSky) && spare.some(o=>o.storm))) storm++
+      if ((mm!=null || primaryRain || useRain) && (primarySky || useSky)) {
         coveredHours++
-        if (filled) backupHours++
+        if ((mm==null && useRain) || useSky || (useRain && spare.some(o=>o.storm))) backupHours++
       } else {
-        const at=open+i*60
-        gaps.push(String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0'))
+        gaps.push(clock)
       }
     }
     const complete = expectedHours>0 && coveredHours===expectedHours
     const cloudPct = skyMinutes>0 && skyMinutes===close-open ? weightedCover/skyMinutes : null
     const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
+    return { date, minutes, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
       backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
   }}
 }
 
-export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) {
-  const cal = calendar(site,observations,now,backup)
+export function impactRows(site,range,observations=[],now=Date.now(),backup=[],grid=null) {
+  const cal = calendar(site,observations,now,backup,grid)
   const days = new Map(), rows = []
   for (let date=shiftDate(range.start,-7*comparisonWeeks); date<=range.end && date<cal.today; date=shiftDate(date,1)) {
     const day = cal.day(date)
