@@ -47,7 +47,7 @@ test('business days and current MTD roll over at site-local midnight including m
 test('daily queries page all company IDs, stay read-only, and reject incomplete failed loads',async()=>{
  let pages=0
  const calls=[]
- const client={from(table){assert.equal(table,'daily_logs');const q={select(){return q},in(k,ids){calls.push(ids);return q},gte(){return q},lte(){return q},order(){return q},async range(start,end){assert.equal(end-start,999);pages++;return {data:start===0?Array.from({length:1000},()=>row()):[row()]}}};return q}}
+ const client={from(table){assert.equal(table,'daily_performance_totals');const q={select(){return q},in(k,ids){calls.push(ids);return q},gte(){return q},lte(){return q},order(){return q},async range(start,end){assert.equal(end-start,999);pages++;return {data:start===0?Array.from({length:1000},()=>row()):[row()]}}};return q}}
  assert.equal((await loadPerformanceLogs(client,sites,{start:'2026-10-15',end:'2026-10-16'})).length,1001)
  assert.equal(pages,2);assert.deepEqual(calls[0],['east','west'])
  const bad={from(){const q={select(){return q},in(){return q},gte(){return q},lte(){return q},order(){return q},range(){return {error:{message:'denied'}}}};return q}}
@@ -154,4 +154,17 @@ test('daily and MTD tables show supporting dates with zero values, colors, and e
   assert.match(html,/bg-yellow-100/)
   assert.match(html,/>0<div/)
  }
+})
+
+test('company summaries retain reported zero days, daily losses and legacy net without employee records', async () => {
+  const load = async extra => {
+    const summary = row({ time_slot: undefined, reported: true, ...extra })
+    const q = { select:()=>q, in:()=>q, gte:()=>q, lte:()=>q, order:()=>q, range:()=>({data:[summary]}) }
+    const logs = await loadPerformanceLogs({from(name) { assert.equal(name,'daily_performance_totals'); return q }},sites,{})
+    return selectTodayPerformance(logs,sites,now)
+  }
+  assert.equal((await load({plans_lost_today:3})).netMembers.east.value,7)
+  assert.equal((await load({net_members:0})).netMembers.east.value,0)
+  assert.equal((await load({reported:false})).totals.length,0)
+  assert.equal((await load({total_washes:0,member_washes:0,basic:0,better:0,best:0,google_reviews:0})).totals[0].total_washes,0)
 })

@@ -9,16 +9,22 @@ export function currentMtdRange(locations, now = new Date()) {
   return { start: `${end.slice(0, 7)}-01`, end }
 }
 
+// The existing net calculator expects daily losses at the opening anchor.
+// This is a synthetic slot for a whole day, never an employee checkpoint.
+const summaryRows = data => (data || []).map(row => ({
+  ...row, time_slot: '08:00:00', net_members_legacy: row.net_members != null,
+}))
+
 // Read-only, paginated query. A failed page must never become a partial company total.
 export async function loadPerformanceLogs(client, locations, range) {
   if (!locations.length) return []
   const rows = []
   for (let offset = 0;; offset += 1000) {
-    const { data, error } = await client.from('daily_logs').select('*')
+    const { data, error } = await client.from('daily_performance_totals').select('*')
       .in('location_id', locations.map(l => l.id)).gte('log_date', range.start)
-      .lte('log_date', range.end).order('id').range(offset, offset + 999)
+      .lte('log_date', range.end).order('log_date').order('location_id').range(offset, offset + 999)
     if (error) throw new Error('Daily Logs could not be loaded. Previously displayed data may be stale.')
-    rows.push(...(data || []))
+    rows.push(...summaryRows(data))
     if (!data || data.length < 1000) return rows
   }
 }
@@ -30,11 +36,11 @@ export async function loadDailyNetHistory(client, locations, cutoff, now = new D
   let pending = locations
   let buffered = []
   for (let offset = 0; pending.length; offset += 1000) {
-    const { data, error } = await client.from('daily_logs').select('*')
+    const { data, error } = await client.from('daily_performance_totals').select('*')
       .in('location_id', locations.map(l => l.id)).lte('log_date', cutoff)
-      .order('log_date', { ascending: false }).order('id').range(offset, offset + 999)
+      .order('log_date', { ascending: false }).order('location_id').range(offset, offset + 999)
     if (error) throw new Error('Daily Net Members history could not be loaded.')
-    const page = data || []
+    const page = summaryRows(data)
     buffered.push(...page)
     const complete = page.length < 1000 ? buffered : buffered.filter(r => r.log_date > page.at(-1).log_date)
     for (const loc of pending) {
@@ -55,8 +61,8 @@ export function selectTodayPerformance(logs, locations, now = new Date()) {
     const rows = logs.filter(r => r.location_id === location.id && r.log_date === date)
     netMembers[location.id] = latestDailyNetMembers(logs, location, date, now)
     // Ignore untouched future slots; explicit zero entries with an author count.
-    const entered = rows.filter(r => r.plans_lost_today != null || Number(r.reactivations) > 0 || Number(r.net_members) !== 0 && r.net_members != null || r.employee_name?.trim() || r.created_by ||
-      ['total_washes', 'member_washes', 'google_reviews', 'basic', 'good', 'better', 'best'].some(k => Number(r[k]) > 0))
+    const entered = rows.filter(r => r.reported ?? (r.plans_lost_today != null || Number(r.reactivations) > 0 || Number(r.net_members) !== 0 && r.net_members != null || r.employee_name?.trim() || r.created_by ||
+      ['total_washes', 'member_washes', 'google_reviews', 'basic', 'good', 'better', 'best'].some(k => Number(r[k]) > 0)))
     const latest = toDayTotals(entered)[0]
     if (latest) {
       const n = key => Math.max(0, Number(latest[key]) || 0)
