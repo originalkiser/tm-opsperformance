@@ -22,7 +22,7 @@ export default function AreaComplianceAdministration({ directory, refresh }) {
   }
 
   const versions = directory.versions.filter(version => version.cadence === cadence)
-  return <div className="space-y-4">
+  return <div data-update-safe-view={!busy || undefined} data-update-watch className="space-y-4">
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <section className="space-y-2">

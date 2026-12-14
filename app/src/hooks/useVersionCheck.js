@@ -34,7 +34,7 @@ export function useVersionCheck(path, ready) {
   const lastActivity = useRef(Date.now())
 
   useLayoutEffect(() => {
-    screen.current = { path, ready }
+    screen.current = { path: path.replace(/\/+$/, '') || '/', ready }
     lastActivity.current = Date.now()
   }, [path, ready])
 
@@ -69,25 +69,32 @@ export function useVersionCheck(path, ready) {
     let requested = null
     let edits = 0
     let composing = false
+    // Some administration panels have no draft model. Keep edits protected
+    // while the edited controls remain mounted, without copying field values.
+    const edited = new Set()
     const activity = event => {
       lastActivity.current = Date.now()
       if (event.type === 'compositionstart') composing = true
       if (event.type === 'compositionend') composing = false
-      if (event.type === 'input' || event.type === 'compositionstart') {
+      if (event.type === 'input' || event.type === 'change' || event.type === 'compositionstart') {
+        if (event.target?.closest?.('[data-update-watch]')) edited.add(event.target)
         edits++
         requested = null
       }
     }
-    const events = ['input', 'keydown', 'pointerdown', 'compositionstart', 'compositionend']
+    const events = ['input', 'change', 'keydown', 'pointerdown', 'compositionstart', 'compositionend']
     events.forEach(event => document.addEventListener(event, activity, true))
 
     // Safety is independent of the click that initiated a manual update.
     const safeScreen = () => {
       const { path } = screen.current
-      if (path === '/') return !!document.querySelector('[data-entry-content="true"]')
-      if (document.querySelector('[data-update-safe-view]') &&
-          ['/admin', '/reports/compliance/area-manager', '/weekly-labor-planner', '/checklists',
-            '/checklist-compliance', '/reports', '/employees', '/am-entry/leadership'].includes(path)) return true
+      for (const control of edited) {
+        if (!control.isConnected || !control.closest('[data-update-watch]')) edited.delete(control)
+      }
+      if (edited.size) return false
+      if (path === '/' && document.querySelector('[data-entry-content="true"]')) return true
+      // Editors declare readiness from their own save state, regardless of route.
+      if (document.querySelector('[data-update-safe-view]')) return true
       return isUpdateScreen(path, document.querySelector('[data-report].tm-reports-page')?.dataset.report)
     }
     const idle = () => Date.now() - lastActivity.current >= IDLE_MS
@@ -95,9 +102,15 @@ export function useVersionCheck(path, ready) {
     const blocker = () => {
       if (!screen.current.ready || document.hidden) return 'waiting'
       if (navigator.onLine === false) return 'offline'
-      if (composing || document.querySelector('[data-update-block]')) return 'editor'
-      if (screen.current.path === '/' && Array.from(document.querySelectorAll?.('input') || [])
-        .some(input => input.validity?.badInput)) return 'draft'
+      if (document.querySelectorAll?.('[data-update-import]')?.length) return 'import'
+      if (document.querySelectorAll?.('[data-update-save]')?.length) return 'saving'
+      if (document.querySelectorAll?.('[data-update-error]')?.length) return 'error'
+      if (document.querySelectorAll?.('[data-update-log-warning]')?.length) return 'log'
+      if (composing || document.querySelector('[data-update-block]') ||
+          document.querySelectorAll?.('dialog[open]')?.length) return 'editor'
+      if (Array.from(document.querySelectorAll?.('input') || []).some(input =>
+        input.validity?.badInput || (screen.current.path === '/login' && input.value) ||
+        (screen.current.path === '/daily-pos-import' && input.files?.length))) return 'draft'
       if (!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))) return 'draft'
       if (hasUpdateWork() || pendingViewWrites()) return 'busy'
       return null
@@ -146,7 +159,12 @@ export function useVersionCheck(path, ready) {
 
         // Keep the current hash route and router state, along with the origin
         // that owns the Supabase session and saved preferences.
-        window.history.replaceState(window.history.state, '', url)
+        const meeting = path === '/am-entry/leadership' && safeScreen()
+          ? document.querySelector('[data-update-meeting]')?.dataset : null
+        const state = meeting?.updateMeeting ? { ...window.history.state, tmMeeting: {
+          id: meeting.updateMeeting, account: meeting.updateAccount, date: meeting.updateDate, kind: meeting.updateKind,
+        } } : window.history.state
+        window.history.replaceState(state, '', url)
         navigating = true
         window.location.reload()
         // A cancelled browser navigation leaves this document alive. Keep the

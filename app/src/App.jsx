@@ -76,7 +76,8 @@ function ReportsRoute() {
 function VersionWatcher({ children }) {
   const { pathname } = useLocation()
   const { user, profile, loading, locationError, repairingLocation, managerPreview } = useAuth()
-  const update = useVersionCheck(pathname, !!user && !!profile && !loading && !locationError && !repairingLocation)
+  const update = useVersionCheck(pathname, !loading && !locationError && !repairingLocation &&
+    (pathname === '/login' || !!user && !!profile))
   const account = !managerPreview && user?.id === profile?.id && profile?.is_active && !profile.deleted_at ? user?.id : null
   useEffect(() => {
     if (!account || !BUILD_ID || import.meta.env.DEV) return
@@ -91,6 +92,12 @@ function VersionWatcher({ children }) {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', report) }
   }, [account])
   return <UpdateContext.Provider value={update}><UpdateBanner {...update} />{children}</UpdateContext.Provider>
+}
+
+// Guest checklists are outside AuthProvider. Never start an account session here.
+function GuestUpdates() {
+  const update = useVersionCheck('/guest-checklists', true)
+  return <><UpdateBanner {...update} /><GuestChecklists /></>
 }
 
 function ViewPages({ children }) {
@@ -160,7 +167,7 @@ export default function App() {
   const appearance = useDarkMode()
   return <DarkModeContext.Provider value={appearance}>
     <HashRouter><Routes>
-      <Route path="/guest-checklists" element={<GuestChecklists />} />
+      <Route path="/guest-checklists" element={<GuestUpdates />} />
       <Route path="/*" element={<AccountApp />} />
     </Routes></HashRouter>
   </DarkModeContext.Provider>

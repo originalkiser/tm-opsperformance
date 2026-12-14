@@ -169,7 +169,7 @@ export default function Dashboard({ embedded = false } = {}) {
       })
 
   return (
-    <div data-entry-tab={activeTab} className="tm-site-entry-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg transition-colors">
+    <div data-update-safe-view={!selectedLocationId || undefined} data-entry-tab={activeTab} className="tm-site-entry-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg transition-colors">
       {!embedded && <NavBar />}
 
       <div className="max-w-screen-2xl mx-auto px-4 py-4">

@@ -293,7 +293,9 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     className="min-h-11 rounded border border-tm-blue px-3 py-2 font-semibold text-tm-blue dark:border-tm-teal dark:text-tm-teal">
     ← Back to Checklists
   </button>
-  return <section className="space-y-3 border rounded-xl p-3 sm:p-4 text-sm sm:text-base bg-white dark:bg-tm-dark-surface" aria-label="Checklist responses">
+  return <section data-update-safe-view={!dirty && !busy && !error && !discarding && !recovery.current && !signatureDirty || undefined}
+    data-update-block={busy || discarding || signatureDirty || !!recovery.current || undefined}
+    className="space-y-3 border rounded-xl p-3 sm:p-4 text-sm sm:text-base bg-white dark:bg-tm-dark-surface" aria-label="Checklist responses">
     {backToChecklists && backButton}
     <h2 className="text-lg sm:text-xl font-bold">{row.template_snapshot.name} · {row.period_date}</h2>
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>

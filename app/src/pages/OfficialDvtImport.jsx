@@ -183,7 +183,8 @@ export default function OfficialDvtImport() {
     .filter(item => item.snapshot_id !== status.current)
     .map(item => [item.snapshot_id, item]) ?? []).values()]
 
-  return <div className="space-y-3">
+  return <div data-update-import={!!busy || !!file || !!preview || !!staged || undefined}
+    data-update-block={!!(rollback || initialRoster || newSite || siteReason || reason) || undefined} className="space-y-3">
     <section className={section}>
       <h2 className="text-lg font-bold">Official DVT</h2>
       <p>Latest successful import: {status?.published_at ? formatDate(status.published_at) : 'Unavailable'}</p>

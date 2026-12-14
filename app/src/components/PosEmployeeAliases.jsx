@@ -18,7 +18,7 @@ export default function PosEmployeeAliases({locationId,isAdmin,employees}){
    setAliases(await call('read'));setIdentifier('');setLegal('');setReason('');setEnds('');setClosing(null)
   }catch(error){setError(error.message)}finally{setBusy(false)}
  }
- return <details onToggle={e=>setOpen(e.currentTarget.open)} className="rounded border p-3 space-y-3 dark:border-tm-dark-border">
+ return <details data-update-block={busy || !!(identifier || legalName || reason || ends || closing) || undefined} onToggle={e=>setOpen(e.currentTarget.open)} className="rounded border p-3 space-y-3 dark:border-tm-dark-border">
   <summary className="cursor-pointer font-semibold">POS employee identities</summary>
   <p className="text-sm">Use effective dates for location assignments. Existing credited sales retain their original attribution.</p>
   {error&&<p role="alert">{error}</p>}

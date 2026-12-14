@@ -50,7 +50,7 @@ export default function ChecklistCamera({ itemId, disabled, onCapture }) {
       await onCapture(blob)
     } catch { if (active.current) setError('Photo could not be captured. Open the camera and try again.') }
   }
-  return <div className="space-y-2" aria-label={`Camera photo ${itemId}`}>
+  return <div data-update-block={open || starting || undefined} className="space-y-2" aria-label={`Camera photo ${itemId}`}>
     <p className="text-xs sm:text-sm">Take a new photo of this inspection. Camera access is required.</p>
     {!open && <button type="button" className="min-h-11 px-3 border rounded font-semibold disabled:opacity-50" disabled={disabled || starting} onClick={start}>{starting ? 'Opening camera…' : 'Open camera'}</button>}
     {open && <>

@@ -1171,7 +1171,8 @@ export default function DailyLogTable({
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div data-update-block={sharing != null || !logLoaded || !!saveError || !!lossError || showPasteModal || showDowntimeModal || reorderMode || undefined}>
+    <div data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
+      data-update-block={sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
         <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex items-center justify-between gap-3 shadow-md">

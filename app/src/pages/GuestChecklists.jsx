@@ -15,12 +15,14 @@ export default function GuestChecklists() {
   const [context, setContext] = useState(null), [form, setForm] = useState(null)
   const [existing, setExisting] = useState(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const canResume = useRef(false)
   const transport = useRef(null), generation = useRef(0), alive = useRef(true), working = useRef(false)
   useEffect(() => {
     alive.current = true; generation.current++; working.current = false
     transport.current = null; setContext(null); setOlderWeek(''); setForm(null); setExisting(null); setError(''); setBusy(false)
     try {
       const access = takeGuestAccess(window.location, window.history, sessionStorage)
+      canResume.current = !access || takeGuestAccess({ hash: '' }, window.history, sessionStorage)?.recoveryKey === access.recoveryKey
       if (!access) setError('Scan your store’s checklist QR code to continue. No account login is needed.')
       else { transport.current = createChecklistTransport(supabase, supabasePublicKey, access); load() }
     } catch (error) { setError(error.message) }
@@ -69,7 +71,7 @@ export default function GuestChecklists() {
   try { if (context) today = localChecklistDate(context.location.timezone, new Date(context.server_now)) } catch { /* Invalid server/site dates block starts. */ }
   const drafts = context?.submissions.filter(row => row.status === 'draft' || row.working_copy_id) || []
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
-    <main className="max-w-5xl mx-auto p-4 space-y-5">
+    <main data-update-safe-view={!busy && !form || undefined} data-update-block={busy || (!!context && !canResume.current) || undefined} className="max-w-5xl mx-auto p-4 space-y-5">
       <header className="tm-checklists-title"><h1 className="text-2xl font-bold">Store Checklists</h1><p>{context ? `${context.location.site_code} · ${context.location.name || ''}` : 'Secure store QR access'}</p></header>
       <p className="tm-checklists-notice rounded p-3">No login needed. Anyone with this store’s QR can continue its checklists. Names are self-reported. Internet connection required. MonitorQA remains official.</p>
       {error && <p role="alert" className="border border-red-500 rounded p-3 text-red-700 dark:text-red-300">{error}</p>}

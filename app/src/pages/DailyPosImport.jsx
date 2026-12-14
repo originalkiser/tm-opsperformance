@@ -195,7 +195,7 @@ function PosReview({ locations }) {
   const dates = groupPosReviewByDate(active?.result?.rows ?? [])
   const recorded = jobs.reduce((n, job) => n + (job.saved?.imported ?? 0) + (job.saved?.replaced ?? 0), 0)
   const duplicates = jobs.reduce((n, job) => n + (job.saved?.duplicates ?? 0), 0)
-  return <div className="min-h-screen bg-tm-cream text-gray-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
+  return <div data-update-safe-view data-update-import={busy || jobs.some(job => !job.saved) || undefined} className="min-h-screen bg-tm-cream text-gray-900 dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar />
     <main className="mx-auto max-w-screen-xl space-y-4 p-4 sm:p-6">
       <header>

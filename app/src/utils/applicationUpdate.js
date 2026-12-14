@@ -4,8 +4,8 @@ export const UPDATE_PARAM = 'tm-update'
 const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapshot', 'monthly', 'downtime', 'budget', 'customer_reviews',
   'revenue_impact', 'online_cancellations', 'ownership_scorecard', 'ownership_log'])
 
-// Site Entry keeps editors mounted even when their tabs are hidden. Other entry,
-// import and administration routes also default to protected.
+// These views have no page-level readiness check. Other screens report readiness
+// from the mounted editor. All screens must also pass the shared save guards.
 export function isUpdateScreen(path, report) {
   return path === '/maintenance' || path === '/am-entry' || path === '/customer-reviews' || path === '/resources/help' || path === '/insights' || (path === '/reports' && safeReports.has(report))
 }

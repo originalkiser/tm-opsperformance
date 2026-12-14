@@ -62,7 +62,7 @@ Super Admins validate and publish dated workbook snapshots through Import Center
 
 ## Automatic application updates
 
-TM Ops checks every minute while visible and again when you return. **Update available** shows a countdown on eligible screens. Leave the tab visible. Automatic updates wait for ten seconds without typing or clicking and give at least three seconds of notice. Scrolling alone does not restart the timer. Select **Update Now** to skip the countdown without confirming on a clean screen.
+TM Ops checks every minute while visible and again when you return. **Update available** shows a countdown on every screen, including Site Entry and Daily Log. Leave the tab visible. Automatic updates wait for ten seconds without typing or clicking and give at least three seconds of notice. Scrolling alone does not restart the timer. Select **Update Now** to skip the countdown without confirming on a clean screen.
 
 Daily Entry waits for pending saves, draft recovery and validation. Daily Log normally sends changes after 2.5 seconds. A new edit interrupts the update. Once work is safe, the app checks again automatically. If your version predates this change, save or submit first, then refresh the page once.
 
@@ -70,7 +70,7 @@ Budget Tracking and Ownership Log keep a draft in this browser tab 2.5 seconds a
 
 The same recovery applies to wash goals, downtime details, employee names and weekly schedules after applying shift edits. To share the schedule, choose **Save draft**. Save any work you need before closing the tab or switching devices. If storage fails, finish and submit before leaving. Checklist answers have separate tab recovery. Use **Save Draft** for a server copy and save photos and signatures explicitly.
 
-Finish imports and close open dialogs first. Eligible views include Dashboard, standard reports, Maintenance, the leadership list, the employee roster, the checklist list, a clean weekly planner, the administration directory and Help & Training. Active forms and imports may still require confirmation. Cancel if you have unfinished work. To update automatically from a protected screen, save your work and open Help & Training.
+Finish imports, uploads and signatures, resolve save errors and close open dialogs. After editing an administration panel, save and close it. Automatic updates resume when work is safe. In Leadership Workspace, wait for **Draft saved**. TM Ops tries to reopen the saved meeting after checking access again. If the meeting is unavailable, check your meeting list.
 
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
 
