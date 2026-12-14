@@ -1,8 +1,9 @@
 {
-  "version": "1.32",
-  "applicationRelease": "Shared KPI colors for GM meetings and Site Performance",
+  "version": "1.33",
+  "applicationRelease": "Finalize & Share for meetings",
   "applicationCommit": null,
   "whatsNew": [
+    "Use Save draft while preparing a Monday recap or GM 1:1. Finalize & Share locks the meeting and makes shared sections available in Leadership Briefings.",
     "GM 1:1s and Site Performance use the market meeting KPI colors. Site Performance totals appear in light blue.",
     "Market meetings use muted green for on-target KPIs and light blue for totals. They show checklist cycles, pending sites and affected KPIs. Member Penetration now uses official DVT wash counts when available.",
     "Automatic updates resume across TM Ops once work is safe, including Site Entry, Daily Log and saved meetings.",
