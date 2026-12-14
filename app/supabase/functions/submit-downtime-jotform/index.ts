@@ -18,6 +18,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { projectKeys } from '../_shared/keys.ts'
+import { authorizeDowntime } from './authorize.js'
 import { buildSubmissionFields } from './build.ts'
 
 const corsHeaders = {
@@ -26,7 +27,7 @@ const corsHeaders = {
 }
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
 
 // An attempt marked 'sending' for longer than this is assumed dead and may be retried.
 const STALE_SENDING_MS = 2 * 60 * 1000
@@ -49,25 +50,17 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, anonKey, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   })
-  const { data: { user }, error: authError } = await userClient.auth.getUser()
-  if (authError || !user) return json({ ok: false, error: 'Unauthorized' }, 401)
-
-  const admin = createClient(url, serviceKey)
-
-  const { data: log } = await admin.from('downtime_logs').select('*').eq('id', downtimeLogId).maybeSingle()
-  if (!log) return json({ ok: false, error: 'Downtime not found' }, 404)
-
-  const { data: prof } = await admin.from('user_profiles').select('role, location_id').eq('id', user.id).maybeSingle()
-  let allowed = false
-  if (prof?.role === 'admin') allowed = true
-  else if (prof?.role === 'store') allowed = prof.location_id === log.location_id
-  if (!allowed) return json({ ok: false, error: 'Forbidden' }, 403)
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
+  const access = await authorizeDowntime(userClient, admin, downtimeLogId, dryRun)
+  if (!access.log) {
+    const errors = { 401: 'Unauthorized', 403: 'Forbidden', 404: 'Downtime not found', 503: 'Downtime unavailable' }
+    const status = access.status as keyof typeof errors
+    return json({ ok: false, error: errors[status] }, status)
+  }
+  const log = access.log
 
   if (log.status !== 'resolved' || !log.ended_at) {
     return json({ ok: false, error: 'This downtime has not been resolved yet' }, 400)
-  }
-  if (dryRun && prof?.role !== 'admin') {
-    return json({ ok: false, error: 'Forbidden' }, 403)
   }
 
   // Already sent — never create a second Jotform record for the same downtime.
@@ -80,7 +73,7 @@ Deno.serve(async (req) => {
     const staleBefore = new Date(Date.now() - STALE_SENDING_MS).toISOString()
     const { data: claimed } = await admin.from('downtime_logs')
       .update({ jotform_status: 'sending', jotform_error: null, jotform_attempted_at: new Date().toISOString() })
-      .eq('id', downtimeLogId)
+      .eq('id', downtimeLogId).eq('location_id', log.location_id)
       .is('jotform_submission_id', null)
       .or(`jotform_status.is.null,jotform_status.neq.sending,jotform_attempted_at.lt.${staleBefore}`)
       .select('id')
@@ -91,12 +84,11 @@ Deno.serve(async (req) => {
     if (!dryRun) {
       await admin.from('downtime_logs')
         .update({ jotform_status: 'failed', jotform_error: message.slice(0, 500) })
-        .eq('id', downtimeLogId)
+        .eq('id', downtimeLogId).eq('location_id', log.location_id)
     }
     return json({ ok: false, error: message })
   }
 
-  let apiKey = ''
   try {
     // ── Settings + location ────────────────────────────────────────────────────
     const { data: settings } = await admin.from('app_settings').select('key, value').in('key', ['jotform', 'operating_hours'])
@@ -105,7 +97,7 @@ Deno.serve(async (req) => {
     if (!jotform?.form_id || !jotform?.api_key || !jotform?.mappings) {
       return await fail('Jotform integration is not configured (Admin → JotForm Integration)')
     }
-    apiKey = jotform.api_key
+    const apiKey = jotform.api_key
 
     const { data: location } = await admin.from('locations')
       .select('name, timezone, operating_hours_override, site_email').eq('id', log.location_id).maybeSingle()
@@ -128,17 +120,14 @@ Deno.serve(async (req) => {
 
     const submissionId = result?.content?.submissionID
     if (!resp.ok || !submissionId) {
-      return await fail(`Jotform ${resp.status}: ${result?.message ?? text.slice(0, 200)}`)
+      return await fail(`Jotform rejected the submission (${resp.status})`)
     }
 
     await admin.from('downtime_logs')
       .update({ jotform_submission_id: String(submissionId), jotform_status: 'sent', jotform_error: null })
-      .eq('id', downtimeLogId)
+      .eq('id', downtimeLogId).eq('location_id', log.location_id)
     return json({ ok: true, submission_id: String(submissionId) })
-  } catch (err) {
-    // Network errors can echo the request URL (which contains the API key) — scrub it.
-    let message = err instanceof Error ? err.message : String(err)
-    if (apiKey) message = message.split(apiKey).join('***')
-    return await fail(message)
+  } catch {
+    return await fail('Unable to complete the Jotform submission')
   }
 })
