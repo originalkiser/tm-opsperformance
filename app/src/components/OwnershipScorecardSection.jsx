@@ -6,24 +6,8 @@ import TmLoader from './TmLoader'
 import { firstOfMonth } from '../utils/budgetMath'
 import { logEdit } from '../utils/auditLog'
 
-// `lines` gives each header exactly the 2 lines it should wrap to (full words
-// only) — set explicitly rather than relying on CSS wrap, since some labels
-// are 1 word and some are 3. All category columns share one fixed width sized
-// to fit "Dependability", the longest single word among them.
-const CATEGORIES = [
-  { key: 'problem_solving',     lines: ['Problem', 'Solving']       },
-  { key: 'consistency',         lines: ['Consistency', 'Dependability'] },
-  { key: 'stay_open_mentality', lines: ['Stay Open', 'Mentality']   },
-  { key: 'team_leadership',     lines: ['Team', 'Leadership']       },
-  { key: 'compliance',          lines: ['Compliance']               },
-  { key: 'communication',       lines: ['Communication']            },
-  { key: 'car_wash_knowledge',  lines: ['Car Wash', 'Knowledge']    },
-  { key: 'kpi_targeting',       lines: ['KPI', 'Targeting']         },
-  { key: 'team_player',         lines: ['Team', 'Player']           },
-  { key: 'site_management',     lines: ['Site', 'Management']       },
-]
-const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map(c => [c.key, c.lines.join(' ')]))
-const MAX_TOTAL = CATEGORIES.length * 10 // 100 — each category is out of 10
+import { CATEGORIES, CATEGORY_LABEL, MAX_TOTAL, totalScore } from '../utils/scorecard.js'
+export { totalScore }
 
 const todayStr = () => {
   const d = new Date()
@@ -35,7 +19,6 @@ const monthLabel = (monthStr) =>
 
 const emptyForm = () => ({ manager_name: '', ...Object.fromEntries(CATEGORIES.map(c => [c.key, ''])) })
 
-export const totalScore = (row) => CATEGORIES.reduce((s, c) => s + (Number(row?.[c.key]) || 0), 0)
 const pctOf = (row) => row ? Math.round(totalScore(row) / MAX_TOTAL * 100) : null
 const pctLabel = (row) => { const p = pctOf(row); return p == null ? '—' : `${p}%` }
 

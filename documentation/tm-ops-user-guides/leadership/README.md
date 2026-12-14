@@ -58,3 +58,7 @@ In **Area Manager Compliance**, expand the supporting checklist and select **Ope
 Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. Use **Add action** separately for a tracked assignment with an owner and due date.
 
 **Finalize & Share** makes this section available to the selected GM. Keep private notes in the coaching fields. The copyable email includes text and image references. Images stay in TM Ops.
+
+## Compare Site Manager Scorecards
+
+In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Compare the ten ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
