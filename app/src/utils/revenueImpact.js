@@ -193,10 +193,15 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) 
     days.set(date,day)
     if (date<range.start) continue
     // Fixed local weekdays. Never replace an excluded date with a more distant week.
-    const baseline = Array.from({length:comparisonWeeks},(_,i)=>days.get(shiftDate(date,-7*(i+1))))
-      .filter(d=>d.retail!=null && !d.minutes)
-    const average = key => baseline.length===comparisonWeeks && baseline.every(d=>d[key]!=null)
-      ? baseline.reduce((sum,d)=>sum+d[key],0)/comparisonWeeks : null
+    const comparisons = Array.from({length:comparisonWeeks},(_,i)=>days.get(shiftDate(date,-7*(i+1))))
+    const baseline = comparisons.filter(d=>d.retail!=null && !d.minutes)
+    const excluded = comparisons.find(d=>d.minutes>0)
+    const useThree = baseline.length===comparisonWeeks-1 && !!excluded
+    const usable = baseline.length===comparisonWeeks || useThree
+    const basis = useThree ? '3 days · downtime '+excluded.date :
+      usable ? 'Same day · 4 weeks' : baseline.length+' of 4 available'
+    const average = key => usable && baseline.every(d=>d[key]!=null)
+      ? baseline.reduce((sum,d)=>sum+d[key],0)/baseline.length : null
     const expected = average('retail')
     const drop = expected>0 && day.retail!=null ? 100*(expected-day.retail)/expected : null
     const event = day.minutes>0 || day.weather===true
@@ -208,8 +213,8 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[]) 
     }
     rows.push({ ...day, id:site.id, name:site.name, market:site.market, station:stations[site.code],
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
-      event, qualifies, expected, drop, sample:baseline.length, basis:baseline.length===comparisonWeeks ? 'Same day · 4 weeks' : baseline.length+' of 4 available',
-      status:day.retail==null ? 'Sales missing' : expected==null ? 'Need 4 days' : expected<=0 ? 'No baseline' :
+      event, qualifies, expected, drop, sample:baseline.length, basis,
+      status:day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :
         !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below '+cutoff+'%',
       // Isolate the effect of raising the cutoff without changing the baseline.
       excludedByCutoff:event && !qualifies && drop!=null && drop>=5-1e-9 ? round(expected-day.retail) : null,

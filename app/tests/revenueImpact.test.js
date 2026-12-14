@@ -70,13 +70,28 @@ test('the last four matching weekdays include bad weather and ignore older high 
   assert.equal(day(f).expected,75)
 })
 
-test('prior downtime or missing sales leave the estimate unscored even with older history',()=>{
-  for(const reason of ['downtime','missing']){
+test('one operating outage excludes only its date and averages the remaining three including zero',()=>{
+  const f=fixture(60)
+  f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
+  f.sales['2026-11-30']=[999,999,999,999,999]
+  f.sales['2026-11-23'][0]=0
+  f.sales['2026-11-23'][1]=null
+  const d=day(f)
+  assert.deepEqual([d.sample,d.expected,d.loss,d.qualifies,d.minutes],[3,200/3,6.67,true,120])
+  assert.deepEqual([d.clubGap,d.washGap,d.saleGap],[null,2,1])
+  assert.equal(d.basis,'3 days · downtime 2026-11-30')
+  delete f.sales['2026-11-30']
+  assert.equal(day(f).expected,200/3)
+})
+
+test('missing sales or two downtime dates stay unscored even with older history',()=>{
+  for(const reason of ['missing','both','two outages']){
     const f=fixture(50)
-    if(reason==='downtime') f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
-    else delete f.sales['2026-11-30']
+    if(reason!=='missing') f.events.push(['2026-11-30T16:00Z','2026-11-30T18:00Z'])
+    if(reason==='two outages') f.events.push(['2026-11-23T16:00Z','2026-11-23T18:00Z'])
+    else delete f.sales['2026-11-23']
     const d=day(f)
-    assert.deepEqual([d.sample,d.expected,d.loss,d.qualifies,d.minutes,d.status],[3,null,null,false,120,'Need 4 days'])
+    assert.deepEqual([d.sample,d.expected,d.loss,d.qualifies,d.status],[reason==='missing'?3:2,null,null,false,'Insufficient history'])
   }
 })
 
