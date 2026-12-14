@@ -1,8 +1,9 @@
 {
-  "version": "1.23",
-  "applicationRelease": "Revenue Impact downtime comparisons",
+  "version": "1.24",
+  "applicationRelease": "Revenue Impact NOAA rainfall",
   "applicationCommit": null,
   "whatsNew": [
+    "Select Use NOAA in Revenue Impact to compare hourly rainfall at each wash with the usual station results. Daily detail shows how many hours used each source.",
     "Revenue Impact averages three matching weekdays when operating downtime rules out one of the last four. Daily detail shows the excluded date.",
     "Clouds alone now require at least 90% average cover during operating hours. Daily detail shows average cloud cover.",
     "Revenue Impact uses the last four matching weekdays in all weather. The 10% cutoff stays in place.",
