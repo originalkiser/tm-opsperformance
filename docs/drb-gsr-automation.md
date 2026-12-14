@@ -1,4 +1,6 @@
 # DRB GSR automation
+> Retired December 2026. The reporting permissions migration closes the collector route. Use the manual Import Center. The setup below is historical.
+
 
 This endpoint is separate from interactive imports. The device presents an independent, 32-byte random credential encoded as 64 lowercase hexadecimal characters. The credential has no Supabase session or role. It is accepted only by the DRB automation RPC, along with the project's ordinary publishable API key.
 
