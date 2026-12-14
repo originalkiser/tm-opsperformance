@@ -7,7 +7,7 @@ import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { completedDvtRange, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority'
 import useSitePerformanceReportData from '../hooks/useSitePerformanceReportData'
-import { convTextCls, pmixTextCls } from '../utils/metricColors'
+import { performanceBand } from './marketTargets.js'
 import { pct1 } from '../utils/budgetMath'
 import { completedBudgetReportPeriod } from '../utils/budgetReportRows.js'
 import { fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance.js'
@@ -72,7 +72,7 @@ function GmPerformance({ period }) {
     <h4 className="font-semibold">{period.label}{period.end >= period.start &&
       <span className="ml-2 text-sm font-normal">{period.start} through {period.end}</span>}</h4>
     {period.warnings.map(warning => <p key={warning} role="status" className="text-sm">{warning}</p>)}
-    {row && <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    {row && <div className="tm-kpi-scale grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {gmGroups.map(([label, fields], index) => (
         <div key={label} className={`min-w-0 rounded-md border border-slate-200 p-2 dark:border-tm-dark-border ${index === 0 ? 'sm:col-span-2' : ''}`}>
           <h5 className="mb-1 text-sm font-semibold">{label}</h5>
@@ -80,15 +80,9 @@ function GmPerformance({ period }) {
             {fields.map(([key, name, type]) => {
               const value = row.values[key]
               const formatted = value == null ? '—' : type === 'money' ? money.format(value) : type ? pct1(value) : number.format(value)
-              let color = ''
-              if (value != null) {
-                if (type === 'pmix') color = pmixTextCls(formatted, row.thresholds)
-                if (type === 'conversion') color = convTextCls(formatted, row.thresholds)
-                if (type === 'variance' && value > 0) color = 'text-green-700 dark:text-green-300'
-                if (type === 'variance' && value < 0) color = 'text-red-600 dark:text-red-400'
-              }
+              const band = performanceBand(key, value)
               return <div key={key} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 border-t border-slate-100 py-1 text-xs dark:border-tm-dark-border">
-                <dt>{name}</dt><dd className={`shrink-0 font-semibold tabular-nums ${color}`}>{formatted}</dd>
+                <dt>{name}</dt><dd data-band={band} className="shrink-0 rounded px-1.5 font-semibold tabular-nums">{formatted}</dd>
               </div>
             })}
           </dl>

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { pct1 } from '../src/utils/budgetMath.js'
-import { convTextCls, pmixTextCls } from '../src/utils/metricColors.js'
+import { performanceBand } from '../src/leadership/marketTargets.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
@@ -34,7 +34,7 @@ test('weekly GM snapshot groups the shared metric values and keeps historical sn
     label: 'Allen', values: { tw: 2563, opp: 744, retailMix: .638, mw: 1819, p_mix: .915, conversion: .083,
       revenue: 63358.73, target: 86115.37, comparison: -.264, members: 4615, memberGrowthPct: -.01 },
   }] }
-  const globals = { pct1, convTextCls, pmixTextCls }
+  const globals = { pct1, performanceBand }
   const render = snapshot => renderToStaticMarkup(locationHelpHarness(
     'leadership/MeetingSnapshot', globals, { snapshot }, 'SnapshotView',
   ).render())
@@ -45,18 +45,18 @@ test('weekly GM snapshot groups the shared metric values and keeps historical sn
   }
   assert.match(current, /2026-12-01 through 2026-12-08/)
   assert.match(current, /\$86,115\.37/)
-  assert.match(current, /text-red-600[^>]+>-26\.4%/)
+  assert.match(current, /data-band="0"[^>]+>-26\.4%/)
   const varianceMarkup = value => render({ layout: 'gm-performance-v1', periods: [{
     ...period, rows: [{ ...period.rows[0], values: { ...period.rows[0].values, comparison: value } }],
-  }] }).match(/Revenue vs\. Goal \(%\)<\/dt><dd class="([^"]*)">([^<]*)/).slice(1)
-  assert.match(varianceMarkup(.125)[0], /text-green-700/)
+  }] }).match(/Revenue vs\. Goal \(%\)<\/dt><dd([^>]*)>([^<]*)/).slice(1)
+  assert.match(varianceMarkup(.125)[0], /data-band="4"/)
   assert.equal(varianceMarkup(.125)[1], '12.5%')
-  for (const [value, formatted] of [[0, '0.0%'], [null, '—']]) {
-    const [className, content] = varianceMarkup(value)
-    assert.doesNotMatch(className, /text-(?:red|green)/)
-    assert.equal(content, formatted)
-  }
-  assert.match(current, /text-yellow-600[^>]+>8\.3%/)
+  assert.match(varianceMarkup(0)[0], /data-band="3"/)
+  assert.doesNotMatch(varianceMarkup(null)[0], /data-band/)
+  assert.equal(varianceMarkup(null)[1], '—')
+  assert.match(current, /data-band="2"[^>]+>8\.3%/)
+  assert.match(current, /data-band="4"[^>]+>63\.8%/)
+  assert.match(current, /data-band="2"[^>]+>-1\.0%/)
   const historical = render({ periods: [period] })
   assert.match(historical, /Coverage/)
   assert.match(historical, /\$63,358\.73/)
