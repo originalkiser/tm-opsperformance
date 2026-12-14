@@ -4,7 +4,7 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
-[Automatic application updates](../shared/workflows.md#automatic-application-updates) apply when you are signed in and on an eligible viewing screen. Save or submit your work before leaving an entry or administration screen.
+[Automatic application updates](../shared/workflows.md#automatic-application-updates) show a countdown on eligible screens once your work is safe. **Update Now** skips the countdown. Save or submit your work before leaving an entry or administration screen.
 
 | Navigation | Controls and purpose | Access and conditional behavior |
 |---|---|---|

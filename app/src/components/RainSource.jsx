@@ -44,7 +44,7 @@ export default function RainSource({data,onChange,control}) {
   if (!hours.length) return null
   return <div className="flex flex-wrap items-center gap-2 text-sm">
     {progress ? <>
-      <span role="status">Loading NOAA hours {progress[0]} of {progress[1]} · Showing previous results</span>
+      <span data-update-block role="status">Loading NOAA hours {progress[0]} of {progress[1]} · Showing previous results</span>
       <button className={control} onClick={()=>{stop();setProgress(null)}}>Cancel</button>
     </> : <>
       <span>Rainfall · {data.grid?'NOAA with station fallback':'Stations'}</span>

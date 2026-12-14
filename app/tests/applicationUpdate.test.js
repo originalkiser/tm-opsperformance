@@ -62,6 +62,7 @@ function mount({ build = '100', marker = '', path = '/reports', hidden = false, 
   return {
     window, document, hook, state, requests,
     advance: ms => { now += ms },
+    idle: async (ms=10000) => { now += ms; intervals.get(1000)(); await settle() },
     get reloads() { return reloads },
     set target(value) { target = value },
     set shell(value) { shell = value },
@@ -98,10 +99,12 @@ test('checks every minute and on focus and foreground, skipping hidden checks', 
 test('automatically applies matching build and preserves URL and router history state', async () => {
   const app = mount()
   await settle()
-  assert.equal(app.state[0].deferred, false)
-  await app.fire(2000)
+  assert.equal(app.state[0].seconds, 10)
+  await app.idle(9000)
+  assert.equal(app.reloads, 0)
+  await app.idle(1000)
   assert.equal(app.reloads, 1)
-  assert.equal(app.window.location.href, 'https://local.test/tm-opsperformance/?keep=1&tm-update=200#/reports?view=1')
+  assert.equal(app.window.location.href, 'https://local.test/tm-opsperformance/?keep=1&tm-update=200&tm-retry=10000#/reports?view=1')
   await app.hook.applyNow()
   assert.equal(app.reloads, 1)
 })
@@ -111,27 +114,27 @@ test('defers while a draft or database write exists and rechecks after reading t
   const unload = event => event.preventDefault()
   app.window.addEventListener('beforeunload', unload)
   await settle()
-  assert.equal(app.state[0].deferred, true)
+  assert.equal(app.state[0].seconds, null)
   await app.hook.applyNow()
   assert.equal(app.requests.length, 1)
   app.window.removeEventListener('beforeunload', unload)
   app.pending = true
   app.interval(1000)
-  assert.equal(app.state[0].deferred, true)
+  assert.equal(app.state[0].seconds, null)
   app.pending = false
   app.interval(1000)
   app.shell = async () => {
     app.document.blocked = true
     return '200'
   }
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 0)
   app.interval(1000)
-  assert.equal(app.state[0].deferred, true)
+  assert.equal(app.state[0].seconds, null)
   app.document.blocked = false
   app.shell = async () => '200'
   app.interval(1000)
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 1)
 })
 
@@ -142,24 +145,24 @@ test('retries network errors and waits for the app shell to reach the advertised
   app.failing = false
   app.shell = async () => '100'
   await app.interval(60_000)
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 0)
   app.shell = async () => '200'
   await app.interval(60_000)
-  await app.fire(2000)
+  await app.idle(15000)
   assert.equal(app.reloads, 1)
 })
 
 test('confirms only the intended running build and guards against stale reload loops', async () => {
   const stale = mount({ marker: '&tm-update=200' })
   await settle()
-  await stale.fire(2000)
+  await stale.idle()
   assert.equal(stale.hook.updated, false)
   assert.equal(stale.state[0].stalled, true)
   assert.equal(stale.reloads, 0)
   stale.target = '300'
   await stale.interval(60_000)
-  await stale.fire(2000)
+  await stale.idle()
   assert.equal(stale.reloads, 1)
   const fresh = mount({ marker: '&tm-update=200', build: '200' })
   await settle()
@@ -171,11 +174,11 @@ test('confirms only the intended running build and guards against stale reload l
 
 test('editing routes and unverified reports default to protected', () => {
   for (const path of ['/', '/checklists', '/guest-checklists', '/employees', '/weekly-labor-planner',
-    '/admin', '/am-entry', '/am-entry/leadership', '/resources', '/daily-pos-import',
+    '/admin', '/am-entry/leadership', '/resources', '/daily-pos-import',
     '/import-center/official-dvt', '/pos-import-center', '/checklist-compliance']) {
     assert.equal(isUpdateScreen(path), false, path)
   }
-  for (const report of ['ownership_log', 'ownership_scorecard', 'checklist_compliance', 'unknown']) {
+  for (const report of ['checklist_compliance', 'unknown']) {
     assert.equal(isUpdateScreen('/reports', report), false, report)
   }
 })
@@ -213,9 +216,9 @@ test('one manual click waits through repeated activity without needing a two-sec
 })
 
 test('protected screens require explicit confirmation and recheck for work before reload', async () => {
-  const app = mount({ path: '/' })
+  const app = mount({ path: '/pos-import-center' })
   await settle()
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 0)
   let prompts = 0
   app.window.confirm = () => { prompts++; return false }
@@ -253,38 +256,69 @@ test('navigation, an open editor or a draft cancels a queued manual update', asy
   }
 })
 
-test('Daily Entry waits 30 seconds after activity and cancels if typing resumes during deployment check', async () => {
-  const app = mount({ path: '/' })
+test('Daily Entry automatically reloads after inactivity, including after typing interrupts a download', async () => {
+  const app = mount({path:'/'})
   await settle()
-  app.advance(29_999)
-  app.interval(1000)
-  assert.equal(app.state[0].deferred, true)
+  await app.idle(9999)
+  assert.equal(app.state[0].seconds,1)
   app.document.dispatchEvent(new Event('input'))
-  app.advance(29_999)
-  app.interval(1000)
-  assert.equal(app.state[0].deferred, true)
-  app.advance(1)
-  app.interval(1000)
-  assert.equal(app.state[0].deferred, false)
-  app.shell = async () => { app.document.dispatchEvent(new Event('keydown')); return '200' }
-  await app.fire(2000)
-  assert.equal(app.reloads, 0)
-  app.interval(1000)
-  app.advance(30_000)
-  app.document.blocked = true
-  app.interval(1000)
-  assert.equal(app.state[0].deferred, true)
-  app.document.blocked = false
+  await app.idle(9999)
+  assert.equal(app.reloads,0)
+  app.shell = async () => { app.document.dispatchEvent(new Event('input')); return '200' }
+  await app.idle(1)
+  assert.equal(app.reloads,0)
   app.shell = async () => '200'
-  app.interval(1000)
-  await app.fire(2000)
-  assert.equal(app.reloads, 1)
+  app.document.dispatchEvent(new Event('wheel'))
+  await app.idle()
+  assert.equal(app.reloads,1)
+})
+
+test('a manual click and keyboard activation never trigger a confirmation on clean screens', async () => {
+  for (const path of ['/', '/reports','/admin','/maintenance','/am-entry','/am-entry/leadership','/checklists','/employees']) {
+    const app=mount({path})
+    app.document.safeView=path!=='/reports'
+    app.document.report='revenue_impact'
+    await settle()
+    app.document.dispatchEvent(new Event('pointerdown'))
+    app.document.dispatchEvent(new Event('keydown'))
+    await app.hook.applyNow()
+    assert.equal(app.reloads,1,path)
+  }
+})
+
+test('background work cannot strand updates and new input cancels even a requested download', async () => {
+  const app=mount({path:'/'})
+  app.pending=true
+  await settle()
+  await app.idle()
+  assert.equal(app.reloads,0)
+  app.pending=false
+  app.shell=async()=>{app.document.dispatchEvent(new Event('input')); return '200'}
+  await app.hook.applyNow()
+  assert.equal(app.reloads,0)
+  app.shell=async()=>'200'
+  await app.idle()
+  assert.equal(app.reloads,1)
+})
+
+test('a clean report retries automatically when the deployment catches up',async()=>{
+  const app=mount()
+  await settle()
+  app.shell=async()=>'100'
+  await app.idle()
+  assert.equal(app.reloads,0)
+  assert.match(app.state[0].failure,/reaching/)
+  app.shell=async()=>'200'
+  await app.idle(14999)
+  assert.equal(app.reloads,0)
+  await app.idle(1)
+  assert.equal(app.reloads,1)
 })
 
 test('a stalled release allows explicit cache-busting retry without an automatic loop', async () => {
   const app = mount({ marker: '&tm-update=200' })
   await settle()
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 0)
   app.pending = true
   await app.hook.applyNow()
@@ -293,7 +327,7 @@ test('a stalled release allows explicit cache-busting retry without an automatic
   app.interval(1000)
   await settle()
   assert.equal(app.reloads, 1)
-  assert.match(app.window.location.href, /tm-update=200&tm-retry=0#\/reports/)
+  assert.match(app.window.location.href, /tm-update=200&tm-retry=10000#\/reports/)
 })
 
 test('explicit version check recovers from a failed check and distinguishes a current build', async () => {
@@ -314,23 +348,49 @@ test('explicit version check recovers from a failed check and distinguishes a cu
 test('a safe list can update after inactivity, but opening an editor cancels that reload', async () => {
   const app = mount({ path: '/checklists' })
   await settle()
-  app.advance(30000)
   app.document.safeView = true
-  app.interval(1000)
-  assert.equal(app.state[0].deferred, false)
-  app.document.safeView = false
-  await app.fire(2000)
+  app.shell = async () => { app.document.safeView=false; return '200' }
+  await app.idle()
   assert.equal(app.reloads, 0)
+  app.document.safeView=true
+  app.shell = async () => '200'
+  await app.idle()
+  assert.equal(app.reloads, 1)
 })
 
 test('browser cancellation unlocks manual retry without a repeated automatic reload', async () => {
   const app = mount()
   await settle()
-  await app.fire(2000)
+  await app.idle()
   await app.fire(12000)
   assert.equal(app.state[0].stalled, true)
-  await app.fire(2000)
+  await app.idle()
   assert.equal(app.reloads, 1)
   await app.hook.applyNow()
   assert.equal(app.reloads, 2)
+})
+
+test('a write in progress at the deadline automatically resumes without a click', async () => {
+  const app=mount({path:'/'})
+  app.pending=true
+  await settle()
+  await app.idle(20000)
+  assert.equal(app.reloads,0)
+  app.pending=false
+  await app.idle(1000)
+  assert.equal(app.reloads,1)
+})
+
+test('hidden tabs and unfinished text composition cannot reload', async () => {
+  const app=mount({path:'/'})
+  await settle()
+  app.document.hidden=true
+  await app.idle()
+  app.document.hidden=false
+  app.document.dispatchEvent(new Event('compositionstart'))
+  await app.idle()
+  assert.equal(app.reloads,0)
+  app.document.dispatchEvent(new Event('compositionend'))
+  await app.idle()
+  assert.equal(app.reloads,1)
 })

@@ -1,28 +1,29 @@
 const reasons = {
-  offline: 'Reconnect to update TM Ops.',
-  editor: 'Finish editing or close the open dialog before updating.',
-  draft: 'Save your changes before updating.',
-  waiting: 'Waiting for TM Ops to be ready.',
+  offline: 'Reconnect to update.',
+  editor: 'Finish the open task or close its dialog.',
+  draft: 'Save or resolve your changes first.',
+  waiting: 'Waiting for this page to be ready.',
 }
 
 export default function UpdateBanner({ notice, updated, applyNow }) {
   if (!notice && !updated) return null
   const message = !notice ? 'TM Ops is up to date.'
-    : notice.queued ? 'Update requested. Waiting for activity to finish.'
-    : reasons[notice.reason] || notice.failure || (notice.stalled
-      ? 'The last update did not load. Select Update Now to retry.'
-      : notice.entry
-      ? 'TM Ops will update after 30 seconds of inactivity once your work is saved.'
-      : 'A TM Ops update is available.')
+    : reasons[notice.reason] || (notice.queued
+      ? notice.reason === 'busy' ? 'Update requested. Finishing a request…' : 'Loading update…'
+      : notice.failure || (notice.stalled ? 'The last update did not load. Retry now.'
+      : notice.reason === 'busy' ? 'Finishing a request…'
+      : notice.automatic ? 'Updating in ' + notice.seconds + 's'
+      : 'Save your work before updating.'))
 
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tm-navy px-3 py-2 text-sm text-white shadow-lg sm:left-auto sm:right-5">
-      <p role="status">{message}</p>
-      {notice && (
+      <p role="status">{notice ? 'Update available' : message}</p>
+      {notice && <>
+        <span className="tabular-nums">{message}</span>
         <button type="button" onClick={applyNow} disabled={notice.queued || !!reasons[notice.reason]} className="disabled:opacity-60 font-semibold text-tm-teal underline">
           Update Now
         </button>
-      )}
+      </>}
     </div>
   )
 }

@@ -60,15 +60,15 @@ Super Admins validate and publish dated workbook snapshots through Import Center
 
 ## Automatic application updates
 
-TM Ops checks for a newer version every minute while the app is visible and checks again when you return to it. A small message appears when an update is available. The app reloads automatically on eligible viewing screens, such as Dashboard, standard Reports views, and Help & Training. Select **Update Now** to request a reload. If a background request is running, stay on the page. TM Ops waits for it to finish.
+TM Ops checks every minute while visible and again when you return. **Update available** shows a countdown on eligible screens. Leave the tab visible. Automatic updates wait for ten seconds without typing or clicking and give at least three seconds of notice. Scrolling alone does not restart the timer. Select **Update Now** to skip the countdown without confirming on a clean screen.
 
-In Daily Entry, a visible tab can update after 30 seconds of inactivity. Edits, open editors, failed saves and pending requests can delay the reload. Daily Log normally sends changes after 2.5 seconds. Wait for the save to finish. When installing this change from an older version, save or submit first, then open Help & Training and keep that tab visible.
+Daily Entry waits for pending saves, draft recovery and validation. Daily Log normally sends changes after 2.5 seconds. A new edit interrupts the update. Once work is safe, the app checks again automatically. If your version predates this change, save or submit first, then refresh the page once.
 
 Budget Tracking and Ownership Log keep a draft in this browser tab 2.5 seconds after your last edit. Return to the same account, location, form and date to resume. Review restored values. If the server record changed, **Restore draft** loads your copy for review and **Discard draft** keeps the server values. Neither action submits an entry. Use **Save Entry** or **Submit Post** for compliance. Edits to earlier submissions still require **Update Entry** or **Update Post**.
 
 The same recovery applies to wash goals, downtime details, employee names and weekly schedules after applying shift edits. To share the schedule, choose **Save draft**. Save any work you need before closing the tab or switching devices. If storage fails, finish and submit before leaving. Checklist answers have separate tab recovery. Use **Save Draft** for a server copy and save photos and signatures explicitly.
 
-Finish imports and close open dialogs first. The idle update also works on the checklist list, clean weekly planner, administration directory and selected compliance reports. Active checklist forms, imports and other unverified editing screens still require confirmation. A manual update asks for confirmation on these screens. Cancel if you have unfinished work. If you leave the page or start editing while waiting, select **Update Now** again once you are ready.
+Finish imports and close open dialogs first. Eligible views include Dashboard, standard reports, Maintenance, the leadership list, the employee roster, the checklist list, a clean weekly planner, the administration directory and Help & Training. Active forms and imports may still require confirmation. Cancel if you have unfinished work. To update automatically from a protected screen, save your work and open Help & Training.
 
 When the new version loads, **TM Ops is up to date** appears briefly. The app keeps your sign-in, page, and saved preferences where available. If the network or deployment files are temporarily unavailable, TM Ops tries again on a later check.
 
