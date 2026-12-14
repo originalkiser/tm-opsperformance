@@ -1,3 +1,4 @@
+import { salesWithoutOpportunities } from './sharedSales.js'
 import { hasCount, positiveCount, validCount } from './dailyLogCounts.js'
 import { employeeDeltasByDay } from './logMath.js'
 import { hasEmployeeCheckpoint, summarizeTeamSalesDay, teamSalesCheckpoints, teamSalesCounts } from './teamSalesCheckpoints.js'
@@ -97,8 +98,13 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     const locationId = day[0].location_id, date = day[0].log_date
     const washCountsPaired = !day.some(row => positiveCount(row.member_washes))
       || day.every(row => positiveCount(row.total_washes) === positiveCount(row.member_washes))
+    const active = teamSales ? teamSalesCheckpoints(day) : day
+    const formula = locationMap.get(locationId).opportunities_formula ?? 'detailed'
+    for (const row of salesWithoutOpportunities(active, formula)) {
+      const person = ensure(locationId, row.employee_name)
+      if (person) person.issues.push(`${date} ${row.time_slot.slice(0, 5)}: Sales without opportunities. Review this Daily Log checkpoint.`)
+    }
     if (teamSales) {
-      const active = teamSalesCheckpoints(day)
       const summary = summarizeTeamSalesDay(active, conflictingSlots)
       if (summary.notes.length) attributionNotes.push({ locationId, site: locationMap.get(locationId).name, date, issues: summary.notes })
       for (const [name, result] of summary.employees) {

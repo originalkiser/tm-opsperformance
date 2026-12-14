@@ -1,8 +1,9 @@
 {
-  "version": "1.27",
-  "applicationRelease": "Cancellation CSV selection",
+  "version": "1.28",
+  "applicationRelease": "Daily Log shared sales and quarter-hour handoffs",
   "applicationCommit": null,
   "whatsNew": [
+    "Daily Log time menus support 15-minute handoffs. Choose Shared Hour to assign sales to two sellers and split opportunities. Check flagged sales before ranking.",
     "Online Cancellation Requests keeps your CSV selection while access is checked and shows when the import has been saved.",
     "Checklist compliance automatically excludes closed site-days and excuses outstanding weekly checklists due on closed days. On-time weekly work keeps credit.",
     "TM Ops shows a countdown before updating on eligible screens. Select Update Now to skip the countdown. Unsaved changes and active tasks still pause the update.",

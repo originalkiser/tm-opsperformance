@@ -1,3 +1,4 @@
+import { allocateSharedSales } from "../../src/utils/sharedSales.js"
 // Integrated Daily Log regressions. The original 18 review cases retain their
 // failure assertions; additional cases cover ordering and concurrency safeguards.
 import test from 'node:test'
@@ -39,7 +40,7 @@ function open(initial=[],view='table',formula='simple') {
  ...membership,...employeeHelpers,employeeNameKey,createEmployeeIfMissing:async()=>({created:false,matches:[]}),netMemberStyle,netMembersCls,shopTotals,fmtNum,supabase:client,
  useCallback:f=>f,useAuth:()=>({updateProfileSettings(){}}),EmployeeSelect:Picker,PlansLostInput:LossInput,TmLoader:()=>null,DowntimeModal:()=>null,
  pmixCls:()=>'',convCls:()=>'',pmixTotalsCls:()=>'',convTotalsCls:()=>'',localStorage:{getItem:()=>view,setItem(){}},
- window:{addEventListener(type,fn){if(type==='keydown')keyHandler=fn},removeEventListener(){}},clearTimeout(id){timers.delete(id)},setTimeout(fn,ms){const id=next++;timers.set(id,{fn,ms});return id},
+ window:{confirm:()=>true,addEventListener(type,fn){if(type==='keydown')keyHandler=fn},removeEventListener(){}},clearTimeout(id){timers.delete(id)},setTimeout(fn,ms){const id=next++;timers.set(id,{fn,ms});return id},
  },{locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,profile:{role:'store'},onRowsChange:r=>{live=r}})
  function button(text){return h.find(n=>n.type==='button'&&n.props.children===text)}
  return Object.assign(h,{db,writes,errors,live:()=>live,client,
@@ -49,7 +50,7 @@ function open(initial=[],view='table',formula='simple') {
  async save(){const entry=[...timers].filter(([,v])=>v.ms===2500).at(-1);if(entry){timers.delete(entry[0]);await entry[1].fn();await h.flush()}},
  async loss(value){await h.find(n=>n.type===LossInput).props.onChange(value);await h.flush()},
  undo(){keyHandler({ctrlKey:true,key:'z',target:{closest:()=>false},preventDefault(){}});h.render()},
- split(){button('+').props.onClick();h.render()},remove(){button('×').props.onClick();h.render()},
+ split(){h.find(n=>n.props['aria-label']==='Time options for 8:00 AM').props.onChange({target:{value:'08:15:00'}});h.render()},remove(){button('×').props.onClick();h.render()},
  paste(text){button('⎗ Paste Data').props.onClick();h.render();return h.find(n=>n.props.onApply).props.onApply(text)},
  hold(){let release,started;const promise=new Promise(r=>release=r),ready=new Promise(r=>started=r);hold={promise,started};return{release,ready}},
  })
@@ -224,4 +225,42 @@ test('Daily Log scopes unsaved checkpoints and displays the Plano closing balanc
   assert.ok(h.live().every(checkpoint => checkpoint.location_id === 'a' && checkpoint.log_date === '2025-01-15'))
   const total = h.find(n => n.type === 'p' && Array.isArray(n.props.children) && n.props.children[0] === 'Daily Net Members: ')
   assert.equal(total.props.children[1], 0)
+})
+
+for (const view of ['table', 'card']) test(view + ' shared sales save the closing total first, reload, rebalance and undo', async () => {
+  const h = open([row({ employee_name: 'Lee', total_washes: 30, member_washes: 10, best: 5 })], view)
+  await h.ready()
+  const apply = (log, best) => {
+    log.find(n => n.props['aria-label'] === 'Time options for 8:00 AM').props.onChange({target:{value:'share'}})
+    const props = log.find(n => n.props.interval).props
+    const result = allocateSharedSales(props.row, props.interval, props.formula, { best })
+    assert.equal(result.error, undefined)
+    props.onApply('Cam', result)
+  }
+  apply(h, 2)
+  await h.save()
+  assert.deepEqual(h.writes.map(w => w.action), ['insert','update'])
+  assert.deepEqual(h.db.map(r => [r.employee_name,r.total_washes,r.member_washes,r.best]), [['Lee',15,5,3],['Cam',30,10,5]])
+  const reopened = open(h.db, view)
+  await reopened.ready()
+  apply(reopened, 1)
+  await reopened.save()
+  assert.deepEqual(reopened.db.map(r => r.best), [4,5])
+  reopened.undo()
+  await reopened.save()
+  assert.deepEqual(reopened.db.map(r => r.best), [3,5])
+  h.undo()
+  await h.save()
+  assert.deepEqual(h.db.map(r => r.best), [5])
+})
+test('a conflicting second row cannot reduce the first seller’s saved totals', async () => {
+  const h = open([row({ employee_name: 'Lee', total_washes: 30, member_washes: 10, best: 5 })])
+  await h.ready()
+  h.find(n => n.props['aria-label'] === 'Time options for 8:00 AM').props.onChange({target:{value:'share'}})
+  const props = h.find(n => n.props.interval).props
+  props.onApply('Cam', allocateSharedSales(props.row, props.interval, props.formula, { best: 2 }))
+  h.db.push(row({ id: 'other', split_index: 1 }))
+  await h.save()
+  assert.deepEqual(h.errors, ['23505'])
+  assert.equal(h.db[0].best, 5)
 })

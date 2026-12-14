@@ -1,3 +1,4 @@
+import { salesWithoutOpportunities } from '../utils/sharedSales.js'
 import { businessToday } from '../utils/dashboardPerformance'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
@@ -28,24 +29,25 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
   const selected = source.authoritativeSites?.has(location?.id) ? agg(source.daily) : null
   const [copyFeedback, setCopyFeedback] = useState(false)
 
-  const namedRows = rows.filter(r => r.employee_name?.trim())
 
   // ── Employee totals via delta logic ──────────────────────────────────────────
-  const deltaMap = employeeDeltasByDay(namedRows)
+  const deltaMap = employeeDeltasByDay(rows)
 
+  const review = new Set(salesWithoutOpportunities(rows, opportunitiesFormula)
+    .map(row => row.employee_name?.trim().toLowerCase()))
   const empStats = Object.entries(deltaMap).map(([name, d]) => {
     const ms  = d.basic + d.good + d.better + d.best
     const opp = opportunitiesFormula === 'simple'
       ? Math.max(0, d.total_washes - d.member_washes)
       : Math.max(0, d.total_washes - d.member_washes + ms)
     return {
-      name,
+      name, review: review.has(name.toLowerCase()),
       ms,
       opp,
       conversion: pct(ms, opp),
       pmix:       pct(d.better + d.best, ms),
     }
-  }).sort((a, b) => b.ms - a.ms)
+  }).sort((a, b) => Number(a.review) - Number(b.review) || b.ms - a.ms)
 
   // ── Shop totals via latest-row logic ─────────────────────────────────────────
   const latest    = shopTotals(rows)
@@ -242,23 +244,23 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
         const ey = empStartY + idx * (EMP_H + EMP_GAP)
 
         rr(ctx, empAreaX, ey, empAreaW, EMP_H, 6)
-        ctx.fillStyle   = idx === 0 ? C.gold : C.rowBg; ctx.fill()
-        ctx.strokeStyle = idx === 0 ? C.goldBorder : C.border
+        ctx.fillStyle   = !emp.review && idx === 0 ? C.gold : C.rowBg; ctx.fill()
+        ctx.strokeStyle = !emp.review && idx === 0 ? C.goldBorder : C.border
         ctx.lineWidth   = 1; ctx.stroke()
 
         // Rank badge
         rr(ctx, empAreaX + 8, ey + (EMP_H - 26) / 2, 26, 26, 4)
-        ctx.fillStyle = idx < 3 ? RANK_BG[idx] : '#F4F4F5'; ctx.fill()
-        ctx.fillStyle    = idx < 3 ? RANK_TEXT[idx] : C.muted
+        ctx.fillStyle = !emp.review && idx < 3 ? RANK_BG[idx] : '#F4F4F5'; ctx.fill()
+        ctx.fillStyle    = !emp.review && idx < 3 ? RANK_TEXT[idx] : C.muted
         ctx.font         = `bold 11px ${FONT}`
         ctx.textAlign    = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(String(idx + 1), empAreaX + 8 + 13, ey + EMP_H / 2)
+        ctx.fillText(emp.review ? '!' : String(idx + 1), empAreaX + 8 + 13, ey + EMP_H / 2)
 
         // Name
         ctx.fillStyle    = C.body
         ctx.font         = `bold 12px ${FONT}`
         ctx.textAlign    = 'left'; ctx.textBaseline = 'middle'
-        ctx.fillText(emp.name, empAreaX + 44, ey + EMP_H / 2 - 9)
+        ctx.fillText(emp.review ? emp.name + ' (review)' : emp.name, empAreaX + 44, ey + EMP_H / 2 - 9)
 
         // Sub-stats with conditional coloring for Conv and P-Mix
         ctx.font = `9px ${FONT}`
@@ -377,17 +379,17 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
               <div
                 key={emp.name}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${
-                  idx === 0
+                  !emp.review && idx === 0
                     ? 'bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-100 dark:border-yellow-900/30'
                     : 'bg-gray-50 dark:bg-tm-dark-row-alt border border-gray-100 dark:border-tm-dark-border'
                 }`}
               >
                 <div className="w-6 flex items-center justify-center flex-shrink-0">
-                  <MedalIcon rank={idx + 1} />
+                  {emp.review ? '⚠' : <MedalIcon rank={idx + 1} />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-brand font-bold text-sm text-gray-800 dark:text-tm-dark-text truncate">
-                    {emp.name}
+                    {emp.name}{emp.review && ' · Review sales without opportunities'}
                   </div>
                   <div className="flex gap-3 mt-0.5 flex-wrap">
                     <span className="text-[10px] text-gray-500 dark:text-tm-dark-muted font-brand">

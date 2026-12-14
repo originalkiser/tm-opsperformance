@@ -162,6 +162,15 @@ In reports using the established POS sources, validated DRB GSR and Micrologic f
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
 
+## Daily Log handoffs and shared sales
+
+In **Site Entry → Daily Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.
+
+- **Handoff** — Add a checkpoint at 15, 30 or 45 minutes past the hour. Enter running totals at each checkpoint and select the employee responsible for the increase since the preceding entry.
+- **Shared Hour** — For two simultaneous sellers, enter the first employee and the location’s running totals at the end of the interval. Choose **Shared Hour**, pick the **Second seller** and enter just their sales by tier. The first seller gets the remaining sales. Review the estimated opportunities and choose **Apply split**. Two rows show the allocation at the same time. The second holds the location totals. Use **Review shared hour** to adjust the pair.
+- **Check the split** — Opportunities are divided as evenly as whole counts permit, with at least one per sale. The first seller gets an odd opportunity by default. You can give it to the second when possible. Member washes are split approximately in half. Enter a separate checkpoint when staffing changes.
+- **Review warnings** — A sale without positive opportunities under the location’s formula leaves that seller unranked in Team Sales for periods containing the entry. Check the names, sales tiers and running wash totals, then correct the entry and refresh the report.
+
 ## Reviewing Manager Checklists
 
 Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
