@@ -195,3 +195,5 @@ After activation, designated facilities users and Super Admins can open **Mainte
 - **View downtime** at the top of Maintenance shows the ongoing count for the selected location or all locations. Only active incidents without an end time count as ongoing. Canceled entries remain in the original log. The shortcut opens **Downtime** with ongoing incidents first, followed by resolved incidents for the selected week. Use **Create repair** to start a job from an incident, or **New repair** for other work.
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
+
+Authorized leaders can flag submitted checklist photos for meeting review. Your original submission stays locked. No additional submission is required.

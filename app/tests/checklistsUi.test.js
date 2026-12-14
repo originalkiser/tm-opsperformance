@@ -10,7 +10,7 @@ import { downloadChecklistEvidence, checklistUploadRejection } from '../src/util
 const template=checklistTemplates.find(t=>t.key==='midday')
 const libraryTemplate={...checklistTemplates[0],key:'monthly_site_assessment'} // Synthetic audit fixture exercises the preserved library/legacy upload path.
 const actor='00000000-0000-0000-0000-000000000002'
-function form({backToChecklists=false,submitted=false,other=false,fail=false,slow=false,cached=null,cancelNavigation=false,templateData=template,uploadFail=false,attachFail=false,evidenceFiles=[],denied=false,slowEvidence=false,discardFail=false,slowDiscard=false,pending=false,admin=false,slowUpload=false,uploadError=null,saveError=null,attachError=null,liveStatus='draft',statusReadFail=false}={}) {
+function form({previewReadOnly=false,reviewSubmittedPhotos=false,backToChecklists=false,submitted=false,other=false,fail=false,slow=false,cached=null,cancelNavigation=false,templateData=template,uploadFail=false,attachFail=false,evidenceFiles=[],denied=false,slowEvidence=false,discardFail=false,slowDiscard=false,pending=false,admin=false,slowUpload=false,uploadError=null,saveError=null,attachError=null,liveStatus='draft',statusReadFail=false}={}) {
  const row={id:'draft',created_by:other?'another':actor,location_id:'site',template_key:templateData.key,period_date:'2026-11-02',status:submitted?'submitted':pending?'discarding':'draft',revision:1,answers:{},manager_name:'',submitted_at:'2026-11-02T12:00:00Z',updated_at:'2026-11-02T12:00:00Z',template_snapshot:{...templateData,timezone:'America/Los_Angeles'}}
  const storage=new Map(cached?[['tm_checklist_draft_'+actor+'_draft',JSON.stringify(cached)]]:[]),calls=[],events=new Map(),saved=[]
  const moves=[],revoked=[],urls=[]
@@ -29,7 +29,7 @@ function form({backToChecklists=false,submitted=false,other=false,fail=false,slo
   sessionStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   window:browser,
   document:{addEventListener(){},removeEventListener(){}},
- },{initial:row,user:{id:actor},admin,backToChecklists,locationLabel:'1000-Fictional',onClose(){calls.push({name:'closed'})},onSaved:s=>saved.push(s)})
+ },{initial:row,user:{id:actor},admin,previewReadOnly,reviewSubmittedPhotos,backToChecklists,locationLabel:'1000-Fictional',onClose(){calls.push({name:'closed'})},onSaved:s=>saved.push(s)})
  return {...h,calls,saved,storage,events,browser,moves,revoked,urls,revoke:()=>{evidenceAllowed=false},finishEvidence:()=>resolveEvidence?.(),finishDiscard:()=>finishDiscard?.(),finishUpload:()=>finishUpload?.(),unblock:()=>unblock?.()}
 }
 const button=(h,label)=>h.find(n=>n.type==='button'&&n.props.children===label)
@@ -514,4 +514,58 @@ test('both Back to Checklists buttons use the same unsaved-change guard', async 
   assert.deepEqual(h.calls, [{ name: 'closed' }])
   h.unmount()
  }
+})
+
+test('AM compliance offers photo review separately from editing submitted records', async () => {
+  const file = {id:'file', kind:'photo', item_id:'midday-1', object_path:'draft/file.png'}
+  for (const [options, allowed] of [
+    [{previewReadOnly:true,reviewSubmittedPhotos:true}, true],
+    [{previewReadOnly:true,reviewSubmittedPhotos:true,submitted:false}, false],
+    [{previewReadOnly:true,admin:true}, false], [{admin:true},true], [{},false],
+  ]) {
+    const h = form({submitted:true, evidenceFiles:[file], ...options})
+    await h.flush()
+    const links = h.find(n => n.props?.files?.some(f => f.id === file.id))
+    assert.equal(!!links.props.canFlag, allowed)
+    assert.ok(!button(h,'Save Draft') || button(h,'Save Draft').props.disabled)
+    assert.equal(h.find(n=>n.type==='fieldset').props.disabled,true)
+    const panel = {open:false,querySelector:()=>null,scrollIntoView(){}}
+    await links.props.onOpen(file, panel)
+    const shortcut = button(h,'Flag for meeting review')
+    assert.equal(!!shortcut,allowed)
+    shortcut?.props.onClick()
+    assert.equal(panel.open, allowed)
+    h.unmount()
+  }
+})
+
+test('Open record and photos passes review permission only to active leaders outside Manager View', async () => {
+  const row = {id:'submission',location_id:'site',template_key:'opening',period_date:'2026-12-14',can_open:true,submitted_at:'2026-12-14'}
+  const ChecklistForm = () => null
+  for (const [role,managerPreview,allowed] of [['admin',false,true],['admin',true,false],['store',false,false]]) {
+    const h = locationHelpHarness('leadership/AreaComplianceEvidence',{
+      ChecklistForm,control:'',timeLabel:()=>'',shiftDate:()=>'',readCompliance:async()=>[row],
+      useAuth:()=>({user:{id:actor},profile:{id:actor,role,is_active:true},managerPreview}),
+      supabase:{from:()=>({select:()=>({eq:()=>({single:async()=>({data:row})})})})},
+    },{source:'shifts',assignment:{id:'am'},sites:[{id:'site'}],cadence:'daily',period:row.period_date},'Checklists')
+    await h.flush()
+    await button(h,'Open record and photos').props.onClick()
+    const props=h.find(n=>n.type===ChecklistForm).props
+    assert.equal(props.previewReadOnly,true)
+    assert.equal(props.reviewSubmittedPhotos,allowed)
+    h.unmount()
+  }
+})
+
+test('Save photo flag sends the selected attachment and coaching only', async () => {
+  const calls = []
+  const h = locationHelpHarness('leadership/FridayPhotoReview', {
+    withViewWrite: fn => fn(), supabase: {rpc: async (name,args) => { calls.push([name,args]); return {error:null} }},
+  }, {file:{id:'selected-photo'}}, 'FlagChecklistPhoto')
+  h.find(n=>n.type==='select').props.onChange({target:{value:'quality'}})
+  h.find(n=>n.type==='textarea').props.onChange({target:{value:'Retake in daylight'}})
+  await button(h,'Save photo flag').props.onClick()
+  assert.deepEqual(calls,[['set_friday_photo_flag',{p_attachment:'selected-photo',p_reason:'quality',p_notes:'Retake in daylight',p_addressed:null}]])
+  assert.match(h.find(n=>n.props?.role==='status').props.children,/Flag saved/)
+  h.unmount()
 })

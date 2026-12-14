@@ -289,3 +289,7 @@ After activation, designated facilities users and Super Admins can open **Mainte
 - **View downtime** at the top of Maintenance shows the ongoing count for the selected location or all locations. Only active incidents without an end time count as ongoing. Canceled entries remain in the original log. The shortcut opens **Downtime** with ongoing incidents first, followed by resolved incidents for the selected week. Use **Create repair** to start a job from an incident, or **New repair** for other work.
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
+
+## Flag a checklist photo for meeting review
+
+In **Area Manager Compliance**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.

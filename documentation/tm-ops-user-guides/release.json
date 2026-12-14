@@ -1,8 +1,9 @@
 {
-  "version": "1.34",
-  "applicationRelease": "Meeting alerts and acknowledgments",
+  "version": "1.35",
+  "applicationRelease": "Checklist photo review",
   "applicationCommit": null,
   "whatsNew": [
+    "Area managers can flag submitted photos for meeting review directly from AM Compliance, including the enlarged photo preview.",
     "The bell and Dashboard link to new Monday recaps, Friday pushes and GM 1:1s. Acknowledge each after review. Leaders can check names and times in Accountability.",
     "Use Save draft while preparing a Monday recap or GM 1:1. Finalize & Share locks the meeting and makes shared sections available in Leadership Briefings.",
     "GM 1:1s and Site Performance use the market meeting KPI colors. Site Performance totals appear in light blue.",
