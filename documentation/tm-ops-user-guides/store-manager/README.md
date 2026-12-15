@@ -206,6 +206,12 @@ When a Super Admin publishes a new question, it appears on newly started checkli
 
 For the weekly ADP termination check, choose **N/A** when there are no terminations to process.
 
+## Weekly Payroll
+
+Open Reports → Weekly Payroll, choose the Saturday ending date and search by employee or check one or more descriptions. Clear all descriptions to see every category. Refresh after Monday's import. You can review your own wash's employee hours and hourly rates. Payroll amounts and oil change records are excluded.
+
+The GM 1:1 shows worked hours, overtime hours and cars per labor hour for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+
 ## Import an ADP weekly schedule
 
 In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.

@@ -1,3 +1,4 @@
+import { payrollWeek, productivity } from '../utils/weeklyPayroll'
 import { addChecklistDays } from '../utils/checklistCompliance.js'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -125,6 +126,51 @@ function CaptureMarketPeriod({ locations, range: requested, capture, friday }) {
   return null
 }
 
+function CaptureLabor({ date, locations, save }) {
+  const { profile } = useAuth()
+  const range = useMemo(() => payrollWeek(date), [date])
+  const authority = useSitePerformanceDvt(locations, range, profile.id)
+  const site = locations[0]?.id
+  const [revision, setRevision] = useState(0)
+  const [result, setResult] = useState(null)
+  useEffect(() => {
+    if (!site) return
+    let active = true
+    async function load() {
+      try {
+        const { data, error } = await supabase.rpc('weekly_wash_hours', { p_site: site, p_end: range.end })
+        if (active) setResult({ revision, error: !!error, data: error ? null : data })
+      } catch { if (active) setResult({ revision, error:true }) }
+    }
+    load()
+    return () => { active = false }
+  }, [site, range.end, revision])
+  useEffect(() => {
+    if (!result || result.revision !== revision) return
+    if (!result.data) {
+      save({ ...range, status: result.error ? 'Unavailable' : 'Pending import' })
+      return
+    }
+    if (!authority.data && !authority.error) return
+    const { hours, overtime } = result.data
+    const metric = authority.data && sitePerformanceDvtMetrics(authority.data.byId.get(site), range).tw
+    save({ ...range, hours, overtime, carsPerHour: productivity(metric, hours) })
+  }, [range, site, result, revision, authority.data, authority.error, save])
+  return <button type="button" className="rounded border px-3 py-2 text-sm"
+    onClick={() => { save(null); setRevision(value => value + 1); authority.refresh() }}>Refresh labor</button>
+}
+
+function LaborSummary({ labor }) {
+  return <section className="rounded-lg border p-3">
+    <h4 className="font-bold">Wash labor · {labor.start} through {labor.end}</h4>
+    {labor.status ? <p>{labor.status}</p> : <dl className="grid gap-2 sm:grid-cols-3">
+      {[['Worked hours',labor.hours],['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
+        .map(([label,value]) => <div key={label}><dt>{label}</dt>
+          <dd className="text-xl font-semibold">{value == null ? '—' : value.toFixed(2)}</dd></div>)}
+    </dl>}
+  </section>
+}
+
 export function SnapshotView({ snapshot, interactive = false, part }) {
   const marketLayout = ['market-v1', 'market-v2', 'friday-v3'].includes(snapshot.layout)
   const compliance = <>{snapshot.marketCompliance?.map(table => <MarketCompliance key={table.title || table.cadence} table={table} interactive={interactive} />)}
@@ -132,6 +178,7 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
   if (part === 'compliance') return compliance
   return <div className="space-y-3">
     {!part && snapshot.layout === 'friday-v3' && compliance}
+    {snapshot.layout === 'gm-performance-v1' && snapshot.labor && <LaborSummary labor={snapshot.labor} />}
     {marketLayout && <MarketReportInformation revised={snapshot.layout !== 'market-v1'} friday={snapshot.layout === 'friday-v3'} />}
     {(snapshot.periods || []).map(period => marketLayout
       ? <MarketPerformance key={period.label} period={period} legacy={snapshot.layout === 'market-v1'} />
@@ -161,6 +208,7 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
 
 export default function MeetingSnapshot({ kind, date, locations, onCapture, between }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
+  const [labor, setLabor] = useState(null)
   const first = ranges[0]
   const market = kind !== 'one_on_one'
   const friday = kind === 'friday'
@@ -213,16 +261,19 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
   }, [market, friday, first, locations, retry])
   const snapshot = useMemo(() => ({
     layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v1',
+    ...(!market && labor ? { labor } : {}),
     periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
-  }), [market, friday, firstPeriod, secondPeriod, compliance])
+  }), [market, friday, firstPeriod, secondPeriod, compliance, labor])
   useEffect(() => {
-    if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
-  }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture])
+    if (!market && !labor) onCapture(null)
+    else if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
+  }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture, market, labor])
   const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
   return <div className="space-y-2">
+    {!market && date && <CaptureLabor date={date} locations={locations} save={setLabor} />}
     <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
     <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
-    {(!firstPeriod || !secondPeriod || !compliance) && <p role="status">Loading performance and checklist coverage…</p>}
+    {(!firstPeriod || !secondPeriod || !compliance || (!market && !labor)) && <p role="status">Loading performance and checklist coverage…</p>}
     {market ? <>
       <h3 className="font-bold">Checklist Compliance</h3>
       <SnapshotView snapshot={snapshot} interactive part="compliance" />

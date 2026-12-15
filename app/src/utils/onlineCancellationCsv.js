@@ -8,7 +8,7 @@ const reasons = new Map([
   ['service experience', 'Service'], ['other', 'Other'], ['no real reason', 'Other'],
 ])
 
-function csvRecords(text) {
+export function csvRecords(text) {
   const records = []
   let row = [], value = '', quoted = false, closed = false
   const field = () => {
