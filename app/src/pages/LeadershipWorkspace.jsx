@@ -1,3 +1,5 @@
+import MasterTemplate from '../leadership/MasterTemplate'
+import { templateFields } from '../leadership/meetingAgendaTools.js'
 import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
 import { sectionBriefingBlocks } from '../leadership/fridayBriefing.js'
 import { meetingResume, reopenMeeting } from '../leadership/meetingUpdate.js'
@@ -276,8 +278,10 @@ function Workspace({ target, initialDate }) {
   }
 
   function newEntry() {
-    show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
-      reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, coaching: {}, body: {}, actions: [] })
+    const start = fields => show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
+      reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, ...fields, actions: [] })
+    if (tab !== 'one_on_one') return start({ coaching: {}, body: {} })
+    run(async () => start(templateFields(await rpc('gm_meeting_template', {}))))
   }
 
   const saveMeeting = useCallback(async value => {
@@ -332,13 +336,13 @@ function Workspace({ target, initialDate }) {
           save={saveMeeting} />
       ) : <>
         <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
-          <input type="date" className={field} value={date} onChange={event => {
+          <input type="date" disabled={busy} className={field} value={date} onChange={event => {
             if (event.target.value) { setError(''); setDate(event.target.value) }
           }} />
         </label>
         {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
           {Object.entries({ accountability: 'Accountability', ...meetingTypes }).map(([id, label]) => (
-            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} onClick={() => setTab(id)}>{label}</button>
+            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} disabled={busy} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>}
         {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :
@@ -350,6 +354,7 @@ function Workspace({ target, initialDate }) {
         ) : <section className={panel + ' space-y-3'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">{meetingTypes[tab]}</h2>
+            {tab === 'one_on_one' && <MasterTemplate rpc={rpc} busy={busy} />}
             <button className={primary} disabled={busy || (tab !== 'one_on_one' && !data.markets.length)} onClick={newEntry}>New {tab === 'friday' ? 'briefing' : 'meeting'}</button>
           </div>
           {!listing.length && <p className="text-sm">No records for this week.</p>}

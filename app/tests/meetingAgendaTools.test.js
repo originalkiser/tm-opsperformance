@@ -43,3 +43,28 @@ test('private coaching order is independent of shared section order', () => {
   assert.deepEqual(sectionOrder(null,topics),['1','4','7'])
   assert.deepEqual(sectionOrder(['7','1','photos']),['photos'])
 })
+
+import { applyPrompts, templateFields } from '../src/leadership/meetingAgendaTools.js'
+
+test('new meetings get independent template copies with private questions and fresh text IDs', () => {
+  const template = { revision: 3, settings: { sectionOrder: ['content','coaching'], topicOrder: ['4','1'],
+    intro: 'Welcome', prompts: { goals: 'Discuss your goal' } } }
+  const first = templateFields(template)
+  const next = templateFields(template)
+  template.settings.prompts.goals = 'Changed'
+  assert.equal(first.coaching.templatePrompts.goals, 'Discuss your goal')
+  assert.deepEqual(first.coaching.topicOrder, ['4','1'])
+  assert.deepEqual(first.coaching.sectionOrder, ['content','coaching'])
+  assert.equal(briefingBlocks(first.body)[0].text, 'Welcome')
+  assert.notEqual(briefingBlocks(first.body)[0].id, briefingBlocks(next.body)[0].id)
+  assert.ok(!JSON.stringify(first.body).includes('goal'))
+  assert.deepEqual(templateFields({settings:{sectionOrder:[],intro:'hidden'}}).body, {})
+  assert.deepEqual(templateFields({settings:{}}).coaching.sectionOrder, sectionOrder())
+})
+
+test('questions preserve response types, fixed interviews and previous meeting labels', () => {
+  const original = [['4. Staffing', [['a','Old','yesno'],['b','Other'],['interviews','Required','count']]]]
+  const result = applyPrompts(original, {a:'Updated', b:'', interviews:'', extra_4:'Anything else?'})
+  assert.deepEqual(result[0][1], [['a','Updated','yesno'],['interviews','Required','count'],['extra_4','Anything else?']])
+  assert.equal(original[0][1][0][1],'Old')
+})

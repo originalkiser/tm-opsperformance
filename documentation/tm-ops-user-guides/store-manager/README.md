@@ -233,3 +233,7 @@ ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break
 ### Reporting data and refreshes
 
 Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.
+
+## Weekly GM 1:1 layout
+
+New meetings can start with a company-wide layout. Your AM can adjust individual meetings. Open a shared 1:1 to read its included sections. Private coaching questions and answers stay with leadership. Previous shared meetings keep their original layout.
