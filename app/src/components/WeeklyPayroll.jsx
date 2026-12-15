@@ -115,7 +115,7 @@ export function PayrollReport({ locations, gm }) {
     return !site || (sites && !sites.includes(site.id)) || (descriptions.length && !descriptions.includes(row.description))
       || !row.employee.toLowerCase().includes(search.trim().toLowerCase()) ? [] : [{ ...row, index, name: site.name }]
   })
-  const showCost = !gm && result?.scope === 'super'
+  const showCost = !gm && ['area','super'].includes(result?.scope)
   const columns = Object.entries({ name:'Location', department:'Department', employee:'Employee', description:'Description',
     hours:'Hours', rate:'Hourly rate', ...(showCost ? { dollars:'Reported dollars' } : {}) }).map(([key,label]) => ({
       key, label, width: key === 'employee' ? 210 : 160, value: row => row[key],
