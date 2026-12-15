@@ -1,0 +1,73 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parseSchedule, buildShifts, matchRoster } from '../src/utils/adpSchedule.js'
+import { analyzePlan, defaults, recommendPlan } from '../src/utils/laborPlanner.js'
+
+const site = { name: '1530 Batesville' }
+const week = '2026-12-13'
+const roster = [{ name: 'Alex Jordan Demo', id: '1' }, { name: 'First Example', id: '2' }]
+const policy = { interim: '1', trainees: ['2'], vacant: ['AGM','TL 1','TL 2'] }
+const inputs = { settings: defaults, budget: { method: 'hours', hourly: 190, combined: 240 },
+  hours: { sun: { open:'08:00',close:'18:00' }, monSat: { open:'08:00',close:'19:00' } }, traffic:{} }
+const cell = (str, x, y) => ({ str, width: 0, transform: [1,0,0,1,x,y] })
+const cells = () => [
+  cell('Employee Schedules from 12/13/2026 to 12/19/2026',10,580),cell('Employee',45,549),
+  ...'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map((day,i) => cell(day + ' 12/' + (13+i),150+100*i,549)),
+  cell('Demo, Alex Jord',25,530),cell('an',25,519),cell('07:00 AM - 03:00 PM',250,530),
+  cell('D: Batesville',250,519),cell('Example, First',25,496),cell('12:00 PM - 06:00 PM',150,496),
+  cell('Total Hours: 14.00',35,470),
+  ...[6,8,0,0,0,0,0].map((n,i) => cell(n.toFixed(2),150+i*100,470)),
+]
+
+test('wraps, empty days, noon, employee review and local dates', () => {
+  const report = parseSchedule(cells(),site,week)
+  assert.deepEqual(report.minutes,[360,480,0,0,0,0,0])
+  assert.equal(report.rows[0].name,roster[0].name)
+  assert.equal(matchRoster(report.rows[0].name,roster),'1')
+  assert.equal(matchRoster('Alex Jordan Demo',[...roster,roster[0]]),'')
+  assert.equal(matchRoster('Alex Demo',roster),'')
+  const rows = report.rows.map(r => ({ ...r, employeeId:matchRoster(r.name,roster) }))
+  const shifts = buildShifts(rows,roster,policy)
+  const a = analyzePlan(shifts,inputs,roster,policy)
+  assert.equal(a.interimPaid,450)
+  assert.equal(a.combined,810)
+  assert.equal(a.hourly,a.combined)
+  assert.equal(shifts[0].adminStart,420)
+  assert.ok(shifts[0].breakStart >= 630)
+  assert.ok(a.coverage.find(r => !r.day && r.hour===720).gap)
+  assert.throws(() => buildShifts([rows[0],rows[0]],roster,policy))
+  assert.throws(() => buildShifts(rows,[],policy))
+  assert.throws(() => buildShifts(rows,roster,{}))
+})
+test('reject wrong site, week, missing shifts, time errors and inconsistent totals', () => {
+  assert.throws(() => parseSchedule(cells(),{name:'Elsewhere'},week))
+  assert.throws(() => parseSchedule(cells(),site,'2026-12-20'))
+  const wrong = cells()
+  wrong[12].str = 'D: 9999 Batesville'
+  assert.throws(() => parseSchedule(wrong,site,week))
+  for (const [index,text] of [[11,'07:00 PM - 03:00 PM'],[12,'D: Other'],[15,'Total Hours: 12.00'],[17,'7.00'],[5,'Wed 12/30']]) {
+    const data = cells()
+    data[index].str = text
+    assert.throws(() => parseSchedule(data,site,week))
+  }
+  assert.throws(() => parseSchedule(cells().filter((_,i) => i!==14),site,week))
+})
+test('hourly interim GM counts once, limit is inclusive, ordinary GM unaffected', () => {
+  const shifts = [0,1,2,5,6].map(day => ({ day, role:'GM', employeeId:'1', start:420, end:960, breakStart:660, adminStart:420 }))
+  const a = analyzePlan(shifts,inputs,roster,policy)
+  assert.equal(a.interimSpan,2700)
+  assert.equal(a.hourly,2550)
+  assert.equal(a.combined,2550)
+  assert.ok(!a.warnings.some(w => w.includes('45') || w.includes('AGM')))
+  shifts[0].end += 15
+  assert.ok(analyzePlan(shifts,inputs,roster,policy).warnings.some(w => w.includes('45 scheduled')))
+  assert.equal(analyzePlan(shifts,inputs,roster).hourly,0)
+})
+test('recommendations respect vacancies and the interim assignment', () => {
+  const shifts = recommendPlan({ ...inputs, leadership:policy },8)
+  assert.ok(shifts.every(s => !policy.vacant.includes(s.role)))
+  assert.equal(shifts.filter(s => s.employeeId==='1').length,5)
+  const a = analyzePlan(shifts,inputs,roster,policy)
+  assert.equal(a.combined,a.hourly)
+  assert.ok(a.hourly<=190*60)
+})

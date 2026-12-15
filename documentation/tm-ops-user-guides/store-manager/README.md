@@ -205,3 +205,11 @@ In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** wh
 When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
 
 For the weekly ADP termination check, choose **N/A** when there are no terminations to process.
+
+## Import an ADP weekly schedule
+
+In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one department, one shift per employee per day and visible totals. A GM can work only at their assigned location. Manager View is read-only.
+
+Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
+
+ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.

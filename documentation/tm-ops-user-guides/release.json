@@ -1,8 +1,9 @@
 {
-  "version": "1.39",
-  "applicationRelease": "Operational access",
+  "version": "1.40",
+  "applicationRelease": "ADP schedule import",
   "applicationCommit": null,
   "whatsNew": [
+    "Import an ADP schedule PDF into a weekly draft. Admins can configure hourly interim GMs, trainees and vacant leadership positions.",
     "Detailed Daily Logs follow site permissions. Companywide performance totals remain available. The anonymous downtime connection has been retired.",
     "In GM 1:1 preparation, compare all ten Site Manager Scorecard ratings for the meeting month and previous month.",
     "Super Admins can choose a response type and use + Add Question beneath each checklist or audit section.",
