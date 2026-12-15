@@ -100,7 +100,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
     {report && <fieldset className="space-y-3 rounded-lg border p-3" disabled={disabled}>
       <legend className="px-1 font-bold">{location.name} · Week of {week}</legend>
       <p>{report.rows.length} employees · {report.rows.reduce((n, r) => n + r.slots.filter(s => !s.pto).length, 0)} shifts · {hours(report.sum - report.ptoMinutes)} scheduled</p>
-      {!!report.ptoMinutes && <p>ADP total {hours(report.sum)} includes {hours(report.ptoMinutes)} paid time off. Daily totals below include PTO. Floor coverage and shift hours exclude PTO.</p>}
+      {!!report.ptoMinutes && <p>ADP total {hours(report.sum)} includes {hours(report.ptoMinutes - report.sickMinutes)} PTO and {hours(report.sickMinutes)} sick time. Daily totals include leave. Floor coverage and shift hours exclude leave.</p>}
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {days.map((day, i) => <div key={day} className="rounded bg-gray-100 p-2 dark:bg-tm-dark-card">
           <small>{day.slice(0, 3)}</small><strong className="block">{hours(report.minutes[i])}</strong>
@@ -115,13 +115,13 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
         <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
         <Employee label={'Match ' + name} roster={roster} id={employeeId} blank="Select employee"
           change={value => patch(i, { employeeId: value, role: suggestedPosition(value, policy, shifts) })} />
-        {slots.every(s => s.pto) ? <strong>Paid time off only</strong> : employeeId && policy.interim === employeeId ? <strong>Hourly interim GM</strong> :
+        {slots.every(s => s.pto) ? <strong>{slots.every(s => s.sick) ? 'Sick time only' : 'Leave only'}</strong> : employeeId && policy.interim === employeeId ? <strong>Hourly interim GM</strong> :
           policy.trainees.includes(employeeId) ? <strong>Team lead trainee</strong> :
           <select className={control} aria-label={'Position for ' + name} value={role} onChange={e => patch(i, { role: e.target.value })}>
             <option value="">Select position</option>
             {['CWA', ...leaders].filter(r => !policy.vacant.includes(r) && !(policy.interim && r === 'GM')).map(r => <option key={r} value={r}>{r === 'GM' ? 'Salaried GM' : r}</option>)}
           </select>}
-        <small className="sm:col-span-3">{slots.map(s => days[s.day].slice(0, 3) + ' ' + clock(s.start) + '–' + clock(s.end) + (s.pto ? ' (PTO)' : '')).join(' · ')}</small>
+        <small className="sm:col-span-3">{slots.map(s => days[s.day].slice(0, 3) + ' ' + clock(s.start) + '–' + clock(s.end) + (s.sick ? ' (Sick)' : s.pto ? ' (PTO)' : '')).join(' · ')}</small>
       </div>)}
       {issue && <p role="status">{issue}</p>}
       {analysis && <><p className="font-semibold">{hours(analysis.combined)} planned paid time · {analysis.warnings.length} planner warnings</p>
@@ -131,7 +131,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
         <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)} onClick={() => {
           if (shifts.length && !window.confirm('Replace the current draft shifts for this week?')) return
           apply(proposed, report.rows.flatMap(row => row.slots.filter(s => s.pto).map(s => ({
-            employeeId: row.employeeId, day: s.day, minutes: s.end - s.start,
+            employeeId: row.employeeId, day: s.day, minutes: s.end - s.start, ...(s.sick ? { sick: true } : {}),
           }))))
           close()
         }}>Apply to draft</button>

@@ -33,10 +33,20 @@ export function parseSchedule(items, location, week) {
     if (!headers[day] || Math.abs(headers[day].x - x) > spacing * .28) invalid(format)
     return day
   }
+  // Some ADP PDFs emit a separate text item per name token. Join only
+  // left-to-right tokens on the same baseline inside the employee column.
+  const nameBoundary = headers[0].x - spacing / 2
   const totals = cells.splice(-7)
   const footer = cells.pop()
   const total = footer?.text.match(/^Total Hours:\s*(\d+\.\d\d)$/)
   if (!total || totals.some((c, d) => column(c.x) !== d || !/^\d+\.\d\d$/.test(c.text))) invalid(format)
+  for (let i = cells.length - 1; i > 0; i--) {
+    const left = cells[i - 1], right = cells[i]
+    if (left.x < right.x && right.x < nameBoundary && Math.abs(left.y - right.y) < 0.5) {
+      left.text += ' ' + right.text
+      cells.splice(i, 1)
+    }
+  }
   const rows = [], departments = new Set(), minutes = Array(7).fill(0)
   for (let i = 0; i < cells.length; i++) {
     let { text, x, y } = cells[i]
@@ -70,10 +80,11 @@ export function parseSchedule(items, location, week) {
       departments.add(text.slice(2).trim())
       continue
     }
-    if (text === 'Paid Time Off') {
+    if (text === 'Paid Time Off' || text === 'Sick') {
       const slot = row.slots.at(-1)
       if (!slot || slot.day !== day || slot.pto || !range.test(cells[i - 1]?.text)) invalid(format)
       slot.pto = true
+      if (text === 'Sick') slot.sick = true
       continue
     }
     const match = text.match(range)
@@ -94,8 +105,9 @@ export function parseSchedule(items, location, week) {
       totals.some((c, d) => (minutes[d] / 60).toFixed(2) !== c.text))
     invalid('Shift times do not reconcile with ADP daily and weekly totals.')
   const ptoMinutes = rows.flatMap(r => r.slots).reduce((m, s) => m + (s.pto ? s.end - s.start : 0), 0)
-  if (ptoMinutes === sum) invalid('This PDF only contains paid time off. No working shifts to apply.')
-  return { week, minutes, sum, ptoMinutes, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
+  if (ptoMinutes === sum) invalid('This PDF only contains leave. No working shifts to apply.')
+  const sickMinutes = rows.flatMap(r => r.slots).reduce((m, s) => m + (s.sick ? s.end - s.start : 0), 0)
+  return { week, minutes, sum, ptoMinutes, sickMinutes, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
     name: display(r.name), slots: r.slots,
   })) }
 }
