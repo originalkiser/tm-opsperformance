@@ -59,7 +59,13 @@ function hourlyLimit(budget, gmMinutes) {
     budget.combined == null ? Infinity : budget.combined * 60 - gmMinutes)
 }
 
-export const breakLength = shift => shift.role === 'GM' ? 0 : shift.end - shift.start > 360 ? 30 : 15
+// Derive pay treatment from the approved site assignment on every read.
+export function applyLeadership(shift, policy = {}) {
+  const interim = !!policy.interim && shift.employeeId === policy.interim
+  const trainee = !!shift.employeeId && !!policy.trainees?.includes(shift.employeeId)
+  return { ...shift, role: interim ? 'GM' : shift.role, interim, trainee }
+}
+export const breakLength = shift => shift.role === 'GM' && !shift.interim ? 0 : shift.end - shift.start > 360 ? 30 : 15
 const validShift = s => Number.isInteger(s.start) && Number.isInteger(s.end) && s.start >= 0 && s.end <= 1440 && s.end > s.start
 const inside = (time, start, end) => start != null && time >= start && time < end
 const adminAt = (shift, time) => shift.role === 'GM' && shift.day === 1 && inside(time, shift.adminStart, shift.adminStart + 210)
@@ -73,24 +79,38 @@ function windowFor(hours, day, settings) {
   return { start, end, prep: start - settings.prep, finish: end + 30 }
 }
 
-export function analyzePlan(shifts, inputs, roster) {
+export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
+  const shifts = rawShifts.map(s => applyLeadership(s, policy))
+  const vacancies = policy.vacant || []
   const { hours, budget, traffic, settings } = inputs
   const warnings = new Set(), coverage = []
   const gm = shifts.filter(s => s.role === 'GM')
   const gmMinutes = gm.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
-  const hourly = shifts.filter(s => s.role !== 'GM').reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
-  const combined = gmMinutes + hourly
+  const hourly = shifts.filter(s => s.role !== 'GM' || s.interim).reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
+  const combined = shifts.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
+  const interim = shifts.filter(s => s.interim && validShift(s))
+  const interimSpan = interim.reduce((sum, s) => sum + s.end - s.start, 0)
+  const interimPaid = interim.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
+  if (policy.interim) {
+    if (interimSpan > 2700) warnings.add('Hourly interim GM exceeds the approved 45 scheduled hours.')
+    if (!interim.length) warnings.add('The hourly interim GM has no assigned shifts.')
+    if (gm.some(s => !s.interim)) warnings.add('Check GM assignments against the hourly interim GM.')
+  }
+  if (shifts.some(s => vacancies.includes(s.role) || (s.trainee && leaders.includes(s.role)))) {
+    warnings.add('Review vacant positions or trainees assigned as leaders. They do not provide leadership coverage.')
+  }
   if (budget.method === 'percentage' && budget.combined == null) warnings.add('Missing approved full-service hours cap.')
   if (budget.method === 'hours' && (budget.hourly == null || budget.combined == null)) warnings.add('Missing weekly labor targets.')
-  if (budget.hourly != null && hourly > budget.hourly * 60) warnings.add('Hourly labor exceeds the target excluding GM.')
+  if (budget.hourly != null && hourly > budget.hourly * 60) warnings.add(policy.interim ? 'Hourly labor including the interim GM exceeds the target.' : 'Hourly labor exceeds the target excluding GM.')
   if (budget.combined != null && combined > budget.combined * 60) warnings.add('Combined labor exceeds the target including GM.')
   const gmDays = new Set(gm.filter(validShift).map(s => s.day))
-  if (gmDays.size !== 5 || ![1, 5, 6].every(day => gmDays.has(day)) || gmMinutes < 2700 || gmMinutes > 3000) {
+  if (!policy.interim && (gmDays.size !== 5 || ![1, 5, 6].every(day => gmDays.has(day)) || gmMinutes < 2700 || gmMinutes > 3000)) {
     warnings.add('GM must work five days, including Monday, Friday and Saturday, and schedule 45–50 hours.')
   }
   if (gmDays.has(0)) warnings.add('GM is scheduled Sunday as an exception to the default day off.')
   let leaderTargetMissed = false
   for (const role of leaders.slice(1)) {
+    if (vacancies.includes(role)) continue
     const total = shifts.filter(s => s.role === role).reduce((sum, shift) => sum + shiftPaidMinutes(shift), 0)
     if (total < 1800) leaderTargetMissed = true
     if (total < 1800 || total > 2400) warnings.add(role + ' is outside the 30–40 paid-hour target.')
@@ -103,8 +123,10 @@ export function analyzePlan(shifts, inputs, roster) {
       const label = days[day] + ' ' + s.role
       if (!validShift(s)) warnings.add(label + ': invalid shift times.')
       else if (s.end - s.start < 240) warnings.add(label + ': shift is shorter than four hours.')
-      if (s.role !== 'GM' && (s.breakStart == null || s.breakStart < s.start || s.breakStart + breakLength(s) > s.end)) warnings.add(label + ': break must fit inside the shift.')
+      if ((s.role !== 'GM' || s.interim) && (s.breakStart == null || s.breakStart < s.start || s.breakStart + breakLength(s) > s.end)) warnings.add(label + ': break must fit inside the shift.')
       if (s.role === 'GM' && day === 1 && (s.adminStart == null || s.adminStart < s.start || s.adminStart + 210 > s.end)) warnings.add(label + ': reserve 3.5 hours of admin time inside the shift.')
+      if (s.interim && day === 1 && s.breakStart != null && s.adminStart != null &&
+        s.breakStart < s.adminStart + 210 && s.adminStart < s.breakStart + breakLength(s)) warnings.add('Monday interim GM break overlaps admin time.')
       if (dayShifts.slice(index + 1).some(other => (s.role === other.role || (s.employeeId && s.employeeId === other.employeeId)) && s.start < other.end && other.start < s.end)) {
         warnings.add(label + ': overlapping shifts for the same employee or position.')
       }
@@ -120,7 +142,7 @@ export function analyzePlan(shifts, inputs, roster) {
       if (time < Math.max(prep, start - 30) && present.length > 1) {
         warnings.add(days[day] + ': only one opening leader should be scheduled during early preparation.')
       }
-      const lead = floor.some(s => leaders.includes(s.role))
+      const lead = floor.some(s => leaders.includes(s.role) && !s.trainee && !vacancies.includes(s.role) && !(policy.interim && s.role === 'GM' && !s.interim))
       if (time < start && keys.size && !lead) warnings.add(days[day] + ': opening preparation requires a leader.')
       const hour = Math.floor(time / 60) * 60
       const sample = time >= start && time < end ? traffic[day + ':' + hour] ?? null : null
@@ -143,8 +165,8 @@ export function analyzePlan(shifts, inputs, roster) {
     }
     coverage.push(...buckets.values())
   }
-  const available = hourlyLimit(budget, gmMinutes)
-  if (available < 90 * 60 && Number.isFinite(available)) {
+  const available = hourlyLimit(budget, gmMinutes - interimPaid) - interimPaid
+  if (!vacancies.length && available < 90 * 60 && Number.isFinite(available)) {
     warnings.add('Budget conflict: AGM and two TLs need at least 90 paid hours to meet their targets. The applicable budgets leave ' +
       Math.max(0, available / 60).toFixed(2) + ' hourly hours after accounting for GM time, before scheduling CWAs.')
   }
@@ -152,7 +174,7 @@ export function analyzePlan(shifts, inputs, roster) {
     warnings.add('Mandatory coverage is incomplete. Review leadership, breaks, Monday GM admin time, and remaining labor hours before using this draft.')
     if (leaderTargetMissed) warnings.add('The draft falls short of both mandatory coverage and AGM/TL hour targets. Review the available labor hours and shift placement.')
   }
-  return { gmMinutes, hourly, combined, coverage, warnings: [...warnings] }
+  return { gmMinutes, hourly, combined, interimSpan, interimPaid, coverage, warnings: [...warnings] }
 }
 
 export function recommendPlan(inputs, rosterSize) {
@@ -178,7 +200,7 @@ export function recommendPlan(inputs, rosterSize) {
   return bestPlan.shifts
 }
 
-function buildPlan({ budget, traffic, settings }, rosterSize, windows, preferredDays, optionalDays) {
+function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, windows, preferredDays, optionalDays) {
   const shifts = []
   const slots = windows.map(({ prep, start, end, finish }, day) =>
     Array.from({ length: finish - prep }, (_, index) => {
@@ -274,7 +296,18 @@ function buildPlan({ budget, traffic, settings }, rosterSize, windows, preferred
     if (winner) { add(winner); optionalDays.splice(optionalDays.indexOf(winner.day), 1) }
   }
   limit = hourlyLimit(budget, shifts.reduce((sum, shift) => sum + shiftPaidMinutes(shift), 0))
-  const hourlyLeaders = leaders.slice(1)
+  if (leadership.interim) {
+    for (const shift of shifts) {
+      applyCoverage(shift, -1)
+      shift.employeeId = leadership.interim
+      shift.interim = true
+      shift.breakStart = shift.adminStart != null && shift.adminStart > shift.start + 30 ? shift.start + 120 : shift.start + 240
+      applyCoverage(shift, 1)
+    }
+    const used = shifts.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
+    limit = hourlyLimit(budget, 0) - used
+  }
+  const hourlyLeaders = leaders.slice(1).filter(r => !leadership.vacant?.includes(r))
   const roleMinutes = role => shifts.filter(s => s.role === role).reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
   const openDays = role => days.map((_, day) => day).filter(day => !shifts.some(s => s.day === day && s.role === role))
   const leaderLengths = [360, 390, 420, 450, 480, 330, 300, 270, 240]
@@ -290,7 +323,7 @@ function buildPlan({ budget, traffic, settings }, rosterSize, windows, preferred
   }
   // Revisit the GM's Monday admin placement against the actual leader shifts.
   const monday = shifts.find(shift => shift.role === 'GM' && shift.day === 1)
-  if (monday) {
+  if (monday && !leadership.interim) {
     applyCoverage(monday, -1)
     let bestAdmin = score(monday)
     for (let adminStart = monday.start; adminStart + 210 <= monday.end; adminStart += 30) {
@@ -312,7 +345,7 @@ function buildPlan({ budget, traffic, settings }, rosterSize, windows, preferred
       applyCoverage(shift, 1)
     }
   }
-  const positions = Array.from({ length: Math.max(0, rosterSize - leaders.length) }, (_, index) => 'CWA ' + (index + 1))
+  const positions = Array.from({ length: Math.max(0, rosterSize - hourlyLeaders.length - 1) }, (_, index) => 'CWA ' + (index + 1))
   const cwaLengths = [360, 330, 300, 270, 240, 390, 420, 450, 480]
   function fillCwa(phase) {
     for (const role of positions) {

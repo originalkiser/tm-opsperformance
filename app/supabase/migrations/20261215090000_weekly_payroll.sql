@@ -87,7 +87,7 @@ begin
   return jsonb_build_object('scope',scope,'rows',coalesce((
     select jsonb_agg(jsonb_build_object('site',site,'department',department,'employee',employee,
       'description',description,'hours',hours,'rate',case when description<>'Salary Regular Hours' then rate end)
-      || case when scope='gm' then '{}'::jsonb else jsonb_build_object('dollars',dollars) end)
+      || case when scope='super' then jsonb_build_object('dollars',dollars) else '{}'::jsonb end)
     from payroll_private.lines where ending=p_end and site in (select payroll_private.allowed_sites())
       and (right(department,1)='1')=p_oil
   ),'[]'::jsonb));

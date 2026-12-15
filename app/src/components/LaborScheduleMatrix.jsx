@@ -1,8 +1,8 @@
 import { InteractiveReportTable } from './ReportTableLayout'
 import { useEffect, useRef, useState } from 'react'
-import { addDays, breakLength, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
+import { addDays, applyLeadership, breakLength, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
 
-export function scheduleRows(shifts, roster, roles) {
+export function scheduleRows(shifts, roster, roles, assigned = {}) {
   const byKey = new Map()
   for (const [index, shift] of shifts.entries()) {
     const key = shift.employeeId ? 'employee:' + shift.employeeId : 'role:' + shift.role
@@ -13,11 +13,19 @@ export function scheduleRows(shifts, roster, roles) {
     })
     const row = byKey.get(key)
     row.positions.add(shift.role)
+    row.interim ||= shift.interim
+    row.trainee ||= shift.trainee
     row.entries.push({ index, shift })
     row.total += shiftPaidMinutes(shift)
   }
   for (const role of roles) {
     if (![...byKey.values()].some(row => row.positions.has(role))) {
+      const employee = roster.find(e => e.id === assigned[role])
+      if (employee && !byKey.has('employee:' + employee.id)) {
+        const key = 'employee:' + employee.id
+        byKey.set(key, { key, employeeId: employee.id, name: employee.name, positions: new Set([role]), entries: [], total: 0 })
+        continue
+      }
       const key = 'role:' + role
       byKey.set(key, { key, employeeId: '', name: 'Unassigned', positions: new Set([role]), entries: [], total: 0 })
     }
@@ -36,10 +44,10 @@ function ampm(value) {
 
 const hours = value => (value / 60).toFixed(2) + ' h'
 
-export default function LaborScheduleMatrix({ shifts, roster, roles, week, combined, print = false, disabled, onEdit }) {
-  const rows = scheduleRows(shifts, roster, print ? [] : roles)
+export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, print = false, disabled, onEdit }) {
+  const rows = scheduleRows(shifts, roster, print ? [] : roles, assigned)
   const renderScheduleRow = row => <tr key={row.key}>
-        <th scope="row"><strong>{row.name}</strong><small>{[...row.positions].join(' / ')}</small>
+        <th scope="row"><strong>{row.name}</strong><small>{row.interim ? 'Hourly interim GM' : row.trainee ? 'Team lead trainee' : [...row.positions].join(' / ')}</small>
           {!print && <small className="labor-person-total">{hours(row.total)} weekly</small>}
         </th>
         {days.map((day, index) => {
@@ -82,7 +90,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, week, combi
   </div>
 }
 
-export function LaborShiftEditor({ row, day, entries, roster, roles, control, button, onClose, onApply }) {
+export function LaborShiftEditor({ policy, row, day, entries, roster, roles, control, button, onClose, onApply }) {
   const dialog = useRef(null)
   const position = [...row.positions][0]
   const initialShift = () => ({ day, role: position, employeeId: row.employeeId, start: 480, end: 840,
@@ -96,11 +104,11 @@ export function LaborShiftEditor({ row, day, entries, roster, roles, control, bu
         <h2 id="labor-editor-title" className="font-brand text-lg font-bold">{days[day]} · {row.name === 'Unassigned' ? position : row.name}</h2>
         <button type="button" className={button} onClick={() => dialog.current.close()}>Cancel</button>
       </header>
-      {draft.map((shift, index) => <fieldset key={index} className="grid grid-cols-2 gap-2 rounded-lg border border-gray-200 p-3 dark:border-tm-dark-border">
+      {draft.map(s => applyLeadership(s, policy)).map((shift, index) => <fieldset key={index} className="grid grid-cols-2 gap-2 rounded-lg border border-gray-200 p-3 dark:border-tm-dark-border">
         <legend className="px-1 text-sm font-semibold">Shift {index + 1}</legend>
         <label className="col-span-2 grid gap-1 text-sm">Position
-          <select className={control} value={shift.role} onChange={e => patch(index, { role: e.target.value })}>
-            {roles.map(role => <option key={role}>{role}</option>)}
+          <select className={control} disabled={shift.interim} value={shift.role} onChange={e => patch(index, { role: e.target.value })}>
+            {roles.map(role => <option key={role} disabled={policy?.vacant.includes(role) || (role === 'GM' && !!policy?.interim) || (shift.trainee && leaders.includes(role))}>{role}</option>)}
           </select>
         </label>
         <label className="col-span-2 grid gap-1 text-sm">Employee
@@ -110,12 +118,12 @@ export function LaborShiftEditor({ row, day, entries, roster, roles, control, bu
             {roster.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </label>
-        {['start', 'end', ...(shift.role === 'GM' ? (day === 1 ? ['adminStart'] : []) : ['breakStart'])].map(key =>
+        {['start', 'end', ...(shift.role === 'GM' && day === 1 ? ['adminStart'] : []), ...(shift.role !== 'GM' || shift.interim ? ['breakStart'] : [])].map(key =>
           <label key={key} className="grid min-w-0 gap-1 text-sm">{({ adminStart: 'Admin starts', breakStart: 'Break starts', start: 'Start', end: 'End' })[key]}
             <input type="time" className={control + ' min-w-0'} value={key === 'end' && shift.end === 1440 ? '00:00' : clock(shift[key])}
               onChange={e => patch(index, { [key]: key === 'end' && e.target.value === '00:00' ? 1440 : minutes(e.target.value) })} />
           </label>)}
-        {shift.role !== 'GM' && <p className="self-center text-xs">{breakLength(shift)} min {breakLength(shift) === 30 ? 'unpaid' : 'paid'}</p>}
+        {(shift.role !== 'GM' || shift.interim) && <p className="self-center text-xs">{breakLength(shift)} min {breakLength(shift) === 30 ? 'unpaid' : 'paid'}</p>}
         <button type="button" className={button + ' col-span-2'} onClick={() => setDraft(previous => previous.filter((_, i) => i !== index))}>Remove shift</button>
       </fieldset>)}
       <div className="flex flex-wrap gap-2">

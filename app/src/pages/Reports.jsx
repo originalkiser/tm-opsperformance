@@ -1,4 +1,5 @@
 import { PayrollReport, usePayrollAccess } from '../components/WeeklyPayroll'
+import { needsDailyLogs } from '../utils/reportReads.js'
 import RevenueImpact from '../components/RevenueImpact'
 import CustomerReviews from './CustomerReviews'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
@@ -168,7 +169,7 @@ export const reportSections = [
   { id: 'revenue_impact', label: 'Revenue Impact', icon: '$', views: ['revenue_impact'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
   { id: 'customer_reviews', label: 'Customer Reviews', views: ['customer_reviews'], icon: '★' },
-  { id: 'weekly_payroll', label: 'Weekly Payroll', views: ['weekly_payroll'] },
+  { id: 'weekly_payroll', label: 'Weekly Payroll', icon: '◷', views: ['weekly_payroll'] },
   { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
   { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
@@ -310,9 +311,8 @@ export default function Reports() {
     if (!report.filterNeeds.date || report.filterNeeds.date === 'single') return
     if (report.filterNeeds.shops === 'single') return
     if (!locations.length) return
-    if (activeReport === 'sites' || activeReport === 'revenue_impact') return
     if (activeReport === 'downtime') fetchDowntimeLogs()
-    else fetchLogs()
+    else if (needsDailyLogs(activeReport)) fetchLogs()
   }, [locations, dateRange, activeReport])
 
   const fetchLogs = async () => {
