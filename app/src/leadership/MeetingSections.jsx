@@ -5,27 +5,29 @@ import { briefingBlocks, moveBriefingBlock, sectionBriefingBlocks } from './frid
 import { sectionNames, sectionOrder, siteNotes, writeNote } from './meetingAgendaTools.js'
 
 const control = 'min-h-11 rounded border px-3 text-sm disabled:opacity-40'
-export function AgendaSections({ template, order, change, busy, sections, locked, names = sectionNames }) {
-  const main = names === sectionNames
+export function AgendaSections({ required = [], template, order, change, busy, sections, locked, names = sectionNames }) {
+  const main = names === sectionNames || Object.hasOwn(names, 'briefing')
   const shown = sectionOrder(order, names)
+  const shared = names.briefing && shown.filter(key => key !== 'actions' && key !== 'cancellations')
   const missing = Object.keys(names).filter(key => !shown.includes(key))
   return <>
     {!locked && <details open={template} className="rounded-lg border p-3">
       <summary className="cursor-pointer font-bold">{main ? 'Arrange sections' : 'Arrange coaching topics'}</summary>
-      {!template && <p className="my-2 text-sm">Removed sections can be restored until you finalize. Assigned tasks and the required interview count stay on record.</p>}
+      {shared && <p className="my-2 text-sm">Keep at least one market section. Cancellations are for facilitators. Assigned tasks remain in My commitments.</p>}
+      {!template && !names.briefing && <p className="my-2 text-sm">Removed sections can be restored until you finalize. Assigned tasks and the required interview count stay on record.</p>}
       {shown.map((key, i) => <div key={key} className="flex flex-wrap items-center gap-2 border-t py-1">
         <span className="mr-auto font-medium">{names[key]}</span>
         {[-1, 1].map(step => <button type="button" className={control} key={step}
           aria-label={'Move ' + names[key] + (step < 0 ? ' up' : ' down')}
           disabled={busy || !shown[i + step]} onClick={() => change(moveBriefingBlock(shown,i,step))}>{step < 0 ? '↑' : '↓'}</button>)}
-        <button type="button" className={control} disabled={busy || (key === 'actions' && sections.hasTasks)}
+        <button type="button" className={control} disabled={busy || required.includes(key) || (shared?.length === 1 && shared[0] === key) || (key === 'actions' && sections.hasTasks)}
           aria-label={'Remove ' + names[key]} onClick={() => change(shown.filter(k => k !== key))}>Remove</button>
       </div>)}
       {missing.map(key => <button key={key} type="button" className={control + ' m-1'} disabled={busy}
         onClick={() => change([...shown, key])}>Restore {names[key]}</button>)}
     </details>}
     {shown.map(key => sections[key] && <div className="min-w-0" key={key}>{sections[key]}</div>)}
-    {main && !shown.includes('performance') && !locked && <div hidden key="performance">{sections.performance}</div>}
+    {names === sectionNames && !shown.includes('performance') && !locked && <div hidden key="performance">{sections.performance}</div>}
     {!shown.includes(main ? 'coaching' : '4') && !locked && sections.interviews}
   </>
 }

@@ -361,3 +361,11 @@ In **AM Entry → Leadership Workspace → Weekly GM 1:1**, Super Admins can sel
 Starter text goes in Text and images and is visible to the GM after sharing. Keep private instructions in coaching. Add site photos and screenshots inside each meeting. **Reset template to defaults** clears all template customizations in the editor, including starter text. **Cancel** discards unpublished edits.
 
 **Publish for all AMs** applies to new GM meetings across all markets. If another editor published first, reopen the editor to see their version. Existing drafts and completed meetings keep their original content. AMs can still adjust a single meeting without changing the template.
+
+## Market meeting master templates
+
+Open **AM Entry → Leadership Workspace** and choose **Monday Market Recap** or **Friday Weekend Push**. Super Admins can choose **Edit master template** beside the new meeting or briefing button. Each day has separate settings. Use the arrows, Remove and Restore to arrange sections. Leave at least one market section. Friday requires a written briefing.
+
+Set starter text for updates or briefing and checklist photo review. Friday also supports three review prompts and weekend planning notes. AMs can edit this text. The market sees it after sharing. Add photos and site notes in the individual meeting.
+
+**Publish for all AMs** changes future meetings of that type. **Reset template to defaults** clears customizations in the editor until published. Cancel discards edits. To change only one new meeting, open **Arrange sections** in its draft. Removed sections can be restored before sharing. Cancellations remain facilitator-only. Assigned tasks remain in My commitments. Previously saved drafts and shared meetings retain their layout.

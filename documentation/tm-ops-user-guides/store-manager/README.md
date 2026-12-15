@@ -237,3 +237,7 @@ Opening Cancellations loads cancellation records for the selected dates without 
 ## Weekly GM 1:1 layout
 
 New meetings can start with a company-wide layout. Your AM can adjust individual meetings. Open a shared 1:1 to read its included sections. Private coaching questions and answers stay with leadership. Previous shared meetings keep their original layout.
+
+## Market meeting layout
+
+Monday Market Recap and Friday Weekend Push may show different sections in a different order. Open your shared meeting to see included notes and photos. Assigned tasks remain under **My commitments**. Earlier meetings retain their layout.

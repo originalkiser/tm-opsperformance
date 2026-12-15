@@ -25,6 +25,9 @@ export default function useMeetingDraft(entry, draft, ready, save) {
           return true
         }
       }
+      if (value.snapshot?.marketOrder && value.kind !== 'one_on_one') {
+        snapshot = { ...snapshot, marketOrder: value.snapshot.marketOrder, templateRevision: value.snapshot.templateRevision }
+      }
       const payload = { ...value, id: persisted.current.id, revision: persisted.current.revision, status, snapshot }
       if (status === 'draft') {
         payload.save_token = crypto.randomUUID()

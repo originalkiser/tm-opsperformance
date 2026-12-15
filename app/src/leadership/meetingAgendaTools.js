@@ -1,4 +1,4 @@
-import { briefingBlocks, replaceBriefingSection, sectionBriefingBlocks } from './fridayBriefing.js'
+import { fridayReviewSections, briefingBlocks, replaceBriefingSection, sectionBriefingBlocks } from './fridayBriefing.js'
 
 export const sectionNames = {
   previous: 'Previous meeting', performance: 'Performance and labor', photos: 'Flagged checklist photos',
@@ -70,4 +70,56 @@ export function applyPrompts(topics, prompts = {}) {
     if (typeof prompts[key] === 'string' && prompts[key].trim()) result.push([key, prompts[key]])
     return [title, result]
   })
+}
+
+const common = { compliance: 'Checklist Compliance', photos: 'Checklist Photo Review' }
+export const marketSections = {
+  monday: { briefing: 'Updates', ...common, performance: 'Last Week and MTD KPIs',
+    cancellations: 'Cancellations (facilitator)', actions: 'Action items', forecast: '5-Day Forecast', notes: 'Site notes' },
+  friday: { briefing: 'Briefing and priorities', reviews: 'Customer Reviews', cancellations: 'Cancellations (facilitator)',
+    ...common, performance: 'WTD and MTD Performance', forecast: 'Weekend Forecast', actions: 'Action items', notes: 'Site notes' },
+}
+
+export function starterFields(kind) {
+  return [
+    ['briefing', marketSections[kind].briefing, 'briefing'],
+    ['photo_review', 'Checklist Photo Review', 'photos'],
+    ...(kind === 'friday' ? [...fridayReviewSections.map(([id, label]) => [id, label, 'reviews']),
+      ['forecast', 'Weekend planning notes', 'forecast']] : []),
+  ]
+}
+
+export function marketFields(kind, { settings, revision }) {
+  const order = sectionOrder(settings.sectionOrder, marketSections[kind])
+  const body = {}
+  for (const [key, , section] of starterFields(kind)) {
+    const text = settings.starters?.[key]
+    if (!text?.trim() || !order.includes(section)) continue
+    if (key === 'briefing' && kind === 'monday') body.leadership = text
+    else body.briefing_content = replaceBriefingSection(body, key, [{ kind: 'text', id: crypto.randomUUID(), text }])
+  }
+  return { coaching: {}, body, snapshot: { marketOrder: order, templateRevision: revision } }
+}
+
+// Hidden content remains recoverable in drafts only.
+export function publishedMarket(draft, snapshot) {
+  const { marketOrder: order } = draft.snapshot
+  const body = order.includes('briefing') ? { ...draft.body } : {}
+  const allowed = starterFields(draft.kind).filter(([, , section]) => order.includes(section)).map(([key]) => key)
+  if (order.includes('notes')) allowed.push('site_notes')
+  body.briefing_content = JSON.stringify(briefingBlocks(draft.body).filter(b => allowed.includes(b.section || 'briefing')))
+  const shared = { ...snapshot }
+  if (!order.includes('performance')) {
+    shared.periods = snapshot.periods.map(({ start, end, label }) => ({ start, end, label, rows: [], warnings: [] }))
+  }
+  if (!order.includes('compliance')) {
+    delete shared.marketCompliance
+    delete shared.compliance
+    delete shared.complianceError
+  }
+  if (!order.includes('forecast')) {
+    delete shared.weekForecast
+    delete shared.weekendForecast
+  }
+  return [{ ...draft, body }, shared]
 }
