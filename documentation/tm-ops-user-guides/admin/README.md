@@ -329,3 +329,7 @@ ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break
 Before importing, open **Leadership assignments**. Select a **Salaried GM**, **AGM**, **Team lead 1** and **Team lead 2** from the active roster. Leave unfilled positions unassigned or mark a vacancy. Each person can hold one position. A regular assignment replaces that employee’s previous trainee or interim designation. Selecting a salaried GM also ends any other interim GM assignment. Use **Remove exception** to clear a remaining one-off designation.
 
 Choose **Save leadership assignments**. The changes apply from the selected Sunday until the next saved assignment. Review positions on existing shifts separately and choose **Save draft** after editing shifts. Scheduling assignments do not change payroll classifications or account permissions.
+
+### Reporting data and refreshes
+
+Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.

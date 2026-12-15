@@ -217,3 +217,7 @@ ADP daily and weekly totals include **Paid Time Off**. The import separates PTO 
 Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
 ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
+
+### Reporting data and refreshes
+
+Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.

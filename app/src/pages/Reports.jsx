@@ -1,3 +1,4 @@
+import { needsDailyLogs } from '../utils/reportReads.js'
 import RevenueImpact from '../components/RevenueImpact'
 import CustomerReviews from './CustomerReviews'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
@@ -305,9 +306,8 @@ export default function Reports() {
     if (!report.filterNeeds.date || report.filterNeeds.date === 'single') return
     if (report.filterNeeds.shops === 'single') return
     if (!locations.length) return
-    if (activeReport === 'sites' || activeReport === 'revenue_impact') return
     if (activeReport === 'downtime') fetchDowntimeLogs()
-    else fetchLogs()
+    else if (needsDailyLogs(activeReport)) fetchLogs()
   }, [locations, dateRange, activeReport])
 
   const fetchLogs = async () => {
