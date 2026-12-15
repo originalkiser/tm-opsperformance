@@ -309,3 +309,13 @@ Enter a revision note, choose **Save unpublished draft**, then **Preview complet
 ## Compare Site Manager Scorecards
 
 In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Compare the ten ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
+
+## Weekly Payroll
+
+After the Monday export, a Super Admin opens Import Center → Weekly Payroll. Select the full company detail CSV, confirm the Saturday ending date and both record counts, then choose Review week. Import payroll week saves a new week. Replace payroll week replaces the entire selected week across both businesses. If someone else saved first, check the revision again. Resolve incomplete coverage or unfamiliar earning codes before retrying.
+
+Reports → Weekly Payroll opens on car wash records. Select Oil change separately for department suffix 1. Filter by market, location, employee and description. Area Managers see their currently assigned markets. Reported dollars reflect the file and omit missing salary costs. GM accounts receive only their assigned wash's hours and hourly rates. Facilities accounts have no access.
+
+For an open GM 1:1, use Refresh labor after import and verify the figures before finalizing. A pending or unavailable result remains in the finalized snapshot.
+
+The GM 1:1 shows worked hours, overtime hours and cars per labor hour for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.

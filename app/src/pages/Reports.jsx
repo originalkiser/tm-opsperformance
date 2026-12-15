@@ -1,3 +1,4 @@
+import { PayrollReport, usePayrollAccess } from '../components/WeeklyPayroll'
 import RevenueImpact from '../components/RevenueImpact'
 import CustomerReviews from './CustomerReviews'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
@@ -40,6 +41,7 @@ const todayStr = () => {
 const REPORTS = [
   { id: 'revenue_impact', label: 'Revenue Impact', filterNeeds: { date: 'range' } },
   { id: 'customer_reviews', label: 'Customer Reviews', filterNeeds: {} },
+  { id: 'weekly_payroll', label: 'Weekly Payroll', filterNeeds: {} },
   { id: 'online_cancellations', label: 'Cancellations', filterNeeds: { date: 'range' } },
   {
     id:    'network',
@@ -166,6 +168,7 @@ export const reportSections = [
   { id: 'revenue_impact', label: 'Revenue Impact', icon: '$', views: ['revenue_impact'] },
   { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
   { id: 'customer_reviews', label: 'Customer Reviews', views: ['customer_reviews'], icon: '★' },
+  { id: 'weekly_payroll', label: 'Weekly Payroll', views: ['weekly_payroll'] },
   { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
   { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
@@ -256,12 +259,14 @@ export default function Reports() {
   const [monthlyLocId,   setMonthlyLocId]   = useState(() => locations[0]?.id || null)
   const [trendLocIds,    setTrendLocIds]    = useState(null)
 
-  const visibleReports = REPORTS.filter(r => !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
+  const payrollScope = usePayrollAccess(managerPreview ? null : profile?.id)
+  const visibleReports = REPORTS.filter(r => r.id === 'weekly_payroll'
+    ? !!payrollScope : !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
   const availableReports = profile?.role === 'store'
-    ? visibleReports.filter(view => (view.id === 'revenue_impact' && maintenance && !managerPreview) || ['sites', 'online_cancellations', 'customer_reviews'].includes(view.id))
+    ? visibleReports.filter(view => (view.id === 'weekly_payroll' && !managerPreview && !maintenance && profile.location_id) || (view.id === 'revenue_impact' && maintenance && !managerPreview) || ['sites', 'online_cancellations', 'customer_reviews'].includes(view.id))
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
@@ -490,7 +495,7 @@ export default function Reports() {
                     <option value="mine">My Location</option>
                   </select>
                 </label>}
-                {!section.views.includes('checklist_compliance') && <DateSelector
+                {activeReport !== 'weekly_payroll' && !section.views.includes('checklist_compliance') && <DateSelector
                   dateRange={dateRange}
                   includeYesterday
                   includePosWeeks={report.id === 'sites'}
@@ -509,6 +514,8 @@ export default function Reports() {
             {activeReport === 'checklist_compliance' && <ChecklistCompliance embedded />}
             {activeReport === 'daily_entry_compliance' && <ChecklistCompliance key="daily-entry" embedded dailyEntry />}
             {/* Network Day View */}
+            {activeReport === 'weekly_payroll' && !managerPreview && <PayrollReport
+              key={profile.id + profile.role + profile.location_id} locations={locations} gm={profile.role === 'store'} />}
             {activeReport === 'online_cancellations' && <OnlineCancellationReport
               range={dateRange} accountId={profile?.id} />}
             {activeReport === 'network' && (
