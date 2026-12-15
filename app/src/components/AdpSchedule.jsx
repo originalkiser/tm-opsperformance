@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { buildShifts, matchRoster, suggestedPosition } from '../utils/adpSchedule.js'
+import { buildShifts, matchRoster, suggestedPosition, remainingExceptions } from '../utils/adpSchedule.js'
 import { analyzePlan, clock, days, leaders } from '../utils/laborPlanner.js'
 
 const hours = m => (m / 60).toFixed(2) + ' h'
@@ -16,7 +16,7 @@ function Employee({ id, roster, label, blank, change }) {
 }
 
 export function LeadershipSettings({ roster, week, policy, save, disabled }) {
-  const [interim, setInterim] = useState(policy.interim)
+  const [removed, setRemoved] = useState([])
   const [assigned, setAssigned] = useState(policy.assigned || {})
   const assign = (role, id) => {
     const next = { ...assigned }
@@ -24,16 +24,15 @@ export function LeadershipSettings({ roster, week, policy, save, disabled }) {
     else delete next[role]
     setAssigned(next)
     if (id) setVacant(v => v.filter(r => r !== role))
-    if (role === 'GM' && id) setInterim('')
   }
-  const [trainees, setTrainees] = useState([policy.trainees[0] || '', policy.trainees[1] || ''])
+  const { interim, trainees } = remainingExceptions(policy, assigned, removed)
   const [vacant, setVacant] = useState(policy.vacant)
   const ids = [interim, ...trainees, ...Object.values(assigned)].filter(Boolean)
   const invalid = new Set(ids).size !== ids.length || ids.some(id => !roster.some(e => e.id === id))
   return <details open className="text-sm">
     <summary className="cursor-pointer font-semibold">Leadership assignments</summary>
     <fieldset disabled={disabled} className="mt-3 space-y-3">
-      <p>Changes apply from {week} until the next assignment. Choose a salaried GM or an hourly interim GM (45-hour limit). Saved names prefill imports and new schedules. Existing shifts stay in place. Trainees do not count as leaders.</p>
+      <p>Changes apply from {week} until the next assignment. Saved names prefill imports and new schedules. Review positions on existing shifts separately.</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {leaders.map((role, i) => {
           const title = ['Salaried GM', 'AGM', 'Team lead 1', 'Team lead 2'][i]
@@ -43,18 +42,10 @@ export function LeadershipSettings({ roster, week, policy, save, disabled }) {
           </label>
         })}
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1">Hourly interim GM
-          <Employee label="Hourly interim GM" roster={roster} id={interim} change={id => {
-            if (id) assign('GM', '')
-            setInterim(id)
-          }} blank="None" />
-        </label>
-        {trainees.map((id, i) => <label key={i} className="grid gap-1">Team lead trainee {i + 1}
-          <Employee label={'Team lead trainee ' + (i + 1)} roster={roster} id={id} blank="None"
-            change={value => setTrainees(trainees.map((v, j) => i === j ? value : v))} />
-        </label>)}
-      </div>
+      {[interim, ...trainees].filter(Boolean).map(id => <div key={id} className="flex flex-wrap items-center gap-2">
+        <span>{id === interim ? 'Existing interim GM' : 'Existing trainee'} · {roster.find(e => e.id === id)?.name || 'Inactive or unavailable'}</span>
+        <button type="button" className={button} onClick={() => setRemoved([...removed, id])}>Remove exception</button>
+      </div>)}
       <div className="flex flex-wrap gap-3">Vacant positions
         {leaders.slice(1).map(role => <label key={role}><input type="checkbox" checked={vacant.includes(role)}
           onChange={e => {
@@ -62,9 +53,9 @@ export function LeadershipSettings({ roster, week, policy, save, disabled }) {
             setVacant(e.target.checked ? [...vacant, role] : vacant.filter(r => r !== role))
           }} /> {role} vacant</label>)}
       </div>
-      {invalid && <p role="alert">Choose different active employees.</p>}
+      {invalid && <p role="alert">Choose an active employee for each filled position. Each person can hold only one position.</p>}
       <button type="button" className={button} disabled={invalid}
-        onClick={() => save({ assigned, interim, trainees: trainees.filter(Boolean), vacant })}>Save leadership assignments</button>
+        onClick={() => save({ assigned, interim, trainees, vacant })}>Save leadership assignments</button>
     </fieldset>
   </details>
 }

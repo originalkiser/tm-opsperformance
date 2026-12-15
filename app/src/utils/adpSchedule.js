@@ -143,3 +143,12 @@ export function buildShifts(rows, roster, leadership) {
     })
   })
 }
+
+// Keep saved exceptions until explicitly removed or superseded by a regular assignment.
+export function remainingExceptions(policy, assigned, removed = []) {
+  const replaced = new Set([...Object.values(assigned), ...removed])
+  return {
+    interim: assigned.GM || replaced.has(policy.interim) ? '' : policy.interim || '',
+    trainees: (policy.trainees || []).filter(id => id && !replaced.has(id)),
+  }
+}

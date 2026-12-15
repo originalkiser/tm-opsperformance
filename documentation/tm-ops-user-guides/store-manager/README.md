@@ -210,7 +210,7 @@ For the weekly ADP termination check, choose **N/A** when there are no terminati
 
 In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
 
-Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Only admins can change saved leadership assignments.
+Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Admins maintain the salaried GM, AGM and two team lead assignments. If a role changes after import, review the position on existing shifts before saving the draft.
 
 ADP daily and weekly totals include **Paid Time Off**. The import separates PTO from working shifts before estimating breaks. Review the PTO list in the draft. It does not supply coverage or count toward shift totals. Check any same-day schedule conflicts before saving.
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSchedule, buildShifts, matchRoster, suggestedPosition } from '../src/utils/adpSchedule.js'
+import { parseSchedule, buildShifts, matchRoster, suggestedPosition, remainingExceptions } from '../src/utils/adpSchedule.js'
 import { analyzePlan, defaults, recommendPlan } from '../src/utils/laborPlanner.js'
 
 const site = { name: '1530 Batesville' }
@@ -108,4 +108,15 @@ test('saved salaried GM and AGM prefill before prior draft roles', () => {
   })),roster,regular)
   const analysis = analyzePlan(shifts,inputs,roster,regular)
   assert.deepEqual([analysis.gmMinutes,analysis.hourly,analysis.combined],[480,360,840])
+})
+
+test('regular leaders replace only conflicting saved exceptions', () => {
+  const old = { interim: '1', trainees: ['2', '3'] }
+  assert.deepEqual(remainingExceptions(old, {}), old)
+  assert.deepEqual(remainingExceptions(old, { AGM: '2' }), { interim: '1', trainees: ['3'] })
+  assert.deepEqual(remainingExceptions(old, { 'TL 1': '1' }), { interim: '', trainees: ['2', '3'] })
+  assert.deepEqual(remainingExceptions(old, { GM: '4', AGM: '5', 'TL 1': '3', 'TL 2': '2' }),
+    { interim: '', trainees: [] })
+  assert.deepEqual(remainingExceptions(old, {}, ['1','3']), { interim: '', trainees: ['2'] })
+  assert.deepEqual(remainingExceptions({}, {}), { interim: '', trainees: [] })
 })
