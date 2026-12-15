@@ -23,7 +23,7 @@ insert into locations(id) values('${a}'),('${b}');
 insert into employees select i::text,'${a}',true from generate_series(1,8) i;
 insert into employees values('9','${b}',true),('10','${a}',false);
 insert into user_profiles values('${a}','admin','${a}',true,null);`)
-for(const f of ['20261123001213_weekly_labor_planner.sql','20261215143000_labor_leadership.sql']){
+for(const f of ['20261123001213_weekly_labor_planner.sql','20261215143000_labor_leadership.sql','20261215163000_regular_labor_leaders.sql']){
   await db.exec(fs.readFileSync(new URL('../../supabase/migrations/'+f,import.meta.url),'utf8'))
 }
 const get=(loc=a,date=w)=>db.query('select weekly_labor_leadership($1,$2) v',[loc,date]).then(r=>r.rows[0].v)
@@ -36,8 +36,21 @@ assert.equal(p.interim,'5')
 assert.equal((await get(a,'2026-12-06')).interim,'')
 assert.equal((await get(a,'2026-12-20')).interim,'5')
 await assert.rejects(set(),/changed/)
+const regular=(staff,interim='',vacancies=[])=>db.query(
+  "select set_weekly_labor_leadership($1,'2026-12-20',$2,$3,array['4'],$4,$5) v",
+  [a,p.revision,interim,vacancies,JSON.stringify(staff)])
+for(const bad of [{GM:'9'},{GM:'10'},{GM:'4'},{GM:'2',AGM:'2'},{GM:1},{unknown:'2'}])
+  await assert.rejects(regular(bad))
+await assert.rejects(regular({GM:'2'},'5'))
+await assert.rejects(regular({AGM:'3'},'',['AGM']))
+const staff={GM:'2',AGM:'3','TL 1':'6','TL 2':'7'}
+const next=(await regular(staff)).rows[0].v
+assert.deepEqual((await get(a,'2026-12-27')).assigned,staff)
+await assert.rejects(db.query("select set_weekly_labor_leadership($1,'2026-12-20',$2,'','{}','{}')",[a,next.revision]),/Update TM Ops/)
 await db.exec("update user_profiles set role='store';set role authenticated;")
 assert.equal((await get()).interim,'5')
+await assert.rejects(regular(staff),/Admin access/)
+assert.deepEqual((await get(a,'2026-12-20')).assigned,staff)
 await assert.rejects(get(b),/Site access/)
 await assert.rejects(set('2',p.revision),/Admin access/)
 const save=(loc,rows)=>db.query('select save_weekly_labor_plan($1,$2,0,$3) rev',[loc,w,JSON.stringify({shifts:rows,inputs})])

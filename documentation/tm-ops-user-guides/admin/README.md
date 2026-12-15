@@ -316,10 +316,14 @@ In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Co
 
 In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
 
+Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Only admins can change saved leadership assignments.
+
+ADP daily and weekly totals include **Paid Time Off**. The import separates PTO from working shifts before estimating breaks. Review the PTO list in the draft. It does not supply coverage or count toward shift totals. Check any same-day schedule conflicts before saving.
+
 Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
 ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
 
 ### Set leadership assignments
 
-Before importing, open **Leadership assignments**. Select an active employee as hourly interim GM, choose up to two team lead trainees and mark unfilled AGM or team lead positions. Choose **Save leadership assignments**. This saves immediately for the selected Sunday and subsequent weeks until the next assignment. To end the exception, choose **Standard GM rules** for the appropriate week. Review existing shifts after changes. Scheduling assignments do not change payroll classifications or account permissions.
+Before importing, open **Leadership assignments**. Choose a **Salaried GM** or **Hourly interim GM**, then assign the **AGM**, **Team lead 1** and **Team lead 2** from the active roster. Choosing either GM clears the other. Mark vacancies and select up to two trainees as needed. Choose **Save leadership assignments**. This saves immediately for the selected Sunday and subsequent weeks until the next assignment. To end the exception, clear **Hourly interim GM** or select a **Salaried GM** for the appropriate week. Review existing shifts after changes. Scheduling assignments do not change payroll classifications or account permissions.

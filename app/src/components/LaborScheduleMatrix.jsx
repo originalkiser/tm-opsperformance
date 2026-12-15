@@ -2,7 +2,7 @@ import { InteractiveReportTable } from './ReportTableLayout'
 import { useEffect, useRef, useState } from 'react'
 import { addDays, applyLeadership, breakLength, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
 
-export function scheduleRows(shifts, roster, roles) {
+export function scheduleRows(shifts, roster, roles, assigned = {}) {
   const byKey = new Map()
   for (const [index, shift] of shifts.entries()) {
     const key = shift.employeeId ? 'employee:' + shift.employeeId : 'role:' + shift.role
@@ -20,6 +20,12 @@ export function scheduleRows(shifts, roster, roles) {
   }
   for (const role of roles) {
     if (![...byKey.values()].some(row => row.positions.has(role))) {
+      const employee = roster.find(e => e.id === assigned[role])
+      if (employee && !byKey.has('employee:' + employee.id)) {
+        const key = 'employee:' + employee.id
+        byKey.set(key, { key, employeeId: employee.id, name: employee.name, positions: new Set([role]), entries: [], total: 0 })
+        continue
+      }
       const key = 'role:' + role
       byKey.set(key, { key, employeeId: '', name: 'Unassigned', positions: new Set([role]), entries: [], total: 0 })
     }
@@ -38,8 +44,8 @@ function ampm(value) {
 
 const hours = value => (value / 60).toFixed(2) + ' h'
 
-export default function LaborScheduleMatrix({ shifts, roster, roles, week, combined, print = false, disabled, onEdit }) {
-  const rows = scheduleRows(shifts, roster, print ? [] : roles)
+export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, print = false, disabled, onEdit }) {
+  const rows = scheduleRows(shifts, roster, print ? [] : roles, assigned)
   const renderScheduleRow = row => <tr key={row.key}>
         <th scope="row"><strong>{row.name}</strong><small>{row.interim ? 'Hourly interim GM' : row.trainee ? 'Team lead trainee' : [...row.positions].join(' / ')}</small>
           {!print && <small className="labor-person-total">{hours(row.total)} weekly</small>}

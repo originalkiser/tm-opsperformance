@@ -70,6 +70,12 @@ export function parseSchedule(items, location, week) {
       departments.add(text.slice(2).trim())
       continue
     }
+    if (text === 'Paid Time Off') {
+      const slot = row.slots.at(-1)
+      if (!slot || slot.day !== day || slot.pto || !range.test(cells[i - 1]?.text)) invalid(format)
+      slot.pto = true
+      continue
+    }
     const match = text.match(range)
     if (!match || row.slots.some(s => s.day === day)) invalid(format)
     const begin = at(...match.slice(1, 4)), end = at(...match.slice(4))
@@ -87,7 +93,9 @@ export function parseSchedule(items, location, week) {
   if (!sum || (sum / 60).toFixed(2) !== total[1] ||
       totals.some((c, d) => (minutes[d] / 60).toFixed(2) !== c.text))
     invalid('Shift times do not reconcile with ADP daily and weekly totals.')
-  return { week, minutes, sum, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
+  const ptoMinutes = rows.flatMap(r => r.slots).reduce((m, s) => m + (s.pto ? s.end - s.start : 0), 0)
+  if (ptoMinutes === sum) invalid('This PDF only contains paid time off. No working shifts to apply.')
+  return { week, minutes, sum, ptoMinutes, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
     name: display(r.name), slots: r.slots,
   })) }
 }
@@ -97,12 +105,24 @@ export function matchRoster(name, roster) {
   return matches.length === 1 ? matches[0].id : ''
 }
 
+export function suggestedPosition(id, policy, shifts) {
+  if (!id || policy.trainees.includes(id) || policy.interim === id) return ''
+  const assigned = Object.entries(policy.assigned || {}).find(([, value]) => value === id)
+  if (assigned) return assigned[0]
+  const previous = shifts.find(s => s.employeeId === id)?.role
+  if (previous?.startsWith('CWA ')) return 'CWA'
+  return previous && !policy.vacant.includes(previous) && !policy.assigned?.[previous] &&
+    !(policy.interim && previous === 'GM') ? previous : ''
+}
+
 export function buildShifts(rows, roster, leadership) {
   const used = new Set(), positions = new Set()
   return rows.flatMap(({ slots, employeeId, role }, index) => {
     if (!employeeId || !roster.some(e => e.id === employeeId)) invalid('Match each scheduled employee to the active site roster.')
     if (used.has(employeeId)) invalid('Each employee can only be matched once.')
     used.add(employeeId)
+    const working = slots.filter(s => !s.pto)
+    if (!working.length) return []
     const interim = employeeId === leadership.interim
     const trainee = leadership.trainees?.includes(employeeId)
     if (!role && !interim && !trainee) invalid('Choose a position for each employee.')
@@ -110,7 +130,7 @@ export function buildShifts(rows, roster, leadership) {
     const position = interim ? 'GM' : trainee || role === 'CWA' ? 'CWA ' + (index + 1) : role
     if (positions.has(position)) invalid('Each leadership position needs a single employee.')
     positions.add(position)
-    return slots.map(slot => {
+    return working.map(slot => {
       const shift = { ...slot, employeeId, role: position, breakStart: null, adminStart: null }
       const length = slot.end - slot.start
       if (position === 'GM' && slot.day === 1 && length >= 210) shift.adminStart = slot.start
