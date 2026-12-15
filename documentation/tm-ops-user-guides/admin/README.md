@@ -326,4 +326,6 @@ ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break
 
 ### Set leadership assignments
 
-Before importing, open **Leadership assignments**. Choose a **Salaried GM** or **Hourly interim GM**, then assign the **AGM**, **Team lead 1** and **Team lead 2** from the active roster. Choosing either GM clears the other. Mark vacancies and select up to two trainees as needed. Choose **Save leadership assignments**. This saves immediately for the selected Sunday and subsequent weeks until the next assignment. To end the exception, clear **Hourly interim GM** or select a **Salaried GM** for the appropriate week. Review existing shifts after changes. Scheduling assignments do not change payroll classifications or account permissions.
+Before importing, open **Leadership assignments**. Select a **Salaried GM**, **AGM**, **Team lead 1** and **Team lead 2** from the active roster. Leave unfilled positions unassigned or mark a vacancy. Each person can hold one position. A regular assignment replaces that employee’s previous trainee or interim designation. Selecting a salaried GM also ends any other interim GM assignment. Use **Remove exception** to clear a remaining one-off designation.
+
+Choose **Save leadership assignments**. The changes apply from the selected Sunday until the next saved assignment. Review positions on existing shifts separately and choose **Save draft** after editing shifts. Scheduling assignments do not change payroll classifications or account permissions.
