@@ -56,6 +56,8 @@ Site Performance starts with the company layout unless you have personalized it.
 
 Today’s Dashboard shows live operational entries. Site Performance and completed Dashboard KPIs use completed official business dates. Employee attribution keeps its existing source.
 
+Reports follow the active Official DVT publication. A corrected publication can change earlier dates. No additional store entry is needed for those corrections.
+
 Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
 
 Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.

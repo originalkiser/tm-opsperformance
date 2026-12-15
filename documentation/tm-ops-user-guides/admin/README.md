@@ -55,6 +55,8 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 
 Open **Import Center → Official DVT** with an active Super Admin account. Select the downloaded Excel workbook and choose **Import DVT**. TM Ops reads the timestamp, validates the workbook, and publishes it when validation passes. If an import was interrupted after staging, choose **Import DVT** to continue the saved comparison for the staged workbook. If TM Ops reports omissions, review them before accepting the missing data.
 
+Keep uploading the full workbook, including historical dates. TM Ops reuses unchanged figures and retains earlier values when a correction is published. Uploading the same published file again does not create a new publication.
+
 The tab shows the latest successful import and completed business date. Expand **Publication history and administration** to see prior publications, restore a snapshot, or manage the approved site roster.
 
 ## Import Center and correction workflows
