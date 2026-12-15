@@ -56,6 +56,8 @@ Site Performance starts with the company layout unless you have personalized it.
 
 Today’s Dashboard shows live operational entries. Site Performance and completed Dashboard KPIs use completed official business dates. Employee attribution keeps its existing source.
 
+Reports follow the active Official DVT publication. A corrected publication can change earlier dates. No additional store entry is needed for those corrections.
+
 Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
 
 Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
@@ -203,6 +205,18 @@ In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** wh
 When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
 
 For the weekly ADP termination check, choose **N/A** when there are no terminations to process.
+
+## Import an ADP weekly schedule
+
+In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
+
+Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Admins maintain the salaried GM, AGM and two team lead assignments. If a role changes after import, review the position on existing shifts before saving the draft.
+
+ADP daily and weekly totals include **Paid Time Off**. The import separates PTO from working shifts before estimating breaks. Review the PTO list in the draft. It does not supply coverage or count toward shift totals. Check any same-day schedule conflicts before saving.
+
+Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
+
+ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
 
 ### Reporting data and refreshes
 
