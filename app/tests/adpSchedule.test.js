@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSchedule, buildShifts, matchRoster } from '../src/utils/adpSchedule.js'
+import { parseSchedule, buildShifts, matchRoster, suggestedPosition } from '../src/utils/adpSchedule.js'
 import { analyzePlan, defaults, recommendPlan } from '../src/utils/laborPlanner.js'
 
 const site = { name: '1530 Batesville' }
@@ -81,4 +81,31 @@ test('portrait surname before comma and no department require site confirmation'
   assert.equal(result.needsSiteConfirmation,true)
   assert.equal(result.rows[0].name,'Alex Exampleton Jr.')
   assert.equal(parseSchedule(cells(),site,week).needsSiteConfirmation,false)
+})
+
+test('PTO reconciles to ADP but never creates coverage or a shift', () => {
+  const data = cells()
+  data[12].str = 'Paid Time Off'
+  const report = parseSchedule(data,site,week)
+  assert.equal(report.sum,840)
+  assert.equal(report.ptoMinutes,480)
+  const shifts = buildShifts(report.rows.map((r,i) => ({...r, employeeId:roster[i].id,role:'AGM'})),roster,{})
+  assert.deepEqual(shifts.map(s=>s.day), [0])
+  data[12].transform[4] = 150
+  assert.throws(() => parseSchedule(data,site,week))
+  data[12].str = 'Unknown code'
+  assert.throws(() => parseSchedule(data,site,week))
+})
+
+test('saved salaried GM and AGM prefill before prior draft roles', () => {
+  const regular = { assigned:{ GM:'1', AGM:'2' }, interim:'', trainees:[], vacant:[] }
+  const previous = [{employeeId:'1',role:'CWA 1'},{employeeId:'3',role:'AGM'}]
+  assert.equal(suggestedPosition('1',regular,previous),'GM')
+  assert.equal(suggestedPosition('2',regular,previous),'AGM')
+  assert.equal(suggestedPosition('3',regular,previous),'')
+  const shifts = buildShifts(parseSchedule(cells(),site,week).rows.map((r,i) => ({
+    ...r, employeeId:roster[i].id,role:suggestedPosition(roster[i].id,regular,previous),
+  })),roster,regular)
+  const analysis = analyzePlan(shifts,inputs,roster,regular)
+  assert.deepEqual([analysis.gmMinutes,analysis.hourly,analysis.combined],[480,360,840])
 })

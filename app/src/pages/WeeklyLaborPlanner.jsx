@@ -170,11 +170,15 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
   const saveLeadership = values => perform(async () => {
     const leadership = await read(supabase.rpc('set_weekly_labor_leadership', {
       ...payload(location.id, week), p_revision: policy.revision || null,
-      p_interim: values.interim, p_trainees: values.trainees, p_vacant: values.vacant,
+      p_assigned: values.assigned, p_interim: values.interim, p_trainees: values.trainees, p_vacant: values.vacant,
     }))
     setSource(previous => ({ ...previous, leadership }))
     setMessage('Leadership assignments saved. Review any existing shifts.')
   })
+  const assigned = Object.fromEntries(Object.entries(policy.assigned || {}).filter(([, id]) =>
+    source.roster.some(employee => employee.id === id)))
+  const pto = Array.isArray(plan.pto) ? plan.pto.filter(s => s && Number.isInteger(s.minutes) &&
+    s.minutes > 0 && s.minutes <= 1440 && Number.isInteger(s.day) && days[s.day]) : []
   const { settings, budget } = inputs
   const latestCap = source.inputs.budget.method === 'percentage' ? source.inputs.budget.combined : null
   const canGenerate = budget.combined != null && (budget.method === 'percentage' || budget.hourly != null)
@@ -220,6 +224,12 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
           <div><dt>{policy.interim ? 'Hourly paid, including interim GM' : 'Hourly paid, excluding GM'}</dt><dd className="text-xl font-bold">{hoursText(analysis.hourly)}</dd><dd>{elapsed(analysis.hourly, budget.hourly)}</dd></div>
           <div><dt>Combined, including GM</dt><dd className="text-xl font-bold">{hoursText(analysis.combined)}</dd><dd>{elapsed(analysis.combined, budget.combined)}</dd></div>
         </dl>
+        {!!pto.length && <div className="text-sm">
+          <strong>ADP paid time off · {hoursText(pto.reduce((total, s) => total + s.minutes, 0))}</strong>
+          <p>Separate from shift totals and coverage. Review any same-day shifts.</p>
+          {pto.map((s, i) => <p key={i}>{days[s.day]} · {source.roster.find(e => e.id === s.employeeId)?.name || 'Unavailable'} · {hoursText(s.minutes)}
+            {shifts.some(shift => shift.day === s.day && shift.employeeId === s.employeeId) && ' · Check scheduled shift'}</p>)}
+        </div>}
         {budget.method === 'percentage' && <p className="text-sm">Full-service labor target: {budget.percentage * 100}%</p>}
         {!preview && budget.method === 'percentage' && budget.percentage === source.inputs.budget.percentage && latestCap != null && latestCap !== budget.combined &&
           <button className={button} disabled={busy} onClick={() => changeSettingCap(latestCap)}>Use current approved cap ({latestCap} h)</button>}
@@ -234,7 +244,10 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
             <button className={button} disabled={busy || importing || !canGenerate || settings.middayStart >= settings.middayEnd} onClick={() => {
               if (!shifts.length || window.confirm('Replace current shifts and assignments with a new recommendation?')) {
                 const recommendation = recommendPlan({ ...inputs, leadership: policy }, source.roster.length)
-                edit(previous => ({ ...previous, shifts: recommendation }))
+                edit(previous => ({ ...previous, shifts: recommendation.map(s => ({
+                  ...s, employeeId: assigned[s.role] && !pto.some(p => p.day === s.day && p.employeeId === assigned[s.role])
+                    ? assigned[s.role] : s.employeeId,
+                })) }))
               }
             }}>Generate schedule</button>
             <button className={button} disabled={busy || importing} onClick={save}>Save draft</button>
@@ -248,8 +261,8 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
           roster={source.roster} save={saveLeadership} disabled={busy || importing || !!recovery.conflict} />}
         {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={source.roster}
           shifts={shifts} disabled={busy || !!recovery.conflict} onOpen={setImporting}
-          apply={replacement => {
-            edit(previous => ({ ...previous, shifts: replacement }))
+          apply={(replacement, timeOff) => {
+            edit(previous => ({ ...previous, shifts: replacement, pto: timeOff }))
             setMessage('ADP schedule applied locally. Review breaks and warnings, then Save draft.')
           }} />}
         {preview && <p>Manager View is read-only.</p>}
@@ -258,7 +271,7 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
       </section>
       <section className={panel + ' min-w-0 space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Weekly schedule</h2>
-        <LaborScheduleMatrix shifts={shifts} roster={source.roster} roles={roles} week={week}
+        <LaborScheduleMatrix assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={source.roster} roles={roles} week={week}
           combined={analysis.combined} disabled={preview || busy || importing}
           onEdit={(row, day, entries) => setEditor({ row, day, entries })} />
       </section>

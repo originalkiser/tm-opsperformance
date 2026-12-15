@@ -1,8 +1,9 @@
 {
-  "version": "1.40",
-  "applicationRelease": "ADP schedule import",
+  "version": "1.41",
+  "applicationRelease": "Planner leadership and paid time off",
   "applicationCommit": null,
   "whatsNew": [
+    "Admins can assign a salaried GM, AGM and team leads. ADP schedule imports separate paid time off from working shifts.",
     "Import an ADP schedule PDF into a weekly draft. Admins can configure hourly interim GMs, trainees and vacant leadership positions.",
     "Detailed Daily Logs follow site permissions. Companywide performance totals remain available. The anonymous downtime connection has been retired.",
     "In GM 1:1 preparation, compare all ten Site Manager Scorecard ratings for the meeting month and previous month.",
