@@ -316,11 +316,21 @@ In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Co
 
 After the Monday export, a Super Admin opens Import Center → Weekly Payroll. Select the full company detail CSV, confirm the Saturday ending date and both record counts, then choose Review week. Import payroll week saves a new week. Replace payroll week replaces the entire selected week across both businesses. If someone else saved first, check the revision again. Resolve incomplete coverage or unfamiliar earning codes before retrying.
 
-Reports → Weekly Payroll opens on car wash records. Select Oil change separately for department suffix 1. Filter by market, location, employee and description. Area Managers see hours, hourly rates and reported dollar amounts only for their currently assigned markets. Super Admins can review all markets. Reported dollars reflect the file and omit missing salary costs. GM accounts receive only their assigned wash's hours and hourly rates. Facilities accounts have no access.
+Reports → Weekly Payroll opens on car wash records. Select Oil change separately for department suffix 1. Filter by market, location, employee and description. Area Managers see hours, hourly rates and reported dollar amounts only for their currently assigned markets. Super Admins can review all markets. Reported dollars reflect the file and omit missing salary costs. GM accounts receive one total for their assigned wash. Employee details, pay rates and wages are excluded. Facilities accounts have no access.
 
 For an open GM 1:1, use Refresh labor after import and verify the figures before finalizing. A pending or unavailable result remains in the finalized snapshot.
 
-The GM 1:1 shows worked hours, overtime hours and cars per labor hour for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and the percentage of budgeted labor hours used for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+
+## Meeting sections and labor
+
+The percentage of budgeted labor hours used equals worked wash hours divided by the combined weekly hours budget, including the GM. TM Ops uses the budget for the month containing Sunday. Percentage-based sites use their approved weekly hours cap. The first KPI table in Monday and Friday meetings shows the preceding complete ADP week, with its own dates. Market subtotals divide combined hours by combined budgets. Missing hours or a missing or zero budget show as N/A.
+
+In a Weekly GM 1:1 draft, use **Arrange sections** to move, remove or restore sections. Use **Arrange coaching topics** inside Private discussion and coaching for individual topics. The interview count remains required. Remove any assigned tasks individually before removing their section. Finalizing excludes removed shared content. The order applies to this meeting.
+
+**Flagged checklist photos** shows this site’s flags from the prior Monday through the meeting date plus older outstanding flags. Use **Refresh flags** to check again. **Include photo in shared 1:1** attaches a copy to the GM recap. Review its caption before sharing. Private notes stay with the reviewer. Use **Text and images** to add text, paste screenshots or upload images. Shared content uses the existing 32-block and 12-image limits per meeting.
+
+In Monday and Friday drafts, **KPI locations** switches between **This market** and **All locations** for a live comparison. Labor follows your assigned payroll access. Only the meeting market is saved and shared. Use **Refresh labor** after the import. At the bottom, enter **Site notes** during the call. Everyone in the market can read all the notes when you finalize or publish.
 
 ## Import an ADP weekly schedule
 

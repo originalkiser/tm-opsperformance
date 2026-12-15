@@ -35,7 +35,7 @@ export function FlagChecklistPhoto({ file }) {
         value={notes} onChange={event => setNotes(event.target.value)} /></label>
       <button type="button" className={control} disabled={!reason || busy} onClick={async () => {
         setBusy(true); setStatus('')
-        try { await setFlag(file.id, reason, notes); setSavedFlag({ reason, notes }); setStatus('Flag saved for market meeting.') }
+        try { await setFlag(file.id, reason, notes); setSavedFlag({ reason, notes }); setStatus('Flag saved for market and GM meeting review.') }
         catch (error) { setStatus(error.message) } finally { setBusy(false) }
       }}>Save photo flag</button>
       {status && <p role="status">{status}</p>}

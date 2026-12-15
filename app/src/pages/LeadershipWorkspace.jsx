@@ -1,3 +1,5 @@
+import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
+import { sectionBriefingBlocks } from '../leadership/fridayBriefing.js'
 import { meetingResume, reopenMeeting } from '../leadership/meetingUpdate.js'
 import { WeekendForecast } from '../leadership/WeekendForecast'
 import { fridayReviewSections } from '../leadership/fridayBriefing'
@@ -123,6 +125,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
           <h3 className="font-bold">5-Day Forecast</h3>
           <WeekendForecast monday forecast={meeting.snapshot.weekForecast} historical />
         </> : <SnapshotView snapshot={meeting.snapshot || {}} />}
+        <SiteNotes body={meeting.body} />
         {receipt(meeting)}
       </details>)}
     </section>}
@@ -131,15 +134,18 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
       {!data.recaps.length && <p className="text-sm">No completed 1:1 for you this week.</p>}
       {data.recaps.map(recap => <details {...disclosure(recap)} key={recap.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{recap.meeting_date} · View only</summary>
-        {sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
-          <h3 className="font-semibold">{name}</h3>
-          <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
-        </div>)}
-        {newActionItems(recap.body).length > 0 && <section className="space-y-2">
-          <h3 className="font-bold">New Action Items</h3>
-          <FridayBriefingView body={recap.body} entryId={recap.id} section="new_actions" />
-        </section>}
-        {recap.snapshot && <SnapshotView snapshot={recap.snapshot} />}
+        <AgendaSections locked order={recap.snapshot?.sectionOrder ?? ['recap','new_actions','performance']} sections={{
+          recap: sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
+            <h3 className="font-semibold">{name}</h3>
+            <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>
+          </div>),
+          ...Object.fromEntries([['photos','Flagged checklist photos'], ['content','Text and images'], ['new_actions','New Action Items']]
+            .map(([key, title]) => [key, (key === 'new_actions' ? newActionItems(recap.body) : sectionBriefingBlocks(recap.body,key)).length > 0 &&
+              <section className="space-y-2"><h3 className="font-bold">{title}</h3>
+                <FridayBriefingView body={recap.body} entryId={recap.id} section={key} />
+              </section>])),
+          performance: recap.snapshot && <SnapshotView snapshot={recap.snapshot} />,
+        }} />
         {receipt(recap)}
       </details>)}
     </section>}
@@ -166,6 +172,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
           <WeekendForecast forecast={briefing.snapshot.weekendForecast} historical />
           <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
         </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
+        <SiteNotes body={briefing.body} />
         {receipt(briefing)}
       </details>)}
     </section>

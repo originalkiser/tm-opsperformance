@@ -1,3 +1,4 @@
+import { budgetUsed, withLabor } from './meetingAgendaTools.js'
 import { payrollWeek, productivity } from '../utils/weeklyPayroll'
 import { addChecklistDays } from '../utils/checklistCompliance.js'
 import { useEffect, useMemo, useState } from 'react'
@@ -18,6 +19,7 @@ import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.j
 import { MarketPerformance, MarketCompliance, MarketReportInformation } from './MarketSnapshotTables'
 import { meetingRanges } from './meetingModel.js'
 
+const noSites = []
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const number = new Intl.NumberFormat('en-US')
 const metrics = [['revenue', 'Revenue', money], ['tw', 'Washes', number], ['ms', 'Membership sales', number], ['rpc', 'RPC', money], ['gr', 'Reviews', number], ['rating', 'Review Rating', number]]
@@ -126,10 +128,10 @@ function CaptureMarketPeriod({ locations, range: requested, capture, friday }) {
   return null
 }
 
-function CaptureLabor({ date, locations, save }) {
+function CaptureLabor({ date, locations, save, market = false }) {
   const { profile } = useAuth()
   const range = useMemo(() => payrollWeek(date), [date])
-  const authority = useSitePerformanceDvt(locations, range, profile.id)
+  const authority = useSitePerformanceDvt(market ? noSites : locations, range, profile.id)
   const site = locations[0]?.id
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState(null)
@@ -138,35 +140,44 @@ function CaptureLabor({ date, locations, save }) {
     let active = true
     async function load() {
       try {
-        const { data, error } = await supabase.rpc('weekly_wash_hours', { p_site: site, p_end: range.end })
+        const { data, error } = await supabase.rpc('meeting_labor_hours', { p_sites: locations.map(l => l.id), p_end: range.end })
         if (active) setResult({ revision, error: !!error, data: error ? null : data })
       } catch { if (active) setResult({ revision, error:true }) }
     }
     load()
     return () => { active = false }
-  }, [site, range.end, revision])
+  }, [site, range.end, revision, locations])
   useEffect(() => {
     if (!result || result.revision !== revision) return
-    if (!result.data) {
+    if (market) {
+      save(old => old?.range === range && old.data === result.data && old.error === result.error ? old : { range, data: result.data, error: result.error })
+      return
+    }
+    if (!result.data?.[site]) {
       save({ ...range, status: result.error ? 'Unavailable' : 'Pending import' })
       return
     }
     if (!authority.data && !authority.error) return
-    const { hours, overtime } = result.data
+    const { hours, overtime, budget } = result.data[site]
     const metric = authority.data && sitePerformanceDvtMetrics(authority.data.byId.get(site), range).tw
-    save({ ...range, hours, overtime, carsPerHour: productivity(metric, hours) })
-  }, [range, site, result, revision, authority.data, authority.error, save])
+    const next = { ...range, hours, overtime, budget, carsPerHour: productivity(metric, hours) }
+    save(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
+  }, [range, site, result, revision, authority.data, authority.error, save, market])
   return <button type="button" className="rounded border px-3 py-2 text-sm"
     onClick={() => { save(null); setRevision(value => value + 1); authority.refresh() }}>Refresh labor</button>
 }
 
 function LaborSummary({ labor }) {
+  const used = budgetUsed([labor])
   return <section className="rounded-lg border p-3">
     <h4 className="font-bold">Wash labor · {labor.start} through {labor.end}</h4>
     {labor.status ? <p>{labor.status}</p> : <dl className="grid gap-2 sm:grid-cols-3">
-      {[['Worked hours',labor.hours],['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
+      {[['Total labor hours',labor.hours],['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
         .map(([label,value]) => <div key={label}><dt>{label}</dt>
           <dd className="text-xl font-semibold">{value == null ? '—' : value.toFixed(2)}</dd></div>)}
+      {Object.hasOwn(labor, 'budget') && <div><dt>% budgeted labor hours used</dt>
+        <dd className="text-xl font-semibold">{used == null ? 'N/A' : (used * 100).toFixed(1) + '%'}</dd>
+        {used != null && <dd>of {labor.budget.toFixed(2)} budgeted hours</dd>}</div>}
     </dl>}
   </section>
 }
@@ -206,9 +217,25 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
   </div>
 }
 
+function Comparison({ locations, ranges, friday, labor }) {
+  const [first, setFirst] = useState(null)
+  const [second, setSecond] = useState(null)
+  return <>
+    <p>All reporting locations available to you. Only the selected market is saved and shared.</p>
+    <CaptureMarketPeriod locations={locations} range={ranges[0]} friday={friday} capture={setFirst} />
+    {ranges[1].end >= ranges[1].start && <CaptureMarketPeriod locations={locations} range={ranges[1]} friday={friday} capture={setSecond} />}
+    {(!first || !labor) && <p role="status">Loading locations…</p>}
+    {first && labor && <MarketPerformance period={withLabor(first, labor, true)} />}
+    {second && <MarketPerformance period={{ ...second, rows: second.rows.map(row => row.total ? { ...row, label: 'All locations' } : row) }} />}
+  </>
+}
+
 export default function MeetingSnapshot({ kind, date, locations, onCapture, between }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
   const [labor, setLabor] = useState(null)
+  const { locations: directory } = useAuth()
+  const [all, setAll] = useState(false)
+  const reporting = useMemo(() => (directory || []).filter(site => !site.exclude_from_reporting), [directory])
   const first = ranges[0]
   const market = kind !== 'one_on_one'
   const friday = kind === 'friday'
@@ -262,18 +289,18 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
   const snapshot = useMemo(() => ({
     layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v1',
     ...(!market && labor ? { labor } : {}),
-    periods: [firstPeriod, secondPeriod].filter(Boolean), ...compliance,
+    periods: [market ? withLabor(firstPeriod, labor) : firstPeriod, secondPeriod].filter(Boolean), ...compliance,
   }), [market, friday, firstPeriod, secondPeriod, compliance, labor])
   useEffect(() => {
-    if (!market && !labor) onCapture(null)
+    if (!labor) onCapture(null)
     else if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
   }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture, market, labor])
   const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
   return <div className="space-y-2">
-    {!market && date && <CaptureLabor date={date} locations={locations} save={setLabor} />}
+    {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
     <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
     <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
-    {(!firstPeriod || !secondPeriod || !compliance || (!market && !labor)) && <p role="status">Loading performance and checklist coverage…</p>}
+    {(!firstPeriod || !secondPeriod || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
     {market ? <>
       <h3 className="font-bold">Checklist Compliance</h3>
       <SnapshotView snapshot={snapshot} interactive part="compliance" />
@@ -281,7 +308,14 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
         onClick={() => setRetry(value => value + 1)}>Retry checklist compliance</button>}
       {between}
       <h3 className="font-bold">{friday ? 'WTD and MTD Performance' : 'Last Week and MTD KPIs'}</h3>
-      <SnapshotView snapshot={snapshot} interactive part="performance" />
+      <label className="flex items-center gap-2">KPI locations
+        <select className="rounded border p-2 dark:bg-tm-dark-card" value={all ? 'all' : 'market'} onChange={event => { setLabor(null); setAll(event.target.value === 'all') }}>
+          <option value="market">This market</option><option value="all">All locations</option>
+        </select>
+      </label>
+      {labor?.error && <p role="alert">Market labor unavailable. Refresh labor to retry.</p>}
+      {all ? <Comparison locations={reporting} labor={labor} ranges={ranges} friday={friday} /> :
+        <SnapshotView snapshot={snapshot} interactive part="performance" />}
     </> : <SnapshotView snapshot={snapshot} interactive />}
   </div>
 }

@@ -10,7 +10,7 @@ import './marketTables.css'
 
 const names = { retailMix: 'Retail P-Mix', p_mix: 'Membership Sold P-Mix', growth: 'Member Growth %' }
 const headings = { p_mix: 'Member Sold P-Mix', redeemMix: 'Member Redeem P-Mix', conversion: 'Conversion', netDaily: 'Net New / Day' }
-const columns = [
+const baseColumns = [
   { key: 'name', label: 'Site # - City', type: 'text', width: 164, value: row => row.name },
   ...marketColumns.map(([key, label, format]) => ({
     key, heading: headings[key], label: names[key] || label, format, type: format === 'percent' ? 'percent' : 'number',
@@ -18,6 +18,8 @@ const columns = [
     width: ['penetration', 'conversion'].includes(key) ? 98 : format === 'money' ? 88 : 76, value: row => row[key],
   })),
 ]
+const laborColumns = [...baseColumns, { key: 'laborUsed', label: '% budgeted labor hours used',
+  heading: 'Labor budget used', format: 'percent', type: 'percent', ratio: true, width: 118, value: row => row.laborUsed }]
 const bands = ['Red', 'Orange', 'Yellow', 'Light green', 'Green']
 const button = 'rounded-md border px-2 py-1.5 font-semibold disabled:opacity-40 dark:border-tm-dark-border'
 
@@ -28,7 +30,7 @@ function TargetKey() {
       <table className="text-right tabular-nums">
         <thead><tr><th className="text-left">KPI</th>{bands.map((band, i) =>
           <th key={band} className="whitespace-nowrap px-2 py-1" data-band={i}>{band}</th>)}</tr></thead>
-        <tbody>{columns.filter(c => marketTargets[c.key]).map(({ key, label, ratio }) => {
+        <tbody>{baseColumns.filter(c => marketTargets[c.key]).map(({ key, label, ratio }) => {
           const limits = marketTargets[key]
           const format = value => ratio ? Number((value * 100).toFixed(1)) + '%' : value
           return <tr key={key}><th className="pr-3 text-left">{label}</th><td className="px-2">&lt; {format(limits[0])}</td>
@@ -41,6 +43,7 @@ function TargetKey() {
 }
 
 export default function MarketKpis({ period, legacy, display }) {
+  const columns = period.laborWeek ? laborColumns : baseColumns
   const { user, profile } = useDisplayAuth()
   const layout = useReportTableLayout('meeting-kpis-' + period.label, user?.id ?? profile?.id, columns, { col: 'name', dir: 'asc' })
   const { config, update } = layout

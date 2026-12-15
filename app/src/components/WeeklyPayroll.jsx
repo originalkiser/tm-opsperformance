@@ -102,7 +102,7 @@ export function PayrollReport({ locations, gm }) {
       try {
         const { data, error } = await supabase.rpc('weekly_payroll_report', { p_end: end, p_oil: oil })
         if (error || !data || (gm && data.scope !== 'gm')) throw Error()
-        if (active) setResult(data)
+        if (active) setResult(gm ? { hours: data.hours } : data)
       } catch { if (active) setResult({ error: true }) }
     }
     load()
@@ -138,7 +138,10 @@ export function PayrollReport({ locations, gm }) {
       <button type="button" className={button} onClick={() => { setResult(null); setRetry(retry + 1) }}>Refresh</button>
     </div>
     {!saturday(end) ? <p>Choose a Saturday.</p> : !result ? <p>Loading payroll…</p> : result.error ?
-      <p role="alert">Payroll unavailable for this account or week.</p> : !result.rows.length ?
+      <p role="alert">Payroll unavailable for this account or week.</p> : gm || result.scope === 'gm' ?
+      <div className="rounded-lg border p-4"><h3 className="font-semibold">Total labor hours · My site</h3>
+        <p className="text-2xl font-bold">{Number.isFinite(result.hours) ? result.hours.toFixed(2) : 'No hours available for this week.'}</p>
+      </div> : !result.rows.length ?
       <p>No payroll records available for this week.</p> : <>
       <div className="flex flex-wrap items-center gap-3">
         {!gm && <>
