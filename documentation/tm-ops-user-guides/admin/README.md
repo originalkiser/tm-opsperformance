@@ -314,7 +314,7 @@ In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Co
 
 ## Import an ADP weekly schedule
 
-In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one department, one shift per employee per day and visible totals. A GM can work only at their assigned location. Manager View is read-only.
+In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
 
 Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 

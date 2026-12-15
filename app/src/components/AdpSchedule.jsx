@@ -91,6 +91,10 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
           <small>{day.slice(0, 3)}</small><strong className="block">{hours(report.minutes[i])}</strong>
         </div>)}
       </div>
+      {report.needsSiteConfirmation && <label className="block rounded border border-amber-500 p-3">
+        <input type="checkbox" checked={!!report.confirmed} onChange={e => setReport({ ...report, confirmed: e.target.checked })} />
+        {' '}ADP lists no department. I confirm this schedule belongs to {location.name} ({location.site_code}).
+      </label>}
       <p>Check each name and position. Proposed breaks and Monday admin time are estimates. Edit them in the draft.</p>
       {report.rows.map(({ name, employeeId, role, slots }, i) => <div key={i} className="grid gap-2 border-t py-2 sm:grid-cols-3">
         <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
@@ -109,7 +113,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
         {!!analysis.warnings.length && <details><summary>Review planner warnings</summary>
           <ul>{analysis.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}</>}
       <div className="flex flex-wrap gap-2">
-        <button className={primary} type="button" disabled={!!issue || !analysis} onClick={() => {
+        <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)} onClick={() => {
           if (shifts.length && !window.confirm('Replace the current draft shifts for this week?')) return
           apply(proposed); close()
         }}>Apply to draft</button>

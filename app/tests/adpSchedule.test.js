@@ -71,3 +71,14 @@ test('recommendations respect vacancies and the interim assignment', () => {
   assert.equal(a.combined,a.hourly)
   assert.ok(a.hourly<=190*60)
 })
+
+test('portrait surname before comma and no department require site confirmation', () => {
+  const data = cells()
+  data[9].str = 'Exampleton'
+  data[10].str = 'Jr., Alex'
+  data.splice(12, 1)
+  const result = parseSchedule(data,site,week)
+  assert.equal(result.needsSiteConfirmation,true)
+  assert.equal(result.rows[0].name,'Alex Exampleton Jr.')
+  assert.equal(parseSchedule(cells(),site,week).needsSiteConfirmation,false)
+})

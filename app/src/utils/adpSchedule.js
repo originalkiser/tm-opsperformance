@@ -38,7 +38,17 @@ export function parseSchedule(items, location, week) {
   const total = footer?.text.match(/^Total Hours:\s*(\d+\.\d\d)$/)
   if (!total || totals.some((c, d) => column(c.x) !== d || !/^\d+\.\d\d$/.test(c.text))) invalid(format)
   const rows = [], departments = new Set(), minutes = Array(7).fill(0)
-  for (const { text, x, y } of cells) {
+  for (let i = 0; i < cells.length; i++) {
+    let { text, x, y } = cells[i]
+    const next = cells[i + 1]
+    // A long surname can wrap before the comma in portrait exports.
+    if (x < headers[0].x - spacing / 2 && !text.includes(',') && next &&
+        next.x < headers[0].x - spacing / 2 && next.text.includes(',') &&
+        y > next.y && y - next.y < spacing * .15) {
+      text += ' ' + next.text
+      y = (y + next.y) / 2
+      i++
+    }
     if (y <= footer.y || y >= headers[0].y) invalid(format)
     if (x < headers[0].x - spacing / 2) {
       if (text.includes(',')) {
@@ -70,14 +80,14 @@ export function parseSchedule(items, location, week) {
   const names = [location.name, location.site_code].map(s => key(s).replace(/^\d{4}/, '')).filter(Boolean)
   const department = key([...departments][0])
   const code = key(location.site_code || location.name).match(/^\d{4}/)?.[0]
-  if (departments.size !== 1 || (/^\d{4}/.test(department) && department.slice(0, 4) !== code) ||
-      !names.includes(department.replace(/^\d{4}/, '')))
+  if (departments.size && (departments.size !== 1 || (/^\d{4}/.test(department) && department.slice(0, 4) !== code) ||
+      !names.includes(department.replace(/^\d{4}/, ''))))
     invalid('The ADP department must match the selected location. Check the site and export again.')
   const sum = minutes.reduce((a, b) => a + b, 0)
   if (!sum || (sum / 60).toFixed(2) !== total[1] ||
       totals.some((c, d) => (minutes[d] / 60).toFixed(2) !== c.text))
     invalid('Shift times do not reconcile with ADP daily and weekly totals.')
-  return { week, minutes, sum, rows: rows.filter(r => r.slots.length).map(r => ({
+  return { week, minutes, sum, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
     name: display(r.name), slots: r.slots,
   })) }
 }
