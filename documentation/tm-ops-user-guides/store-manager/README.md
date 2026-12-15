@@ -203,3 +203,7 @@ In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** wh
 When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
 
 For the weekly ADP termination check, choose **N/A** when there are no terminations to process.
+
+### Reporting data and refreshes
+
+Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.

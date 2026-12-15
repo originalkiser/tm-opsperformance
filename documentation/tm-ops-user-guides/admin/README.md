@@ -309,3 +309,7 @@ Enter a revision note, choose **Save unpublished draft**, then **Preview complet
 ## Compare Site Manager Scorecards
 
 In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Compare the ten ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
+
+### Reporting data and refreshes
+
+Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.
