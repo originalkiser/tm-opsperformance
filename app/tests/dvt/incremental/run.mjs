@@ -34,7 +34,9 @@ async function fixture(run) {
 await fixture(async db => {
   await db.exec(read('seed.sql'))
   await db.exec(install)
+  await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   await db.exec(read('verify.sql'))
+  await db.exec(read('completed.sql'))
   await db.exec(read('../../../supabase/maintenance/finish_dvt_period_conversion.sql'))
   await db.exec(read('post.sql'))
   await db.exec(read('batch.sql'))
@@ -43,6 +45,7 @@ await fixture(async db => {
 
 await fixture(async db => {
   await db.exec(install)
+  await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   // Adapt the two older suites' fixture setup to the combined schema.
   // Their RPC calls and assertions run unchanged.
   const feed = "insert into dvt_private.review_feeds select id,actor,clock_timestamp(),source_date,source_date,'{}'::jsonb from dvt_private.snapshots;"
