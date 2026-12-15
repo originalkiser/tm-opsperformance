@@ -45,3 +45,29 @@ export function withLabor(period, labor, all = false) {
       values: { ...row.values, laborUsed: budgetUsed(group.map(item => labor.data?.[item.siteId])) } }
   }) }
 }
+
+// Copy defaults once. Reopening a saved record never consults the current template.
+export function templateFields({ settings, revision }) {
+  const { sectionOrder: sections, topicOrder, prompts, intro } = settings
+  const coaching = { templateRevision: revision, sectionOrder: sectionOrder(sections) }
+  if (Array.isArray(topicOrder)) coaching.topicOrder = topicOrder.map(String)
+  if (prompts) coaching.templatePrompts = { ...prompts }
+  const body = {}
+  if (intro?.trim() && coaching.sectionOrder.includes('content')) {
+    body.briefing_content = replaceBriefingSection(body, 'content',
+      [{ id: crypto.randomUUID(), kind: 'text', text: intro }])
+  }
+  return { coaching, body }
+}
+
+export function applyPrompts(topics, prompts = {}) {
+  return topics.map(([title, fields]) => {
+    const key = 'extra_' + title.split('.')[0]
+    const result = fields.flatMap(([id, label, type]) => {
+      if (id === 'interviews' || typeof prompts[id] !== 'string') return [[id, label, type]]
+      return prompts[id].trim() ? [[id, prompts[id], type]] : []
+    })
+    if (typeof prompts[key] === 'string' && prompts[key].trim()) result.push([key, prompts[key]])
+    return [title, result]
+  })
+}

@@ -5,14 +5,14 @@ import { briefingBlocks, moveBriefingBlock, sectionBriefingBlocks } from './frid
 import { sectionNames, sectionOrder, siteNotes, writeNote } from './meetingAgendaTools.js'
 
 const control = 'min-h-11 rounded border px-3 text-sm disabled:opacity-40'
-export function AgendaSections({ order, change, busy, sections, locked, names = sectionNames }) {
+export function AgendaSections({ template, order, change, busy, sections, locked, names = sectionNames }) {
   const main = names === sectionNames
   const shown = sectionOrder(order, names)
   const missing = Object.keys(names).filter(key => !shown.includes(key))
   return <>
-    {!locked && <details className="rounded-lg border p-3">
+    {!locked && <details open={template} className="rounded-lg border p-3">
       <summary className="cursor-pointer font-bold">{main ? 'Arrange sections' : 'Arrange coaching topics'}</summary>
-      <p className="my-2 text-sm">Removed sections can be restored until you finalize. Assigned tasks and the required interview count stay on record.</p>
+      {!template && <p className="my-2 text-sm">Removed sections can be restored until you finalize. Assigned tasks and the required interview count stay on record.</p>}
       {shown.map((key, i) => <div key={key} className="flex flex-wrap items-center gap-2 border-t py-1">
         <span className="mr-auto font-medium">{names[key]}</span>
         {[-1, 1].map(step => <button type="button" className={control} key={step}

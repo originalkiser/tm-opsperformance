@@ -353,3 +353,11 @@ Choose **Save leadership assignments**. The changes apply from the selected Sund
 ### Reporting data and refreshes
 
 Opening Cancellations loads cancellation records for the selected dates without retrieving hourly Daily Log entries. Budget reports use the official DVT when enabled. Missing official figures stay unavailable. If the official source is disabled, the existing POS and Budget Tracker fallback rules apply. A failed official lookup still shows a report error.
+
+## Company GM 1:1 template
+
+In **AM Entry → Leadership Workspace → Weekly GM 1:1**, Super Admins can select **Edit master template** beside **New meeting**. Use the arrows, Remove and Restore to arrange sections and private coaching topics. Expand a topic to change the questions, clear a question to hide it with its supporting panel, or add one notes question per topic. The interview count remains required.
+
+Starter text goes in Text and images and is visible to the GM after sharing. Keep private instructions in coaching. Add site photos and screenshots inside each meeting. **Reset template to defaults** clears all template customizations in the editor, including starter text. **Cancel** discards unpublished edits.
+
+**Publish for all AMs** applies to new GM meetings across all markets. If another editor published first, reopen the editor to see their version. Existing drafts and completed meetings keep their original content. AMs can still adjust a single meeting without changing the template.

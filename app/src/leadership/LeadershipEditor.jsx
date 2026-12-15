@@ -1,5 +1,5 @@
 import { AgendaSections, FlaggedPhotos, SiteNotes } from './MeetingSections'
-import { sectionOrder, sharedDraft } from './meetingAgendaTools.js'
+import { applyPrompts, sectionOrder, sharedDraft } from './meetingAgendaTools.js'
 import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
@@ -39,7 +39,7 @@ function Person({ label, people, value, change, required = true }) {
 }
 
 function PrivateAgenda({ coaching, locked, set, support, interviews }) {
-  const topics = meetingAgenda(coaching, locked)
+  const topics = applyPrompts(meetingAgenda(coaching, locked), coaching.templatePrompts)
   const names = Object.fromEntries(topics.map(([title]) => title.split('. ')))
   return <section className={panel + ' space-y-4'} aria-labelledby="coaching-title">
     <div><h3 id="coaching-title" className="text-lg font-bold">Private discussion and coaching</h3>
