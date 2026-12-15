@@ -45,6 +45,7 @@ export function MarketPerformance({ period, legacy }) {
     .map(([, label]) => label)
   return <section className="min-w-0 space-y-1">
     <h4 className="font-bold">{period.label} <span className="text-xs font-normal">{period.start} – {period.end}</span></h4>
+    {period.laborWeek && <p className="text-sm">Labor budget used · ADP {period.laborWeek.start} – {period.laborWeek.end}. N/A means hours or an approved budget are unavailable for one or more sites.</p>}
     {period.dataThrough && <p className="text-sm">Data through {period.dataThrough} · Official DVT</p>}
     {period.warnings.map(warning => <p key={warning} role="status" className="text-xs text-amber-800 dark:text-amber-300">{warning}</p>)}
     {gaps.length > 0 && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">* Partial or unavailable data for {gaps.join(', ')}. Asterisks identify affected rows.</p>}

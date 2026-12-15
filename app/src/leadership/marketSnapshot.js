@@ -67,7 +67,7 @@ export function marketPerformanceRows(sites, range, authority) {
       }
     }
     return {
-      label, total, values,
+      label, total, values, ...(!total ? { siteId: group[0].location.id } : {}),
       partial: Object.keys(values).filter(key => official && Object.hasOwn(officialKeys, key)
         ? official[officialKeys[key]].status !== 'complete' : values[key] != null && (key === 'members'
         ? availableBalances.length < group.length || availableBalances.some(site => site.membersThrough < range.end)

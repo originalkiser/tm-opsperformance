@@ -1,8 +1,9 @@
 {
-  "version": "1.42",
-  "applicationRelease": "Standard planner leadership assignments",
+  "version": "1.43",
+  "applicationRelease": "Meeting sections and weekly labor",
   "applicationCommit": null,
   "whatsNew": [
+    "Arrange GM 1:1 topics, share selected checklist pictures and add text or images. Compare locations during market calls and share site notes. Meetings show weekly labor budget usage. GM payroll reports show one site total.",
     "The planner shows four regular leadership positions. Assigning a leader now clears conflicting trainee or interim designations automatically.",
     "Admins can assign a salaried GM, AGM and team leads. ADP schedule imports separate paid time off from working shifts.",
     "Detailed Daily Logs follow site permissions. Companywide performance totals remain available. The anonymous downtime connection has been retired.",

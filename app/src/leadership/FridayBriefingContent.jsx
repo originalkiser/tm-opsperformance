@@ -68,7 +68,7 @@ export function FridayBriefingView({ body, entryId, section = 'briefing' }) {
   </div>
 }
 
-export default function FridayBriefingEditor({ body, entryId, update, ensureDraft, onUploading, section = 'briefing', busy = false }) {
+export default function FridayBriefingEditor({ body, entryId, review, update, ensureDraft, onUploading, section = 'briefing', busy = false }) {
   const actionItems = section === 'new_actions'
   const [starter] = useState(() => actionItems ? { kind: 'text', id: crypto.randomUUID(), text: '' } : null)
   const saved = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
@@ -109,7 +109,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
     requestAnimationFrame(() => textarea.setSelectionRange(start + before.length, end + before.length))
   }
 
-  async function upload(files, afterId, caret) {
+  async function upload(files, afterId, caret, evidence, caption = '') {
     if (busy || uploader.current || !files.length) return
     if (files.some(file => !allowedBriefingImages.includes(file.type) || !file.size || file.size > maxBriefingImageBytes)) {
       setError('Choose PNG, JPEG or WebP images up to 8 MB each.')
@@ -136,7 +136,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
         const path = briefingImagePath(meetingId, id)
         await withViewWrite(() => supabase.storage.from(briefingBucket).upload(path, file, { upsert: false, contentType: file.type })
           .then(({ error }) => { if (error) throw new Error('The image could not be uploaded. Check your access and try again.') }))
-        save(pasteBriefingImages(current.current.filter(block => block !== starter), anchor, [{ id, kind: 'image', caption: '' }], caret))
+        save(pasteBriefingImages(current.current.filter(block => block !== starter), anchor, [{ id, kind: 'image', caption, evidence }], caret))
         caret = null
         anchor = id
       }
@@ -151,6 +151,7 @@ export default function FridayBriefingEditor({ body, entryId, update, ensureDraf
 
   return <details open className="space-y-3" data-update-block={uploading || undefined}>
     <summary className="cursor-pointer font-semibold">{actionItems ? 'Edit action items' : section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
+    {review?.((blob, id, label) => upload([blob], null, null, id, label), blocks)}
     <div className="space-y-3" onPaste={event => {
       const images = Array.from(event.clipboardData.files)
       if (!images.length) return

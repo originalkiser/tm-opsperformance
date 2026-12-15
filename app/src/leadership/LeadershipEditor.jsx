@@ -1,3 +1,5 @@
+import { AgendaSections, FlaggedPhotos, SiteNotes } from './MeetingSections'
+import { sectionOrder, sharedDraft } from './meetingAgendaTools.js'
 import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
@@ -36,7 +38,9 @@ function Person({ label, people, value, change, required = true }) {
   </Input>
 }
 
-function PrivateAgenda({ coaching, locked, set, support }) {
+function PrivateAgenda({ coaching, locked, set, support, interviews }) {
+  const topics = meetingAgenda(coaching, locked)
+  const names = Object.fromEntries(topics.map(([title]) => title.split('. ')))
   return <section className={panel + ' space-y-4'} aria-labelledby="coaching-title">
     <div><h3 id="coaching-title" className="text-lg font-bold">Private discussion and coaching</h3>
       <p className="text-sm">Only the record creator and assigned reviewer can open these responses.</p></div>
@@ -46,8 +50,11 @@ function PrivateAgenda({ coaching, locked, set, support }) {
         <input type="checkbox" className="mt-1" checked={coaching[key] === true} onChange={event => set(key, event.target.checked)} />{label}
       </label>)}
     </fieldset>
-    {meetingAgenda(coaching, locked).map(([title, fields]) => <fieldset key={title} className="grid gap-3">
-      <legend className="mb-2 font-bold">{title}</legend>
+    <AgendaSections names={names} order={coaching.topicOrder} locked={locked}
+      change={order => set('topicOrder', order)}
+      sections={{ interviews, ...Object.fromEntries(topics.map(([title, fields]) => [title.split('.')[0],
+        <fieldset key={title} className="grid gap-3">
+      <legend className="mb-2 font-bold">{title.replace(/^\d+\. /, '')}</legend>
       {fields.map(([key, label, type]) => <div key={key} className="min-w-0">
         {type === 'yesno'
           ? <Input label={label} value={coaching[key]} change={value => set(key, value)}>
@@ -65,7 +72,7 @@ function PrivateAgenda({ coaching, locked, set, support }) {
         {['Open Claim', 'What Went Wrong', 'Corrective Action Taken'].map(label =>
           <Input key={label} label={label} value={coaching[`claim_${index}_${label}`]} change={value => set(`claim_${index}_${label}`, value)} />)}
       </fieldset>)}
-    </fieldset>)}
+    </fieldset>])) }} />
     <fieldset><legend className="mb-2 font-bold">Immediate Post-Call Follow-Up</legend>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={coaching.recap_sent === true} onChange={event => set('recap_sent', event.target.checked)} />
@@ -116,11 +123,11 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     : draft.kind === 'friday' && forecast ? { ...snapshot, weekendForecast: forecast } : snapshot
   const carry = openActionsForMeeting(data.actions, draft).filter(action => action.entry_id !== draft.id)
   const lookup = (id, fallback) => people.find(person => person.id === id)?.name || fallback
-  const recap = gmMeeting ? recapEmail(draft, {
+  const recap = gmMeeting ? recapEmail(sharedDraft(draft), {
     gm: lookup(draft.gm_id, 'GM'), site: scoped[0]?.name || 'Location', reviewer: lookup(draft.reviewer_id, viewer.name || 'Leadership'),
   }, [...draft.actions.filter(action => action.action?.trim() && action.target?.trim() && action.owner_id && action.due_date), ...carry].map(action => ({ ...action, owner: lookup(action.owner_id, 'Assigned owner') }))) : ''
   const updateAction = (index, field, value) => set('actions', draft.actions.map((action, i) => i === index ? { ...action, [field]: value } : action))
-  const canFinish = !!snapshot?.periods?.length && !!scoped.length && !forecastLoading
+  const canFinish = capture?.key === scopeKey && !!snapshot?.periods?.length && !!scoped.length && !forecastLoading
   const ready = !!scoped.length && !!draft.meeting_date && !!draft.reviewer_id &&
     (gmMeeting ? !!draft.gm_id && !!draft.scheduled_time :
       new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
@@ -131,9 +138,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const support = !locked && scoped.length === 1 && draft.meeting_date
     ? { sites: scoped, date: draft.meeting_date, viewer } : null
 
-  const briefingContent = (section = 'briefing') => locked
+  const briefingContent = (section = 'briefing', review) => locked
     ? <FridayBriefingView body={draft.body} entryId={draft.id} section={section} />
-    : <FridayBriefingEditor body={draft.body} entryId={savedDraft.id} section={section} busy={uploadingBriefing}
+    : <FridayBriefingEditor review={review} body={draft.body} entryId={savedDraft.id} section={section} busy={uploadingBriefing}
         update={blocks => setDraft(previous => ({ ...previous, body: {
           ...previous.body, [briefingField]: replaceBriefingSection(previous.body, section, [
             ...sectionBriefingBlocks(previous.body, section).filter(block => block.photoFlag), ...blocks,
@@ -202,6 +209,82 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     }
   }
 
+  const performance = (locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
+      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : splitMarket ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
+      {locked ? splitMarket ? <>
+        <h3 className="font-bold">Checklist Compliance</h3>
+        <SnapshotView snapshot={draft.snapshot} part="compliance" />
+        {photoReview}
+        <h3 className="font-bold">{monday ? 'Last Week and MTD KPIs' : 'WTD and MTD Performance'}</h3>
+        <SnapshotView snapshot={draft.snapshot} part="performance" />
+      </> : <SnapshotView snapshot={draft.snapshot} /> :
+        <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
+          setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
+    </section>
+  const assignments = <>
+    <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
+      <section className={panel + ' space-y-3'}>
+        <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
+        {gmMeeting && <p className="text-sm">{actionGuidance}</p>}
+        {draft.actions.map((action, index) => <fieldset className="grid gap-2 rounded-md border p-3 sm:grid-cols-2" key={action.id || index}>
+          <legend className="px-1 text-sm font-semibold">Action {index + 1}</legend>
+          <Input label="Action Item / Direct Behavior Expected" required value={action.action} change={value => updateAction(index, 'action', value)} />
+          <Input label="Target / Metric" required value={action.target} change={value => updateAction(index, 'target', value)} />
+          <Person label="Responsible party" people={people} value={action.owner_id} change={value => updateAction(index, 'owner_id', value)} />
+          <Input label="Due date" required type="date" value={action.due_date} change={value => updateAction(index, 'due_date', value)} />
+          {locked ? <p className="text-sm">{action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}</p> :
+            <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
+        </fieldset>)}
+        {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
+      </section>
+    </fieldset>
+    {!!carry.length && (!gmMeeting || !support) && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
+      <ActionsList actions={carry} people={data.people} today={today} />
+    </section>}
+  </>
+  const media = (key, title, review) => (!locked || sectionBriefingBlocks(draft.body, key).length > 0) &&
+    <section className={panel + ' space-y-3'}>
+      <h3 className="font-bold">{title}</h3>
+      {!locked && !review && <p className="text-sm">Shared with the GM when finalized.</p>}
+      {briefingContent(key, review)}
+    </section>
+  const interviews = gmMeeting && <Input type="number" label="Interviews scheduled this week (required)" value={draft.coaching.interviews}
+        change={value => set('coaching', { ...draft.coaching, interviews: value })} />
+  const agenda = gmMeeting && <AgendaSections locked={locked} busy={busy || uploadingBriefing}
+    order={draft.coaching.sectionOrder} change={sectionOrder => set('coaching', { ...draft.coaching, sectionOrder })}
+    sections={{
+      previous: support && <section className={panel}>
+      <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
+        carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
+    </section>,
+      performance,
+      photos: (support || locked) && media('photos', 'Flagged checklist photos', (include, blocks) =>
+        <FlaggedPhotos key={scopeKey} site={draft.location_id} viewer={viewer.id} busy={busy || uploadingBriefing}
+          include={include} blocks={blocks} start={meetingRanges(draft.kind, draft.meeting_date, scoped)[0].start}
+          end={draft.meeting_date} />),
+      coaching: <fieldset disabled={locked || busy} className="min-w-0">
+        <PrivateAgenda interviews={interviews} coaching={draft.coaching} locked={locked} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />
+      </fieldset>,
+      interviews,
+      recap: <fieldset disabled={locked || busy} className="min-w-0">{briefing}</fieldset>,
+      content: media('content', 'Text and images'),
+      new_actions: (!locked || newActionItems(draft.body).length > 0) &&
+      <section className={panel + ' min-w-0 space-y-3'}>
+        <h3 className="font-bold">New Action Items</h3>
+        {!locked && <p className="text-sm">Shared with the selected GM when finalized. Type notes or paste screenshots here. Use Add action below for assignments with due dates.</p>}
+        {briefingContent('new_actions')}
+      </section>,
+      actions: assignments,
+      hasTasks: draft.actions.length > 0,
+      email: <section className={panel + ' space-y-2'}>
+      <h3 className="font-bold">Post-meeting recap email</h3>
+      <label className="block text-sm">Copyable email<textarea className={field} readOnly rows={8} value={recap} /></label>
+      <button type="button" className={button} onClick={copy}>Copy recap email</button>
+      {locked && !draft.coaching.recap_sent && <button type="button" className={button} disabled={busy} onClick={() => recordRecap(draft.id)}>Record recap email sent</button>}
+      <p role="status" className="text-sm">{copyStatus}</p>
+    </section>,
+    }} />
+
   return <>{photoSubmission && <ChecklistForm key={photoSubmission.record.id} initial={photoSubmission.record} user={viewer} previewReadOnly
     locationLabel={photoSubmission.name} onClose={() => setPhotoSubmission(null)} />}
     <form className="space-y-4"
@@ -216,7 +299,15 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     const status = event.nativeEvent.submitter?.value
     if (uploadingBriefing || !['draft', 'published', 'complete'].includes(status)) return
     if (status !== 'draft' && !canFinish) return
-    if (ready) autosave.persist(draft, publishSnapshot || {}, status)
+    if (!ready) return
+    if (gmMeeting && status === 'complete') {
+      const order = sectionOrder(draft.coaching.sectionOrder).filter(key => ['performance', 'photos', 'recap', 'content', 'new_actions'].includes(key))
+      const shared = order.includes('performance') ? publishSnapshot : {
+        layout: publishSnapshot.layout,
+        periods: publishSnapshot.periods.map(({ start, end, label }) => ({ start, end, label, rows: [], warnings: [] })),
+      }
+      autosave.persist(sharedDraft(draft), { ...shared, sectionOrder: order }, status)
+    } else autosave.persist(draft, publishSnapshot || {}, status)
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
@@ -236,10 +327,11 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     </p>}
     <fieldset disabled={locked || busy} className={panel + ' grid min-w-0 gap-3 sm:grid-cols-2'}>
       <legend className="px-2 font-bold">Meeting details</legend>
-      <Input label={gmMeeting ? 'Site / Location' : 'Market'} required disabled={scopeLocked}
+      <Input label={gmMeeting ? 'Site / Location' : 'Market'} required disabled={scopeLocked || uploadingBriefing}
         value={gmMeeting ? draft.location_id : draft.market} change={value => {
           if (gmMeeting) setDraft(previous => ({ ...previous, location_id: value, gm_id: '' }))
-          else set('market', value)
+          else setDraft(previous => ({ ...previous, market: value,
+            body: { ...previous.body, [briefingField]: replaceBriefingSection(previous.body, 'site_notes', []) } }))
         }}>
         <option value="">Select {gmMeeting ? 'location' : 'market'}</option>
         {gmMeeting ? sites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)
@@ -272,22 +364,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       <OnlineCancellationReport label="Online cancellation requests" accountId={viewer.id} meetingScope
         locations={scoped} range={meetingRanges('friday', draft.meeting_date, scoped)[cancellationPeriod === 'MTD' ? 1 : 0]} />
     </section>}
-    {gmMeeting && support && <section className={panel}>
-      <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
-        carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
-    </section>}
-    {(locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
-      <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : splitMarket ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
-      {locked ? splitMarket ? <>
-        <h3 className="font-bold">Checklist Compliance</h3>
-        <SnapshotView snapshot={draft.snapshot} part="compliance" />
-        {photoReview}
-        <h3 className="font-bold">{monday ? 'Last Week and MTD KPIs' : 'WTD and MTD Performance'}</h3>
-        <SnapshotView snapshot={draft.snapshot} part="performance" />
-      </> : <SnapshotView snapshot={draft.snapshot} /> :
-        <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
-          setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
-    </section>}
+    {gmMeeting ? agenda : performance}
     {showFridaySections && <section className={panel + ' space-y-3'}>
       <h3 className="font-bold">Weekend Forecast</h3>
       <WeekendForecast forecast={locked ? snapshot?.weekendForecast : forecast}
@@ -295,52 +372,23 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       {!locked && <p className="text-sm">Add Friday–Sunday planning notes or attach a forecast screenshot.</p>}
       {briefingContent('forecast')}
     </section>}
+    {!gmMeeting && <>
     <MeetingExtras compact={showMonday} hasActions={draft.actions.length > 0 || carry.length > 0} locked={locked}>
     <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
         <OnlineCancellationReport label="Last Week online cancellation requests" accountId={viewer.id}
           locations={scoped} range={meetingRanges('monday', draft.meeting_date, scoped)[0]} compact />}
-      {gmMeeting && <PrivateAgenda coaching={draft.coaching} locked={locked} support={support} set={(key, value) => set('coaching', { ...draft.coaching, [key]: value })} />}
-      {gmMeeting && briefing}
     </fieldset>
-    {gmMeeting && (!locked || newActionItems(draft.body).length > 0) &&
-      <section className={panel + ' min-w-0 space-y-3'}>
-        <h3 className="font-bold">New Action Items</h3>
-        {!locked && <p className="text-sm">Shared with the selected GM when finalized. Type notes or paste screenshots here. Use Add action below for assignments with due dates.</p>}
-        {briefingContent('new_actions')}
-      </section>}
-    <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
-      <section className={panel + ' space-y-3'}>
-        <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
-        {gmMeeting && <p className="text-sm">{actionGuidance}</p>}
-        {draft.actions.map((action, index) => <fieldset className="grid gap-2 rounded-md border p-3 sm:grid-cols-2" key={action.id || index}>
-          <legend className="px-1 text-sm font-semibold">Action {index + 1}</legend>
-          <Input label="Action Item / Direct Behavior Expected" required value={action.action} change={value => updateAction(index, 'action', value)} />
-          <Input label="Target / Metric" required value={action.target} change={value => updateAction(index, 'target', value)} />
-          <Person label="Responsible party" people={people} value={action.owner_id} change={value => updateAction(index, 'owner_id', value)} />
-          <Input label="Due date" required type="date" value={action.due_date} change={value => updateAction(index, 'due_date', value)} />
-          {locked ? <p className="text-sm">{action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}</p> :
-            <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
-        </fieldset>)}
-        {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
-      </section>
-    </fieldset>
-    {!!carry.length && (!gmMeeting || !support) && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
-      <ActionsList actions={carry} people={data.people} today={today} />
-    </section>}
-    {gmMeeting && <section className={panel + ' space-y-2'}>
-      <h3 className="font-bold">Post-meeting recap email</h3>
-      <label className="block text-sm">Copyable email<textarea className={field} readOnly rows={8} value={recap} /></label>
-      <button type="button" className={button} onClick={copy}>Copy recap email</button>
-      {locked && !draft.coaching.recap_sent && <button type="button" className={button} disabled={busy} onClick={() => recordRecap(draft.id)}>Record recap email sent</button>}
-      <p role="status" className="text-sm">{copyStatus}</p>
-    </section>}
+      {assignments}
     </MeetingExtras>
     {showMonday && <section className={panel + ' space-y-3'}>
       <h3 className="font-bold">5-Day Forecast</h3>
       <WeekendForecast monday forecast={locked ? snapshot?.weekForecast : forecast}
         loading={forecastLoading} historical={locked} />
     </section>}
+      {(locked || !!scoped.length) && <SiteNotes body={draft.body} sites={scoped} busy={busy || uploadingBriefing}
+        change={locked ? null : body => set('body', body)} />}
+    </>}
     {!locked && <div className="flex flex-wrap gap-2">
       <button className={button} type="submit" value="draft" formNoValidate disabled={busy || uploadingBriefing || !ready || autosave.status === 'saving'}>Save draft</button>
       <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={busy || uploadingBriefing || !canFinish || !ready || autosave.status === 'saving'}>

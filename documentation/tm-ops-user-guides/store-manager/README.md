@@ -208,9 +208,15 @@ For the weekly ADP termination check, choose **N/A** when there are no terminati
 
 ## Weekly Payroll
 
-Open Reports → Weekly Payroll, choose the Saturday ending date and search by employee or check one or more descriptions. Clear all descriptions to see every category. Refresh after Monday's import. You can review your own wash's employee hours and hourly rates. Payroll amounts and oil change records are excluded.
+Open Reports → Weekly Payroll and choose the Saturday ending date. Refresh after Monday’s import. You see a single total of worked hours for your assigned wash. Employee details, pay rates, wages and oil change records are excluded.
 
-The GM 1:1 shows worked hours, overtime hours and cars per labor hour for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and the percentage of budgeted labor hours used for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+
+## Meeting sections and labor
+
+The percentage of budgeted labor hours used equals worked wash hours divided by the combined weekly hours budget, including the GM. TM Ops uses the budget for the month containing Sunday. Percentage-based sites use their approved weekly hours cap. The first KPI table in Monday and Friday meetings shows the preceding complete ADP week, with its own dates. Market subtotals divide combined hours by combined budgets. Missing hours or a missing or zero budget show as N/A.
+
+Your finalized GM 1:1 may include selected checklist photos, captions, text and images in the facilitator’s chosen order. Private discussion notes stay private. Open the shared Monday or Friday meeting and scroll to **Site notes** to read updates for each site in your market.
 
 ## Import an ADP weekly schedule
 
