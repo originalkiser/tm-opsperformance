@@ -120,3 +120,29 @@ test('regular leaders replace only conflicting saved exceptions', () => {
   assert.deepEqual(remainingExceptions(old, {}, ['1','3']), { interim: '', trainees: ['2'] })
   assert.deepEqual(remainingExceptions({}, {}), { interim: '', trainees: [] })
 })
+
+test('split name tokens, blank employee and sick leave reconcile without adding coverage', () => {
+  const data = cells()
+  data[12].str = 'Sick'
+  data.splice(9,2,cell('Unused,',15,540),cell('Person',45,540),
+    cell('Demo,',20,525),cell('Alex',50,525),cell('J',70,525))
+  const report = parseSchedule(data,site,week)
+  assert.deepEqual(report.rows.map(r=>r.name), ['Alex J Demo','First Example'])
+  assert.equal(report.needsSiteConfirmation,true)
+  assert.equal(report.sickMinutes,480)
+  assert.equal(report.sum - report.ptoMinutes,360)
+  const shifts = buildShifts(report.rows.map((r,i) => ({...r,employeeId:roster[i].id,role:i?'CWA':''})),roster,{})
+  assert.deepEqual(shifts.map(s=>s.day),[0])
+  data[15].transform[4] = 150
+  assert.throws(() => parseSchedule(data,site,week))
+})
+
+test('only sick time cannot replace a draft and a missing first name stays invalid', () => {
+  const data = cells()
+  data[12].str = 'Sick'
+  data.splice(15,0,cell('Sick',150,491))
+  assert.throws(() => parseSchedule(data,site,week),/only contains leave/)
+  const missing = cells()
+  missing[13].str = 'Example,'
+  assert.throws(() => parseSchedule(missing,site,week))
+})

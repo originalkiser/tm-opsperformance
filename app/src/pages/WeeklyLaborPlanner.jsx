@@ -225,9 +225,9 @@ function PlannerWeek({ account, location, week, preview, admin, dirty, pending }
           <div><dt>Combined, including GM</dt><dd className="text-xl font-bold">{hoursText(analysis.combined)}</dd><dd>{elapsed(analysis.combined, budget.combined)}</dd></div>
         </dl>
         {!!pto.length && <div className="text-sm">
-          <strong>ADP paid time off · {hoursText(pto.reduce((total, s) => total + s.minutes, 0))}</strong>
+          <strong>ADP leave · {hoursText(pto.reduce((total, s) => total + s.minutes, 0))}</strong>
           <p>Separate from shift totals and coverage. Review any same-day shifts.</p>
-          {pto.map((s, i) => <p key={i}>{days[s.day]} · {source.roster.find(e => e.id === s.employeeId)?.name || 'Unavailable'} · {hoursText(s.minutes)}
+          {pto.map((s, i) => <p key={i}>{days[s.day]} · {source.roster.find(e => e.id === s.employeeId)?.name || 'Unavailable'} · {hoursText(s.minutes)} · {s.sick ? 'Sick' : 'PTO'}
             {shifts.some(shift => shift.day === s.day && shift.employeeId === s.employeeId) && ' · Check scheduled shift'}</p>)}
         </div>}
         {budget.method === 'percentage' && <p className="text-sm">Full-service labor target: {budget.percentage * 100}%</p>}

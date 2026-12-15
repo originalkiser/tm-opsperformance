@@ -328,7 +328,7 @@ In **Site Entry → Weekly Labor Planner**, select the location and the Sunday s
 
 Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Only admins can change saved leadership assignments.
 
-ADP daily and weekly totals include **Paid Time Off**. The import separates PTO from working shifts before estimating breaks. Review the PTO list in the draft. It does not supply coverage or count toward shift totals. Check any same-day schedule conflicts before saving.
+ADP daily and weekly totals include **Paid Time Off** and **Sick**. The preview shows each leave total separately. Match employees with leave only to the roster. They need no shift position. Review **ADP leave** in the draft. Leave adds no shift hours, breaks or floor coverage. Check any same-day schedule conflicts before saving.
 
 Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
