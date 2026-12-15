@@ -1,8 +1,9 @@
 {
-  "version": "1.44",
-  "applicationRelease": "Company GM 1:1 template",
+  "version": "1.45",
+  "applicationRelease": "Monday and Friday master templates",
   "applicationCommit": null,
   "whatsNew": [
+    "Super Admins can set separate layouts and starter text for Monday Market Recap and Friday Weekend Push. AMs can adjust a new draft without changing the company templates.",
     "Super Admins can publish a default GM 1:1 layout, coaching questions and starter text for every AM. Existing drafts and finalized meetings stay unchanged.",
     "Arrange GM 1:1 topics, share selected checklist pictures and add text or images. Compare locations during market calls and share site notes. Meetings show weekly labor budget usage. GM payroll reports show one site total.",
     "ADP schedule imports now read names split into separate words and distinguish sick time from working shifts and PTO.",

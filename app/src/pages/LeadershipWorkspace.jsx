@@ -1,5 +1,5 @@
 import MasterTemplate from '../leadership/MasterTemplate'
-import { templateFields } from '../leadership/meetingAgendaTools.js'
+import { marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
 import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
 import { sectionBriefingBlocks } from '../leadership/fridayBriefing.js'
 import { meetingResume, reopenMeeting } from '../leadership/meetingUpdate.js'
@@ -89,6 +89,28 @@ function Accountability({ reload, data, week, today, complete, busy }) {
   </div>
 }
 
+function SharedMarket({ kind, entry }) {
+  const { body, id, snapshot } = entry
+  const monday = kind === 'monday'
+  const names = marketSections[kind]
+  const content = section => <FridayBriefingView body={body} entryId={id} section={section} />
+  return <AgendaSections locked names={names} order={snapshot.marketOrder} sections={{
+    briefing: <><h3 className="font-bold">{names.briefing}</h3>
+      {monday && <p className="whitespace-pre-wrap break-words">{body.leadership}</p>}{content('briefing')}</>,
+    reviews: <><h3 className="font-bold">{names.reviews}</h3>
+      {fridayReviewSections.map(([key, label]) => <section key={key}>
+        <h4 className="font-semibold">{label}</h4>{content(key)}
+      </section>)}</>,
+    compliance: <><h3 className="font-bold">{names.compliance}</h3><SnapshotView snapshot={snapshot} part="compliance" /></>,
+    photos: <><h3 className="font-bold">{names.photos}</h3>{content('photo_review')}</>,
+    performance: <><h3 className="font-bold">{names.performance}</h3><SnapshotView snapshot={snapshot} part="performance" /></>,
+    forecast: <><h3 className="font-bold">{names.forecast}</h3>
+      <WeekendForecast monday={monday} forecast={monday ? snapshot.weekForecast : snapshot.weekendForecast} historical />
+      {!monday && content('forecast')}</>,
+    notes: <SiteNotes body={body} />,
+  }} />
+}
+
 function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
   const receipt = item => {
     if (preview) return null
@@ -112,6 +134,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
       {!data.mondays?.length && <p className="text-sm">No completed market recap for this week.</p>}
       {data.mondays?.map(meeting => <details {...disclosure(meeting)} key={meeting.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{meeting.market} · {meeting.meeting_date} · View only</summary>
+        {meeting.snapshot?.marketOrder ? <SharedMarket kind="monday" entry={meeting} /> : <>
         {sharedFields.monday.filter(([key]) => meeting.body?.[key]).map(([key, label]) => <div key={key}>
           <h3 className="font-semibold">{key === 'leadership' && meeting.snapshot?.mondayRecap ? 'Updates' : label}</h3>
           <p className="whitespace-pre-wrap break-words text-sm">{meeting.body[key]}</p>
@@ -128,6 +151,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
           <WeekendForecast monday forecast={meeting.snapshot.weekForecast} historical />
         </> : <SnapshotView snapshot={meeting.snapshot || {}} />}
         <SiteNotes body={meeting.body} />
+        </>}
         {receipt(meeting)}
       </details>)}
     </section>}
@@ -157,6 +181,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
         !data.briefings.length && <p className="text-sm">No briefing for this week.</p>}
       {data.briefings.map(briefing => <details {...disclosure(briefing)} key={briefing.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{briefing.market} · {briefing.meeting_date}</summary>
+        {briefing.snapshot?.marketOrder ? <SharedMarket kind="friday" entry={briefing} /> : <>
         <FridayBriefingView body={briefing.body} entryId={briefing.id} />
         {briefing.snapshot?.layout === 'friday-v3' ? <>
           <h4 className="font-semibold">Customer Reviews</h4>
@@ -175,6 +200,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
           <FridayBriefingView body={briefing.body} entryId={briefing.id} section="forecast" />
         </> : <SnapshotView snapshot={briefing.snapshot || {}} />}
         <SiteNotes body={briefing.body} />
+        </>}
         {receipt(briefing)}
       </details>)}
     </section>
@@ -280,7 +306,8 @@ function Workspace({ target, initialDate }) {
   function newEntry() {
     const start = fields => show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
       reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, ...fields, actions: [] })
-    if (tab !== 'one_on_one') return start({ coaching: {}, body: {} })
+    if (tab !== 'one_on_one') return run(async () =>
+      start(marketFields(tab, await rpc('market_meeting_template', { p_kind: tab }))))
     run(async () => start(templateFields(await rpc('gm_meeting_template', {}))))
   }
 
@@ -354,7 +381,7 @@ function Workspace({ target, initialDate }) {
         ) : <section className={panel + ' space-y-3'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">{meetingTypes[tab]}</h2>
-            {tab === 'one_on_one' && <MasterTemplate rpc={rpc} busy={busy} />}
+            <MasterTemplate key={tab} kind={tab} rpc={rpc} busy={busy} />
             <button className={primary} disabled={busy || (tab !== 'one_on_one' && !data.markets.length)} onClick={newEntry}>New {tab === 'friday' ? 'briefing' : 'meeting'}</button>
           </div>
           {!listing.length && <p className="text-sm">No records for this week.</p>}

@@ -230,7 +230,7 @@ function Comparison({ locations, ranges, friday, labor }) {
   </>
 }
 
-export default function MeetingSnapshot({ kind, date, locations, onCapture, between }) {
+export default function MeetingSnapshot({ kind, date, locations, onCapture, between, renderMarket }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
   const [labor, setLabor] = useState(null)
   const { locations: directory } = useAuth()
@@ -295,18 +295,13 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
     if (!labor) onCapture(null)
     else if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
   }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture, market, labor])
-  const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
-  return <div className="space-y-2">
-    {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
-    <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
-    <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
-    {(!firstPeriod || !secondPeriod || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
-    {market ? <>
+  const compliancePanel = market && <>
       <h3 className="font-bold">Checklist Compliance</h3>
       <SnapshotView snapshot={snapshot} interactive part="compliance" />
       {compliance?.complianceError && <button type="button" className="rounded border px-3 py-2 text-sm"
         onClick={() => setRetry(value => value + 1)}>Retry checklist compliance</button>}
-      {between}
+  </>
+  const kpiPanel = market && <>
       <h3 className="font-bold">{friday ? 'WTD and MTD Performance' : 'Last Week and MTD KPIs'}</h3>
       <label className="flex items-center gap-2">KPI locations
         <select className="rounded border p-2 dark:bg-tm-dark-card" value={all ? 'all' : 'market'} onChange={event => { setLabor(null); setAll(event.target.value === 'all') }}>
@@ -316,6 +311,13 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
       {labor?.error && <p role="alert">Market labor unavailable. Refresh labor to retry.</p>}
       {all ? <Comparison locations={reporting} labor={labor} ranges={ranges} friday={friday} /> :
         <SnapshotView snapshot={snapshot} interactive part="performance" />}
-    </> : <SnapshotView snapshot={snapshot} interactive />}
+  </>
+  const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
+  return <div className="space-y-2">
+    {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
+    <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
+    <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
+    {(!firstPeriod || !secondPeriod || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
+    {market ? (renderMarket ? renderMarket(compliancePanel, kpiPanel) : <>{compliancePanel}{between}{kpiPanel}</>) : <SnapshotView snapshot={snapshot} interactive />}
   </div>
 }
