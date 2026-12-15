@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePayroll, payrollWeek, fileWeek, productivity } from '../src/utils/weeklyPayroll.js'
+import { gmLaborRows, parsePayroll, payrollWeek, fileWeek, productivity } from '../src/utils/weeklyPayroll.js'
 
 const header = 'Last Name,First Name,Worked Department,Pay Code,Description,Hours,Pay Rate,Dollars'
 const line = '"Example, Jr.",Sam,1521-2,REGULAR,Regular,30,12,360'
@@ -25,4 +25,18 @@ test('requires all seven completed wash dates and positive worked hours', () => 
   assert.equal(productivity(metric,0),null)
   assert.equal(productivity({ ...metric, coveredDays:6 },10),null)
   assert.equal(productivity({ ...metric, status:'partial' },10),null)
+})
+
+test('GM site totals use separate denominators, preserve overages and omit payroll details', () => {
+  const rows = gmLaborRows({ hourlyHours: 168, hours: 205, hourlyBudget: 160, combinedBudget: 205,
+    employee: 'Private', dollars: 500, rate: 10 })
+  assert.deepEqual(rows, [
+    { label: 'Without salary', actual: 168, budget: 160, used: 105 },
+    { label: 'With salary', actual: 205, budget: 205, used: 100 },
+  ])
+})
+
+test('missing hours and zero budgets differ from zero hours worked', () => {
+  assert.deepEqual(gmLaborRows({hours:0, hourlyHours:0, hourlyBudget:0, combinedBudget:250}).map(r=>r.used), [null,0])
+  assert.deepEqual(gmLaborRows({hours:null, hourlyBudget:160, combinedBudget:205}).map(r=>r.used), [null,null])
 })

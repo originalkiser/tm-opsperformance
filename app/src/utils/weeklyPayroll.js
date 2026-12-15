@@ -41,3 +41,12 @@ export function productivity(metric, hours) {
   return hours > 0 && metric?.status === 'complete' && metric.coveredDays === 7 && Number.isFinite(metric.value)
     ? Math.round(metric.value / hours * 100) / 100 : null
 }
+
+export function gmLaborRows({ hours, hourlyHours, hourlyBudget, combinedBudget }) {
+  function row(label, worked, target) {
+    const budget = Number.isFinite(target) && target > 0 ? target : null
+    const actual = Number.isFinite(worked) ? worked : null
+    return { label, actual, budget, used: actual != null && budget != null ? 100 * actual / budget : null }
+  }
+  return [row('Without salary', hourlyHours, hourlyBudget), row('With salary', hours, combinedBudget)]
+}

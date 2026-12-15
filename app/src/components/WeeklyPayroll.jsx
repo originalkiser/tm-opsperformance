@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { parsePayroll, fileWeek, payrollWeek } from '../utils/weeklyPayroll'
+import { gmLaborRows, parsePayroll, fileWeek, payrollWeek } from '../utils/weeklyPayroll'
 import { InteractiveReportTable } from './ReportTableLayout'
 import { MarketMultiSelect, ShopMultiSelect } from './FilterControls'
 
@@ -86,6 +86,35 @@ export function PayrollImport({ locations }) {
   </fieldset>
 }
 
+function GmLaborSummary({ result }) {
+  const rows = gmLaborRows(result)
+  const missing = rows.every(row => row.actual == null)
+  return <section className="space-y-3">
+    <h3 className="font-semibold">Total labor hours · My site</h3>
+    {missing && <p role="status">No hours available for this week.</p>}
+    <div className="grid gap-3 md:grid-cols-2">
+      {rows.map(({ label, actual, budget, used }) => <section key={label} className="rounded-xl border p-4">
+        <h4 className="font-bold">{label}</h4>
+        <dl className="mt-3 space-y-2 text-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <dt>Hours worked</dt><dd className="text-xl font-bold tabular-nums">{actual?.toFixed(2) ?? '—'}</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <dt>Budgeted hours</dt><dd className="tabular-nums">{budget?.toFixed(2) ?? 'Unavailable'}</dd>
+          </div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-t pt-2">
+            <dt>Budget used</dt><dd className="text-lg font-bold tabular-nums">
+              {used == null ? 'N/A' : used.toFixed(1) + '%'}
+            </dd>
+          </div>
+        </dl>
+      </section>)}
+    </div>
+    <p className="text-sm">Both totals include regular and overtime hours. With salary adds salaried hours.
+      PTO, sick time and oil change hours are excluded. Full-service sites use a combined weekly cap only.</p>
+  </section>
+}
+
 export function PayrollReport({ locations, gm }) {
   const [end, setEnd] = useState(() => payrollWeek(new Date().toLocaleDateString('sv-SE')).end)
   const [oil, setOil] = useState(false)
@@ -102,7 +131,8 @@ export function PayrollReport({ locations, gm }) {
       try {
         const { data, error } = await supabase.rpc('weekly_payroll_report', { p_end: end, p_oil: oil })
         if (error || !data || (gm && data.scope !== 'gm')) throw Error()
-        if (active) setResult(gm ? { hours: data.hours } : data)
+        if (active) setResult(gm ? { hours: data.hours, hourlyHours: data.hourlyHours,
+          hourlyBudget: data.hourlyBudget, combinedBudget: data.combinedBudget } : data)
       } catch { if (active) setResult({ error: true }) }
     }
     load()
@@ -139,9 +169,7 @@ export function PayrollReport({ locations, gm }) {
     </div>
     {!saturday(end) ? <p>Choose a Saturday.</p> : !result ? <p>Loading payroll…</p> : result.error ?
       <p role="alert">Payroll unavailable for this account or week.</p> : gm || result.scope === 'gm' ?
-      <div className="rounded-lg border p-4"><h3 className="font-semibold">Total labor hours · My site</h3>
-        <p className="text-2xl font-bold">{Number.isFinite(result.hours) ? result.hours.toFixed(2) : 'No hours available for this week.'}</p>
-      </div> : !result.rows.length ?
+      <GmLaborSummary result={result} /> : !result.rows.length ?
       <p>No payroll records available for this week.</p> : <>
       <div className="flex flex-wrap items-center gap-3">
         {!gm && <>

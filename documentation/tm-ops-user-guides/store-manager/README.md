@@ -208,7 +208,7 @@ For the weekly ADP termination check, choose **N/A** when there are no terminati
 
 ## Weekly Payroll
 
-Open Reports → Weekly Payroll and choose the Saturday ending date. Refresh after Monday’s import. You see a single total of worked hours for your assigned wash. Employee details, pay rates, wages and oil change records are excluded.
+Open Reports → Weekly Payroll and choose the Saturday ending date. Refresh after Monday’s import. You see your assigned wash only. **Without salary** counts regular and overtime hours. **With salary** adds salaried hours. Both exclude PTO, sick time and oil change hours. Each total shows hours worked, budgeted hours and the percentage used (hours worked divided by the matching budget). Budgets follow the month of the week’s Sunday. Full-service sites use the approved combined weekly cap only. N/A means hours or a positive budget are unavailable. Employee details, pay rates, wages and oil change records are excluded.
 
 The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and the percentage of budgeted labor hours used for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
 
