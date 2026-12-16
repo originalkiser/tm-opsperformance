@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Checklist review** — Select **View saved photo** beside a question or section to see the photo there. Open another photo to switch, or select **Close evidence** to hide it.
+
 **Official DVT recovery** — If a site upload stops, wait for service to recover. Use the original account and the exact same workbook to continue. Do not save a new copy in Excel.
 
 **Import Center → POS Reports → Import coverage** now opens with **All current reports**. Choose **Daily GSR (historical)** only to review dates before December 10, 2026. Earlier imports remain in Import history.

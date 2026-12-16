@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Checklist review** — Select **View saved photo** beside a question or section to see the photo there. Open another photo to switch, or select **Close evidence** to hide it.
+
 During an interrupted DVT upload, reports continue using the last published workbook. Check the completed business date before comparing totals. Super Admins handle upload recovery.
 
 Administrators handle Official DVT imports. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.

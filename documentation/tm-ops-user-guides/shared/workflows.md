@@ -2,6 +2,10 @@
 
 [Contents](../README.md)
 
+## Reviewing checklist photos
+
+Choose **View saved photo** under a question or section heading. The selected photo opens directly below its links. For example, the weekly Communications Board photo opens under that heading. Opening another photo replaces the preview. **Close evidence** hides the preview and keeps the saved photo. Reviewers with meeting permissions can use **Flag for meeting review** for the open photo.
+
 ## Resuming an interrupted Official DVT import
 
 1. Check **Latest successful import**. If the new date already published, stop. If an upload is still running, leave its tab open.
