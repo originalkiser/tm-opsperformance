@@ -4,12 +4,21 @@ import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import * as agenda from '../src/leadership/meetingAgendaTools.js'
+import * as friday from '../src/leadership/fridayBriefing.js'
 import * as model from '../src/leadership/meetingModel.js'
 
 // Compile the original imports too, so a missing binding fails during render.
 const source = readFileSync(new URL('../src/pages/LeadershipWorkspace.jsx', import.meta.url), 'utf8')
 const { code } = transformSync(source + '\nexport { StoreBriefings }', { loader: 'jsx', format: 'cjs' })
+const sections = { exports: {} }
+const sectionSource = readFileSync(new URL('../src/leadership/MeetingSections.jsx', import.meta.url), 'utf8')
+new Function('module', 'exports', 'require', 'React',
+  transformSync(sectionSource, { loader: 'jsx', format: 'cjs' }).code)(
+  sections, sections.exports, id => ({ './meetingAgendaTools.js': agenda, './fridayBriefing.js': friday }[id] || {}), React)
 const dependencies = {
+  '../leadership/MeetingSections': sections.exports,
+  '../leadership/fridayBriefing.js': friday,
   '../leadership/meetingModel.js': model,
   '../leadership/LeadershipEditor': { ActionsList: () => null, panel: '', primary: '' },
   '../leadership/FridayBriefingContent': { FridayBriefingView: () => null },

@@ -2,6 +2,14 @@
 
 [Contents](../README.md)
 
+## Opening an hourly log
+
+1. In **Site Entry → Daily Entry**, check the site and date. A clean hourly log left open overnight advances to the new day using the site’s time zone. A sleeping computer checks again when you return.
+2. If another date appears, leave its numbers intact. Select **Go to today**. If work is pending, wait for the save or resolve the warning first.
+3. To correct an earlier entry, select its date and choose **Edit selected date**. Verify the location and date in the confirmation. Changes save to that date. Return to today after the correction saves.
+
+After 15 minutes without interaction, automatic report and briefing inbox checks pause. Click, type or scroll to resume. Saving and the hourly date check continue independently.
+
 ## Site Performance
 
 The active official DVT publication supplies completed site metrics. The report cuts off the selected period at the latest completed DVT business date. Site Performance shows coverage in **Source details**. Employee attribution, live operations, and configured targets use their established sources.

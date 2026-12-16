@@ -1,8 +1,9 @@
 {
-  "version": "1.46",
-  "applicationRelease": "GM weekly labor budgets",
+  "version": "1.47",
+  "applicationRelease": "Overnight Daily Log protection",
   "applicationCommit": null,
   "whatsNew": [
+    "Daily Entry checks the site date after an overnight shift. Choose Go to today for new numbers or confirm Edit selected date for corrections. Idle reports and briefing notifications resume when you return.",
     "Weekly Payroll now shows GMs their site’s hours with and without salary, each compared with its available weekly hours budget.",
     "Super Admins can set separate layouts and starter text for Monday Market Recap and Friday Weekend Push. AMs can adjust a new draft without changing the company templates.",
     "Super Admins can publish a default GM 1:1 layout, coaching questions and starter text for every AM. Existing drafts and finalized meetings stay unchanged.",

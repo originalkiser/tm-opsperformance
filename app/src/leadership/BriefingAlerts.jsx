@@ -1,3 +1,4 @@
+import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -30,15 +31,8 @@ export function BriefingProvider({ children }) {
       } finally { loading = false }
     }
     load()
-    const timer = setInterval(load, 60000)
-    document.addEventListener('visibilitychange', load)
-    window.addEventListener('focus', load)
-    return () => {
-      active = false
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', load)
-      window.removeEventListener('focus', load)
-    }
+    const stop = watchBudgetReport(load)
+    return () => { active = false; stop() }
   }, [scope, revision])
   const items = state.scope === scope ? state.items : null
   async function opened(id) {
