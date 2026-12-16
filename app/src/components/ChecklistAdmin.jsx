@@ -70,7 +70,9 @@ export default function ChecklistAdmin({ templates, reload }) {
     {notice && <p role="status">{notice}</p>}
     {state && <>
       <h3 className="font-bold">{state.published.name} · published v{state.published.version} · draft revision {state.draft?.revision ?? 0}</h3>
-      <p className="text-sm">Keep sections grouped and follow-ups after their parent. N/A explanations are optional. Configured photos and signatures still apply. {operational ? 'Add a written follow-up from a choice question, then select its triggering response. Removing a parent also removes its follow-ups.' : 'Management Audit conditional rules are protected.'} Required-signature and system-dependent questions cannot be removed.</p>
+      <p className="text-sm">Keep sections grouped and follow-ups after their parent. N/A explanations are optional. Configured photos and signatures still apply. {operational ? 'Add a written follow-up from a choice question, then select its triggering response. Removing a parent also removes its follow-ups.' : key === 'monthly_site_assessment'
+        ? 'Removing a parent question also removes its listed follow-ups. Review the list before confirming.'
+        : 'Management Audit conditional rules are protected.'} Required-signature and system-dependent questions cannot be removed.</p>
       <p className="text-sm">Maximum required evidence: {Number.isFinite(photoBudget(items)) ? `${photoBudget(items)}/180` : 'Invalid photo count; enter 0–10'}. The 200-upload limit reserves space for retries and corrections.</p>
       <fieldset disabled={busy} className="space-y-4">
         {items.map((item, index) => { const removalReason = questionRemovalReason(key, item, items, state.published.definition)

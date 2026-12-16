@@ -31,7 +31,7 @@ export const allowsOperationalFollowups = key => operationalKeys.has(key)
 
 export function checklistRemovalIds(key, item, items) {
   const ids = new Set([item.id])
-  if (allowsOperationalFollowups(key)) {
+  if (allowsOperationalFollowups(key) || key === 'monthly_site_assessment') {
     for (const parent of ids) {
       for (const child of items) if (child.condition?.item_id === parent) ids.add(child.id)
     }
@@ -62,7 +62,9 @@ export function questionRemovalReason(key, item, items, baseline = items) {
   if (items.length <= ids.size) return 'A checklist must contain at least one question.'
   const protectedItems = [...baseline, ...items]
   if (protectedItems.some(i => ids.has(i.id) && i.signature_required)) return 'This removal would delete a required signature question.'
-  if (!allowsOperationalFollowups(key) && protectedItems.some(i =>
+  if (key === 'monthly_site_assessment') {
+    if (protectedItems.some(i => i.id === item.id && i.condition)) return 'Remove the parent question to remove this follow-up.'
+  } else if (!allowsOperationalFollowups(key) && protectedItems.some(i =>
     (i.id === item.id && i.condition) || i.condition?.item_id === item.id)) return 'Conditional follow-ups and their parent questions cannot be removed.'
   if (key === 'weekly' && ids.has('weekly-9')) return 'This communications-board photo question is used by the checklist form and cannot be removed.'
   return ''

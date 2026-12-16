@@ -1,8 +1,9 @@
 {
-  "version": "1.50",
-  "applicationRelease": "Trademark Car Wash badge",
+  "version": "1.51",
+  "applicationRelease": "Monthly Site Assessment question removal",
   "applicationCommit": null,
   "whatsNew": [
+    "Super Admins can remove a Monthly Site Assessment question together with its follow-ups. The confirmation lists the affected questions.",
     "The Trademark Car Wash badge appears on the sign-in page, navigation bar, Daily Snapshot and new Home Screen icons.",
     "Open a saved checklist photo right beside its question or section. Select another photo to switch previews.",
     "Super Admins can continue an interrupted Official DVT upload with the same account and unchanged workbook. The importer slows down when the database responds slowly.",

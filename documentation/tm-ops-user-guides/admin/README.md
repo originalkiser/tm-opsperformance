@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Monthly Site Assessment** — In the template editor, select **Remove Question** on the parent and review the follow-ups listed in the confirmation. Cancel to keep them all. To apply the change, enter a revision note, save the draft, preview and publish. Only newly started assessments use the new version. Required signatures stay protected.
+
 **TM Ops on iPhone** — Look for the Trademark Car Wash badge on the sign-in page and navigation bar. To add it to your Home Screen, open TM Ops in Safari and choose **Share → Add to Home Screen → Add**. If an existing shortcut keeps the old icon, add a new one and check it before removing the old shortcut.
 
 **Checklist review** — Select **View saved photo** beside a question or section to see the photo there. Open another photo to switch, or select **Close evidence** to hide it.
