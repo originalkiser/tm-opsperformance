@@ -1,9 +1,10 @@
+import tmLogo from '../assets/trademark-badge.webp'
 import { salesWithoutOpportunities } from '../utils/sharedSales.js'
 import { businessToday } from '../utils/dashboardPerformance'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { shopTotals, employeeDeltasByDay } from '../utils/logMath'
 import { pmixCls, convCls } from '../utils/metricColors'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
@@ -27,6 +28,7 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
   const dvt = authority?.enabled ? sitePerformanceDvtMetrics(authority.byId.get(location?.id), { start: date, end: date }) : null
   const source = useBudgetPerformance(rows, location ? [location] : [], { start: date, end: date, preset: 'custom' })
   const selected = source.authoritativeSites?.has(location?.id) ? agg(source.daily) : null
+  const logo = useRef(null)
   const [copyFeedback, setCopyFeedback] = useState(false)
 
 
@@ -153,17 +155,15 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
     ctx.fillStyle = C.navy
     ctx.fillRect(0, 0, W, BANNER_H)
 
-    // Logo box
-    rr(ctx, 12, 14, 54, 36, 4)
-    ctx.strokeStyle = 'rgba(77,189,181,0.5)'
-    ctx.lineWidth = 1; ctx.stroke()
-    ctx.fillStyle = C.teal
-    ctx.font = `bold 5.5px ${FONT}`
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    ctx.fillText('TRADEMARK', 39, 27)
-    ctx.fillStyle = C.white
-    ctx.font = `bold 7px ${FONT}`
-    ctx.fillText('CAR WASH', 39, 38)
+    // Use the same loaded badge without delaying the clipboard gesture.
+    if (logo.current?.naturalWidth) {
+      ctx.drawImage(logo.current, 12, 16, 54, 54 * logo.current.naturalHeight / logo.current.naturalWidth)
+    } else {
+      ctx.fillStyle = C.white
+      ctx.font = `bold 10px ${FONT}`
+      ctx.textAlign = 'center'
+      ctx.fillText('TM Ops', 39, 35)
+    }
 
     // Name + date
     ctx.fillStyle = C.white
@@ -317,10 +317,7 @@ export default function DailySnapshot({ rows = [], date, locationName, location,
       <div className="bg-tm-navy dark:bg-tm-dark-nav rounded-xl px-5 py-4 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex flex-col items-center bg-tm-navy border border-tm-teal/40 rounded px-2 py-0.5 leading-none">
-              <span className="text-tm-teal font-brand font-semibold tracking-widest text-[6px] uppercase">Trademark</span>
-              <span className="text-white font-brand font-bold tracking-wider text-[10px] uppercase leading-tight">Car Wash</span>
-            </div>
+            <img ref={logo} src={tmLogo} alt="Trademark Car Wash" width="60" height="36" className="h-9 w-auto shrink-0" />
             <div>
               <div className="font-brand font-bold text-sm tracking-wide leading-tight">{locationName}</div>
               <div className="text-tm-teal text-xs font-brand">{displayDate}</div>

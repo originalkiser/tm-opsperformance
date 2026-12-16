@@ -2,7 +2,7 @@ import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
 import HelpPanel from './HelpPanel'
 import { useEffect, useRef, useState } from 'react'
-import tmLogo from '../assets/TM-Logo 1-1.png'
+import tmLogo from '../assets/trademark-badge.webp'
 import { Link, useLocation } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
@@ -58,7 +58,7 @@ export default function NavBar() {
       <nav aria-label="Main navigation" className="tm-app-nav tm-navy-controls relative z-40 border-b border-tm-teal/20 bg-tm-navy text-white dark:bg-tm-dark-nav">
         <div className="mx-auto flex min-h-14 max-w-screen-2xl flex-wrap items-center gap-x-2 px-3 sm:px-5 lg:flex-nowrap lg:gap-x-3">
           <Link to="/" className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg">
-            <img src={tmLogo} alt="Trademark Car Wash" className="h-7 w-auto" />
+            <img src={tmLogo} alt="Trademark Car Wash" width="2048" height="1230" className="h-9 w-auto sm:h-10" />
             <span className="hidden font-brand text-sm font-bold sm:inline">TM Operations</span>
           </Link>
 

@@ -1,8 +1,9 @@
 {
-  "version": "1.49",
-  "applicationRelease": "Checklist photo review",
+  "version": "1.50",
+  "applicationRelease": "Trademark Car Wash badge",
   "applicationCommit": null,
   "whatsNew": [
+    "The Trademark Car Wash badge appears on the sign-in page, navigation bar, Daily Snapshot and new Home Screen icons.",
     "Open a saved checklist photo right beside its question or section. Select another photo to switch previews.",
     "Super Admins can continue an interrupted Official DVT upload with the same account and unchanged workbook. The importer slows down when the database responds slowly.",
     "Daily Entry checks the site date after an overnight shift. Choose Go to today for new numbers or confirm Edit selected date for corrections. Idle reports and briefing notifications resume when you return.",
