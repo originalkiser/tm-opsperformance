@@ -7,8 +7,8 @@
 1. Check **Latest successful import**. If the new date already published, stop. If an upload is still running, leave its tab open.
 2. After an interruption and service recovery, sign in as the same Super Admin. Open **Import Center → Official DVT**. If the entire workbook is staged and **Ready to resume** appears, select **Import DVT** without choosing another file.
 3. For an incomplete upload, choose the original, unchanged workbook and select **Import DVT** once. The importer checks the workbook and site details before skipping matching saved rows. A different file starts a new upload and can replace your unfinished draft.
-4. Watch the site number and saved record count. The upload slows or pauses when the database takes too long to respond. If the saved rows do not match, stop and review the workbook with an administrator.
-5. Review any missing values before publishing. Confirm the latest successful import and completed business date when finished.
+4. Watch the site number and saved record count. After a very slow save or three slow saves in a row, keep the tab open. The importer waits 30 seconds once and continues with smaller batches. If another save takes 3 seconds or more, follow the recovery instructions above. If the saved rows do not match, stop and review the workbook with an administrator.
+5. **Review data omissions** lists up to 20 examples. Check the tab name, date, metric, cell and previous value. A missing period has no current cell. If the counts exceed the examples, check the remaining omissions in the workbook. Choose **Back** to correct errors and select the corrected file. Only check the acceptance box and choose **Import with omissions** if the missing data should be unavailable in reports. Confirm the latest successful import and completed business date when finished.
 
 ## Daily import coverage
 

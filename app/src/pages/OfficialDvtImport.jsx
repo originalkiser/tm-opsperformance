@@ -1,3 +1,4 @@
+import { siteHeaders } from '../utils/dvtLayout.js'
 import { stagePeriods } from '../utils/dvtUpload.js'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
@@ -198,7 +199,18 @@ export default function OfficialDvtImport() {
     </section>
     {preview && <section className={section} aria-label="DVT import data omissions">
       <h3 className="font-bold">Review data omissions</h3>
-      <p>This workbook omits {preview.comparison.missing.toLocaleString()} existing periods and {preview.comparison.missing_values.toLocaleString()} existing metric values.</p>
+      <p>Missing periods: {preview.comparison.missing.toLocaleString()} · Missing metric values: {preview.comparison.missing_values.toLocaleString()}</p>
+      {preview.comparison.examples?.length > 0 && <ul className="list-disc space-y-2 pl-5">
+        {preview.comparison.examples.map(({ sheet, period_end, grain, col, source_row, previous, invalid }) =>
+          <li key={[sheet, period_end, grain, col].join(':')}>
+            <strong>{sheet}</strong> · {period_end} ({grain}) · {col
+              ? <>{siteHeaders[col] || col} at <strong>{col}{source_row}</strong> was {String(previous)} and is now {invalid ? 'invalid' : 'missing'}.</>
+              : 'Entire period missing.'}
+          </li>)}
+      </ul>}
+      {(preview.comparison.examples?.length ?? 0) < preview.comparison.missing + preview.comparison.missing_values &&
+        <p>Showing {preview.comparison.examples?.length ?? 0} examples. Check the workbook for the remaining omissions.</p>}
+      <p>Publishing leaves missing data unavailable. Choose Back to correct the workbook first.</p>
       <label className="flex gap-2">
         <input type="checkbox" checked={acceptedMissing} onChange={event => setAcceptedMissing(event.target.checked)} />
         I reviewed the omissions and accept the missing data.

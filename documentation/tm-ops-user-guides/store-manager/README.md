@@ -1,6 +1,6 @@
 # Store Manager inventory
 
-During an interrupted DVT upload, reports continue using the last published workbook. Check the completed business date before comparing totals. Super Admins handle upload recovery.
+While a Super Admin reviews missing DVT data or an upload pauses, reports continue using the last published workbook. Check the completed business date before comparing totals. Super Admins handle upload recovery.
 
 Administrators handle Official DVT imports. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
 
