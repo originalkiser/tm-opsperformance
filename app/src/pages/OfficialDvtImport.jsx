@@ -1,3 +1,4 @@
+import { stagePeriods } from '../utils/dvtUpload.js'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -7,7 +8,6 @@ const button = 'min-h-11 rounded border border-current px-3 py-2 font-semibold d
 const section = 'space-y-3 rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
 const easternDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
 const formatDate = value => new Date(value).toLocaleString()
-const batchSize = 250
 async function request(action, payload) {
   const { data, error } = await supabase.rpc('official_dvt_import', { p_action: action, p_request: payload ?? {} })
   if (error) throw new Error(error.message)
@@ -143,7 +143,7 @@ export default function OfficialDvtImport() {
       const result = await tracked('validation', sourceAt, async () => {
         const workbook = await parseDvtWorkbook(bytes, sourceDate, status?.roster,
           (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
-        const draft = await request('begin', {
+        const draft = await request('begin_upload', {
           sha256: workbook.sha256, layout: workbook.layout, file_name: file.name,
           source_at: sourceAt, source_date: sourceDate,
           sites: workbook.sites.map(({ periods, ...site }) => ({ ...site, expected: periods.length })),
@@ -164,12 +164,7 @@ export default function OfficialDvtImport() {
             await reviewRequest('batch', { id: draft.id, offset, rows: rows.slice(offset, offset + 100) })
           }
         }
-        for (const [index, site] of workbook.sites.entries()) {
-          setBusy(`Staging site ${site.code} (${index + 1}/${workbook.sites.length})…`)
-          for (let offset = 0; offset < site.periods.length; offset += batchSize) {
-            await request('batch', { id: draft.id, site: site.code, periods: site.periods.slice(offset, offset + batchSize) })
-          }
-        }
+        await stagePeriods(draft, workbook.sites, request, setBusy)
         const stagedDraft = { id: draft.id, source_at: sourceAt, file_name: file.name }
         setStaged(stagedDraft)
         setFile(null)
@@ -196,9 +191,10 @@ export default function OfficialDvtImport() {
         </label>
         <button className={button} disabled={!!busy || !!preview || (!file && !staged)}>Import DVT</button>
       </form>
+      <p className="text-sm">After an interrupted upload, choose the same unchanged workbook under the same account. Import DVT checks saved rows before continuing.</p>
       {staged && !file && !preview && <p>Ready to resume: {staged.file_name}</p>}
       <p role="status">{busy || message}</p>
-      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {staged && 'Choose Import DVT to retry the staged workbook.'}</p>}
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {staged && !file && 'Choose Import DVT to retry the staged workbook.'}</p>}
     </section>
     {preview && <section className={section} aria-label="DVT import data omissions">
       <h3 className="font-bold">Review data omissions</h3>
