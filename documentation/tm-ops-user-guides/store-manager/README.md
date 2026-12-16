@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+Administrators handle Official DVT imports. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
+
 Dashboard MTD Performance uses completed business dates and your reporting scope. When Official DVT is enabled, the active publication supplies supported completed metrics. Today’s Performance and employee attribution keep their existing operational sources.
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)

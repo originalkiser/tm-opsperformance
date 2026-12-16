@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
 import { POS_START } from '../utils/posImportStorage'
-import { coverageRows, groupImportDates, importJobReady, importTypes, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../utils/posImportCenter'
+import { importCoverage, groupImportDates, importJobReady, importTypes, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../utils/posImportCenter'
 
 const panel = 'min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const control = 'min-h-11 rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
@@ -403,7 +403,7 @@ export default function PosImportCenter() {
     return ['revenue', 'tw', 'ms'].some(metric => summarizeDvtMetric(snapshot, officialRange, metric).status !== 'complete')
   }) : []
   const dvtCutover = official.data?.enabled ? cutover : null
-  const coverage = data ? coverageRows(data, start, end, new Date(), { dvtCutover }).filter(row => (!type || row.kind === type) && (!site || row.location_id === site))
+  const coverage = data ? importCoverage(data, start, end, new Date(), { type, site, cutover, dvtCutover })
     .sort((a, b) => a.site_code.localeCompare(b.site_code) || a.kind.localeCompare(b.kind)) : []
   if (!authorized) return <p role="alert" className="p-4">Active Admin access is required.</p>
   return <section data-update-import={busy || jobs.some(job => !job.results && !job.preview?.repeat &&
@@ -453,11 +453,12 @@ export default function PosImportCenter() {
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-sm">From<input className={control} type="date" min={POS_START} value={start} onChange={e => { setStart(e.target.value); setPage(0) }} /></label>
         <label className="grid gap-1 text-sm">Through<input className={control} type="date" min={start} value={end} onChange={e => { setEnd(e.target.value); setPage(0) }} /></label>
-        <label className="grid gap-1 text-sm">Report<select className={control} value={type} onChange={e => setType(e.target.value)}><option value="">All eligible reports</option>{Object.entries(importTypes).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></label>
+        <label className="grid gap-1 text-sm">Report<select className={control} value={type} onChange={e => setType(e.target.value)}><option value="">All current reports</option>{Object.entries(importTypes).map(([id, label]) => <option value={id} key={id}>{id === 'gsr' ? 'Daily GSR (historical)' : label}</option>)}</select></label>
         <label className="grid gap-1 text-sm">Location<select className={control} value={site} onChange={e => setSite(e.target.value)}><option value="">All locations</option>{locations.filter(l => l.exclude_from_reporting !== true).map(l => <option value={l.id} key={l.id}>{l.site_code}</option>)}</select></label>
         <button type="button" className={control} onClick={() => refresh(n => n + 1)}>Refresh</button>
       </div>
-      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. DRB site membership sales come from ARM Plans Sold. Verified GSR zeros reconcile automatically. DRB Employee Sales Attribution tracks workbook coverage separately. A missing workbook does not affect GSR site coverage or totals. Only internal receipt conflicts require reconciliation here.</p></ReportInformation>
+      {type === 'gsr' && <p className="text-sm">Daily GSR coverage only applies before {cutover || '2026-12-10'}. Use Official DVT for later dates.</p>}
+      <ReportInformation><p>Coverage uses completed local business dates. Missing Report identifies a date requiring a source report. Unverified means coverage still needs source evidence. Daily GSR is available for historical review. Verified historical GSR zeros reconcile automatically. DRB Employee Sales Attribution tracks workbook coverage separately. A missing workbook does not affect GSR site coverage or totals. Only internal receipt conflicts require reconciliation here.</p></ReportInformation>
       {data?.zeroCheckFailed && <p role="status">DRB GSR zero evidence could not be loaded. Refresh to try again.</p>}
       {data && <Closures locations={locations.filter(location => location.exclude_from_reporting !== true)}
         closures={data.closures || []} refresh={() => refresh(n => n + 1)} />}

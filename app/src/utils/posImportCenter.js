@@ -204,6 +204,18 @@ export async function readDrbGsrZeroEvidence(client, report, start, end) {
   }).map(record => ({ location_id: record.location_id, day: record.business_date }))
 }
 
+// Daily GSR is opt-in history. Its retirement date must not depend on a
+// successful DVT read. Keep the existing evidence rules for active sources.
+export function importCoverage(report, start, end, now, { type, site, cutover, dvtCutover }) {
+  const historical = type === 'gsr'
+  const retirement = cutover || '2026-12-10'
+  if (historical && start >= retirement) return []
+  const through = historical && end >= retirement ? shiftDate(retirement, -1) : end
+  const coverage = report.coverage.filter(row =>
+    (type ? row.kind === type : row.kind !== 'gsr') && (!site || row.location_id === site))
+  return coverageRows({ ...report, coverage }, start, through, now, { dvtCutover })
+}
+
 export function coverageRows(report, start, end, now = new Date(), { dvtCutover = null } = {}) {
   const key = (location, day) => `${location}:${day}`
   const closures = new Set((report.closures || []).map(row => key(row.location_id, row.day)))
