@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Official DVT recovery** — If a site upload stops, wait for service to recover. Use the original account and the exact same workbook to continue. Do not save a new copy in Excel.
+
 **Import Center → POS Reports → Import coverage** now opens with **All current reports**. Choose **Daily GSR (historical)** only to review dates before December 10, 2026. Earlier imports remain in Import history.
 
 **Opening shift** — Check the location and date in Daily Entry before entering hourly numbers. If yesterday is still on screen, choose **Go to today**. Never clear yesterday’s numbers to start a new day.

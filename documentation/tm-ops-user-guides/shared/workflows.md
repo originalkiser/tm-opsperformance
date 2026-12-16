@@ -2,6 +2,14 @@
 
 [Contents](../README.md)
 
+## Resuming an interrupted Official DVT import
+
+1. Check **Latest successful import**. If the new date already published, stop. If an upload is still running, leave its tab open.
+2. After an interruption and service recovery, sign in as the same Super Admin. Open **Import Center → Official DVT**. If the entire workbook is staged and **Ready to resume** appears, select **Import DVT** without choosing another file.
+3. For an incomplete upload, choose the original, unchanged workbook and select **Import DVT** once. The importer checks the workbook and site details before skipping matching saved rows. A different file starts a new upload and can replace your unfinished draft.
+4. Watch the site number and saved record count. The upload slows or pauses when the database takes too long to respond. If the saved rows do not match, stop and review the workbook with an administrator.
+5. Review any missing values before publishing. Confirm the latest successful import and completed business date when finished.
+
 ## Daily import coverage
 
 In **Import Center → POS Reports**, administrators can check **All current reports** for missing or unverified files. Since December 10, 2026, Official DVT replaces Daily GSR for routine financial imports. Continue uploading seven site-specific Micrologic Sales Commissions files, one combined Unlimited Detailed file and one DRB Sold file.

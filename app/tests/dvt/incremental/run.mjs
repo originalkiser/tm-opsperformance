@@ -35,6 +35,7 @@ await fixture(async db => {
   await db.exec(read('seed.sql'))
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
+  await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
   await db.exec(read('verify.sql'))
   await db.exec(read('completed.sql'))
   await db.exec(read('../../../supabase/maintenance/finish_dvt_period_conversion.sql'))
@@ -46,6 +47,9 @@ await fixture(async db => {
 await fixture(async db => {
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
+  await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
+  await db.exec(read('resume.sql'))
+  console.log('PASS interrupted upload, account isolation, workbook identity and metadata checks')
   // Adapt the two older suites' fixture setup to the combined schema.
   // Their RPC calls and assertions run unchanged.
   const feed = "insert into dvt_private.review_feeds select id,actor,clock_timestamp(),source_date,source_date,'{}'::jsonb from dvt_private.snapshots;"

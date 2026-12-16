@@ -292,7 +292,7 @@
 "Identity type","Site Entry / Employees"
 "Import ADP schedule","Site Entry / Weekly Labor Planner · Select a single-site PDF for the chosen week"
 "Import Center workbook review (file name and status)","Import Center"
-"Import DVT","Import Center / Official DVT · Active Super Admin"
+"Import DVT","Import Center / Official DVT · Active Super Admin · Start or resume an upload using the original workbook and account"
 "Import Monthly Budget","AM Entry · Import Center"
 "Import payroll week","Import Center · Weekly Payroll · Super Admin"
 "Import with omissions","Import Center / Official DVT · Active Super Admin"

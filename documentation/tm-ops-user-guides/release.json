@@ -1,8 +1,9 @@
 {
-  "version": "1.47",
-  "applicationRelease": "Overnight Daily Log protection",
+  "version": "1.48",
+  "applicationRelease": "Official DVT upload recovery",
   "applicationCommit": null,
   "whatsNew": [
+    "Super Admins can continue an interrupted Official DVT upload with the same account and unchanged workbook. The importer slows down when the database responds slowly.",
     "Daily Entry checks the site date after an overnight shift. Choose Go to today for new numbers or confirm Edit selected date for corrections. Idle reports and briefing notifications resume when you return.",
     "Weekly Payroll now shows GMs their site’s hours with and without salary, each compared with its available weekly hours budget.",
     "Super Admins can set separate layouts and starter text for Monday Market Recap and Friday Weekend Push. AMs can adjust a new draft without changing the company templates.",
