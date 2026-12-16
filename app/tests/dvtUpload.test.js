@@ -51,9 +51,9 @@ test('slow responses shrink batches and pause without automatic retries',async()
   await assert.rejects(stagePeriods({},[fixture('9001',1200)],async(_,payload)=>{
     sizes.push(payload.periods.length)
     clock+=3500
-  },()=>{},options),/paused after 500/)
-  assert.deepEqual(sizes,[250,125,125])
-  assert.deepEqual(waits,[3500,3500])
+  },()=>{},options),/paused after 625/)
+  assert.deepEqual(sizes,[250,125,125,125])
+  assert.deepEqual(waits,[3500,3500,30000])
 })
 
 test('lost response after commit is reconciled on next manual submission',async()=>{
@@ -67,4 +67,17 @@ test('lost response after commit is reconciled on next manual submission',async(
   },()=>{},fast)
   assert.equal(calls,2)
   await stagePeriods({id:'a',saved:{9001:saved(site,300)}},[site],assert.fail,assert.fail,fast)
+})
+
+test('one slow confirmed save rests and continues from the very next row', async () => {
+  const site = fixture('9001',600)
+  const rows = [], waits = [], messages = []
+  let clock = 0
+  await stagePeriods({}, [site], async (_, payload) => {
+    clock += rows.length ? 100 : 11000
+    rows.push(...payload.periods)
+  }, message => messages.push(message), { now: () => clock, sleep: async ms => waits.push(ms) })
+  assert.deepEqual(rows,site.periods)
+  assert.equal(waits.filter(ms => ms === 30000).length,1)
+  assert.match(messages[1], /250 of 600 records saved.*30 seconds/)
 })

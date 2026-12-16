@@ -28,6 +28,7 @@ export async function stagePeriods(draft, sites, request, progress, {
   let done = offsets.reduce((sum, value) => sum + value, 0)
   let size = 250
   let slow = 0
+  let rested = false
   for (const [index, site] of sites.entries()) {
     let offset = offsets[index]
     while (offset < site.periods.length) {
@@ -45,7 +46,16 @@ export async function stagePeriods(draft, sites, request, progress, {
       done += periods.length
       offset += periods.length
       slow = elapsed >= 3000 ? slow + 1 : 0
-      if (elapsed >= 10000 || slow >= 3) {
+      // Only rest after an acknowledged save. Never replay an uncertain write.
+      if (!rested && (elapsed >= 10000 || slow >= 3)) {
+        rested = true
+        size = 125
+        slow = 0
+        progress(done + ' of ' + total + ' records saved. Waiting 30 seconds for the database before continuing…')
+        await sleep(30000)
+        continue
+      }
+      if (rested && elapsed >= 3000) {
         throw new Error('Upload paused after ' + done + ' records because the database is responding slowly. ' +
           'Wait for recovery, then use Import DVT with the same unchanged file.')
       }

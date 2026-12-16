@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Official DVT review** — Leave the tab open during the 30-second wait. Check the worksheet, period, cell and previous value for missing metrics before accepting any omissions.
+
 **Official DVT recovery** — If a site upload stops, wait for service to recover. Use the original account and the exact same workbook to continue. Do not save a new copy in Excel.
 
 **Import Center → POS Reports → Import coverage** now opens with **All current reports**. Choose **Daily GSR (historical)** only to review dates before December 10, 2026. Earlier imports remain in Import history.

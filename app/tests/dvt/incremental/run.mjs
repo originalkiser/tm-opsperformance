@@ -36,6 +36,7 @@ await fixture(async db => {
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
+  await db.exec(migration('20261216154000_dvt_batch_lookup_and_review.sql'))
   await db.exec(read('verify.sql'))
   await db.exec(read('completed.sql'))
   await db.exec(read('../../../supabase/maintenance/finish_dvt_period_conversion.sql'))
@@ -48,12 +49,20 @@ await fixture(async db => {
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
+  await db.exec(migration('20261216154000_dvt_batch_lookup_and_review.sql'))
   await db.exec(read('resume.sql'))
   console.log('PASS interrupted upload, account isolation, workbook identity and metadata checks')
   // Adapt the two older suites' fixture setup to the combined schema.
-  // Their RPC calls and assertions run unchanged.
+  // Check the additional preview details separately from the legacy totals.
   const feed = "insert into dvt_private.review_feeds select id,actor,clock_timestamp(),source_date,source_date,'{}'::jsonb from dvt_private.snapshots;"
   const comparison = read('../bounded_comparison_postgres.sql')
+    .replace("  token := result->>'comparison_token';", `
+      if jsonb_array_length(result->'examples') is distinct from 2
+        or not (result->'examples' @> '[{"sheet":"9001-Fixture","period_end":"2025-01-12","col":null,"source_row":null},
+          {"sheet":"9001-Fixture","source_row":313,"col":"T","previous":12,"invalid":false}]'::jsonb)
+      then raise exception 'Incorrect omission examples: %',result; end if;
+      result := result - 'examples';
+      token := result->>'comparison_token';`)
     .replace('insert into dvt_private.review_feeds(snapshot_id) select id from dvt_private.snapshots;', feed)
     .replace('begin;', 'begin; create temporary table fixture_periods (like dvt_private.periods) on commit drop;')
     .replaceAll('insert into dvt_private.periods', 'insert into fixture_periods')
