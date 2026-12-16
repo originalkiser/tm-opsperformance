@@ -7,7 +7,7 @@ import { netMemberStyle,netMembersCls } from '../src/utils/netMemberColors.js'
 import { shopTotals } from '../src/utils/logMath.js'
 import { fmtNum } from '../src/utils/format.js'
 const Picker=()=>null
-function log(view='table',formula='simple') {
+function log(view='table',formula='simple', clock={day:'2025-01-15'}) {
  let live,timer,id=0,keydown
  const db=[{id:'historic',location_id:'a',log_date:'2025-01-15',time_slot:'08:00:00',split_index:0,employee_id:'stable-identity',employee_name:'  Nickname  ',total_washes:20,member_washes:10,basic:2,reactivations:1}],writes=[]
  const active=[{id:'cam',location_id:'a',name:'Cam',is_active:true}]
@@ -22,11 +22,12 @@ function log(view='table',formula='simple') {
   then(resolve){return Promise.resolve({data:table==='daily_logs'?structuredClone(db):active,count:table==='employees'?active.length:undefined,error:null}).then(resolve)},
  };return q}}
  const h=locationHelpHarness('components/DailyLogTable',{
+  siteDay:()=>clock.day,
   ...membership,...employeeHelpers,netMemberStyle,netMembersCls,shopTotals,fmtNum,supabase:client,
   useCallback:f=>f,useAuth:()=>({updateProfileSettings(){}}),EmployeeSelect:Picker,PlansLostInput:()=>null,TmLoader:()=>null,DowntimeModal:()=>null,
   pmixCls:()=>'',convCls:()=>'',pmixTotalsCls:()=>'',convTotalsCls:()=>'',localStorage:{getItem:()=>view,setItem(){}},
-  window:{addEventListener(type,fn){if(type==='keydown')keydown=fn},removeEventListener(){}},clearTimeout(){},setTimeout(fn,ms){if(ms===2500)timer=fn},
- },{locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,profile:{role:'store'},onRowsChange:r=>{live=r}})
+  window:{confirm:()=>clock.confirm,addEventListener(type,fn){if(type==='keydown')keydown=fn},removeEventListener(){}},clearTimeout(){},setTimeout(fn,ms){if(ms===2500)timer=fn},
+ },{onToday:day=>{clock.advanced=day},locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,profile:{role:'store'},onRowsChange:r=>{live=r}})
  return Object.assign(h,{db,writes,undo(){keydown({ctrlKey:true,key:'z',target:{closest:()=>false},preventDefault(){}})},live:()=>live,async save(){await timer();await h.flush()},picker:()=>h.find(n=>n.type===Picker)})
 }
 for(const view of ['table','card'])for(const formula of ['simple','detailed'])test(`${view}/${formula}: backdated edits preserve historical name/ID and formulas; explicit replacement saves name only`,async()=>{
@@ -73,4 +74,37 @@ test('undoing unrelated metrics cannot restore an earlier name after a concurren
  h.undo();await h.save()
  assert.equal(h.db[0].employee_name,'Concurrent recorded name')
  assert.ok(!('employee_name' in h.writes.at(-1).body))
+})
+
+test('overnight rollover requests today without modifying yesterday', async () => {
+  const clock = { day: '2025-01-15' }
+  const h = log('table', 'simple', clock)
+  await h.flush()
+  clock.day = '2025-01-16'
+  h.render()
+  assert.equal(clock.advanced, clock.day)
+  assert.equal(h.writes.length, 0)
+})
+
+test('pending corrections stay with yesterday and require confirmation to continue', async () => {
+  const clock = { day: '2025-01-15', confirm: false }
+  const h = log('table', 'simple', clock)
+  await h.flush()
+  h.find(n => n.type === 'input' && n.props.type === 'number' && n.props.min === 0 && !n.props.disabled)
+    .props.onChange({ target: { value: '30' } })
+  clock.day = '2025-01-16'
+  const locked = () => h.find(n => n.props.inert === '')
+  const edit = () => h.find(n => n.props.children === 'Edit selected date').props.onClick()
+  assert.ok(locked())
+  assert.equal(clock.advanced, undefined)
+  edit()
+  assert.ok(locked())
+  clock.confirm = true
+  edit()
+  assert.equal(locked(), undefined)
+  await h.save()
+  assert.equal(h.db[0].log_date, '2025-01-15')
+  assert.equal(h.db[0].total_washes, 30)
+  clock.day = '2025-01-17'
+  assert.ok(locked())
 })
