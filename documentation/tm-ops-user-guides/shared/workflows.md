@@ -2,6 +2,12 @@
 
 [Contents](../README.md)
 
+## Daily import coverage
+
+In **Import Center → POS Reports**, administrators can check **All current reports** for missing or unverified files. Since December 10, 2026, Official DVT replaces Daily GSR for routine financial imports. Continue uploading seven site-specific Micrologic Sales Commissions files, one combined Unlimited Detailed file and one DRB Sold file.
+
+Select **Daily GSR (historical)** to investigate earlier dates. A range spanning the change only checks Daily GSR through December 9. Import history retains saved records.
+
 ## Navigation and account
 
 - **Logo** opens Daily Entry. **Dashboard** opens the role-scoped performance workspace. **Site Entry** retains its sidebar while opening Daily Entry, Employees, Weekly Labor Planner and Manager Checklists. **Resources** opens the document library. **Reports**, **AM Entry** and **Import Center** are in Admin navigation.

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import ExcelJS from 'exceljs'
-import { coverageRows, groupImportDates, importJobReady, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../src/utils/posImportCenter.js'
+import { importCoverage, coverageRows, groupImportDates, importJobReady, inspectImportWorkbook, previewImportWorkbook, readDrbGsrZeroEvidence, saveImportWorkbook, supersededCommissionJobs } from '../src/utils/posImportCenter.js'
 
 async function workbook(name, rows) {
   const book = new ExcelJS.Workbook()
@@ -100,7 +100,7 @@ test('batch screen saves valid workbooks after an isolated rejection and skips r
     ReportInformation: ({ children }) => children,
     useAuth: () => ({ profile: { id: 'admin', role: 'admin', is_active: true }, locations: [] }),
     NavBar: () => null, Link: () => null, POS_START: '2026-11-01', lastCompletedBusinessDate, shiftDate,
-    coverageRows, groupImportDates, importJobReady, importTypes, readDrbGsrZeroEvidence, supersededCommissionJobs, currentProvisionalCheckpoints, readPosMtd,
+    importCoverage, groupImportDates, importJobReady, importTypes, readDrbGsrZeroEvidence, supersededCommissionJobs, currentProvisionalCheckpoints, readPosMtd,
     supabase: { rpc: async () => ({ data: { coverage: [], failures: [], history: [], reviewer: true } }) },
     inspectImportWorkbook: async file => { seen.push(file.name); return { sha: file.digest } },
     previewImportWorkbook: async () => ({ kind: 'gsr', start: '2026-11-23', end: '2026-11-23', count: 1 }),
@@ -301,4 +301,31 @@ test('DVT cutover removes routine GSR requirements and retains source-specific c
   assert.equal(commissions.status, 'Missing Report')
   assert.equal(activity.status, 'Unverified')
   assert.equal(coverageRows(report, day, day, now)[0].status, 'Missing Report')
+})
+
+test('default coverage omits retired Daily GSR for all sites without masking active gaps or changing history', () => {
+  const now = new Date('2026-12-16T13:00:00Z')
+  const start = '2026-12-09', end = '2026-12-15'
+  const report = {
+    coverage: ['gsr', 'gsr', 'mla-activity', 'mla-commissions', 'drb-membership'].map((kind, i) => ({
+      kind, location_id: i === 0 || i === 4 ? '1511' : '1512', timezone: 'America/Chicago', ranges: [],
+    })),
+    history: [{ kind: 'gsr', locations: ['1511'] }],
+  }
+  const original = structuredClone(report)
+  for (const options of [{}, { cutover: '2026-12-10', dvtCutover: null },
+    { cutover: '2026-12-10', dvtCutover: '2026-12-10' }]) {
+    const rows = importCoverage(report, start, end, now, options)
+    assert.deepEqual(rows.map(row => row.kind), ['mla-activity', 'mla-commissions', 'drb-membership'])
+    assert.ok(rows[0].unverified.includes('2026-12-11'))
+    assert.ok(rows[1].missing.includes(end))
+    assert.ok(rows[2].unverified.includes(end))
+    const history = { ...options, type: 'gsr', site: '1512' }
+    const prior = importCoverage(report, start, end, now, history)
+    assert.equal(prior.length, 1)
+    assert.equal(prior[0].location_id, '1512')
+    assert.deepEqual(prior[0].missing, [start])
+    assert.deepEqual(importCoverage(report, '2026-12-10', end, now, history), [])
+  }
+  assert.deepEqual(report, original)
 })

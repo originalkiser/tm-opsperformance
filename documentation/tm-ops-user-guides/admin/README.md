@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Import Center → POS Reports → Import coverage** now opens with **All current reports**. Choose **Daily GSR (historical)** only to review dates before December 10, 2026. Earlier imports remain in Import history.
+
 **Opening shift** — Check the location and date in Daily Entry before entering hourly numbers. If yesterday is still on screen, choose **Go to today**. Never clear yesterday’s numbers to start a new day.
 
 Dashboard MTD Performance uses completed business dates and your reporting scope. When Official DVT is enabled, the active publication supplies supported completed metrics. Today’s Performance and employee attribution keep their existing operational sources.
