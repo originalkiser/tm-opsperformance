@@ -569,3 +569,29 @@ test('Save photo flag sends the selected attachment and coaching only', async ()
   assert.match(h.find(n=>n.props?.role==='status').props.children,/Flag saved/)
   h.unmount()
 })
+
+test('review opens one preview at the selected question or weekly section, never below the final signature', async () => {
+  for (const [key, ids] of [['midday', ['midday-1', 'midday-2']], ['weekly', ['weekly-9']]]) {
+    const templateData = checklistTemplates.find(t => t.key === key)
+    const evidenceFiles = ids.map(item_id => ({ id: item_id, item_id, kind: 'photo', object_path: 'draft/file.png' }))
+    const h = form({ submitted: true, templateData, evidenceFiles })
+    await h.flush()
+    for (const file of evidenceFiles) {
+      const hasFile = node => node?.props?.files?.includes(file)
+      await h.find(hasFile).props.onOpen(file)
+      const figure = h.find(node => node.type === 'figure')
+      assert.ok(figure)
+      assert.equal(h.all(node => node.type === 'img').length, 1)
+      assert.ok(h.find(node => node.type === 'div' && Array.isArray(node.props?.children) &&
+        hasFile(node.props.children[0]) && node.props.children[1]?.type === 'figure'))
+      if (key === 'weekly') {
+        assert.ok(h.find(node => node.type === 'div' && textContent(node).startsWith('Communications Board') &&
+          textContent(node).includes('Close evidence')))
+      }
+    }
+    button(h, 'Close evidence').props.onClick()
+    assert.equal(h.find(node => node.type === 'figure'), undefined)
+    assert.equal(h.revoked.length, ids.length)
+    h.unmount()
+  }
+})

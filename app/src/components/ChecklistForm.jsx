@@ -62,13 +62,13 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     if (preview.current) URL.revokeObjectURL(preview.current)
     preview.current = null; setEvidencePreview(null)
   }
-  function openEvidence(file, flagPanel = null) {
+  function openEvidence(file, scope, flagPanel = null) {
     return action(async () => {
       const controller = new AbortController()
       evidenceRequest.current = controller
       const blob = transport ? await transport.download(row, file, controller.signal) : await downloadChecklistEvidence(supabase, file, user.id, controller.signal)
       if (!alive.current || controller.signal.aborted) return
-      preview.current = URL.createObjectURL(blob); setEvidencePreview({ url: preview.current, flagPanel })
+      preview.current = URL.createObjectURL(blob); setEvidencePreview({ url: preview.current, scope, fileId: file.id, flagPanel })
     })
   }
   useEffect(() => {
@@ -277,11 +277,31 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       </label>)}
     </div>
   }
+  // A saved photo can also appear in a historical version. Only expand
+  // the group that was opened, even when both groups share the same file.
+  function evidenceGroup(scope, files, canFlag = false) {
+    if (!files.length) return null
+    const selected = evidencePreview?.scope === scope && files.some(file => file.id === evidencePreview.fileId)
+    return <div className="min-w-0 space-y-2">
+      <EvidenceLinks files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
+      {selected && <figure aria-label="Private checklist evidence" className="min-w-0 rounded border p-3 space-y-2">
+        <img onLoad={event => event.currentTarget.scrollIntoView({ block: 'nearest' })} src={evidencePreview.url} alt="Saved checklist photo or manager signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
+        {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
+          const panel = evidencePreview.flagPanel
+          panel.open = true
+          panel.querySelector('summary')?.focus()
+          panel.scrollIntoView({ block: 'center' })
+        }}>Flag for meeting review</button>}
+        <button type="button" className="min-h-12 px-4 border rounded" onClick={clearEvidence}>Close evidence</button>
+      </figure>}
+    </div>
+  }
+
   function signatureControl(item = null) {
     const signatureKey = item?.id || '_final'
     return <div ref={node => { invalidTargets.current[item ? `signature:${item.id}` : '_signature'] = node }} tabIndex={-1} className="space-y-2 scroll-mb-48" aria-label={item ? `Required signature ${item.id}` : 'Final auditor signature'}>
       <p className="font-semibold">{item ? 'Signature is required' : auditorSignature ? 'Auditor Signature' : 'Manager signature'}</p>
-      <EvidenceLinks files={evidence.filter(file => file.kind === 'signature' && (file.item_id || null) === (item?.id || null)).slice(-1)} onOpen={openEvidence} />
+      {evidenceGroup(`signature:${signatureKey}`, evidence.filter(file => file.kind === 'signature' && (file.item_id || null) === (item?.id || null)).slice(-1))}
       {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && <ChecklistSignature key={`${signatureKey}:${signatureReset}`} label={item ? `${item.section} Question ${item.number} handwritten signature` : auditorSignature ? 'Auditor handwritten signature' : 'Manager handwritten signature'} disabled={busy || staleVersion.current || previewReadOnly} onDirty={value => { activity.current++; setDirtySignatures(previous => ({ ...previous, [signatureKey]: value })) }} onSave={blob => upload(blob, item?.id || null, 'signature')} />}
       {dirtySignatures[signatureKey] && <p role="status" className="text-amber-800 dark:text-amber-200">Save this drawn signature before submitting. Use Save signature above; drawing alone does not save it.</p>}
     </div>
@@ -323,7 +343,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         <h3 className="text-lg font-bold">{item.section}</h3>
         {sectionPhoto?.section === item.section && <>
           {requiredChecklistPhotos(sectionPhoto, answers[sectionPhoto.id]) > 0 && photoControl(sectionPhoto, true)}
-          <EvidenceLinks files={evidence.filter(file => file.item_id === sectionPhoto.id)} onOpen={openEvidence} canFlag={canFlagPhoto} />
+          {evidenceGroup(`section:${index}`, evidence.filter(file => file.item_id === sectionPhoto.id), canFlagPhoto)}
         </>}
       </div>}
       <fieldset disabled={readonly || busy} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
@@ -353,29 +373,19 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
       {item.signature_required && signatureControl(item)}
-      {item !== sectionPhoto && <EvidenceLinks files={evidence.filter(file => file.item_id === item.id && file.kind === 'photo')} onOpen={openEvidence} canFlag={canFlagPhoto} />}
+      {item !== sectionPhoto && evidenceGroup(`photo:${item.id}`, evidence.filter(file => file.item_id === item.id && file.kind === 'photo'), canFlagPhoto)}
     </div>)}
     <label ref={node => { invalidTargets.current._name = node }} tabIndex={-1} className="block font-semibold scroll-mb-48">{managementAudit ? 'Auditor full name' : 'Manager full name'}<input aria-label={managementAudit ? 'Auditor full name' : 'Manager full name'} disabled={readonly || busy} value={name} maxLength={200} onChange={event => { activity.current++; setName(event.target.value) }} className="block w-full border rounded p-3 bg-transparent" /></label>
     {errors._name && <p role="alert">{errors._name}</p>}
     {signatureControl()}
     {errors._signature && <p role="alert">{errors._signature}</p>}
-    {evidencePreview && <figure aria-label="Private checklist evidence" className="border rounded p-3 space-y-2">
-      <img src={evidencePreview.url} alt="Saved checklist photo or manager signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
-      {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
-        const panel = evidencePreview.flagPanel
-        panel.open = true
-        panel.querySelector('summary')?.focus()
-        panel.scrollIntoView({ block: 'center' })
-      }}>Flag for meeting review</button>}
-      <button className="min-h-12 px-4 border rounded" onClick={clearEvidence}>Close evidence</button>
-    </figure>}
     {transport && row.status === 'submitted' && <div className="space-y-2">
       <button disabled={busy} className="min-h-11 px-3 underline" onClick={() => action(async () => { const result = await transport.history(row); setVersions(result.versions || []) })}>View submission history</button>
       {versions && <div className="border rounded p-3 space-y-3" aria-label="Submission history">{versions.length ? versions.map((version, index) => <details key={version.id || index}>
         <summary className="min-h-11 cursor-pointer">Version {version.revision ?? index + 1} · {version.manager_name || version.actor_name || 'Recorded submission'} · {(version.recorded_at || version.created_at) ? checklistTimestamp(version.recorded_at || version.created_at, row.template_snapshot.timezone) : ''}</summary>
         <p>{version.actor_kind === 'guest' ? 'Store QR access; name self-reported.' : 'Authenticated account submission.'}</p>
         {(version.template_snapshot?.definition || items).filter(item => isChecklistItemActive(item, version.answers || {})).map(item => <p key={item.id} className="py-1"><strong>{item.text}</strong>: {version.answers?.[item.id]?.value || '—'} {version.answers?.[item.id]?.explanation || ''}</p>)}
-        <EvidenceLinks files={version.evidence || version.evidence_manifest || []} onOpen={openEvidence} />
+        {evidenceGroup(`history:${version.id || index}`, version.evidence || version.evidence_manifest || [])}
       </details>) : <p>No version history is available yet.</p>}</div>}
     </div>}
     {canDiscard && <button disabled={busy} className="min-h-11 px-3 border border-red-500 rounded text-red-600 dark:text-red-300 text-sm" onClick={discard}>Discard Draft</button>}
