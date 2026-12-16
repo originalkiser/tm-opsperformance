@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**TM Ops on iPhone** — Look for the Trademark Car Wash badge on the sign-in page and navigation bar. To add it to your Home Screen, open TM Ops in Safari and choose **Share → Add to Home Screen → Add**. If an existing shortcut keeps the old icon, add a new one and check it before removing the old shortcut.
+
 **Checklist review** — Select **View saved photo** beside a question or section to see the photo there. Open another photo to switch, or select **Close evidence** to hide it.
 
 **Official DVT recovery** — If a site upload stops, wait for service to recover. Use the original account and the exact same workbook to continue. Do not save a new copy in Excel.
