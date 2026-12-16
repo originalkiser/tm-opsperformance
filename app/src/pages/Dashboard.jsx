@@ -40,7 +40,11 @@ export default function Dashboard({ embedded = false } = {}) {
     () => localStorage.getItem('tm_selected_location') || null
   )
 
-  const [dateRange, setDateRange] = useState(() => loadSavedDateRange('tm_date_range'))
+  const [dateRange, setDateRange] = useState(() => {
+    const range = loadSavedDateRange('tm_date_range')
+    const daily = (localStorage.getItem('tm_active_tab') || 'daily') === 'daily'
+    return daily && range.end < todayStr() ? computeDateRange('today') : range
+  })
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const saved = localStorage.getItem('tm_selected_date')
@@ -296,6 +300,13 @@ export default function Dashboard({ embedded = false } = {}) {
                   locationId={selectedLocationId}
                   locationName={location?.name}
                   locationEmail={location?.site_email}
+                  siteZone={location?.timezone}
+                  dailyVisible={activeTab === 'daily'}
+                  onToday={day => {
+                    setDateRange({ preset: 'today', start: day, end: day })
+                    setSelectedDate(day)
+                    setStatusRefreshKey(k => k + 1)
+                  }}
                   selectedDate={selectedDate}
                   canEdit={canEdit}
                   opportunitiesFormula={opportunitiesFormula}

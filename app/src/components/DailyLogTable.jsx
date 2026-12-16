@@ -1,3 +1,4 @@
+import { dateAction, siteDay, watchHourlyDate } from '../utils/hourlyDate.js'
 import SharedHour from './SharedHour'
 import { checkpointChanges, salesWithoutOpportunities } from '../utils/sharedSales.js'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
@@ -5,7 +6,7 @@ import { cumulativeLogWarnings, confirmCumulativeLeave } from '../utils/dailyLog
 import DailyLogRevenueGoal from './DailyLogRevenueGoal'
 import { loadDailyLogEmployees, resolvePastedEmployee, dailyLogPersistence } from '../utils/dailyLogEmployees.js'
 import { netMemberStyle, netMembersCls } from '../utils/netMemberColors'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import EmployeeSelect from './EmployeeSelect'
@@ -214,6 +215,7 @@ export default function DailyLogTable({
   locationId,
   locationName,
   locationEmail,
+  siteZone, dailyVisible = true, onToday,
   selectedDate,
   canEdit,
   opportunitiesFormula = 'detailed',
@@ -222,6 +224,10 @@ export default function DailyLogTable({
   metricThresholds,
   downtimeEnabled = false,
 }) {
+  const editor = useRef(null)
+  const checkDate = useRef(() => false)
+  const [today, setToday] = useState(() => siteDay(siteZone))
+  const [approved, setApproved] = useState(null)
   const [sharing, setSharing] = useState(null)
   const [validationSaveWarning, setValidationSaveWarning] = useState(false)
   const cumulativeWarningsRef = useRef([])
@@ -654,7 +660,7 @@ export default function DailyLogTable({
     const handler = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey && !e.target.closest('dialog, [data-plans-lost], [role="combobox"]')) {
         e.preventDefault()
-        undo()
+        if (checkDate.current()) undo()
       }
     }
     window.addEventListener('keydown', handler)
@@ -1170,8 +1176,48 @@ export default function DailyLogTable({
 
   // ── Render ───────────────────────────────────────────────────────────────────
 
+  const unfinished = () => dirtySet.current.size || pendingWrites.current ||
+    saveError || (logLoaded && lossError) || saveStatus === 'saving' || lossStatus === 'Saving…' ||
+    cumulativeWarningsRef.current.length || sharing != null || showPasteModal ||
+    showDowntimeModal || reorderMode || (lossDraft != null && parsePlansLost(lossDraft) === null)
+
+  useLayoutEffect(() => {
+    checkDate.current = () => {
+      if (!dailyVisible) return false
+      const day = siteDay(siteZone)
+      const action = dateAction({ selected: selectedDate, previous: today, today: day,
+        approved, busy: unfinished() || !onToday })
+      if (day !== today) {
+        setToday(day)
+        setApproved(null)
+        if (action === 'advance') onToday(day)
+        return false
+      }
+      return action === 'current' || action === 'confirmed'
+    }
+    if (!dailyVisible) setApproved(null)
+    else checkDate.current()
+  })
+  useLayoutEffect(() => watchHourlyDate(editor.current, () => checkDate.current()), [])
+
+  const otherDay = selectedDate !== today
+  const locked = otherDay && canEdit && approved !== today
   return (
-    <div data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
+    <>
+    {otherDay && (
+      <div role="alert" className="sticky top-0 z-[100] mb-3 rounded-lg border-2 border-amber-600 bg-amber-100 p-3 text-sm text-amber-950">
+        <strong>Daily Log for {selectedDate || 'an invalid date'}. Today at {locationName} is {today}.</strong>
+        {canEdit && <p>{locked ? 'Editing is locked. Confirm the date before making corrections.' : 'Changes will save to the date shown above.'}</p>}
+        {unfinished() ? <p>Finish or resolve pending changes before switching days.</p> :
+          onToday && <button type="button" className="mt-2 mr-3 rounded bg-slate-900 px-3 py-2 text-white"
+            onClick={() => { if (!unfinished()) onToday(siteDay(siteZone)) }}>Go to today</button>}
+        {locked && selectedDate && <button type="button" className="mt-2 rounded border border-amber-900 px-3 py-2 font-bold"
+          onClick={() => {
+            if (today === siteDay(siteZone) && window.confirm(`Edit the Daily Log for ${selectedDate} at ${locationName}? Changes will save to that date. Today is ${today}.`)) setApproved(today)
+          }}>Edit selected date</button>}
+      </div>
+    )}
+    <div ref={editor} className={locked ? 'isolate' : undefined} inert={locked ? '' : undefined} data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
       data-update-block={sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
@@ -1614,5 +1660,6 @@ export default function DailyLogTable({
         />
       )}
     </div>
+    </>
   )
 }

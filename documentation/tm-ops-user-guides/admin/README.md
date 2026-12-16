@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Opening shift** — Check the location and date in Daily Entry before entering hourly numbers. If yesterday is still on screen, choose **Go to today**. Never clear yesterday’s numbers to start a new day.
+
 Dashboard MTD Performance uses completed business dates and your reporting scope. When Official DVT is enabled, the active publication supplies supported completed metrics. Today’s Performance and employee attribution keep their existing operational sources.
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
