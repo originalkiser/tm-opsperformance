@@ -383,3 +383,8 @@ Open **AM Entry → Leadership Workspace** and choose **Monday Market Recap** or
 Set starter text for updates or briefing and checklist photo review. Friday also supports three review prompts and weekend planning notes. AMs can edit this text. The market sees it after sharing. Add photos and site notes in the individual meeting.
 
 **Publish for all AMs** changes future meetings of that type. **Reset template to defaults** clears customizations in the editor until published. Cancel discards edits. To change only one new meeting, open **Arrange sections** in its draft. Removed sections can be restored before sharing. Cancellations remain facilitator-only. Assigned tasks remain in My commitments. Previously saved drafts and shared meetings retain their layout.
+
+
+### Reporting refresh efficiency
+
+Today’s Performance reuses the current business-day results when they contain a supported Net Members balance. Only sites that still need a balance look at older history. Monthly Budget and GSR report reads refresh independently of hourly log changes, and repeated window focus events queue a single follow-up Official DVT read instead of overlapping batches. Source rules, displayed dates, manual corrections and the Daily Log date-change protection remain unchanged. No additional action is required.
