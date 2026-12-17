@@ -5,6 +5,8 @@ import { fingerprintReviewFeed } from './customerReviewFeed.js'
 
 export const DVT_LAYOUT = 'dvt-2026-12-v1'
 const supportTabs = ['DATA', 'Weekly Recap', 'Mid-Day Stats', 'Weekend Push', 'ReviewResponseFeed', 'Finance-Credit&Cash']
+// Optional reporting-only worksheet; never used as an import data source.
+const optionalSupportTabs = ['Last7Days']
 const excluded = new Set('A B BD BE BI BJ BK DX'.split(' '))
 const metricColumns = Object.keys(siteHeaders).filter(column => !excluded.has(column))
 const numericPattern = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?$/
@@ -117,9 +119,9 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
     }
   }))
   const siteTabs = [...tabs.keys()].filter(siteCode)
-  const unexpected = [...tabs.keys()].filter(name => !siteCode(name) && !supportTabs.includes(name))
+  const unexpected = [...tabs.keys()].filter(name => !siteCode(name) && !supportTabs.includes(name) && !optionalSupportTabs.includes(name))
   const absent = supportTabs.filter(name => !tabs.has(name))
-  if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + unexpected.join(', ') + '; missing: ' + absent.join(', '))
+  if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + (unexpected.join(', ') || 'none') + '; missing: ' + (absent.join(', ') || 'none'))
   const codes = new Set(siteTabs.map(siteCode))
   const missing = approvedSites?.filter(code => !codes.has(code)) ?? []
   const added = approvedSites ? [...codes].filter(code => !approvedSites.includes(code)) : []
