@@ -91,3 +91,47 @@ test('daily history pagination completes a split day before choosing its cumulat
   assert.equal(latestDailyNetMembers(rows,{...site,opportunities_formula:'simple'},range.end,now).value,4)
   assert.ok(rows.every(r=>r.log_date==='2026-10-21'))
 })
+
+test('dashboard reuses complete current-range net member values, including zero and site-local rollover, with no history read', async () => {
+  const { loadDashboardDailyNetMembers } = await import('../src/utils/dashboardPerformance.js')
+  const boundary = new Date('2027-01-01T05:30:00Z')
+  const east = { ...site, opportunities_formula: 'simple' }
+  const west = { ...site, id: 'b', timezone: 'America/Los_Angeles', opportunities_formula: 'simple' }
+  const logs = [
+    ...day('2027-01-01', 5, 5),
+    ...day('2026-12-31', 4, 5).map(row => ({ ...row, location_id: 'b' })),
+  ]
+  const result = await loadDashboardDailyNetMembers({ from() { assert.fail('history should not be requested') } },
+    [east, west], { start: '2026-12-31', end: '2027-01-01' }, logs, boundary)
+  assert.equal(result.a.value, 0)
+  assert.equal(result.a.through, '2027-01-01')
+  assert.equal(result.b.value, -1)
+  assert.equal(result.b.through, '2026-12-31')
+})
+
+test('dashboard requests history only for missing sites and excludes dates already loaded; retains earlier signed balances', async () => {
+  const { loadDashboardDailyNetMembers } = await import('../src/utils/dashboardPerformance.js')
+  const sites = [{ ...site, opportunities_formula: 'simple' }, { ...site, id: 'b', opportunities_formula: 'simple' }]
+  const calls = []
+  const history = [{ location_id:'b', log_date:'2026-10-21', plans_lost_today:7, basic:4 }]
+  const client = { from(table) {
+    assert.equal(table,'daily_performance_totals')
+    const q = {
+      select(fields) { assert.equal(fields,'location_id,log_date,plans_lost_today,net_members,basic,good,better,best,reactivations'); return q },
+      in(field, ids) { calls.push({ field, ids }); return q },
+      lte(field, end) { calls.at(-1).cutoff = { field, end }; return q },
+      order() { return q },
+      async range() { return { data: history } },
+    }
+    return q
+  } }
+  const logs = [...day('2026-10-23', 5, 5), ...day('2026-10-23', 9, null).map(row => ({ ...row, location_id: 'b' }))]
+  const result = await loadDashboardDailyNetMembers(client, sites, { start:'2026-10-23', end:'2026-10-23' }, logs, now)
+  assert.deepEqual(calls,[{field:'location_id',ids:['b'],cutoff:{field:'log_date',end:'2026-10-22'}}])
+  assert.equal(result.a.value,0)
+  assert.equal(result.b.value,-3)
+  assert.equal(result.b.through,'2026-10-21')
+  await assert.rejects(loadDashboardDailyNetMembers({from(){return {
+    select(){return this},in(){return this},lte(){return this},order(){return this},range(){return {error:{message:'failed'}}}
+  }}},sites,{start:'2026-10-23',end:'2026-10-23'},logs,now),/history could not be loaded/)
+})
