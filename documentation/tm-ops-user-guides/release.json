@@ -1,8 +1,9 @@
 {
-  "version": "1.54",
-  "applicationRelease": "Rolling GM 1:1 team member sales",
+  "version": "1.55",
+  "applicationRelease": "GM 1:1 comparison finalization fix",
   "applicationCommit": null,
   "whatsNew": [
+    "Weekly GM 1:1s with the three-period performance comparison can now be finalized. Previously saved drafts can be resumed and shared without re-entering meeting notes.",
     "The Weekly GM 1:1 Team Member Sales dropdown now covers the last 14 calendar days through yesterday at the selected site.",
     "Weekly GM 1:1 performance snapshots compare Last Week with Prior Week, show the change and MTD, and include Total Opportunities and Total Memberships Sold. The comparison fits narrow screens; Wash labor stays unchanged.",
     "Official DVT accepts the optional Last7Days summary worksheet without importing it. Required worksheet and site validation remain in place.",
