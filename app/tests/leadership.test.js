@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { agenda, gmMeetingWeeks, leadershipAccountability, leadershipWeek, meetingAgenda, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
+import { agenda, gmMeetingWeeks, gmTeamSalesRange, leadershipAccountability, leadershipWeek, meetingAgenda, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
 
 test('the weekly agenda retains every numbered section and three meeting standards', () => {
   assert.deepEqual(agenda.map(([title]) => title), [
@@ -76,4 +76,15 @@ test('meetings use the containing Sunday schedule and exactly four preceding com
     })
   }
   assert.equal(gmMeetingWeeks('2027-01-10').scheduleStart, '2027-01-10')
+})
+
+
+test('Team Member Sales uses 14 site-local calendar days ending yesterday, including across midnight and months', () => {
+  assert.deepEqual(gmTeamSalesRange('America/Chicago', new Date('2026-12-17T15:00:00Z')),
+    {start:'2026-12-03',end:'2026-12-16'})
+  const nearMidnight = new Date('2027-01-01T05:30:00Z')
+  assert.deepEqual(gmTeamSalesRange('America/New_York', nearMidnight), {start:'2026-12-18',end:'2026-12-31'})
+  assert.deepEqual(gmTeamSalesRange('America/Chicago', nearMidnight), {start:'2026-12-17',end:'2026-12-30'})
+  assert.deepEqual(gmTeamSalesRange('America/Chicago', new Date('2026-03-09T13:00:00Z')),
+    {start:'2026-02-23',end:'2026-03-08'})
 })

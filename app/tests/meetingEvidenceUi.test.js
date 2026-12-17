@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { gmTeamSalesRange, meetingRanges } from '../src/leadership/meetingModel.js'
 import { pct1 } from '../src/utils/budgetMath.js'
 import { formatGmKpi, gmKpiChange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod } from '../src/leadership/gmPerformance.js'
 import { budgetUsed } from '../src/leadership/meetingAgendaTools.js'
@@ -142,4 +143,27 @@ test('GM capture uses one scoped DVT publication and waits for all three goal pe
   assert.equal(reads.length, 2)
   assert.deepEqual(captured.map(period => period.label), ['Last Week', 'MTD', 'Prior Week'])
   assert.ok(captured.every(period => period.officialSourceAt === 'one-source' && period.rows[0].label === 'Synthetic'))
+})
+
+
+test('GM Team Member Sales loads only the selected site and passes the identical rolling dates to attribution and table', async () => {
+  const site = {id:'site-a', name:'Synthetic', timezone:'America/Chicago'}
+  const TeamSalesTable = () => null
+  const logs = [{ id:'synthetic-log' }]
+  const supabase = {}
+  let request
+  const expected = {start:'2026-12-03',end:'2026-12-16'}
+  const globals = { meetingRanges, gmTeamSalesRange: timezone => gmTeamSalesRange(timezone, new Date('2026-12-17T15:00:00Z')),
+    supabase, TeamSalesTable,
+    fetchEmployeeLogs: async (client, ids, range) => { request = { client, ids, range }; return logs } }
+  const evidence = locationHelpHarness('leadership/MeetingSupport', globals,
+    { kind:'sales', sites:[site], date:'2026-12-14', viewer:{id:'reviewer'} }, 'Evidence')
+  const panel = evidence.find(node => typeof node.props?.load === 'function')
+  assert.ok(panel)
+  assert.deepEqual(await panel.props.load(), logs)
+  assert.deepEqual(request, {client:supabase, ids:[site.id], range:expected})
+  const table = panel.props.children(logs)
+  assert.equal(table.type, TeamSalesTable)
+  assert.deepEqual(table.props, {data:logs, locations:[site], dateRange:expected})
+  assert.equal(evidence.find(node => node.type === 'p').props.children.join(''), 'Synthetic · 2026-12-03 through 2026-12-16')
 })
