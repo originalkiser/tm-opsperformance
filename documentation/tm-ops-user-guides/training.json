@@ -39,9 +39,9 @@
     ],
     "steps": [
       "Open Site Entry, then Manager Checklists.",
-      "Choose your assigned location and the applicable daily or weekly period.",
-      "Open or resume the checklist. Answer the applicable items and add any required explanation, photo evidence or signature.",
-      "Save a draft if you need to finish later. Submit the completed checklist and use View Checklist Compliance to review its status."
+      "Choose your assigned location and checklist date. For monthly and quarterly audits, scroll to Management Audits.",
+      "Open or resume the checklist, or select Start audit for an available official audit. If another author has started the audit, coordinate with them; if submitted, no duplicate is needed. Answer the applicable items and add any required evidence or signature.",
+      "Save a draft if needed. Submit the completed checklist. Use View Checklist Compliance for daily and weekly checklists and the Management Audits cards for the official month or quarter."
     ],
     "image": "store-manager/site-entry/manager-checklists-mobile.jpg",
     "alt": "Manager Checklists on a phone.",

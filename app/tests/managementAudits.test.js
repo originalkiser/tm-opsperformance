@@ -122,6 +122,8 @@ test('the audit QR workflow waits for an authorized location and opens only its 
    },
    async rpc(name, args) {
     calls.push([name, args])
+    if (name === 'checklist_occurrence_status') return { data: { management_audits: true, occurrences: [] } }
+    assert.equal(name, 'save_checklist')
     return { data: { id: 'draft', template_key: audit.key, location_id: 'allowed' } }
    },
   }
@@ -154,4 +156,54 @@ test('the audit QR workflow waits for an authorized location and opens only its 
   assert.deepEqual(calls, [])
   guest.unmount()
  }
+})
+
+function gmPage({occurrences=[], records=[], marker=true, preview=false}={}) {
+ const calls=[], Form=()=>null, Review=()=>null
+ const templates=[...checklistTemplates,{key:'weekly_pm',name:'Weekly Preventive Maintenance Checklist',cadence:'weekly'},...audits]
+ const client={
+  from(name){const q={name};calls.push(q);return {select(){return this},eq(k,v){q[k]=v;return this},in(k,v){q.keys=v;return this},gte(){return this},lte(){return this},order(){return this},then(resolve){return Promise.resolve({data:name==='checklist_templates'?templates:records.filter(r=>q.keys?.includes(r.template_key)&&r.location_id===q.location_id)}).then(resolve)}}},
+  async rpc(name,args){calls.push({name,args});if(name==='checklist_occurrence_status')return {data:{weekly_periods:legacyWeeklyPeriods(args),occurrences,...(marker?{management_audits:true}:{})}};assert.equal(name,'save_checklist');return {data:{id:'new',template_key:args.p_template,location_id:args.p_location,period_date:args.p_date,status:'draft',created_by:'gm'}}}
+ }
+ const h=locationHelpHarness('pages/ManagerChecklists',{useAuth:()=>({user:{id:'gm'},profile:{role:'store',is_active:true},managerPreview:preview,locations:[{id:'site',site_code:'1000',timezone:'America/New_York'}]}),supabase:client,checklistPeriod,localChecklistDate:()=> '2026-11-12',ChecklistAccessForm:Form,ChecklistSubmissionReview:Review,ChecklistOpenWork:()=>null,Link:()=>null,NavBar:()=>null})
+ return {...h,calls,Form,Review}
+}
+const card=(h,key)=>h.find(n=>n.type==='section'&&n.props?.['data-status']&&text(n).includes(audits.find(a=>a.key===key).name))
+const button=card=>[card.props.children[1]].find(n=>n?.type==='button')
+test('active GM starts each official audit using site and calendar period, not a preview or self-assessment',async()=>{
+ for(const a of audits){
+  const h=gmPage();await h.flush()
+  const c=card(h,a.key);assert.equal(c.props['data-status'],'available');assert.equal(button(c).props.children,'Start audit');assert.equal(button(c).props.disabled,false)
+  assert.ok(h.calls.filter(q=>q.name==='checklist_submissions').every(q=>q.location_id==='site'))
+  await button(c).props.onClick();await h.flush()
+  assert.deepEqual(h.calls.at(-1),{name:'save_checklist',args:{p_template:a.key,p_location:'site',p_date:checklistPeriod(a,'2026-11-12')}})
+  const form=h.find(n=>n.type===h.Form);assert.equal(form.props.previewReadOnly,false);assert.equal(form.props.initial.created_by,'gm');h.unmount()
+ }
+})
+test('GM sees shared AM draft and submitted status without answers or a duplicate start',async()=>{
+ const h=gmPage({occurrences:audits.map((a,i)=>({template_key:a.key,period_date:checklistPeriod(a,'2026-11-12'),status:i?'submitted':'draft'}))});await h.flush()
+ const month=card(h,audits[0].key),quarter=card(h,audits[1].key)
+ assert.equal(month.props['data-status'],'draft');assert.match(text(month),/already in progress/);assert.equal(button(month),undefined)
+ assert.equal(quarter.props['data-status'],'submitted');assert.match(text(quarter),/Completed for this location/);assert.equal(button(quarter),undefined)
+ assert.equal(h.find(n=>n.props?.['aria-label']==='Management audit submission review'),undefined)
+ assert.ok(!h.calls.some(q=>q.name==='save_checklist'));h.unmount()
+})
+test('GM resumes own draft and can open own submitted audit; manager preview stays write-free',async()=>{
+ const records=audits.map((a,i)=>({id:a.key,created_by:'gm',template_key:a.key,location_id:'site',period_date:checklistPeriod(a,'2026-11-12'),status:i?'submitted':'draft'}))
+ const h=gmPage({records,occurrences:records});await h.flush()
+ assert.equal(button(card(h,audits[0].key)).props.children,'Resume draft')
+ assert.equal(button(card(h,audits[1].key)).props.children,'View submission')
+ assert.deepEqual(h.find(n=>n.type===h.Review&&n.props.showAuditScores).props.records,[records[1]])
+ await button(card(h,audits[0].key)).props.onClick();await h.flush()
+ assert.equal(h.find(n=>n.type===h.Form).props.initial.id,records[0].id)
+ assert.ok(!h.calls.some(q=>q.name==='save_checklist'));h.unmount()
+ const preview=gmPage({preview:true});await preview.flush()
+ await button(card(preview,audits[0].key)).props.onClick();await preview.flush()
+ assert.equal(preview.find(n=>n.type===preview.Form).props.previewReadOnly,true)
+ assert.ok(!preview.calls.some(q=>q.name==='save_checklist'));preview.unmount()
+})
+test('without verified audit status GM cannot start a duplicate; operational status remains usable',async()=>{
+ const h=gmPage({marker:false});await h.flush()
+ for(const a of audits){const c=card(h,a.key);assert.equal(c.props['data-status'],'unknown');assert.equal(button(c).props.disabled,true)}
+ assert.ok(h.find(n=>n.type==='button'&&n.props.children==='Start checklist'&&!n.props.disabled));h.unmount()
 })
