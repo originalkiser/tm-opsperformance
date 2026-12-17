@@ -1,8 +1,9 @@
 {
-  "version": "1.52",
-  "applicationRelease": "Optional DVT Last7Days summary worksheet",
+  "version": "1.53",
+  "applicationRelease": "Weekly GM 1:1 KPI comparison",
   "applicationCommit": null,
   "whatsNew": [
+    "Weekly GM 1:1 performance snapshots compare Last Week with Prior Week, show the change and MTD, and include Total Opportunities and Total Memberships Sold. The comparison fits narrow screens; Wash labor stays unchanged.",
     "Official DVT accepts the optional Last7Days summary worksheet without importing it. Required worksheet and site validation remain in place.",
     "Super Admins can remove a Monthly Site Assessment question together with its follow-ups. The confirmation lists the affected questions.",
     "The Trademark Car Wash badge appears on the sign-in page, navigation bar, Daily Snapshot and new Home Screen icons.",
