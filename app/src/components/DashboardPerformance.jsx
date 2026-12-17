@@ -1,8 +1,8 @@
-import { loadMembershipSnapshots, selectMtdNetMembers, latestDailyNetMembers } from '../utils/dashboardNetMembers.js'
+import { loadMembershipSnapshots, selectMtdNetMembers } from '../utils/dashboardNetMembers.js'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
-import { businessToday, currentMtdRange, loadPerformanceLogs, loadDailyNetHistory, selectTodayPerformance } from '../utils/dashboardPerformance.js'
+import { businessToday, currentMtdRange, loadPerformanceLogs, loadDashboardDailyNetMembers, selectTodayPerformance } from '../utils/dashboardPerformance.js'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import SiteMetricTable, { PerformanceTable } from './SiteMetricTable'
 
@@ -23,8 +23,7 @@ export default function DashboardPerformance({ locations, daily = false, company
         let netMembers = {}, netError = null
         if (daily) {
           try {
-            const history = await loadDailyNetHistory(supabase, locations, range.end, now)
-            netMembers = Object.fromEntries(locations.map(loc => [loc.id, latestDailyNetMembers(history, loc, businessToday(loc, now), now)]))
+            netMembers = await loadDashboardDailyNetMembers(supabase, locations, range, logs, now)
           } catch (error) { netError = error.message }
         } else {
           try {

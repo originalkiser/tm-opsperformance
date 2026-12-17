@@ -24,6 +24,8 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
   const metricKey = range?.start && range?.end ? JSON.stringify([key, revenueLocations.map(site => site.id).sort()]) : null
   const [revenueData, setRevenueData] = useState(null)
   const [gsr, setGsr] = useState({ key: null, rows: [], error: null })
+  // Hourly log changes affect local calculations below, not the Budget/GSR query scope.
+  // Independent report refreshes keep the server reads up to date.
   useEffect(() => {
     let live = true
     if (!ids || !isMtdRange(range)) return
@@ -51,7 +53,7 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
     load()
     const stop = watchBudgetReport(load)
     return () => { live = false; stop() }
-  }, [key, logs])
+  }, [key])
   useEffect(() => {
     let live = true
     if (!gsrIds || !isMtdRange(range)) return
@@ -66,7 +68,7 @@ export default function useBudgetPerformance(logs, locations, range, { companyRe
     load()
     const stop = watchBudgetReport(load)
     return () => { live = false; stop() }
-  }, [key, logs])
+  }, [key])
   useEffect(() => {
     let live = true
     if (!range?.start || !range?.end) return

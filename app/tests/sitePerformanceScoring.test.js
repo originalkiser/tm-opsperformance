@@ -21,6 +21,7 @@ import { budgetPerformanceRow } from '../src/utils/budgetPerformanceSource.js'
 import { buildSitePerformance, selectedFinancialInputs, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 import { topMembershipSeller, membershipCoverage } from '../src/utils/posMembership.js'
 import * as dvt from '../src/utils/dvtMetricAuthority.js'
+import { budgetFallbackInputs } from '../src/utils/reportReads.js'
 import { buildPosPerformance } from '../src/utils/posPerformance.js'
 
 const date = '2026-10-03', dateRange = { start: '2026-10-01', end: '2026-10-02' }
@@ -240,7 +241,7 @@ function reportHook(client, locations, day = date) {
   }
   const source = readFileSync(new URL('../src/hooks/useBudgetReport.js', import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
   const mod = { exports: {} }
-  const bindings = { useState, useEffect, useRef, ...dvt, readSitePerformanceDvt: async () => ({ enabled: false }), buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
+  const bindings = { useState, useEffect, useRef, ...dvt, budgetFallbackInputs, readSitePerformanceDvt: async () => ({ enabled: false }), buildBudgetReportRows, budgetMonthStart, readPosMtd: async () => [], readDailyPosMetrics: async () => [], buildSitePerformance, selectedFinancialInputs, shiftDate, ...client }
   new Function('module','exports', ...Object.keys(bindings), transformSync(source, { format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => { do { dirty = false; cursor = 0; queue = []; output = mod.exports.default(currentLocations, currentDay); queue.forEach(fn => fn()) } while (dirty); return output }
   return { render, props(locations, day) { currentLocations = locations; currentDay = day; return render() },

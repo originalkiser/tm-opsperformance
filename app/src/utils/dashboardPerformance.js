@@ -36,7 +36,8 @@ export async function loadDailyNetHistory(client, locations, cutoff, now = new D
   let pending = locations
   let buffered = []
   for (let offset = 0; pending.length; offset += 1000) {
-    const { data, error } = await client.from('daily_performance_totals').select('*')
+    const { data, error } = await client.from('daily_performance_totals')
+      .select('location_id,log_date,plans_lost_today,net_members,basic,good,better,best,reactivations')
       .in('location_id', locations.map(l => l.id)).lte('log_date', cutoff)
       .order('log_date', { ascending: false }).order('location_id').range(offset, offset + 999)
     if (error) throw new Error('Daily Net Members history could not be loaded.')
@@ -52,6 +53,22 @@ export async function loadDailyNetHistory(client, locations, cutoff, now = new D
     buffered = buffered.filter(r => pending.some(loc => loc.id === r.location_id))
   }
   return found
+}
+
+// The dashboard has already loaded every row in its current local-date range.
+// Reuse those results (including legitimate zero balances). Only sites without a
+// supported balance need historical reads, and those reads stop before the range.
+export async function loadDashboardDailyNetMembers(client, locations, range, logs, now = new Date()) {
+  const values = Object.fromEntries(locations.map(loc => [
+    loc.id, latestDailyNetMembers(logs, loc, businessToday(loc, now), now),
+  ]))
+  const missing = locations.filter(loc => values[loc.id].value === null)
+  if (!missing.length) return values
+  const history = await loadDailyNetHistory(client, missing, shiftDate(range.start, -1), now)
+  for (const loc of missing) {
+    values[loc.id] = latestDailyNetMembers(history, loc, businessToday(loc, now), now)
+  }
+  return values
 }
 
 export function selectTodayPerformance(logs, locations, now = new Date()) {
