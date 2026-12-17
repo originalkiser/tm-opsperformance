@@ -69,6 +69,12 @@ export function gmMeetingWeeks(date) {
   }
 }
 
+// Team Member Sales is a live coaching view, not a fixed meeting-week snapshot.
+export function gmTeamSalesRange(timeZone, now = new Date()) {
+  const end = lastCompletedBusinessDate(timeZone, now)
+  return { start: shiftDate(end, -13), end }
+}
+
 export const sharedFields = {
   one_on_one: [['summary', 'GM-visible recap'], ['support', 'Support commitments']],
   monday: [

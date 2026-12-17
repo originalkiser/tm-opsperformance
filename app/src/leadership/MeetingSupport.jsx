@@ -18,7 +18,7 @@ import { dvtMetricCoverage, summarizeOfficialPerformance } from '../utils/dvtMet
 import { fetchEmployeeLogs } from '../utils/employeePerformance'
 import { shiftPaidMinutes } from '../utils/laborPlanner'
 import { readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
-import { agenda, gmMeetingWeeks, leadershipWeek, meetingRanges } from './meetingModel'
+import { agenda, gmMeetingWeeks, gmTeamSalesRange, leadershipWeek, meetingRanges } from './meetingModel'
 
 export const supportForQuestion = {
   labor_budget: 'schedule', shift_coverage: 'sales',
@@ -198,10 +198,10 @@ export function ScorecardComparison({ site, months, rows }) {
   </div>
 }
 
-function Evidence({ kind, sites, date, viewer }) {
+export function Evidence({ kind, sites, date, viewer }) {
   const site = sites[0]
   const [lastWeek, mtd] = meetingRanges('one_on_one', date, sites)
-  const range = kind === 'membership'
+  const range = kind === 'sales' ? gmTeamSalesRange(site.timezone) : kind === 'membership'
     ? { start: leadershipWeek(date), end: mtd.end } : lastWeek
   let load
   let render
@@ -262,7 +262,7 @@ function Evidence({ kind, sites, date, viewer }) {
   }
 
   if (range.end < range.start) return <p>No completed business dates in this period.</p>
-  return <><p>{site.name} · {range.start} through {range.end}</p><ReadPanel load={load}>{render}</ReadPanel></>
+  return <><p>{site.name} · {range.start} through {range.end}</p><ReadPanel key={kind === 'sales' ? range.start + ':' + range.end : undefined} load={load}>{render}</ReadPanel></>
 }
 
 export default function MeetingSupport({ kind, ...props }) {
