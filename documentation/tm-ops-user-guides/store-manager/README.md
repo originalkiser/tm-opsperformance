@@ -253,3 +253,8 @@ New meetings can start with a company-wide layout. Your AM can adjust individual
 ## Market meeting layout
 
 Monday Market Recap and Friday Weekend Push may show different sections in a different order. Open your shared meeting to see included notes and photos. Assigned tasks remain under **My commitments**. Earlier meetings retain their layout.
+
+
+### Reporting refresh efficiency
+
+Today’s Performance reuses the current business-day results when they contain a supported Net Members balance. Only sites that still need a balance look at older history. Monthly Budget and GSR report reads refresh independently of hourly log changes, and repeated window focus events queue a single follow-up Official DVT read instead of overlapping batches. Source rules, displayed dates, manual corrections and the Daily Log date-change protection remain unchanged. No additional action is required.
