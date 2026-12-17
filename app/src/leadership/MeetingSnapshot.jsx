@@ -7,7 +7,7 @@ import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useSitePerformanceSources from '../hooks/useSitePerformanceSources'
 import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
-import { completedDvtRange, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority'
+import { completedDvtRange, sitePerformanceDvtMetrics } from '../utils/dvtMetricAuthority'
 import useSitePerformanceReportData from '../hooks/useSitePerformanceReportData'
 import { performanceBand } from './marketTargets.js'
 import { pct1 } from '../utils/budgetMath'
@@ -17,6 +17,7 @@ import { buildSitePerformance } from '../utils/sitePerformance.js'
 import { fetchChecklistCompliance, summarizeCompliance, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.js'
 import { MarketPerformance, MarketCompliance, MarketReportInformation } from './MarketSnapshotTables'
+import { gmKpiRanges, gmKpiReadRange, gmKpiPeriod, formatGmKpi, gmKpiChange } from './gmPerformance.js'
 import { meetingRanges } from './meetingModel.js'
 
 const noSites = []
@@ -37,35 +38,34 @@ const gmGroups = [
   ]],
 ]
 
-function CaptureGmPeriod({ locations, range, capture }) {
-  const { profile } = useAuth()
-  const authority = useSitePerformanceDvt(locations, range, profile?.id)
+function useGmPeriod(locations, range, authority) {
   const effective = completedDvtRange(range, authority.data)
   const hasDates = authority.data?.completed_through && effective.end >= effective.start
-  const { sites, sources } = useSitePerformanceReportData(hasDates ? locations : [], [], effective,
+  const { sites, sources } = useSitePerformanceReportData(hasDates ? locations : noSites, noSites, effective,
     false, authority.data?.completed_through, false, true)
   const site = locations[0]
+  if (range.end < range.start) return { ...range, rows: [], warnings: ['No completed business dates in this period.'] }
+  if (authority.error) return { ...range, rows: [], warnings: ['Official reporting source unavailable.'], sourceError: true }
+  if (!authority.data) return null
+  if (!hasDates) return { ...effective, rows: [], warnings: ['No completed business dates in this period.'] }
+  if (!sites || !site) return null
+  return gmKpiPeriod(range, authority.data, site, sites[0], sources.errors)
+}
+
+export function CaptureGmPeriods({ locations, ranges, capture }) {
+  const { profile } = useAuth()
+  const comparisons = useMemo(() => gmKpiRanges(ranges), [ranges])
+  const readRange = useMemo(() => gmKpiReadRange(comparisons), [comparisons])
+  // All three periods share a single scoped DVT read/publication.
+  const authority = useSitePerformanceDvt(locations, readRange, profile?.id)
+  const last = useGmPeriod(locations, comparisons[0], authority)
+  const mtd = useGmPeriod(locations, comparisons[1], authority)
+  const prior = useGmPeriod(locations, comparisons[2], authority)
   useEffect(() => {
-    const save = period => capture(previous => JSON.stringify(previous) === JSON.stringify(period) ? previous : period)
-    if (range.end < range.start) return
-    if (authority.error) {
-      save({ ...range, rows: [], warnings: ['Official reporting source unavailable.'], sourceError: true })
-      return
-    }
-    if (!authority.data) return
-    if (!hasDates) {
-      save({ ...effective, rows: [], warnings: ['No completed business dates in this period.'] })
-      return
-    }
-    if (!sites || !site) return
-    const metrics = sitePerformanceDvtMetrics(authority.data.byId.get(site.id), effective)
-    const target = sitePerformanceDvtPeriodTarget(metrics, sites[0])
-    const values = Object.fromEntries(Object.entries(metrics).map(([key, metric]) => [key, metric.value]))
-    values.target = target
-    values.comparison = sitePerformanceDvtRatios(metrics, null, target).comparison.value
-    save({ ...effective, officialSourceAt: authority.data.source_at, warnings: sources.errors,
-      rows: [{ label: site.name, values, thresholds: site.metric_thresholds }] })
-  }, [authority.data, authority.error, hasDates, effective.start, effective.end, range, site, sites, sources, capture])
+    if (!last || !mtd || !prior) { capture(null); return }
+    const periods = [last, mtd, prior]
+    capture(previous => JSON.stringify(previous) === JSON.stringify(periods) ? previous : periods)
+  }, [last, mtd, prior, capture])
   return null
 }
 
@@ -92,6 +92,66 @@ function GmPerformance({ period }) {
         </div>
       ))}
     </div>}
+  </section>
+}
+
+// A compact static comparison, with the existing KPI bands and distinct
+// retail-wash and conversion-opportunity metrics.
+const gmComparisonGroups = gmGroups.map(([label, fields], index) => [label, index === 0 ? [
+  ...fields.slice(0, 4), ['opportunities', 'Total Opportunities'], ['ms', 'Total Memberships Sold'], ...fields.slice(4),
+] : fields])
+
+const gmComparisonGrid = 'grid min-w-0 grid-cols-2 items-center gap-x-2 gap-y-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]'
+const gmComparisonColumns = ['Last Week', 'Prior Week', 'Change', 'MTD']
+
+function GmComparisonValue({ period, field, label, type }) {
+  const row = period?.rows?.[0]
+  const value = row?.values?.[field]
+  const partial = row?.coverage?.[field] === 'partial'
+  const band = partial ? null : performanceBand(field, value)
+  return <dd className="min-w-0 break-words lg:text-right">
+    <span className="block text-[11px] text-slate-500 dark:text-slate-400 lg:sr-only">{label}</span>
+    <span data-band={band} className="rounded px-1 font-semibold tabular-nums">{formatGmKpi(value, type)}</span>
+    {partial && <span className="block text-[11px] text-amber-700 dark:text-amber-300">Partial</span>}
+  </dd>
+}
+
+function GmPerformanceComparison({ periods }) {
+  const [last, prior, mtd] = ['Last Week', 'Prior Week', 'MTD'].map(label => periods.find(period => period.label === label))
+  if (!last && !prior && !mtd) return null
+  const dates = period => period && period.end >= period.start ? `${period.start} through ${period.end}` : 'No completed dates'
+  return <section aria-label="GM KPI comparison" className="tm-kpi-scale min-w-0 space-y-2">
+    <h4 className="font-semibold">Weekly KPI Comparison</h4>
+    <div className="grid min-w-0 gap-2 text-xs sm:grid-cols-3">
+      {[['Last Week', last], ['Prior Week', prior], ['MTD', mtd]].map(([label, period]) =>
+        <div className="min-w-0 break-words" key={label}><span className="font-semibold">{label}</span> · {dates(period)}
+          {period?.warnings?.map(warning => <p key={warning} role="status" className="text-amber-800 dark:text-amber-300">{warning}</p>)}
+        </div>)}
+    </div>
+    <div className="min-w-0 rounded-md border border-slate-200 dark:border-tm-dark-border">
+      <div aria-hidden="true" className={gmComparisonGrid + ' hidden rounded-t-md bg-slate-100 px-3 py-2 text-xs font-semibold dark:bg-tm-dark-card lg:grid'}>
+        <span>KPI</span>{gmComparisonColumns.map(label => <span className="text-right" key={label}>{label}</span>)}
+      </div>
+      {gmComparisonGroups.map(([group, fields]) => <section className="min-w-0" key={group}>
+        <h5 className="border-y border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold dark:border-tm-dark-border dark:bg-tm-dark-card">{group}</h5>
+        <dl className="min-w-0 divide-y divide-slate-100 dark:divide-tm-dark-border">
+          {fields.map(([key, label, type]) => {
+            const change = gmKpiChange(last, prior, key, type)
+            return <div key={key} className={gmComparisonGrid + ' px-3 py-2 text-sm lg:py-1.5'}>
+              <dt className="col-span-2 min-w-0 break-words font-medium sm:col-span-4 lg:col-span-1">{label}</dt>
+              <GmComparisonValue period={last} field={key} label="Last Week" type={type} />
+              <GmComparisonValue period={prior} field={key} label="Prior Week" type={type} />
+              <dd className="min-w-0 break-words lg:text-right">
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 lg:sr-only">Change</span>
+                <span className={`font-semibold tabular-nums ${change.direction > 0 ? 'text-emerald-700 dark:text-emerald-300' : change.direction < 0 ? 'text-red-700 dark:text-red-300' : ''}`}>{change.text}</span>
+              </dd>
+              <GmComparisonValue period={mtd} field={key} label="MTD" type={type} />
+            </div>
+          })}
+        </dl>
+      </section>)}
+    </div>
+    <p className="text-xs text-slate-600 dark:text-slate-400">Change = Last Week minus Prior Week; pp = percentage points. A dash means unavailable. Changes require two complete, comparable weeks.</p>
   </section>
 }
 
@@ -189,9 +249,9 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
   if (part === 'compliance') return compliance
   return <div className="space-y-3">
     {!part && snapshot.layout === 'friday-v3' && compliance}
-    {snapshot.layout === 'gm-performance-v1' && snapshot.labor && <LaborSummary labor={snapshot.labor} />}
+    {['gm-performance-v1', 'gm-performance-v2'].includes(snapshot.layout) && snapshot.labor && <LaborSummary labor={snapshot.labor} />}
     {marketLayout && <MarketReportInformation revised={snapshot.layout !== 'market-v1'} friday={snapshot.layout === 'friday-v3'} />}
-    {(snapshot.periods || []).map(period => marketLayout
+    {snapshot.layout === 'gm-performance-v2' ? <GmPerformanceComparison periods={snapshot.periods || []} /> : (snapshot.periods || []).map(period => marketLayout
       ? <MarketPerformance key={period.label} period={period} legacy={snapshot.layout === 'market-v1'} />
       : snapshot.layout === 'gm-performance-v1' ? <GmPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
@@ -243,6 +303,7 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
   const blank = range => range.end < range.start ? { ...range, rows: [], warnings: ['No completed business dates in this period.'] } : null
   const [firstPeriod, setFirstPeriod] = useState(() => blank(ranges[0]))
   const [secondPeriod, setSecondPeriod] = useState(() => blank(ranges[1]))
+  const [gmPeriods, setGmPeriods] = useState(null)
   const [compliance, setCompliance] = useState(null)
   useEffect(() => {
     if (first.end < first.start) {
@@ -287,14 +348,14 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
     return () => { active = false }
   }, [market, friday, first, locations, retry])
   const snapshot = useMemo(() => ({
-    layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v1',
+    layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v2',
     ...(!market && labor ? { labor } : {}),
-    periods: [market ? withLabor(firstPeriod, labor) : firstPeriod, secondPeriod].filter(Boolean), ...compliance,
-  }), [market, friday, firstPeriod, secondPeriod, compliance, labor])
+    periods: market ? [withLabor(firstPeriod, labor), secondPeriod].filter(Boolean) : gmPeriods || [], ...compliance,
+  }), [market, friday, firstPeriod, secondPeriod, gmPeriods, compliance, labor])
   useEffect(() => {
-    if (!labor) onCapture(null)
-    else if (firstPeriod && secondPeriod && compliance) onCapture(snapshot)
-  }, [firstPeriod, secondPeriod, compliance, snapshot, onCapture, market, labor])
+    if (!labor || (!market && !gmPeriods)) onCapture(null)
+    else if ((market ? firstPeriod && secondPeriod : gmPeriods) && compliance) onCapture(snapshot)
+  }, [firstPeriod, secondPeriod, gmPeriods, compliance, snapshot, onCapture, market, labor])
   const compliancePanel = market && <>
       <h3 className="font-bold">Checklist Compliance</h3>
       <SnapshotView snapshot={snapshot} interactive part="compliance" />
@@ -312,12 +373,13 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
       {all ? <Comparison locations={reporting} labor={labor} ranges={ranges} friday={friday} /> :
         <SnapshotView snapshot={snapshot} interactive part="performance" />}
   </>
-  const Period = market ? CaptureMarketPeriod : CaptureGmPeriod
   return <div className="space-y-2">
     {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
-    <Period locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
-    <Period locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
-    {(!firstPeriod || !secondPeriod || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
+    {market ? <>
+      <CaptureMarketPeriod locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
+      <CaptureMarketPeriod locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
+    </> : <CaptureGmPeriods locations={locations} ranges={ranges} capture={setGmPeriods} />}
+    {(!(market ? firstPeriod && secondPeriod : gmPeriods) || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
     {market ? (renderMarket ? renderMarket(compliancePanel, kpiPanel) : <>{compliancePanel}{between}{kpiPanel}</>) : <SnapshotView snapshot={snapshot} interactive />}
   </div>
 }

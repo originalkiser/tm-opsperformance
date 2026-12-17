@@ -120,7 +120,7 @@ Under **Questions and deadlines**, select a frequency, edit questions and suppor
 
 ### Weekly GM 1:1
 
-The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. Last Week and Month to Date use the same completed business dates and metrics as Site Performance for the same date ranges. Revenue Goal adds the configured daily goals for each period.
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Monday–Sunday dates; MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Wash labor and previously finalized meetings are unchanged.
 
 1. Choose **New meeting**, then select the location, General Manager, reviewer, meeting date and site-local scheduled time.
 2. Review the performance and checklist snapshot and mark the meeting standards. Complete the form sections in order: Scheduling & Performance, Compliance, Current Challenges & Support, Staffing & Coaching, Ownership Log & Site Goals, Reviews & Cancellations, Damage Claims, and Improper Sales Audit.

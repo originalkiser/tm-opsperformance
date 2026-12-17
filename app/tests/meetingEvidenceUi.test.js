@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { pct1 } from '../src/utils/budgetMath.js'
+import { formatGmKpi, gmKpiChange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod } from '../src/leadership/gmPerformance.js'
+import { budgetUsed } from '../src/leadership/meetingAgendaTools.js'
 import { performanceBand } from '../src/leadership/marketTargets.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -84,4 +86,60 @@ test('GM scorecards use exact adjacent months with all ten categories, zeros and
   assert.match(html,/Jan 2027.*Dec 2026.*Problem Solving.*>0<.*>9<.*Total out of 100.*>8<.*>16</)
   const missing=render([dec,{...jan,score_month:'2026-11-01'}])
   assert.match(missing,/No scorecard saved for Jan 2027.*Problem Solving.*>—<.*>9</)
+})
+
+test('new weekly KPI comparison includes all four columns, both counts, responsive wrapping, and unchanged labor', () => {
+  const render = snapshot => renderToStaticMarkup(locationHelpHarness('leadership/MeetingSnapshot',
+    { pct1, performanceBand, formatGmKpi, gmKpiChange, budgetUsed }, { snapshot }, 'SnapshotView').render())
+  const period = (label, start, end, values, overrides = {}) => ({
+    label, start, end, officialSourceAt: 'same-publication', warnings: [],
+    rows: [{ label: 'Synthetic', values, coverage: { ...Object.fromEntries(Object.keys(values).map(key => [key, 'complete'])), ...overrides } }],
+  })
+  const last = period('Last Week', '2026-12-07', '2026-12-13', { opp: 110, opportunities: 100, ms: 2, conversion: .02, revenue: 8529.98 })
+  const prior = period('Prior Week', '2026-11-30', '2026-12-06', { opp: 98, opportunities: 90, ms: 9, conversion: .1, revenue: 8400 })
+  const mtd = period('MTD', '2026-12-01', '2026-12-14', { opportunities: 180, ms: 0, conversion: 0, revenue: 16033.34 }, { opportunities: 'partial' })
+  const labor = { start: '2026-12-06', end: '2026-12-12', hours: 184.15, overtime: 0, carsPerHour: 3.31, budget: 210 }
+  const compliance = [{ cadence: 'daily', submitted: 7, expected: 7 }]
+  const saved = render({ layout: 'gm-performance-v1', periods: [last, mtd], labor, compliance })
+  const current = render({ layout: 'gm-performance-v2', periods: [last, mtd, prior], labor, compliance })
+  assert.equal(current.match(/<section class="rounded-lg border p-3">.*?<\/section>/)[0],
+    saved.match(/<section class="rounded-lg border p-3">.*?<\/section>/)[0])
+  for (const label of ['Total Opportunities', 'Total Memberships Sold', 'Retail Washes', 'Prior Week', 'Change', 'MTD', '2026-11-30 through 2026-12-06', 'Partial', 'Daily checklist']) {
+    assert.ok(current.includes(label), label)
+  }
+  assert.match(current, /−8\.0 pp/)
+  assert.match(current, /\+\$129\.98/)
+  assert.match(current, /−7/)
+  assert.match(current, />0<\/span>/)
+  assert.match(current, /grid-cols-2.*sm:grid-cols-4/)
+  assert.doesNotMatch(current, /overflow-x-auto|min-w-\[|whitespace-nowrap/)
+  assert.doesNotMatch(saved, /Prior Week|Total Opportunities|Total Memberships Sold/)
+})
+
+test('GM capture uses one scoped DVT publication and waits for all three goal periods', () => {
+  const loc = { id: 'a', name: 'Synthetic' }
+  const ranges = [{ label: 'Last Week', start: '2026-12-07', end: '2026-12-13' }, { label: 'MTD', start: '2026-12-01', end: '2026-12-14' }]
+  const authority = { data: { source_at: 'one-source', completed_through: '2026-12-14', byId: new Map() } }
+  const reads = []
+  let captured = null, waiting = true
+  const globals = { gmKpiRanges, gmKpiReadRange, gmKpiPeriod, useMemo: calculate => calculate(),
+    useAuth: () => ({ profile: { id: 'reviewer' } }),
+    useSitePerformanceDvt: (locations, range, reviewer) => { reads.push({ locations, range, reviewer }); return authority },
+    completedDvtRange: range => range,
+    useSitePerformanceReportData: (locations, _scoring, range) => ({
+      sites: waiting && range.label === 'Prior Week' ? null : [{ targetComplete: false }],
+      sources: { errors: [] },
+    }),
+  }
+  const capture = update => { captured = typeof update === 'function' ? update(captured) : update }
+  const harness = locationHelpHarness('leadership/MeetingSnapshot', globals, { locations: [loc], ranges, capture }, 'CaptureGmPeriods')
+  harness.render()
+  assert.equal(captured, null)
+  assert.equal(reads.length, 1)
+  assert.deepEqual(reads[0], { locations: [loc], range: { start: '2026-11-30', end: '2026-12-14' }, reviewer: 'reviewer' })
+  waiting = false
+  harness.render()
+  assert.equal(reads.length, 2)
+  assert.deepEqual(captured.map(period => period.label), ['Last Week', 'MTD', 'Prior Week'])
+  assert.ok(captured.every(period => period.officialSourceAt === 'one-source' && period.rows[0].label === 'Synthetic'))
 })
