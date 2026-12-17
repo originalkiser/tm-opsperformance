@@ -45,7 +45,7 @@ Weekly Labor Planner combines a site/week selector, approved cap and budget cont
 
 ## Checklists and audits
 
-Choose a site and checklist period before opening a new or saved record. Opening, Mid-Day, Closing, Weekly Administrative and Weekly PM use site assignment and applicable template. Management audit links open Monthly Site Assessment or Quarterly Safety Audit. Guest checklist QR access is site-scoped and separate from the account menus.
+Choose a site and checklist period before opening a new or saved record. Opening, Mid-Day, Closing, Weekly Administrative and Weekly PM use site assignment and applicable template. Management audit links open Monthly Site Assessment or Quarterly Safety Audit. The GM or AM can select **Start audit** for one official audit per site and calendar month or quarter. A signed-in GM can resume or view their own record and see the shared completion status of another author’s audit at their assigned site. Coordinate with the original author if a draft is in progress; do not start a duplicate. Guest checklist QR access is site-scoped and separate from the account menus.
 
 Forms can show pass/fail, yes/no, N/A, text or other template-defined responses. Conditions can reveal follow-up fields, required explanation, add/remove evidence, camera/file chooser and signature controls. Use Save draft or Submit as offered. Open Work, review, print and history actions depend on the submission state. Authorized corrections and discard operations require the displayed confirmations. The app preserves period and template version context on historical records.
 

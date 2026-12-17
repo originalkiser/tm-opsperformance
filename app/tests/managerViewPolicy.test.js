@@ -28,9 +28,9 @@ test('preview permits reads, approved reporting RPCs, evidence downloads and aut
  const calls=[],fetcher=createViewFetch(async(...args)=>{calls.push(args);return new Response('{}')});setManagerViewReadOnly(true)
  try{
   for(const path of ['/rest/v1/budget_tracking','/rest/v1/checklist_templates','/storage/v1/object/authenticated/bucket/photo'])assert.equal((await fetcher(url+path)).status,200)
-  for(const path of ['/rest/v1/rpc/dashboard_mtd_performance','/rest/v1/rpc/get_checklist_compliance','/auth/v1/token?grant_type=refresh_token','/auth/v1/logout','/storage/v1/object/sign/bucket/photo'])assert.equal((await fetcher(url+path,{method:'POST',body:'{}'})).status,200)
+  for(const path of ['/rest/v1/rpc/dashboard_mtd_performance','/rest/v1/rpc/get_checklist_compliance','/rest/v1/rpc/checklist_occurrence_status','/rest/v1/rpc/checklist_weekly_periods','/auth/v1/token?grant_type=refresh_token','/auth/v1/logout','/storage/v1/object/sign/bucket/photo'])assert.equal((await fetcher(url+path,{method:'POST',body:'{}'})).status,200)
   for(const action of ['context','read','history','download'])assert.equal((await fetcher(url+'/functions/v1/checklist-access',{method:'POST',body:JSON.stringify({action})})).status,200)
-  assert.equal(calls.length,12)
+  assert.equal(calls.length,14)
  }finally{setManagerViewReadOnly(false)}
 })
 test('normal Admin and Store requests are unchanged; pending writes protect switching',async()=>{

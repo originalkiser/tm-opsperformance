@@ -189,7 +189,7 @@ In **Site Entry → Daily Entry → Daily Log**, open a time menu in Table View 
 
 ## Reviewing Manager Checklists
 
-Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+Under **Site Entry → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.
 

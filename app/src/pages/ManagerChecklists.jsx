@@ -32,7 +32,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
   const [siteStatus, setSiteStatus] = useState(null)
-  const sharedStatus = !audit && !admin
+  const sharedStatus = !admin
   const [existing, setExisting] = useState(null)
   const request = useRef(0), opening = useRef(false)
   useEffect(() => { setExisting(null) }, [site, date, user?.id, authorized])
@@ -54,13 +54,19 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
     if (sharedStatus) setSiteStatus(null)
     try {
       if (audit) {
-        const [templateResult, rowResult] = await Promise.all([
+        const [templateResult, rowResult, statusResult] = await Promise.all([
           supabase.from('checklist_templates').select('*').eq('key', audit.key).maybeSingle(),
           supabase.from('checklist_submissions').select('*').eq('template_key', audit.key)
             .eq('location_id', site).eq('period_date', checklistPeriod(audit, date)),
+          sharedStatus ? supabase.rpc('checklist_occurrence_status', { p_location: site, p_date: date }) : Promise.resolve(null),
         ])
         if (current !== request.current) return
-        if (templateResult.error || rowResult.error) throw templateResult.error || rowResult.error
+        if (templateResult.error || rowResult.error || statusResult?.error) throw templateResult.error || rowResult.error || statusResult.error
+        if (sharedStatus) {
+          const status = statusResult?.data
+          if (!Array.isArray(status?.occurrences) || status.management_audits !== true) throw new Error('Audit status could not be verified. Refresh before starting.')
+          setSiteStatus({ key: statusKey, occurrences: status.occurrences, managementAudits: true })
+        }
         if (!templateResult.data) throw new Error('This audit template is unavailable.')
         setTemplates([templateResult.data])
         setRows(rowResult.data || [])
@@ -86,7 +92,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
       const status = results[3].data
       if (sharedStatus && !Array.isArray(status?.occurrences)) throw new Error('Checklist status could not be verified. Refresh before starting.')
       const periods = validateWeeklyPeriods(sharedStatus ? status.weekly_periods : status)
-      if (sharedStatus) setSiteStatus({ key: statusKey, occurrences: status.occurrences })
+      if (sharedStatus) setSiteStatus({ key: statusKey, occurrences: status.occurrences, managementAudits: status.management_audits === true })
       setWeeklyPeriods(periods)
       const previous = new Set(periods.filter(p => p.previous).map(p => p.period_date))
       setRows([...(results[1].data || []), ...(results[4].data || []).filter(row => previous.has(row.period_date)), ...auditRows])
@@ -114,7 +120,8 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   }, [sharedStatus, authorized, form, site, date, today, user?.id])
   useEffect(() => { if (!audit && !admin && scope.length && !scope.some(location => location.id === site)) setSite(scope[0].id) }, [locations, site])
   async function open(template, record, periodOverride) {
-    if (opening.current || (!record && sharedStatus && siteStatus?.key !== statusKey)) return
+    if (opening.current || (!record && sharedStatus && (siteStatus?.key !== statusKey ||
+      (auditKeys.includes(template?.key) && !siteStatus?.managementAudits)))) return
     if (audit) {
       const templateKey = record?.template_key || template?.key
       if (!authorized || !selected || !today || date !== today || templateKey !== audit.key) return
@@ -154,12 +161,15 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
     heading.current?.focus()
   }
 
+  const auditReviewRows = rows.filter(record => auditKeys.includes(record.template_key) &&
+    (admin || (record.location_id === site && record.created_by === user?.id && record.status === 'submitted')))
+
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert">Active checklist account required.</p></div>
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
     {!embedded && <NavBar />}
     <main data-update-safe-view={!form && !existing && !busy && !error || undefined} className="max-w-5xl mx-auto p-4 space-y-5">
       <header className="tm-checklists-title flex flex-wrap items-center justify-between gap-3"><h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">{audit?.name || 'Manager Checklists'}</h1><Link to={audit && !form ? '/checklists' : '/checklist-compliance'} className="min-h-12 rounded border px-4 py-3 text-sm font-semibold">{audit && !form ? 'Back to Manager Checklists' : 'View Checklist Compliance'}</Link></header>
-      {audit ? <p className="tm-checklists-notice rounded p-3">Choose an authorized location to start, resume, or review its current audit.</p>
+      {audit ? <p className="tm-checklists-notice rounded p-3">Choose your authorized location to start, resume, or review the official audit. A GM or AM completes one audit per site and period.</p>
         : <aside aria-label="Checklist announcement" className="flex items-start gap-3 rounded-lg border border-yellow-500 bg-yellow-300 p-4 font-bold text-slate-950 sm:p-5">
           <svg aria-hidden="true" className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m3 11 18-5v12L3 14v-3zM7 15l2 5h3l-2-4" />
@@ -181,14 +191,15 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
             {scope.map(location => <option key={location.id} value={location.id}>{audit ? `${location.site_code} · ${location.name}` : location.site_code}</option>)}</select></label>
           {!audit && <>
             <label>Site-local checklist date<input aria-label="Checklist date" type="date" disabled={busy} value={date} max={today} onChange={e => setDate(e.target.value)} className="block p-3 border rounded bg-transparent" /></label>
-            <button disabled={busy} className="min-h-12 px-4 border rounded" onClick={load}>Refresh</button>
           </>}
+          <button disabled={busy || !selected || !date} className="min-h-12 px-4 border rounded" onClick={load}>Refresh</button>
         </div>
         {audit && busy && <p role="status">Loading audit…</p>}
         {!today && (!audit || selected) && <p role="alert">A valid site time zone is required before starting a checklist.</p>}
         {scope.length === 0 && !admin && <p>No assigned checklist locations are available.</p>}
         {today && date && (audit ? ['management'] : ['daily', 'weekly', 'management']).filter(cadence => cadence !== 'management' || selected?.exclude_from_reporting !== true).map(cadence => <div role="group" key={cadence} className="tm-checklist-group" data-cadence={cadence} aria-label={cadence === 'daily' ? 'Daily checklists' : cadence === 'weekly' ? 'Weekly checklists' : 'Management Audits'}>
           <div className="tm-checklist-group-heading font-brand font-bold">{cadence === 'daily' ? 'Daily checklists' : cadence === 'weekly' ? 'Weekly checklists' : 'Management Audits'}</div>
+          {cadence === 'management' && !audit && <p className="px-4 pt-3 text-sm">A GM or AM completes one official audit per site and period.</p>}
           <div className="tm-checklist-group-body">{templates.filter(template => cadence === 'management' ? auditKeys.includes(template.key) : template.cadence === cadence).flatMap(template => (cadence === 'weekly' ? weeklyPeriods.filter(period => period.recent !== false) : [{ period_date: checklistPeriod(template,date) }]).map(option => {
           const period = option.period_date
           const records = rows.filter(row => row.location_id === site)
@@ -196,7 +207,8 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           const confirmedStatus = sharedStatus && siteStatus?.key === statusKey
             ? siteStatus.occurrences.find(row => row.template_key === template.key && row.period_date === period)?.status
             : undefined
-          const statusUnavailable = sharedStatus && siteStatus?.key !== statusKey
+          const management = auditKeys.includes(template.key)
+          const statusUnavailable = sharedStatus && (siteStatus?.key !== statusKey || (management && !siteStatus?.managementAudits))
           const displayStatus = confirmedStatus || record?.status
           const statusText = statusUnavailable ? (busy ? 'Checking status…' : 'Status unavailable')
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
@@ -204,8 +216,8 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
             <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2><p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
             {sharedStatus && displayStatus && !record ? <p className="text-sm">
-              {displayStatus === 'submitted' ? 'Completed for this location' : 'Continue from the original account or store QR.'}
-            </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : audit ? 'Start audit' : 'Start checklist'}</button>}
+              {displayStatus === 'submitted' ? 'Completed for this location' : management ? 'An audit is already in progress. Continue from the original account or coordinate with your AM.' : 'Continue from the original account or store QR.'}
+            </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : management ? 'Start audit' : 'Start checklist'}</button>}
           </section>
         }))}</div></div>)}
         {!audit && site && <ChecklistOpenWork key={site} locationId={site} onOpen={record => open(null, record)} disabled={busy} />}
@@ -213,10 +225,10 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           <h2 className="tm-checklist-review-heading font-bold text-lg">Checklist submission review</h2>
           <p>Existing records for the selected period, including available weekly carryover. New-policy weekly due dates are shown above; earlier periods retain their original behavior.</p>
           <ChecklistSubmissionReview key={`operational:${site}:${date}:${user.id}:${managerPreview}`} label="Operational checklist submissions" records={rows.filter(record => displayOrder.includes(record.template_key) && (admin || (record.location_id === site && record.status === 'submitted')))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
-          {admin && rows.some(record => auditKeys.includes(record.template_key)) && <section aria-label="Management audit submission review">
+          {auditReviewRows.length > 0 && <section aria-label="Management audit submission review">
             <h2 className="tm-checklist-review-heading font-bold text-lg">Management audit submission review</h2>
             <p>Saved audits for the selected calendar month and quarter.</p>
-            <ChecklistSubmissionReview key={`audits:${site}:${date}:${user.id}:${managerPreview}`} label="Management audit submissions" showAuditScores records={rows.filter(record => auditKeys.includes(record.template_key))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
+            <ChecklistSubmissionReview key={`audits:${site}:${date}:${user.id}:${managerPreview}`} label="Management audit submissions" showAuditScores records={auditReviewRows} locations={locations} busy={busy} onOpen={record => open(null, record)} />
           </section>}
           {admin && !managerPreview && <Link to={`/admin?${new URLSearchParams({ category: 'checklists', ...(site ? { site } : {}) })}`}
             className="inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold">Manage checklist configuration</Link>}

@@ -1,8 +1,9 @@
 {
-  "version": "1.55",
-  "applicationRelease": "GM 1:1 comparison finalization fix",
+  "version": "1.56",
+  "applicationRelease": "Shared GM and AM management audits",
   "applicationCommit": null,
   "whatsNew": [
+    "GMs can complete the official Monthly Site Assessment and Quarterly Safety Audit for their assigned location. Each site has one record per month or quarter, shared completion status, and unchanged signature and draft ownership rules.",
     "Weekly GM 1:1s with the three-period performance comparison can now be finalized. Previously saved drafts can be resumed and shared without re-entering meeting notes.",
     "The Weekly GM 1:1 Team Member Sales dropdown now covers the last 14 calendar days through yesterday at the selected site.",
     "Weekly GM 1:1 performance snapshots compare Last Week with Prior Week, show the change and MTD, and include Total Opportunities and Total Memberships Sold. The comparison fits narrow screens; Wash labor stays unchanged.",
