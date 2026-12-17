@@ -12,15 +12,21 @@ export default function useSitePerformanceDvt(locations, range, profileId, dashb
 
   useEffect(() => {
     if (!ids || !profileId || !start || !end || start > end) return
-    let active = true
-    let request = 0
+    let active = true, running = false, queued = false
     async function load() {
-      const current = ++request
+      if (!active) return
+      // A burst of focus events must not start overlapping batches of expensive
+      // report RPCs. Keep one trailing read so a newly published workbook is seen.
+      if (running) { queued = true; return }
+      running = true
       try {
         const data = await readSitePerformanceDvt(supabase, ids.split(','), { start, end }, undefined, dashboard)
-        if (active && request === current) setResult({ key, revision, data })
+        if (active && !queued) setResult({ key, revision, data })
       } catch {
-        if (active && request === current) setResult({ key, revision, error: true })
+        if (active && !queued) setResult({ key, revision, error: true })
+      } finally {
+        running = false
+        if (active && queued) { queued = false; void load() }
       }
     }
     load()
