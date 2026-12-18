@@ -18,7 +18,7 @@ import { fetchChecklistCompliance, summarizeCompliance, buildComplianceRows } fr
 import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.js'
 import { MarketPerformance, MarketCompliance, MarketReportInformation } from './MarketSnapshotTables'
 import { gmKpiRanges, gmKpiReadRange, gmKpiPeriod, formatGmKpi, gmKpiChange } from './gmPerformance.js'
-import { meetingRanges } from './meetingModel.js'
+import { meetingKpiRanges, meetingRanges } from './meetingModel.js'
 
 const noSites = []
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -291,12 +291,14 @@ function Comparison({ locations, ranges, friday, labor }) {
 }
 
 export default function MeetingSnapshot({ kind, date, locations, onCapture, between, renderMarket }) {
-  const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
+  const [first, ranges] = useMemo(() => {
+    const operational = meetingRanges(kind, date, locations)
+    return [operational[0], meetingKpiRanges(kind, date, operational)]
+  }, [kind, date, locations])
   const [labor, setLabor] = useState(null)
   const { locations: directory } = useAuth()
   const [all, setAll] = useState(false)
   const reporting = useMemo(() => (directory || []).filter(site => !site.exclude_from_reporting), [directory])
-  const first = ranges[0]
   const market = kind !== 'one_on_one'
   const friday = kind === 'friday'
   const [retry, setRetry] = useState(0)
@@ -376,7 +378,7 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
   return <div className="space-y-2">
     {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
     {market ? <>
-      <CaptureMarketPeriod locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
+      <CaptureMarketPeriod locations={locations} range={ranges[0]} friday={friday} capture={setFirstPeriod} />
       <CaptureMarketPeriod locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
     </> : <CaptureGmPeriods locations={locations} ranges={ranges} capture={setGmPeriods} />}
     {(!(market ? firstPeriod && secondPeriod : gmPeriods) || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}

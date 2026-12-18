@@ -3,12 +3,43 @@ import { gmTeamSalesRange, meetingRanges } from '../src/leadership/meetingModel.
 import { pct1 } from '../src/utils/budgetMath.js'
 import { formatGmKpi, gmKpiChange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod } from '../src/leadership/gmPerformance.js'
 import { budgetUsed } from '../src/leadership/meetingAgendaTools.js'
-import { performanceBand } from '../src/leadership/marketTargets.js'
+import { marketBand, marketTargets, performanceBand } from '../src/leadership/marketTargets.js'
+import { marketColumns } from '../src/leadership/marketSnapshot.js'
+import { activeFilter, filterRows, visibleColumns } from '../src/utils/performanceColumns.js'
+import { orderReportRows } from '../src/utils/reportLayoutSort.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+test('market tables score a per-site figure once, preserve historical units and filter at displayed precision', () => {
+  const stub = () => null
+  const site = (label, growth) => ({ label, values: { netDaily: 2, growth } })
+  const render = (total, legacy = false, filters = {}) => {
+    const period = { label: 'MTD', warnings: [], rows: [site('A', .0123), site('B', -29 / 800),
+      { label: 'Subtotal', total: true, ...total }] }
+    const props = locationHelpHarness('leadership/MarketSnapshotTables', { marketColumns, MarketKpis: stub },
+      { period, legacy }, 'MarketPerformance').find(node => node.type === stub).props
+    return renderToStaticMarkup(locationHelpHarness('leadership/MarketKpis', {
+      marketColumns, marketBand, marketTargets, activeFilter, filterRows, visibleColumns, orderReportRows,
+      useDisplayAuth: () => ({}), useLayoutEffect: stub, KpiTableControls: stub,
+      ReportLayoutColumns: stub, ReportLayoutHeader: stub,
+      useReportTableLayout: () => ({ config: { order: ['name','growth','netDaily'], hidden: [], filters },
+        sort: { col: 'name', dir: 'asc' }, width: c => c.width }),
+    }, props).render())
+  }
+  const current = { netDailyBasis: 'per-site', values: { netDaily: 2 } }
+  const html = render(current, false, { growth: { op: 'eq', value: '1.23' } })
+  assert.match(html, />1\.23%/)
+  assert.doesNotMatch(html, />-3\.63%/)
+  assert.match(render(current, false, { growth: { op: 'eq', value: '-3.63' } }), />-3\.63%/)
+  assert.match(html, /Subtotal \(all sites\).*data-band="4"[^>]*>2\.00<span[^>]*>per site/)
+  assert.match(render({ ...current, values: { netDaily: -3.125 } }), />-3\.13<span/)
+  assert.match(render({ ...current, partial: ['netDaily'] }), /Subtotal.*<td data-report-number="true">2\.00 \*/)
+  assert.match(render({ values: { netDaily: 2 } }), /Subtotal.*data-band="2"[^>]*>2\.00<\/td>/)
+  assert.match(render({ values: { netDaily: 2 } }, true), /Subtotal.*data-band="4"[^>]*>2\.00<\/td>/)
+})
 
 test('the meeting Day of Week view renders all seven existing hourly chart cards without inventing data', () => {
   const HourlyStackedChart = () => null

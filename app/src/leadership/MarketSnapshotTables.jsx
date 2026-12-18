@@ -8,6 +8,7 @@ import MarketKpis from './MarketKpis'
 const formats = {
   money: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }),
   percent: new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  percent2: new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   count: new Intl.NumberFormat('en-US'),
   average: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 }
@@ -141,7 +142,7 @@ export function MarketReportInformation({ revised = false, friday = false }) {
   return <ReportInformation>
     {revised ? <>
     <p>Member Penetration divides member washes by total washes for matching dates. Market totals use summed counts. Wash Revenue uses Site Performance total revenue. Plan variance compares actuals with targets for matching dates. An asterisk marks available totals with partial coverage.</p>
-    <p>Member Growth % and Net New Daily Members use active membership balances. {friday ? 'Friday reporting uses completed Official DVT dates.' : 'Earlier snapshots can include provisional financials.'}</p>
+    <p>Member Growth % divides the change in active members by the opening balance. A subtotal marked “per site” averages the unrounded daily changes across locations. Conversion uses combined sales and opportunities. {friday ? 'Friday reporting uses completed Official DVT dates.' : 'Earlier snapshots can include provisional financials.'}</p>
     <p>Expand a location for checklist and morning entry details. Weekly compliance follows the checklist deadlines in effect at the time.</p>
     </> : <>
     <p>Retail Washes is total washes less member washes on matching POS dates. Member Penetration uses the same wash counts. Wash Revenue combines verified retail and member revenue. Plan comparison uses the same period’s verified total revenue and daily revenue plan.</p>
