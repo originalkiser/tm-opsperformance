@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export default function useMeetingDraft(entry, draft, ready, save) {
+export default function useMeetingDraft(entry, draft, ready, save, pendingNotes = false) {
   const persisted = useRef(entry)
   const retry = useRef(null)
   const saving = useRef(false)
@@ -55,7 +55,7 @@ export default function useMeetingDraft(entry, draft, ready, save) {
   }, [draft, entry.status, ready, dirty, deletePending, state.status, state.failedDraft, persist])
 
   useEffect(() => {
-    if (entry.status !== 'draft' || !pending) return
+    if (!pendingNotes && (entry.status !== 'draft' || !pending)) return
     function warn(event) {
       event.preventDefault()
       event.returnValue = ''
@@ -73,7 +73,7 @@ export default function useMeetingDraft(entry, draft, ready, save) {
       window.removeEventListener('beforeunload', warn)
       document.removeEventListener('click', confirmLink, true)
     }
-  }, [entry.status, pending])
+  }, [entry.status, pending, pendingNotes])
 
   function pauseForDelete() {
     if (saving.current) return false

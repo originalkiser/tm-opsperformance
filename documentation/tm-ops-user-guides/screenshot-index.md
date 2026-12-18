@@ -24,6 +24,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Area Manager Compliance desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
+- [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
+- [Editing published Friday site notes on a phone](leadership/friday-site-notes-mobile.jpg)
 - [Friday market performance with seven target KPIs (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
 - [Leadership accountability desktop](leadership/accountability-desktop.jpg)
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)

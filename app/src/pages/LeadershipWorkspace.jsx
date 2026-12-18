@@ -358,6 +358,8 @@ function Workspace({ target, initialDate }) {
             setRefresh(count => count + 1)
           }}
           recordRecap={id => run(async () => show(await withViewWrite(() => rpc('leadership_record_recap_sent', { p_id: id }))))}
+          saveSiteNotes={admin ? (id, revision, notes) => withViewWrite(() => rpc('leadership_save_friday_site_notes',
+            { p_id: id, p_revision: revision, p_notes: notes })) : undefined}
           completeAction={id => confirmAction('leadership_complete_action', id)}
           deleteDraft={admin ? deleteDraft : undefined}
           save={saveMeeting} />

@@ -170,7 +170,7 @@ GM 1:1s and Site Performance use the same five colors as market meetings for mat
 
 ### Friday Weekend Push briefing
 
-Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Use Acknowledge briefing if assigned.
+Open the Friday briefing shared with your location. Leaders can update **Site notes** after publication. Reopen the briefing to read the latest notes for the market. Your acknowledgment stays on record. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Use Acknowledge briefing if assigned.
 
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
