@@ -221,6 +221,36 @@
     ]
   },
   {
+    "title": "Update site notes after publishing Friday Weekend Push",
+    "roles": [
+      "admin"
+    ],
+    "image": "leadership/friday-site-notes-desktop.jpg",
+    "alt": "Published Friday briefing with editable notes for two sites and the Save site notes and Cancel buttons.",
+    "steps": [
+      "In AM Entry, open Leadership Workspace and select Friday Weekend Push. Choose the week and select View record.",
+      "In Site notes, choose Edit site notes. Enter or correct each location’s notes. Clear a field to remove its note.",
+      "Select Save site notes. Everyone in the market can read the update. Existing acknowledgments stay in place."
+    ],
+    "notes": [
+      {
+        "x": 23,
+        "y": 19,
+        "label": "Check the market"
+      },
+      {
+        "x": 22,
+        "y": 62,
+        "label": "Edit the site’s note"
+      },
+      {
+        "x": 10,
+        "y": 83,
+        "label": "Save for the market"
+      }
+    ]
+  },
+  {
     "title": "Review market meeting performance and compliance",
     "roles": [
       "admin",

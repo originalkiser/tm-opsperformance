@@ -1,4 +1,4 @@
-import { AgendaSections, FlaggedPhotos, SiteNotes } from './MeetingSections'
+import { AgendaSections, FlaggedPhotos, PublishedSiteNotes, SiteNotes } from './MeetingSections'
 import { marketSections, publishedMarket, applyPrompts, sectionOrder, sharedDraft } from './meetingAgendaTools.js'
 import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
@@ -96,8 +96,10 @@ export function ActionsList({ actions, people, today, complete, busy }) {
   </ul>
 }
 
-export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, close, recordRecap, completeAction, deleteDraft }) {
+export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, saveSiteNotes, close, recordRecap, completeAction, deleteDraft }) {
   const [draft, setDraft] = useState(entry)
+  const [noteState, setNoteState] = useState('idle')
+  const pendingNotes = noteState === 'dirty' || noteState === 'saving'
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
   const [uploadingBriefing, setUploadingBriefing] = useState(false)
@@ -131,9 +133,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const ready = !!scoped.length && !!draft.meeting_date && !!draft.reviewer_id &&
     (gmMeeting ? !!draft.gm_id && !!draft.scheduled_time :
       new Date(draft.meeting_date + 'T12:00:00Z').getUTCDay() === (draft.kind === 'monday' ? 1 : 5))
-  const autosave = useMeetingDraft(entry, draft, ready, save)
+  const autosave = useMeetingDraft(entry, draft, ready, save, pendingNotes)
   const savedDraft = autosave.saved || entry
-  const safeToUpdate = meetingReady(savedDraft, autosave, busy, uploadingBriefing, photoSubmission)
+  const safeToUpdate = noteState === 'idle' && meetingReady(savedDraft, autosave, busy, uploadingBriefing, photoSubmission)
   const scopeLocked = locked || !!entry.id || !!autosave.saved?.id || autosave.status === 'saving'
   const support = !locked && scoped.length === 1 && draft.meeting_date
     ? { sites: scoped, date: draft.meeting_date, viewer } : null
@@ -190,6 +192,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
 
 
   async function leave() {
+    if (pendingNotes && !window.confirm('Leave without saving your site notes?')) return
     if (!locked && autosave.pending) {
       if (ready && await autosave.persist(draft, snapshot || {})) {
         close(draft)
@@ -319,7 +322,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       <WeekendForecast monday forecast={locked ? snapshot?.weekForecast : forecast}
         loading={forecastLoading} historical={locked} />
     </section>
-  const notes = !gmMeeting && (locked || !!scoped.length) && <SiteNotes body={draft.body} sites={scoped} busy={busy || uploadingBriefing}
+  const notes = draft.kind === 'friday' && draft.status === 'published'
+    ? <PublishedSiteNotes entry={entry} sites={scoped} busy={busy} saveSiteNotes={saveSiteNotes} onState={setNoteState} />
+    : !gmMeeting && (locked || !!scoped.length) && <SiteNotes body={draft.body} sites={scoped} busy={busy || uploadingBriefing}
         change={locked ? null : body => set('body', body)} />
   const mondayCancellations = monday && <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
@@ -358,8 +363,8 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     <form className="space-y-4"
       data-update-safe-view={safeToUpdate || undefined}
       data-update-error={autosave.status === 'failed' || undefined}
-      data-update-save={autosave.status === 'saving' || undefined}
-      data-update-block={busy || uploadingBriefing || !!photoSubmission || undefined}
+      data-update-save={autosave.status === 'saving' || noteState === 'saving' || undefined}
+      data-update-block={busy || uploadingBriefing || !!photoSubmission || noteState !== 'idle' || undefined}
       data-update-meeting={safeToUpdate ? savedDraft.id : undefined}
       data-update-account={viewer.id} data-update-date={savedDraft.meeting_date} data-update-kind={savedDraft.kind}
       onSubmit={event => {
@@ -383,7 +388,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={button} onClick={leave} disabled={busy || uploadingBriefing || autosave.status === 'saving'}>Back to workspace</button>
+        <button type="button" className={button} onClick={leave} disabled={busy || uploadingBriefing || autosave.status === 'saving' || noteState === 'saving'}>Back to workspace</button>
         {!locked && savedDraft.id && savedDraft.can_delete && deleteDraft && <DeleteDraftButton
           disabled={busy || uploadingBriefing || autosave.status === 'saving'} beforeOpen={autosave.pauseForDelete}
           onCancel={autosave.resumeAfterDeleteCancel} onDelete={() => deleteDraft(savedDraft.id)} />}
