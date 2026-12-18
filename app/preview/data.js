@@ -11,7 +11,7 @@ const cutoff = shiftDate(today, -1)
 const names = ['Cedar Point', 'Maple Ridge', 'Willow Bend', 'Stone Creek', 'Fox Run', 'Meadow Park', 'Oak Springs', 'River Walk']
 export const sites = names.map((name, index) => ({
   id: 'sample-site-' + index, site_code: String(9001 + index), name: `${9001 + index}-${name}`,
-  market: index % 2 ? 'South' : 'North', timezone, local_today: today,
+  market: index % 2 ? 'South' : index % 4 ? 'North' : 'MS/MO', timezone, local_today: today,
   opportunities_formula: 'simple', show_budget_tracking: true,
 }))
 
@@ -72,6 +72,59 @@ for (const [index, site] of sites.entries()) {
     reviews: { start: periods[0].date, end: cutoff, days } })
 }
 
+// Only the sample account picker changes this value. The role is never persisted.
+let previewRole = null
+export function setPreviewRole(role) {
+  previewRole = ['admin', 'area', 'store'].includes(role) ? role : null
+}
+
+const questions = [
+  'Review today’s Opening and yesterday’s Mid-Day and Closing checklists and photos.',
+  'Check yesterday’s Budget Tracker and Ownership Log entries.',
+  'Review yesterday’s hourly scorecards.',
+  'Check live hourly performance and GM coverage.',
+  'Review the schedule and hours worked.',
+  'Follow up on new damage claims.',
+  'Check damage claim procedures.',
+].map((text, index) => ({ id: index + 1, text }))
+
+function dailyReview(account_id, name, market, status) {
+  const stamp = minutes => new Date(+now + minutes * 60000).toISOString()
+  const draft = status === 'draft'
+  const due_at = stamp(status === 'late' ? -20 : 120)
+  const submitted_at = draft ? null : stamp(-5)
+  const timing = Object.fromEntries(questions.map(({ id }) => [id, {
+    opens_at: stamp(-90), due_at: id === 2 ? stamp(-30) : due_at,
+  }]))
+  const answers = Object.fromEntries(questions.slice(0, draft ? 3 : questions.length).map(({ id }) => [id, {
+    status: 'complete', completed_at: stamp(-40), timing_status: 'on_time',
+  }]))
+  return {
+    id: 'assignment-' + account_id, account_id, market, name, timezone, cadence: 'daily',
+    first_day: today, as_of: now.toISOString(), due_at, timing, questions, answers,
+    review_id: 'review-' + account_id, submitted_at, pending: draft,
+    completed_at: draft ? null : stamp(-40), submission_timing: draft ? null : status,
+    actions: [], updated_at: submitted_at || stamp(-40), revision: 1,
+  }
+}
+
+const dailyReviews = [
+  dailyReview('sample-admin', 'Chris Morgan', 'MS/MO', 'on_time'),
+  dailyReview('sample-area', 'Lisa Avery', 'North', 'draft'),
+  dailyReview('sample-south', 'Devon Ellis', 'South', 'late'),
+]
+
+function areaCompliance(payload) {
+  const reviewer = previewRole === 'admin'
+  const assigned = reviewer || previewRole === 'area'
+  if (payload.mode === 'access') return { data: { reviewer, assigned } }
+  if (payload.mode !== 'report' || payload.cadence !== 'daily') return { error: { message: 'Unavailable in preview.' } }
+  return { data: dailyReviews.filter(row =>
+    assigned && (reviewer || row.account_id === 'sample-area') &&
+    row.first_day >= payload.from && row.first_day <= payload.through &&
+    (!payload.account || row.account_id === payload.account) && (!payload.market || row.market === payload.market)) }
+}
+
 // Read-only subset of the table interface used by the dashboard. Unpopulated
 // reports are empty, and no method can reach a real database.
 function rows(data) {
@@ -101,6 +154,7 @@ const tables = { locations: sites, daily_logs: logs, daily_performance_totals: t
 export const supabase = {
   from(table) { return rows(tables[table] ?? []) },
   rpc(name, args) {
+    if (name === 'read_area_manager_compliance') return areaCompliance(args.payload)
     if (name === 'dashboard_dvt' || name === 'site_performance_dvt') {
       return { data: { enabled: true, snapshot: 'sample', source_at: now.toISOString(), published_at: now.toISOString(),
         completed_through: cutoff, sites: reports.filter(site => args.p_locations.includes(site.location_id)) } }
@@ -112,12 +166,15 @@ export const supabase = {
         active_members: members(args.p_through_date), covered_through: args.p_through_date }
     }) }
     if (name === 'pos_membership_report') return { data: { people: [], coverage: [] } }
-    if (name === 'get_checklist_compliance') return { data: {
-      range_start: args.p_start, range_end: args.p_end, generated_at: now.toISOString(), weekly_cycle_start: weeklyCycleCutover,
-      locations: sites, closures: [], submissions: sites.flatMap(({ id }, index) =>
-        ['opening', 'midday'].slice(0, index % 3 ? 2 : 1).map(template_key =>
-          ({ location_id: id, template_key, period_date: today, status: 'submitted', is_pilot: false }))),
-    } }
+    if (name === 'get_checklist_compliance') {
+      const locations = previewRole === 'admin' ? sites : previewRole === 'store' ? sites.slice(0, 1) : []
+      return { data: {
+        range_start: args.p_start, range_end: args.p_end, generated_at: now.toISOString(), weekly_cycle_start: weeklyCycleCutover,
+        locations, closures: [], submissions: locations.flatMap(({ id }, index) =>
+          ['opening', 'midday'].slice(0, index % 3 ? 2 : 1).map(template_key =>
+            ({ location_id: id, template_key, period_date: today, status: 'submitted', is_pilot: false }))),
+      } }
+    }
     return rows([])
   },
 }

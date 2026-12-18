@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { dashboardBoundary, dashboardPreviewEnabled, dashboardPreviewPlugin } from '../preview/build.js'
-import { authConfigured, sites, supabase } from '../preview/data.js'
+import { authConfigured, setPreviewRole, sites, supabase } from '../preview/data.js'
+import { areaRows } from '../src/utils/dashboardAreaCompliance.js'
+import { isRequiredPeriod } from '../src/leadership/areaManagerComplianceScoring.js'
 
 const feature = { CF_PAGES: '1', CF_PAGES_BRANCH: 'feature/dashboard-performance-overview' }
 
@@ -61,4 +63,39 @@ test('sample reads stay scoped and paginated, with no login or mutation API', as
   assert.ok(data.every(row => row.location_id === sites[0].id))
   const report = await supabase.rpc('dashboard_dvt', { p_locations: [sites[0].id] })
   assert.deepEqual(report.data.sites.map(site => site.location_id), [sites[0].id])
+})
+
+test('preview switches compliance scope using the selected account, including sign out', async t => {
+  t.after(() => setPreviewRole(null))
+  const date = sites[0].local_today
+  const read = payload => supabase.rpc('read_area_manager_compliance', { payload }).data
+  const access = () => read({ mode: 'access' })
+  const report = filters => read({ mode: 'report', cadence: 'daily', from: date, through: date, ...filters })
+  const checklist = () => supabase.rpc('get_checklist_compliance', { p_start: date, p_end: date }).data
+  setPreviewRole('admin')
+  assert.deepEqual(access(), { reviewer: true, assigned: true })
+  assert.equal(checklist().locations.length, 8)
+  assert.equal(report({ market: 'MS/MO' })[0].account_id, 'sample-admin')
+  assert.deepEqual(report({ from: '2099-01-01', through: '2099-01-01' }), [])
+  const cards = areaRows(report(), { id: 'sample-admin', reviewer: true })
+  assert.deepEqual(cards.map(card => card.market), ['MS/MO', 'North', 'South'])
+  assert.deepEqual(cards.map(card => card.status), isRequiredPeriod('daily', date)
+    ? ['complete', 'overdue', 'late'] : ['weekend', 'weekend', 'weekend'])
+
+  setPreviewRole('area')
+  assert.deepEqual(access(), { reviewer: false, assigned: true })
+  assert.deepEqual(report().map(row => row.account_id), ['sample-area'])
+  assert.deepEqual(report({ account: 'sample-admin' }), [])
+  assert.deepEqual(checklist().locations, [])
+
+  setPreviewRole('store')
+  assert.deepEqual(access(), { reviewer: false, assigned: false })
+  assert.deepEqual(report(), [])
+  assert.deepEqual(checklist().locations, [sites[0]])
+  assert.ok(checklist().submissions.every(item => item.location_id === sites[0].id))
+
+  setPreviewRole(null)
+  assert.deepEqual(access(), { reviewer: false, assigned: false })
+  assert.deepEqual(report(), [])
+  assert.deepEqual(checklist().locations, [])
 })

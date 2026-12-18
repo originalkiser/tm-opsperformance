@@ -58,18 +58,77 @@
       },
       {
         "x": 43,
-        "y": 32,
+        "y": 40,
         "label": "Select a KPI to update both charts"
       },
       {
         "x": 49,
-        "y": 52,
+        "y": 60,
         "label": "Select a location for its KPI details"
       },
       {
         "x": 85,
-        "y": 50,
+        "y": 60,
         "label": "Share of locations reporting this metric"
+      }
+    ]
+  },
+  {
+    "title": "Check daily AM reviews on Home",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Expand Area Manager Compliance. AMs see their own reviews. Super Admins see all markets and their own assignments.",
+      "Use Review market to narrow the list as a Super Admin. Expand Checklist details for a breakdown.",
+      "Select Open my checklist to review the prior day’s entries. Submit your signed review for credit. View checklist opens another AM’s review read-only."
+    ],
+    "image": "admin/dashboard/area-compliance.jpg",
+    "alt": "Area Manager Compliance with signed, overdue and late reviews across three sample markets.",
+    "notes": [
+      {
+        "x": 26,
+        "y": 36,
+        "label": "Signed reviews and overdue work"
+      },
+      {
+        "x": 91,
+        "y": 46,
+        "label": "Filter reviews by market"
+      },
+      {
+        "x": 24,
+        "y": 62,
+        "label": "Open your own checklist"
+      }
+    ]
+  },
+  {
+    "title": "Check your site’s checklist progress",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Expand Compliance on Home. The card follows your assigned site even when the company filters change.",
+      "Open Checklist details for each required task. Refresh after a submission."
+    ],
+    "image": "store-manager/dashboard/site-compliance.jpg",
+    "alt": "Assigned site on a phone with completed and pending tasks.",
+    "notes": [
+      {
+        "x": 24,
+        "y": 32,
+        "label": "Site total"
+      },
+      {
+        "x": 80,
+        "y": 39,
+        "label": "Check for new submissions"
+      },
+      {
+        "x": 31,
+        "y": 51,
+        "label": "Individual checklist results"
       }
     ]
   },

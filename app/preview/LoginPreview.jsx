@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+export const previewLabels = { admin: 'Super Admin', area: 'Area Manager', store: 'General Manager' }
+
 export default function LoginPreview({ onPreview }) {
   const [sampleRole, setSampleRole] = useState('admin')
   return <>
@@ -7,8 +9,7 @@ export default function LoginPreview({ onPreview }) {
     <div>
       <label htmlFor="sample-role" className="tm-field-label">Preview as</label>
       <select id="sample-role" className="tm-field" value={sampleRole} onChange={event => setSampleRole(event.target.value)}>
-        <option value="admin">Administrator</option>
-        <option value="store">General Manager</option>
+        {Object.entries(previewLabels).map(([role, label]) => <option key={role} value={role}>{label}</option>)}
       </select>
     </div>
     <button type="button" className="tm-primary" onClick={() => onPreview(sampleRole)}>

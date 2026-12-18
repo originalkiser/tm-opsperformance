@@ -76,13 +76,16 @@ test('unconfigured builds have no sign-in form and only offer demo controls when
   }
 })
 
-test('isolated preview offers two sample roles without collecting credentials', () => {
+test('isolated preview offers three sample roles without collecting credentials', () => {
   const roles = []
   const ui = locationHelpHarness('../preview/LoginPreview', {}, { onPreview: role => roles.push(role) })
   const click = () => ui.find(node => node.type === 'button').props.onClick()
   assert.equal(ui.find(node => node.type === 'input'), undefined)
   click()
+  assert.deepEqual(ui.all(node => node.type === 'option').map(node => node.props.value), ['admin', 'area', 'store'])
+  ui.find(node => node.type === 'select').props.onChange({ target: { value: 'area' } })
+  click()
   ui.find(node => node.type === 'select').props.onChange({ target: { value: 'store' } })
   click()
-  assert.deepEqual(roles, ['admin', 'store'])
+  assert.deepEqual(roles, ['admin', 'area', 'store'])
 })

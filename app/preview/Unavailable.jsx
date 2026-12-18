@@ -10,7 +10,7 @@ export default function Unavailable({ onClose }) {
   }, [])
   const notice = <>
     <h1 className="text-xl font-bold" id="preview-unavailable">Available in TM Ops</h1>
-    <p className="my-4">This sample includes the dashboard only. Sign in to TM Ops to use this feature.</p>
+    <p className="my-4">Sign in to TM Ops to use this feature with your account.</p>
     {onClose ? <button className="tm-primary" onClick={onClose}>Close</button> :
       <Link to="/insights" className="tm-primary">Back to dashboard</Link>}
   </>

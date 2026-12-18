@@ -17,7 +17,7 @@ import DailyTrendsSection from '../components/DailyTrendsSection'
 import DayOfWeekSection from '../components/DayOfWeekSection'
 import DowntimeSection from '../components/DowntimeSection'
 import AreaManagerOverview from '../components/AreaManagerOverview'
-import DashboardCompliance from '../components/DashboardCompliance'
+import HomeCompliance from '../components/HomeCompliance'
 import '../styles/boldPages.css'
 import '../styles/dashboardOverview.css'
 
@@ -395,13 +395,14 @@ export default function Insights() {
   const rangeLabel = fmtDateRange(dateRange.start, dateRange.end)
 
   const isManager = profile?.role === 'admin'
+  const active = profile?.is_active === true && !profile.deleted_at
 
   const SECTION_CFG = {
-    ...(isManager ? {
+    ...(active && (isManager || profile.role === 'store') ? {
       site_health: {
         content: <div className="tm-accountability">
-          <AreaManagerOverview locations={visibleLocations} />
-          {profile.is_active === true && !profile.deleted_at && <DashboardCompliance locations={visibleLocations} />}
+          {isManager && <AreaManagerOverview locations={visibleLocations} />}
+          <HomeCompliance key={account} filteredLocations={visibleLocations} />
         </div>,
       },
     } : {}),
@@ -579,7 +580,8 @@ export default function Insights() {
 
       {showCustomize && (
         <CustomizePanel
-          layout={layout.filter(section => !!SECTION_CFG[section.id])}
+          layout={layout.filter(section => !!SECTION_CFG[section.id]).map(section => section.id === 'site_health'
+            ? { ...section, label: isManager ? 'Site Health & Compliance' : 'Compliance' } : section)}
           name={preferredName}
           firstName={profile?.name?.trim().split(/\s+/)[0]}
           onSave={(updated, name) => {

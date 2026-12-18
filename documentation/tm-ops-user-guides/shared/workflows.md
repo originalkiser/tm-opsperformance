@@ -29,6 +29,13 @@ Select **Daily GSR (historical)** to investigate earlier dates. A range spanning
 - **Location repair** appears when an authenticated account cannot load its location context. The available retry and account actions depend on the error. **Update banner** appears when a new version is detected. **Targets bell/banner** opens missing target actions for eligible Admins.
 - Wide operational grids can scroll within the page. Daily Log also has a card view, and Site Performance can expose a separate mobile sort field and direction control.
 
+## Compliance on Home
+
+- **Compliance** shows the site checklists for today. GMs see their assigned site, even with other locations selected for company KPIs. Super Admins can review all reporting locations or filter the list using Home’s markets and sites. Manager View shows only the preview site. Access to the full reports stays the same.
+- **Area Manager Compliance** counts signed AM reviews for the day in each market. AMs see their own assignments. Super Admins see all markets, including their own reviews. Use **Review market** to focus on a market. Select **All markets** to restore the full view.
+- Open **Checklist details** for the status of individual responsibilities. The AM card counts signed items against the day's applicable responsibilities. A pending item stays in that total before its deadline. The formal report uses its existing scoring rules. Signed N/A responses are excluded. A late review is still signed. An overdue item can appear before the full checklist is due.
+- **Open my checklist** opens today's review of work including the prior day’s entries and checklists. A draft earns no credit until signed. Saturday and Sunday reviews are optional. **Refresh** checks saved progress again. If status is unavailable, retry before treating any work as missing.
+
 ## Dashboard cards and location coverage
 
 - On **Home**, select **Customize**. Enter a **Welcome name** or leave it blank to use your first name. Use the eye buttons to hide or show sections and the arrows to move them. Choose **Save**. Your greeting and layout stay in this browser for this account. Open a collapsed section to load its data.

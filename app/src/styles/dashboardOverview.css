@@ -62,6 +62,22 @@
 .tm-dashboard-page.tm-bold-page .tm-dashboard-section-badge { font-size: 1.0625rem; letter-spacing: -.025em; }
 .tm-dashboard-page.tm-bold-page .tm-dashboard-section-subtitle { font-size: .8125rem; }
 .tm-dashboard-page.tm-bold-page .tm-dashboard-section-body { border-color: var(--overview-line); }
+.tm-accountability .tm-compliance-card .tm-dashboard-section-subtitle[data-flagged] {
+  color: #b91c1c;
+  font-weight: 600;
+}
+.dark .tm-accountability .tm-compliance-card .tm-dashboard-section-subtitle[data-flagged] { color: #fda4af; }
+@media (min-width: 900px) {
+  .tm-accountability:not(:has([aria-expanded="true"])) .tm-compliance-card > button {
+    height: 100%;
+    align-items: flex-start;
+  }
+  .tm-accountability:not(:has([aria-expanded="true"])) :is(.tm-compliance-card, .tm-site-health-card) > button > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .4rem;
+  }
+}
 .tm-dashboard-page.tm-bold-page .tm-dashboard-section:is([data-section="network"], [data-section="sites"]):has(> [aria-expanded="true"]) {
   background: transparent;
   border: none;

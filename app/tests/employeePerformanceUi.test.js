@@ -152,7 +152,7 @@ function insights(saved = {}, search = '', useSavedExpansion = true) {
   const pending = [], storage = new Map(Object.entries(saved))
   const widgets = Object.fromEntries(['DateSelector', 'NavBar', 'DashboardRatings', 'DashboardPerformance', 'MarketMultiSelect',
     'ShopMultiSelect', 'TeamSalesTable', 'DailyTrendsSection', 'DayOfWeekSection', 'DowntimeSection',
-    'AreaManagerOverview', 'DashboardCompliance'].map(key => [key, () => null]))
+    'AreaManagerOverview', 'HomeCompliance'].map(key => [key, () => null]))
   const supabase = { from(table) {
     const request = { table }
     return {

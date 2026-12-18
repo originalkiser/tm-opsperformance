@@ -31,7 +31,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Am Entry
 
-- [Area Manager Compliance desktop](leadership/area-manager-compliance-desktop.jpg)
+- [Area Manager Compliance market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
 - [Friday market performance with seven target KPIs (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
@@ -43,6 +43,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Home
 
+- [Area Manager Compliance on Home](admin/dashboard/area-compliance.jpg)
 - [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
 - [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)
 
@@ -102,6 +103,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Home
 
 - [Home cards and location comparison on desktop](store-manager/dashboard/dashboard-desktop.jpg)
+- [Assigned site checklist details on a phone](store-manager/dashboard/site-compliance.jpg)
 - [Home cards and site codes on a phone](store-manager/dashboard/dashboard-mobile.jpg)
 
 ### Resources
@@ -110,7 +112,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Site Entry
 
-- [Area Manager Compliance mobile](leadership/area-manager-compliance-mobile.jpg)
+- [Reviewing another AM’s checklist read-only on a phone](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
