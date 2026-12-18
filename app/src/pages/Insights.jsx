@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom'
+import DashboardRatings from '../components/DashboardRatings'
+import { dashboardView, dashboardHeading, dashboardScope } from '../utils/dashboardViews.js'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
@@ -30,25 +33,30 @@ const DEFAULT_SECTIONS = [
   { id: 'downtime',  label: 'Downtime' },
 ]
 
-function loadLayout() {
+function readPreference(key, fallback) {
   try {
-    const raw = localStorage.getItem('tm_insights_layout')
+    return localStorage.getItem(key) ?? (fallback && localStorage.getItem(fallback))
+  } catch { return null }
+}
+
+function loadLayout(account) {
+  try {
+    const raw = readPreference('tm_insights_layout:' + account, 'tm_insights_layout')
     if (raw) {
       const saved = JSON.parse(raw)
       if (Array.isArray(saved)) {
-        const savedIds = new Set(saved.map(s => s.id))
-        const newSections = DEFAULT_SECTIONS
-          .filter(d => !savedIds.has(d.id))
-          .map(d => ({ ...d, visible: true }))
-        return [...saved, ...newSections].map(s => ({ ...s, label: DEFAULT_SECTIONS.find(d => d.id === s.id)?.label || s.label }))
+        const available = new Map(DEFAULT_SECTIONS.map(s => [s.id, s]))
+        const restored = []
+        for (const section of saved) {
+          if (!available.has(section?.id)) continue
+          restored.push({ ...available.get(section.id), visible: section.visible !== false })
+          available.delete(section.id)
+        }
+        return [...restored, ...[...available.values()].map(d => ({ ...d, visible: true }))]
       }
     }
   } catch {}
   return DEFAULT_SECTIONS.map(d => ({ ...d, visible: true }))
-}
-
-function saveLayout(layout) {
-  localStorage.setItem('tm_insights_layout', JSON.stringify(layout))
 }
 
 // ── Shared UI ─────────────────────────────────────────────────────────────────
@@ -62,12 +70,14 @@ function ChevronIcon({ open }) {
 }
 
 // Keep the saved expansion state in the page so collapsed reports don't start reads.
-function loadExpandedSections() {
+function loadExpandedSections(account) {
   return Object.fromEntries(DEFAULT_SECTIONS.map(({ id }) => {
     try {
-      const saved = localStorage.getItem(`tm_section_open_${id}`)
-      return [id, saved === null || saved === 'true']
-    } catch { return [id, true] }
+      const saved = readPreference(`tm_section_open_${id}:${account}`, `tm_section_open_${id}`)
+      // Signing in now opens Home. Do not fetch historical reports until
+      // requested, while respecting the existing saved expansion choices.
+      return [id, saved == null ? id === 'network' : saved === 'true']
+    } catch { return [id, id === 'network'] }
   }))
 }
 
@@ -99,7 +109,8 @@ function Section({ id, badge, badgeCls, subtitle, children, open, onToggle }) {
 
 // ── Customize panel ───────────────────────────────────────────────────────────
 
-function CustomizePanel({ layout, onSave, onClose }) {
+function CustomizePanel({ layout, name, firstName, onSave, onClose }) {
+  const [nickname, setNickname] = useState(name)
   const [local, setLocal] = useState(layout.map(s => ({ ...s })))
 
   const move = (idx, dir) => {
@@ -117,13 +128,13 @@ function CustomizePanel({ layout, onSave, onClose }) {
   }
 
   return (
-    <div data-update-block className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div data-update-block className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose} onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
       <div
-        className="bg-white dark:bg-tm-dark-card rounded-xl shadow-2xl border border-gray-200 dark:border-tm-dark-border w-full max-w-sm mx-4 p-5 max-h-[90dvh] overflow-y-auto"
+        role="dialog" aria-modal="true" aria-label="Customize home" className="bg-white dark:bg-tm-dark-card rounded-xl shadow-2xl border border-gray-200 dark:border-tm-dark-border w-full max-w-sm mx-4 p-5 max-h-[90dvh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-brand font-bold text-tm-blue dark:text-tm-teal text-base tracking-wide">Customize Dashboard</h3>
+          <h3 className="font-brand font-bold text-tm-blue dark:text-tm-teal text-base tracking-wide">Customize home</h3>
           <button aria-label="Close" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-white transition-colors">
             <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
               <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd"/>
@@ -131,7 +142,14 @@ function CustomizePanel({ layout, onSave, onClose }) {
           </button>
         </div>
 
-        <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-4">Use the arrows to reorder sections and the eye to show or hide them.</p>
+        <label className="block text-sm font-semibold">
+          Welcome name
+          <input autoFocus className="tm-greeting-input" value={nickname} placeholder={firstName || 'First name'}
+            maxLength={32} onChange={event => setNickname(event.target.value)} />
+        </label>
+        <p className="text-xs text-[var(--tm-muted)] mb-4">Leave blank to use your first name. Preferences stay in this browser for your account.</p>
+        <p className="text-sm font-semibold mb-1">Home sections</p>
+        <p className="text-xs text-[var(--tm-muted)] mb-3">Use the arrows to reorder sections and the eye to show or hide them.</p>
 
         <div className="space-y-2">
           {local.map((s, idx) => (
@@ -197,7 +215,7 @@ function CustomizePanel({ layout, onSave, onClose }) {
             Cancel
           </button>
           <button
-            onClick={() => { onSave(local); onClose() }}
+            onClick={() => { onSave(local, nickname.trim()); onClose() }}
             className="px-4 py-1.5 text-sm font-brand font-semibold bg-tm-teal text-tm-navy rounded-lg hover:brightness-110 transition-colors"
           >
             Save
@@ -253,7 +271,21 @@ function sectionStatus(state, label) {
 }
 
 export default function Insights() {
-  const { locations: allLocations, profile } = useAuth()
+  const { locations: allLocations, profile, managerPreview } = useAuth()
+  const { search } = useLocation()
+  const view = dashboardView(search, profile, managerPreview)
+  const home = view === 'home'
+  const account = profile?.id + (managerPreview ? ':preview' : '')
+  const [preferredName, setPreferredName] = useState(() => readPreference('tm_welcome:' + account) || '')
+  const [marketChoice, setMarketChoice] = useState(() => readPreference('tm_market_dashboard:' + account))
+  const [locationChoice, setLocationChoice] = useState(() => readPreference('tm_location_dashboard:' + account))
+  const [period, setPeriod] = useState('today')
+  const [preferencesError, setPreferencesError] = useState(false)
+  const remember = (key, value) => {
+    try { localStorage.setItem(key + ':' + account, value) }
+    catch { setPreferencesError(true) }
+  }
+
   const locations = useMemo(
     () => allLocations.filter(l => !l.exclude_from_reporting),
     [allLocations],
@@ -275,33 +307,42 @@ export default function Insights() {
   const reportingLocations = companyRead ? companyLocations : locations
   const [dark] = useDarkModeCtx()
 
+  const [ratingMarkets, setRatingMarkets] = useState(null)
+  const [ratingSites, setRatingSites] = useState(null)
   const [selectedShops, setSelectedShops]     = useState(null)
   const [trendLocIds, setTrendLocIds]         = useState(null)
   const [selectedMarkets, setSelectedMarkets] = useState(() => {
     try {
-      const raw = localStorage.getItem('tm_reporting_market_filter')
+      const raw = readPreference('tm_reporting_market_filter:' + account, 'tm_reporting_market_filter')
       if (!raw) return null
       const parsed = JSON.parse(raw)
       return Array.isArray(parsed) ? parsed : null
     } catch { return null }
   })
   const [dateRange, setDateRange] = useState(() => loadSavedDateRange('tm_insights_date_range'))
-  const [layout, setLayout]       = useState(loadLayout)
+  const [layout, setLayout]       = useState(() => loadLayout(account))
   const [showCustomize, setShowCustomize] = useState(false)
 
-  const [expanded, setExpanded] = useState(loadExpandedSections)
+  useEffect(() => {
+    setShowCustomize(false)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [view])
+
+  const [expanded, setExpanded] = useState(() => loadExpandedSections(account))
   const toggleSection = id => {
     const next = !expanded[id]
     setExpanded(previous => ({ ...previous, [id]: next }))
-    try { localStorage.setItem(`tm_section_open_${id}`, String(next)) } catch {}
+    remember(`tm_section_open_${id}`, String(next))
   }
-  const openSections = layout.filter(section => section.visible && expanded[section.id])
+  const openSections = home ? layout.filter(section => section.visible && expanded[section.id]) : []
   // One verified, paginated Daily Log read for all three history sections.
   const history = useSectionRows(openSections.some(s => needsDailyLogs(s.id)), profile, locations, dateRange, fetchEmployeeLogs)
   const downtime = useSectionRows(openSections.some(s => s.id === 'downtime'), profile, locations, dateRange, fetchDowntime)
   const historyStatus = sectionStatus(history, 'Daily Logs')
 
-  const markets = [...new Set(reportingLocations.map(l => l.market).filter(Boolean))].sort()
+  const scope = useMemo(() => dashboardScope(view, reportingLocations, profile?.location_id, marketChoice, locationChoice),
+    [view, reportingLocations, profile?.location_id, marketChoice, locationChoice])
+  const { markets } = scope
   const marketLocations = useMemo(() => selectedMarkets === null
     ? locations
     : locations.filter(l => selectedMarkets.includes(l.market)), [locations, selectedMarkets])
@@ -325,9 +366,11 @@ export default function Insights() {
     saveDateRange('tm_insights_date_range', newRange)
   }
 
-  const handleLayoutSave = (newLayout) => {
+  const handleLayoutSave = (newLayout, name) => {
     setLayout(newLayout)
-    saveLayout(newLayout)
+    setPreferredName(name)
+    remember('tm_insights_layout', JSON.stringify(newLayout))
+    remember('tm_welcome', name)
   }
 
   const visibleLocations = useMemo(() => selectedShops === null
@@ -341,10 +384,13 @@ export default function Insights() {
   const downtimeLogs = useMemo(() => (downtime.rows ?? []).filter(r => visibleIds.has(r.location_id)), [downtime.rows, visibleIds])
   const trendLogs = useMemo(() => trendLocIds === null ? logs : logs.filter(r => trendLocIds.includes(r.location_id)), [logs, trendLocIds])
 
-  const reportingMarketLocations = selectedMarkets === null
-    ? reportingLocations : reportingLocations.filter(l => selectedMarkets.includes(l.market))
-  const performanceLocations = selectedShops === null
-    ? reportingMarketLocations : reportingMarketLocations.filter(l => selectedShops.includes(l.id))
+  const filterMarkets = view === 'ratings' ? ratingMarkets : selectedMarkets
+  const filterSites = view === 'ratings' ? ratingSites : selectedShops
+  const reportingMarketLocations = useMemo(() => filterMarkets === null
+    ? reportingLocations : reportingLocations.filter(l => filterMarkets.includes(l.market)), [reportingLocations, filterMarkets])
+  const performanceLocations = useMemo(() => !home && view !== 'ratings' ? scope.visible : filterSites === null
+    ? reportingMarketLocations : reportingMarketLocations.filter(l => filterSites.includes(l.id)),
+  [home, view, scope.visible, filterSites, reportingMarketLocations])
 
   const rangeLabel = fmtDateRange(dateRange.start, dateRange.end)
 
@@ -440,8 +486,13 @@ export default function Insights() {
       <div className="tm-dashboard-toolbar relative z-30 lg:sticky">
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 pb-3 pt-5 sm:px-6">
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
-            <button
+            <div className="tm-home-intro">
+              <h1>{dashboardHeading(view, profile?.name, preferredName)}</h1>
+              <p>{view === 'location' ? scope.location?.market : view === 'market' ? scope.market : 'Trademark Car Wash'}
+                {' · '}{performanceLocations.length} {performanceLocations.length === 1 ? 'location' : 'locations'}
+              </p>
+            </div>
+            {home && <button
               onClick={() => setShowCustomize(true)}
               className="tm-dashboard-customize flex items-center gap-1.5 px-3 py-1.5 text-xs font-brand font-semibold rounded-lg border border-gray-200 dark:border-tm-dark-border bg-white dark:bg-tm-dark-surface text-gray-500 dark:text-tm-dark-muted hover:text-tm-blue hover:border-tm-teal dark:hover:text-white shadow-sm transition-colors"
             >
@@ -449,31 +500,65 @@ export default function Insights() {
                 <path d="M1 5h4m4 0h10M1 15h10m4 0h4" /><circle cx="7" cy="5" r="2" /><circle cx="13" cy="15" r="2" />
               </svg>
               Customize
-            </button>
+            </button>}
+            {!home && view !== 'ratings' && <div className="tm-period-picker" role="group" aria-label="Performance period">
+              <button type="button" aria-pressed={period === 'today'} onClick={() => setPeriod('today')}>Today</button>
+              <button type="button" aria-pressed={period === 'mtd'} onClick={() => setPeriod('mtd')}>Month to date</button>
+            </div>}
           </div>
-          <div className="tm-overview-filters flex min-w-0 flex-wrap items-center gap-2">
+          {view === 'market' && markets.length > 0 && <label className="tm-scope-choice">Market
+            <select value={scope.market} onChange={event => {
+              setMarketChoice(event.target.value)
+              remember('tm_market_dashboard', event.target.value)
+            }}>
+              {markets.map(market => <option key={market}>{market}</option>)}
+            </select>
+          </label>}
+          {view === 'location' && scope.location && <label className="tm-scope-choice">Location
+            <select value={scope.location.id} onChange={event => {
+              setLocationChoice(event.target.value)
+              remember('tm_location_dashboard', event.target.value)
+            }}>
+              {reportingLocations.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
+            </select>
+          </label>}
+          {(home || view === 'ratings') && <div className="tm-overview-filters flex min-w-0 flex-wrap items-center gap-2">
             {markets.length > 0 && (
               <MarketMultiSelect
                 markets={markets}
-                selected={selectedMarkets}
+                selected={filterMarkets}
                 onChange={v => {
+                  if (!home) {
+                    setRatingMarkets(v)
+                    setRatingSites(null)
+                    return
+                  }
                   setSelectedMarkets(v)
-                  localStorage.setItem('tm_reporting_market_filter', JSON.stringify(v))
+                  remember('tm_reporting_market_filter', JSON.stringify(v))
                 }}
               />
             )}
             {reportingMarketLocations.length > 1 && (
-              <ShopMultiSelect locations={reportingMarketLocations} selected={selectedShops} onChange={setSelectedShops} />
+              <ShopMultiSelect locations={reportingMarketLocations} selected={filterSites} onChange={home ? setSelectedShops : setRatingSites} />
             )}
-            <DateSelector dateRange={dateRange} onChange={handleDateRangeChange} />
-            <p className="text-xs text-[var(--tm-muted)]">Dates apply to Team Sales, trends and downtime.</p>
-          </div>
+            {home && <>
+              <DateSelector dateRange={dateRange} onChange={handleDateRangeChange} />
+              <p className="text-xs text-[var(--tm-muted)]">Dates apply to Team Sales, trends and downtime.</p>
+            </>}
+          </div>}
         </div>
       </div>
 
       <main className="mx-auto max-w-screen-2xl px-4 pb-8 pt-1 sm:px-6">
         {companyError && <p role="alert" className="text-red-600 dark:text-red-400 mb-3">{companyError}</p>}
-        <div className="space-y-4">
+        {preferencesError && <p role="status">Browser storage is unavailable. Your changes apply to this visit only.</p>}
+        {view === 'ratings' ? (
+          reportingLocations.length ? <DashboardRatings locations={performanceLocations} scoringLocations={reportingLocations} />
+            : !companyError && <p role="status">No locations available for ratings.</p>
+        ) : !home ? (
+          <DashboardPerformance key={period} locations={performanceLocations} daily={period === 'today'} companyRead={companyRead} />
+        ) : <div className="space-y-4">
+          {!layout.some(s => s.visible && SECTION_CFG[s.id]) && <p>Choose Customize to add sections to your home screen.</p>}
           {layout.filter(s => s.visible).map(s => {
             const cfg = SECTION_CFG[s.id]
             if (!cfg) return null
@@ -488,17 +573,19 @@ export default function Insights() {
               </Section>
             )
           })}
-        </div>
+        </div>}
       </main>
       </div>
 
       {showCustomize && (
         <CustomizePanel
           layout={layout.filter(section => !!SECTION_CFG[section.id])}
-          onSave={updated => {
+          name={preferredName}
+          firstName={profile?.name?.trim().split(/\s+/)[0]}
+          onSave={(updated, name) => {
             // Keep hidden role-only preferences in place on shared devices.
             let next = 0
-            handleLayoutSave(layout.map(section => SECTION_CFG[section.id] ? updated[next++] : section))
+            handleLayoutSave(layout.map(section => SECTION_CFG[section.id] ? updated[next++] : section), name)
           }}
           onClose={() => setShowCustomize(false)}
         />

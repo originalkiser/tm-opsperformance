@@ -47,6 +47,35 @@ function point(row, card) {
   return { id: row.id, name: row.name, value, label, partial: value != null && !!partial }
 }
 
+function SiteBreakdown({ site, card }) {
+  const counts = cards.filter(c => !c.type).map(c => ({ ...c, result: point(site, c) }))
+  const rates = cards.filter(c => c.type).map(c => ({ ...c, result: point(site, c) }))
+  const max = Math.max(1, ...counts.map(c => c.result.value ?? 0))
+  const focus = rates.find(c => c.key === card.key) || rates[0]
+  const share = Math.min(100, Math.max(focus.result.value ?? 0, 0))
+  return <div className="tm-overview-visuals">
+    <section className="tm-site-activity" aria-label="Location activity">
+      <h3>{site.name}</h3>
+      <dl>{counts.map(({ key, label, result }) => <div key={key} data-active={key === card.key}>
+        <dt>{label}</dt>
+        <dd>{result.label}{result.partial && '*'}</dd>
+        <dd aria-hidden="true"><span style={{ width: ((result.value ?? 0) / max * 100) + '%' }} /></dd>
+      </div>)}</dl>
+      {[...rates, ...counts].some(c => c.result.partial) && <p className="tm-chart-caption">* Partial data</p>}
+    </section>
+    <section className="tm-coverage-chart" aria-label="Membership performance">
+      <h3>Membership performance</h3>
+      <div className="tm-coverage-ring" style={{ '--share': share + '%' }}>
+        <strong>{focus.result.label}{focus.result.partial && '*'}</strong>
+        <span>{focus.label}</span>
+      </div>
+      <dl>{rates.map(({ key, label, result }) => <div key={key}>
+        <dt>{label}</dt><dd>{result.label}{result.partial && '*'}</dd>
+      </div>)}</dl>
+    </section>
+  </div>
+}
+
 function LocationChart({ rows, card }) {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState(null)
@@ -169,6 +198,7 @@ export default function DashboardOverview({ storageKey, rows, totals, period, fi
         </button>
       })}
     </div>
-    <LocationChart key={selected} rows={sites} card={active} />
+    {sites.length === 1 ? <SiteBreakdown site={sites[0]} card={active} />
+      : <LocationChart key={selected} rows={sites} card={active} />}
   </div>
 }

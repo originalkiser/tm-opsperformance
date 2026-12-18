@@ -1,3 +1,4 @@
+import * as dashboardViews from '../src/utils/dashboardViews.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -143,9 +144,13 @@ test('Reports Team Sales integration scopes complete reads and rejects late or f
 })
 
 // Exercise the actual page and pager, including server caps and late replies.
-function insights(saved = {}) {
+function insights(saved = {}, search = '', useSavedExpansion = true) {
+  if (useSavedExpansion) saved = {
+    tm_section_open_daily: 'true', tm_section_open_team: 'true', tm_section_open_dow: 'true',
+    tm_section_open_downtime: 'true', ...saved,
+  }
   const pending = [], storage = new Map(Object.entries(saved))
-  const widgets = Object.fromEntries(['DateSelector', 'NavBar', 'DashboardPerformance', 'MarketMultiSelect',
+  const widgets = Object.fromEntries(['DateSelector', 'NavBar', 'DashboardRatings', 'DashboardPerformance', 'MarketMultiSelect',
     'ShopMultiSelect', 'TeamSalesTable', 'DailyTrendsSection', 'DayOfWeekSection', 'DowntimeSection',
     'AreaManagerOverview', 'DashboardCompliance'].map(key => [key, () => null]))
   const supabase = { from(table) {
@@ -157,10 +162,10 @@ function insights(saved = {}) {
       abortSignal(signal) { return new Promise(resolve => pending.push({ ...request, signal, resolve })) },
     }
   } }
-  const auth = { profile: { role: 'store', id: 'gm' }, locations }
+  const auth = { profile: { role: 'store', id: 'gm', name: 'Chris Morgan', location_id: 's', is_active: true }, locations }
   const h = locationHelpHarness('pages/Insights', {
-    ...widgets, supabase, needsDailyLogs, fetchEmployeeLogs: scoring.fetchEmployeeLogs,
-    loadCompanyReportingLocations: async () => [...locations, { id: 'other' }],
+    ...widgets, ...dashboardViews, useLocation: () => ({ search }), window: { scrollTo() {} }, supabase, needsDailyLogs, fetchEmployeeLogs: scoring.fetchEmployeeLogs,
+    loadCompanyReportingLocations: async () => [{ ...locations[0], market: 'North' }, { id: 'other', name: 'Other', market: 'South' }],
     useAuth: () => auth, useDarkModeCtx: () => [false], useMemo: fn => fn(),
     loadSavedDateRange: () => dateRange, saveDateRange() {}, fmtDateRange: () => '',
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (k,v) => storage.set(k,v) },
@@ -202,7 +207,7 @@ test('Insights skips hidden and collapsed history and cancels pagination when th
   await h.flush()
   assert.equal(pending.length, 0)
   toggle('daily'); await h.flush()
-  assert.equal(storage.get('tm_section_open_daily'), 'true')
+  assert.equal(storage.get('tm_section_open_daily:gm'), 'true')
   toggle('team'); await h.flush()
   toggle('daily'); await h.flush()
   assert.equal(pending.length, 1)
@@ -386,4 +391,55 @@ test('Dasia’s historical and roster rows score as one and display the POS cred
     useTeamSalesIdentities:()=>({sites:[{id:'s',roster:[{id:'d',name:'Dasia',is_active:true}],audits:[]}]})})
   assert.deepEqual(h.csv().rows.map(r=>r.slice(0,10)),[['1','Dasia','Site',61,47,14,200,'30.5%','100.0%',191.5]])
   h.unmount()
+})
+
+test('new Home welcomes by profile or preferred name and defers all historical reads until expanded', async () => {
+  const { h, widget, pending, toggle } = insights({}, '', false)
+  await h.flush()
+  assert.equal(h.find(node => node.type === 'h1').props.children, 'Welcome Chris')
+  assert.equal(widget('DashboardPerformance').daily, true)
+  assert.equal(pending.length, 0)
+  toggle('team')
+  await h.flush()
+  assert.equal(pending.length, 1)
+  h.unmount()
+  const other = insights({ 'tm_welcome:gm': 'Sam', 'tm_welcome:other': 'Alex' })
+  assert.equal(other.h.find(node => node.type === 'h1').props.children, 'Welcome Sam')
+  other.h.unmount()
+})
+
+test('dedicated dashboards are independent from Home, keep assigned logs private and scope company reads', async () => {
+  for (const [view, ids] of [['company', ['s', 'other']], ['location', ['other']], ['market', ['other']], ['ratings', ['s','other']]]) {
+    const { h, widget, pending } = insights({
+      'tm_reporting_market_filter:gm': '["North"]', 'tm_market_dashboard:gm': 'South', 'tm_location_dashboard:gm': 'other',
+    }, '?view=' + view)
+    await h.flush()
+    const panel = widget(view === 'ratings' ? 'DashboardRatings' : 'DashboardPerformance')
+    assert.deepEqual(panel.locations.map(s => s.id), ids)
+    assert.equal(widget('TeamSalesTable'), undefined)
+    assert.equal(pending.length, 0)
+    if (view !== 'ratings') {
+      assert.equal(panel.daily, true)
+      h.find(node => node.type === 'button' && node.props.children === 'Month to date').props.onClick()
+      const mtd = widget('DashboardPerformance')
+      assert.equal(mtd.daily, false)
+      assert.equal(mtd.companyRead, true)
+    }
+    h.unmount()
+  }
+})
+
+test('dashboard saved scopes cannot extend permissions or select deactivated ratings', () => {
+  const sites = [{ id: 'north', market: 'North' }, { id: 'south', market: 'South' }]
+  for (const view of ['market', 'location']) {
+    const result = dashboardViews.dashboardScope(view, sites, 'south', 'Missing', 'gone')
+    assert.deepEqual(result.visible, [sites[1]])
+    assert.deepEqual(dashboardViews.dashboardScope(view, [], 'north', 'South', 'south').visible, [])
+  }
+  const profile = { role: 'store', is_active: true }
+  for (const disabled of [{is_active:false},{deleted_at:'2026-11-01'},{role:'unknown'}]) {
+    assert.equal(dashboardViews.dashboardView('?view=ratings', { ...profile, ...disabled }), 'home')
+  }
+  assert.equal(dashboardViews.dashboardView('?view=ratings', profile, true), 'home')
+  assert.equal(dashboardViews.dashboardView('?view=toString', profile), 'home')
 })

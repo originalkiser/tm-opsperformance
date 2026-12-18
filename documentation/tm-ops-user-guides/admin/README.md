@@ -24,15 +24,17 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Primary navigation
 
+After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Use **Overview** for company, market or location dashboards and performance ratings. **Operations** groups Site Entry and daily tools. **Management** includes Reports and the tools available to your role. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
+
 | Workspace | Controls and purpose | Restrictions |
 |---|---|---|
-| Dashboard | Select markets and sites. Use **Edit cards** for Today or MTD and **Customize** for whole sections. Select a KPI to compare locations and check coverage. Follow Site Health actions or open Compliance to review counts, overdue work and Checklist details. | Compliance counts three daily checklists Tuesday–Sunday and includes both weekly checklists on Monday. Early weekly completions appear under Checklist details. Site Health shows the last manual hourly submission and elapsed time, Budget Entry, Ownership Post and MTD Conversion. Red indicates overdue operational work during the applicable schedule. Official DVT supplies authoritative performance reporting independently. Dashboard Site Health requires Admin view. |
-| Site Entry | Use Daily Entry and its five possible tabs, Employees, Weekly Labor Planner, Manager Checklists and assigned management audit pages. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
+| Home | Select markets and sites. Use **Edit cards** for Today or MTD and **Customize** for whole sections. Select a KPI to compare locations and check coverage. Follow Site Health actions or open Compliance to review counts, overdue work and Checklist details. | Compliance counts three daily checklists Tuesday–Sunday and includes both weekly checklists on Monday. Early weekly completions appear under Checklist details. Site Health shows the last manual hourly submission and elapsed time, Budget Entry, Ownership Post and MTD Conversion. Red indicates overdue operational work during the applicable schedule. Official DVT supplies authoritative performance reporting independently. Dashboard Site Health requires Admin view. |
+| Operations | Select Site Entry for Daily Entry and its five possible tabs. Open Employees, Weekly Labor Planner or Manager Checklists directly. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
 | Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
 | Reports | Collapse/expand sidebar; select a report, subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
 | AM Entry | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
 | Import Center | Switch between POS Reports, Official DVT, and Monthly Budget & Goals. Upload, preview, review and confirm, or inspect history and related corrections. | Active Admin outside Manager Preview. Membership processing and reviewer tools require the separate reviewer entitlement. |
-| Menu | Open Administration, switch views, choose appearance, view account information, open Settings or Help, sign out. The targets bell/banner leads to missing targets. | Restricted tools are gated independently of Administration navigation. |
+| Menu | Switch views, choose appearance, view account information, open Settings or Help, sign out. The targets bell/banner leads to missing targets. | Restricted tools are gated independently of Administration navigation. |
 
 ## Reports hierarchy
 
@@ -150,7 +152,7 @@ Market entries require access to every included reporting location. The workspac
 
 | Cadence | What to do |
 |---|---|
-| Daily | Open Dashboard → Site Health and Compliance. Review the site-local pending or overdue work and follow up on missing morning entries. Open Reports → Site Performance and check coverage before comparing results. In Import Center → POS Reports, review imported business dates, gaps, closures, and unresolved products or attribution. |
+| Daily | Open Home → Site Health and Compliance. Review the site-local pending or overdue work and follow up on missing morning entries. Open Reports → Site Performance and check coverage before comparing results. In Import Center → POS Reports, review imported business dates, gaps, closures, and unresolved products or attribution. |
 | Weekly | Review Checklist Compliance and confirm the reporting cycle before following up on Weekly Administrative and Weekly PM tasks. In Team Performance and Performance Trends, review supported results and investigate exceptions. Open Weekly Labor Planner for affected sites to review the approved cap and saved drafts. |
 | Monthly | Review the prior month's completed business dates before comparing balances. In Monthly Budget & Goals, preview the finance workbook or edit approved targets. Review pending membership openings and audit history. Enter or review the Ownership Scorecard in AM Entry and check Monthly Site Assessment completion. |
 
@@ -180,7 +182,7 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 
 ## Daily Log handoffs and shared sales
 
-In **Site Entry → Daily Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.
+In **Operations → Site Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.
 
 - **Handoff** — Add a checkpoint at 15, 30 or 45 minutes past the hour. Enter running totals at each checkpoint and select the employee responsible for the increase since the preceding entry.
 - **Shared Hour** — For two simultaneous sellers, enter the first employee and the location’s running totals at the end of the interval. Choose **Shared Hour**, pick the **Second seller** and enter just their sales by tier. The first seller gets the remaining sales. Review the estimated opportunities and choose **Apply split**. Two rows show the allocation at the same time. The second holds the location totals. Use **Review shared hour** to adjust the pair.
@@ -189,7 +191,7 @@ In **Site Entry → Daily Entry → Daily Log**, open a time menu in Table View 
 
 ## Reviewing Manager Checklists
 
-Under **Site Entry → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+Under **Operations → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.
 
@@ -348,7 +350,7 @@ In Monday and Friday drafts, **KPI locations** switches between **This market** 
 
 ## Import an ADP weekly schedule
 
-In **Site Entry → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
+In **Operations → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
 
 Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Only admins can change saved leadership assignments.
 

@@ -1,12 +1,49 @@
 [
   {
+    "title": "Make Home your own",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Under Overview, select Home and choose Customize.",
+      "Enter the name you want in your greeting. Clear it to use your first name.",
+      "Use the eye buttons to choose visible sections and the arrows to put them in order.",
+      "Select Save. The layout belongs to your account in this browser."
+    ],
+    "image": "shared/home-customize.jpg",
+    "alt": "Customize Home dialog with the greeting name, section visibility and order, and Save.",
+    "notes": [
+      {
+        "x": 50,
+        "y": 25,
+        "label": "Welcome name"
+      },
+      {
+        "x": 40,
+        "y": 46,
+        "label": "Show or hide a section"
+      },
+      {
+        "x": 60,
+        "y": 58,
+        "label": "Move a section"
+      },
+      {
+        "x": 60,
+        "y": 82,
+        "label": "Save your preferences"
+      }
+    ]
+  },
+  {
     "title": "Compare dashboard KPIs by location",
     "roles": [
       "admin",
       "store"
     ],
     "steps": [
-      "Open Dashboard and choose the markets or sites you want to compare.",
+      "Open Home and choose the markets or sites you want to compare.",
       "Choose a KPI in Today’s Performance or MTD Performance. Use Edit cards to change the metrics and their order.",
       "Select a bar for the site’s full name and KPI details. Use the arrows to see more locations.",
       "Check Location coverage. A reported zero counts as data. A dash means unavailable and an asterisk flags partial data."
@@ -16,22 +53,22 @@
     "notes": [
       {
         "x": 29,
-        "y": 14,
+        "y": 15,
         "label": "Market and site filters"
       },
       {
-        "x": 42,
-        "y": 31,
+        "x": 43,
+        "y": 32,
         "label": "Select a KPI to update both charts"
       },
       {
         "x": 49,
-        "y": 53,
+        "y": 52,
         "label": "Select a location for its KPI details"
       },
       {
         "x": 85,
-        "y": 51,
+        "y": 50,
         "label": "Share of locations reporting this metric"
       }
     ]
@@ -43,18 +80,18 @@
       "store"
     ],
     "steps": [
-      "Open Site Entry and choose Daily Entry.",
+      "Under Operations, choose Site Entry to open Daily Entry.",
       "Set the day and confirm the location. Open Daily Log.",
       "Select an employee for the hour and enter the running counts from your source. Enter plans lost, including an explicit zero when confirmed.",
       "Review any validation or unsaved-change warning. Save, then use Snapshot to confirm the day's totals."
     ],
     "image": "store-manager/site-entry/daily-entry-mobile.jpg",
-    "alt": "Store Manager Daily Entry on a phone showing the site sidebar, date controls and Daily Log.",
+    "alt": "Store Manager Daily Entry on a phone showing date controls and Daily Log.",
     "notes": [
       {
         "x": 17,
         "y": 14,
-        "label": "Daily Entry in the Site Entry sidebar"
+        "label": "Daily Entry"
       },
       {
         "x": 46,

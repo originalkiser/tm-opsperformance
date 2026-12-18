@@ -111,6 +111,7 @@ function AccountApp() {
       <AuthProvider>
         <VersionWatcher><BriefingProvider>
 
+          <div className="tm-app-shell">
           <TargetsBanner />
           <DailyLogSaveNotice />
           <ViewPages><Routes>
@@ -158,6 +159,7 @@ function AccountApp() {
             <Route path="/resources/help" element={<ProtectedRoute><HelpTraining /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></ViewPages>
+          </div>
 
         </BriefingProvider></VersionWatcher>
       </AuthProvider>

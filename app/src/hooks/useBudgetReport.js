@@ -12,9 +12,9 @@ import { buildBudgetReportRows } from '../utils/budgetReportRows.js'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 
 // Filters affect display, never the competitive pool. No partial/failed reads.
-export default function useBudgetReport(locations, reportingDate, storeReporting = false) {
+export default function useBudgetReport(locations, reportingDate, storeReporting = false, officialOnly = false) {
   const ids = locations.filter(l => l.show_budget_tracking && !l.exclude_from_reporting).map(l => l.id).sort().join(',')
-  const key = `${ids}:${reportingDate}:${storeReporting}`
+  const key = `${ids}:${reportingDate}:${storeReporting}:${officialOnly}`
   const [state, setState] = useState({ key: null, targets: [], entries: [], balances: [], dailyGoals: [], goalError: '', error: '' })
   const reload = useRef(() => {})
   useEffect(() => {
@@ -36,6 +36,12 @@ export default function useBudgetReport(locations, reportingDate, storeReporting
         ]) : [{ data: [] }, [], [], { data: [] }, null]
         if (targetResult.error) throw targetResult.error
         if (!active || generation !== request) return
+        // Rankings require an official cutoff. Reuse this DVT response instead
+        // of querying the same pool a second time just to check availability.
+        if (officialOnly && (!authority?.enabled || !authority.completed_through)) {
+          setState({ key, entries: [], effectiveReportingDate: null, goalError: '', error: '' })
+          return
+        }
         const end = reportingDate ? shiftDate(reportingDate, -1) : null
         // DVT supplies every site's financial inputs, including explicit gaps.
         // Only request legacy inputs when the official source is disabled.

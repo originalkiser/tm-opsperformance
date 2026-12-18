@@ -1,8 +1,9 @@
 {
   "version": "1.58",
-  "applicationRelease": "Dashboard cards and location comparisons",
+  "applicationRelease": "Personalized Home and performance dashboards",
   "applicationCommit": null,
   "whatsNew": [
+    "Sign in and choose Home → Customize to set your welcome name and organize sections. Explore company, market and location dashboards or open Performance ratings. Site Entry is under Operations. On a phone, use the menu at the top left to find Sign Out at the bottom.",
     "Select a Today or MTD card to compare locations and see how many reported a value. Use Edit cards to choose and reorder KPIs. On desktop, collapse the sidebar for more room. History sections now share data and offer Retry if loading fails.",
     "Dashboard reports avoid duplicate history and monthly data reads, and Official DVT refreshes no longer overlap on repeated window focus. Report calculations and Daily Log date protection remain unchanged.",
     "GMs can complete the official Monthly Site Assessment and Quarterly Safety Audit for their assigned location. Each site has one record per month or quarter, shared completion status, and unchanged signature and draft ownership rules.",

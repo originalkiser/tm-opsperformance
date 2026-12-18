@@ -166,3 +166,13 @@ test('unavailable storage leaves card controls usable and invalid stored card ke
   storage.setItem(element.props.storageKey, '["ms","bad","ms"]')
   assert.deepEqual(overview(element, storage).labels(), ['Memberships Sold'])
 })
+
+test('one selected location shows actual volumes and weighted rates instead of comparing a site to itself', () => {
+  const single = overview(overviewElement([entry('East', 100, 80, 8, 6)], { locations: sites.slice(0, 1) }))
+  assert.match(single.html(), /Location activity/)
+  assert.match(single.html(), /Member Washes<\/dt><dd>—/)
+  assert.match(single.html(), /<strong>10.0%<\/strong><span>Conversion/)
+  single.cards()[3].props.onClick()
+  assert.match(single.html(), /<strong>75.0%<\/strong><span>P-Mix/)
+  assert.doesNotMatch(single.html(), /Location coverage/)
+})

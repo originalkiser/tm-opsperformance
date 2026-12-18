@@ -5,11 +5,11 @@ import { resourceAccess } from '../src/utils/resourceLibrary.js'
 
 const Link = () => null
 const BriefingBanner = () => null
-function nav({ role = 'admin', id = 'a', pathname = '/insights', managerPreview = false, localStorage } = {}) {
+function nav({ role = 'admin', id = 'a', pathname = '/insights', search = '', managerPreview = false, localStorage, window } = {}) {
   return locationHelpHarness('components/NavBar', {
     useAuth: () => ({ profile: { role, id, is_active: true }, managerPreview, maintenance: true }),
-    useLocation: () => ({ pathname }), useDarkModeCtx: () => [false, () => {}],
-    Link, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage,
+    useLocation: () => ({ pathname, search }), useChecklistAccess: () => true, useDarkModeCtx: () => [false, () => {}],
+    Link, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage, window,
   })
 }
 const toggle = h => h.find(n => n.props['aria-controls'] === 'tm-dashboard-links')
@@ -26,7 +26,7 @@ test('dashboard navigation keeps the same links when collapsed and stores the wi
   assert.equal(toggle(h).props['aria-label'], 'Expand navigation')
   assert.equal(toggle(nav({ localStorage })).props['aria-expanded'], false)
   assert.equal(toggle(nav({ id: 'b', localStorage })).props['aria-expanded'], true)
-  assert.equal(toggle(nav({ pathname: '/reports', localStorage })), undefined)
+  assert.equal(toggle(nav({ pathname: '/reports', localStorage })).props['aria-expanded'], false)
   toggle(h).props.onClick()
   assert.equal(toggle(nav({ localStorage })).props['aria-expanded'], true)
 })
@@ -43,6 +43,47 @@ test('GM and preview rail retain their existing access with storage disabled', (
     assert.ok(paths.includes('/resources'))
     assert.equal(paths.includes('/maintenance'), !managerPreview)
     assert.equal(paths.includes('/reports'), !managerPreview)
+    assert.equal(paths.includes('/insights?view=ratings'), !managerPreview)
     for (const path of ['/admin', '/am-entry', '/pos-import-center']) assert.ok(!paths.includes(path))
   }
+})
+
+test('each authorized overview link has a unique active state for its view', () => {
+  for (const role of ['admin', 'store']) {
+    for (const view of ['home', 'company', 'market', 'location', 'ratings', 'unknown']) {
+      const h = nav({ role, search: '?scope=visible&view=' + view })
+      const target = ['home', 'unknown'].includes(view) ? '/insights' : '/insights?view=' + view
+      assert.deepEqual(h.all(n => n.type === Link && n.props['aria-current']).map(n => n.props.to), [target])
+      h.unmount()
+    }
+  }
+})
+
+test('mobile navigation opens as a modal and closes on link selection and desktop resize', () => {
+  let resize, opened = false
+  const media = {
+    matches: true,
+    addEventListener(event, callback) { resize = callback },
+    removeEventListener(event, callback) { if (resize === callback) resize = null },
+  }
+  const h = nav({ window: { matchMedia: () => media } })
+  const drawer = h.find(n => n.type === 'dialog')
+  drawer.ref.current = {
+    showModal() { opened = true },
+    close() { opened = false; drawer.props.onClose() },
+  }
+  assert.equal(toggle(h).props['aria-expanded'], false)
+  toggle(h).props.onClick()
+  assert.equal(opened, true)
+  assert.equal(toggle(h).props['aria-expanded'], true)
+  h.find(n => n.type === Link && n.props.to === '/employees').props.onClick()
+  assert.equal(opened, false)
+  assert.equal(toggle(h).props['aria-expanded'], false)
+  toggle(h).props.onClick()
+  media.matches = false
+  resize()
+  assert.equal(opened, false)
+  assert.ok(h.find(n => n.type === 'aside'))
+  h.unmount()
+  assert.equal(resize, null)
 })

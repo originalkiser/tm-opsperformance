@@ -22,18 +22,22 @@ Select **Daily GSR (historical)** to investigate earlier dates. A range spanning
 
 ## Navigation and account
 
-- **Logo** opens Daily Entry. **Dashboard** opens the role-scoped performance workspace. **Site Entry** retains its sidebar while opening Daily Entry, Employees, Weekly Labor Planner and Manager Checklists. **Resources** opens the document library. **Reports**, **AM Entry** and **Import Center** are in Admin navigation.
-- **Menu** opens account details and actions. **Administration** opens the Admin tool directory. **Manager View / Admin View** changes the viewing context and can require a site choice. **Appearance** selects System, Light or Dark. **Settings** and **Help** open dialogs with close controls. Help includes browser guidance. **Sign Out** ends the session.
+- Sign in with your TM Ops email and password. Use **Show password** or **Hide password** to check what you typed. If sign-in is unavailable on a preview, use the regular TM Ops address to access your account. The sample dashboard uses fictional sites and does not accept credentials.
+- **Home** opens your personal dashboard. The top bar and left navigation stay in place while you scroll. Use **Collapse navigation** for icons or **Expand navigation** for labels. On phones, choose **Open navigation** at the top left. Choose a destination, **Close navigation** or press Escape. **Sign Out** stays at the bottom.
+- **Operations** groups **Site Entry** (Daily Entry), **Employees**, **Weekly Labor Planner**, **Manager Checklists**, **Leadership Briefings**, **Maintenance** and **Resources**, depending on access. The logo also opens Daily Entry. **Management** includes **Reports** and eligible administrators’ **AM Entry**, **Import Center** and **Administration** tools.
+- **Menu** opens account details and actions. **Manager View / Admin View** changes the viewing context and can require a site choice. **Appearance** selects System, Light or Dark. **Settings** and **Help** open dialogs with close controls. Help includes browser guidance. **Sign Out** ends the session.
 - **Location repair** appears when an authenticated account cannot load its location context. The available retry and account actions depend on the error. **Update banner** appears when a new version is detected. **Targets bell/banner** opens missing target actions for eligible Admins.
-- On phones the primary sections can scroll horizontally. Site Entry and Reports navigation become horizontal. Wide operational grids can scroll within the page. Daily Log also has a card view, and Site Performance can expose a separate mobile sort field and direction control.
+- Wide operational grids can scroll within the page. Daily Log also has a card view, and Site Performance can expose a separate mobile sort field and direction control.
 
 ## Dashboard cards and location coverage
 
-- On a computer, use **Collapse navigation** to make room for the dashboard. **Expand navigation** brings the labels back. On a phone, swipe through the top navigation.
-- Choose markets or sites. **Today’s Performance** follows each site’s local business day. **MTD Performance** uses completed days in the current month. The date selector applies to Team Sales, Daily Trends, Day of Week and Downtime. **Columns & filters** changes the table only.
+- On **Home**, select **Customize**. Enter a **Welcome name** or leave it blank to use your first name. Use the eye buttons to hide or show sections and the arrows to move them. Choose **Save**. Your greeting and layout stay in this browser for this account. Open a collapsed section to load its data.
+- **Company overview** includes all locations in your reporting scope, independent of your Home filters. In **Market dashboard** or **Location dashboard**, choose one market or site. Switch between **Today** and **Month to date**. For a single site, check its wash counts, memberships, conversion and P-Mix.
+- **Performance ratings** uses Site Performance scoring for the displayed completed month-to-date period. Filters keep each location’s original rank. Select a score for details or **Open Site Performance** for the full report. Sorting, column sizing and **Reset Layout** work independently of the Home tables.
+- On Home, choose markets or sites. **Today’s Performance** follows each site’s local business day. **MTD Performance** uses completed days in the current month. The date selector applies to Team Sales, Daily Trends, Day of Week and Downtime. **Columns & filters** changes the table only.
 - Select a KPI card to compare locations from highest to lowest. Use **Next locations** or **Previous locations** for groups of five. Select a bar to see the site’s full name and KPI details. Narrow charts use site codes. **Location coverage** counts sites with a value, including zero and partial results. An asterisk marks partial data. A dash means unavailable.
 - Use **Edit cards** to show or hide metrics and the arrows to reorder them. Keep at least one. Changes save as you go for your account in this browser, separately for Today and MTD. **Done** closes the editor. **Reset cards** restores Total Washes, Memberships Sold, Conversion and P-Mix for that period.
-- To change whole sections, select **Customize**, choose visibility and order, then **Save**. Team Sales, Daily Trends and Day of Week share Daily Log history. It loads only when at least one of those sections is open. Downtime loads separately when open. If a load fails, select **Retry** in the affected section.
+- Team Sales, Daily Trends and Day of Week share Daily Log history. It loads only when at least one of those sections is open. Downtime loads separately when open. If a load fails, select **Retry** in the affected section.
 
 ## Daily Entry
 
