@@ -43,6 +43,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Home
 
+- [Site checklists in an Area Manager’s assigned market on desktop](admin/dashboard/market-compliance-desktop.jpg)
+- [Site checklists in an Area Manager’s assigned market on a phone](admin/dashboard/market-compliance-mobile.jpg)
 - [Area Manager Compliance on Home](admin/dashboard/area-compliance.jpg)
 - [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
 - [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)

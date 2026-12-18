@@ -13,28 +13,42 @@ const statusStyles = {
   overdue: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
 }
 
-async function loadCompliance(range) {
+async function loadCompliance(range, allowed) {
   const checklist = await fetchChecklistCompliance(supabase, range)
-  return { checklist, closures: checklist.closures }
+  // Reports can return company-wide results. Keep only the selected sites
+  // here, checking current market membership again on each refresh.
+  if (!allowed) return { checklist, closures: checklist.closures }
+  const locations = checklist.locations.filter(site => allowed.has(site.id) && allowed.get(site.id) === site.market)
+  const ids = new Set(locations.map(site => site.id))
+  const inScope = row => ids.has(row.location_id)
+  return {
+    checklist: {
+      locations, submissions: checklist.submissions.filter(inScope),
+      weekly_periods: checklist.weekly_periods?.filter(inScope), weekly_cycle_start: checklist.weekly_cycle_start,
+    },
+    closures: checklist.closures.filter(row => row.location_id === null || inScope(row)),
+  }
 }
 
-export default function DashboardCompliance({ locations, account }) {
+export default function DashboardCompliance({ locations, account, assignedMarkets = [] }) {
   const [now, setNow] = useState(() => new Date())
   const [result, setResult] = useState(null)
   const [refresh, setRefresh] = useState(0)
   const sites = locations.filter(site => !site.exclude_from_reporting)
   let range
   try { range = sites.length ? complianceDateRange(sites, now) : null } catch { /* Invalid time zones prevent a reliable snapshot. */ }
-  const scope = range && `${sites.map(site => site.id).sort().join(',')}:${range.start}:${range.end}`
+  const restricted = assignedMarkets.length > 0
+  const scope = range && JSON.stringify([account, restricted, sites.map(site => [site.id, site.market]), range.start, range.end])
   useEffect(() => {
     if (!range) return
+    const allowed = restricted ? new Map(sites.map(site => [site.id, site.market])) : null
     let active = true, busy = false
     const load = async () => {
       if (busy || document.visibilityState === 'hidden') return
       busy = true
       setNow(new Date())
       try {
-        const data = await loadCompliance(range)
+        const data = await loadCompliance(range, allowed)
         if (active) setResult({ scope, data })
       } catch {
         if (active) setResult({ scope, error: true })
@@ -46,17 +60,20 @@ export default function DashboardCompliance({ locations, account }) {
   }, [scope, refresh])
 
   const current = result?.scope === scope ? result : null
-  const rows = current?.data ? dashboardComplianceRows(sites, current.data, now) : []
+  const activeSites = restricted && current?.data ? current.data.checklist.locations : sites
+  const rows = current?.data ? dashboardComplianceRows(activeSites, current.data, now) : []
   const completed = rows.reduce((sum, row) => sum + row.completed, 0)
   const expected = rows.reduce((sum, row) => sum + row.expected, 0)
   const flagged = rows.some(row => row.tasks.some(task => task.status === 'overdue'))
-  const summary = !range || current?.error ? 'Site checklist status unavailable'
+  const summary = !activeSites.length ? 'No assigned sites selected'
+    : !range || current?.error ? 'Site checklist status unavailable'
     : !current ? 'Loading site checklists…'
     : rows.some(row => row.unavailable) ? 'Incomplete site data'
       : expected ? `${completed}/${expected} site tasks complete` : 'No required tasks'
-  return <CompliancePanel id="dashboard-compliance" title="Compliance" summary={summary} flagged={flagged}
+  const label = assignedMarkets.length === 1 ? assignedMarkets[0] : 'Assigned markets'
+  return <CompliancePanel id="dashboard-compliance" title="Compliance" summary={restricted ? label + ' · ' + summary : summary} flagged={flagged}
     storageKey={'tm_section_open_compliance:' + account} onRefresh={() => setRefresh(value => value + 1)}>
-    {!sites.length ? <p className="mt-2 text-sm">No reporting locations in this selection.</p>
+    {!activeSites.length ? <p className="mt-2 text-sm">No assigned locations match the current selection.</p>
       : !range || current?.error ? <p role="alert" className="mt-2 text-sm">Compliance unavailable. Verify site time zones, saved records, and the closure calendar.</p>
         : !current ? <p role="status" className="mt-2 text-sm">Loading compliance…</p>
           : <DashboardSiteGrid>

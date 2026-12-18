@@ -114,6 +114,11 @@ const dailyReviews = [
   dailyReview('sample-south', 'Devon Ellis', 'South', 'late'),
 ]
 
+// Generate once in company order so filtering never changes a site's progress.
+const checklistSubmissions = sites.flatMap(({ id }, index) =>
+  ['opening', 'midday'].slice(0, index % 3 ? 2 : 1).map(template_key =>
+    ({ location_id: id, template_key, period_date: today, status: 'submitted', is_pilot: false })))
+
 function areaCompliance(payload) {
   const reviewer = previewRole === 'admin'
   const assigned = reviewer || previewRole === 'area'
@@ -167,12 +172,16 @@ export const supabase = {
     }) }
     if (name === 'pos_membership_report') return { data: { people: [], coverage: [] } }
     if (name === 'get_checklist_compliance') {
-      const locations = previewRole === 'admin' ? sites : previewRole === 'store' ? sites.slice(0, 1) : []
+      const locations = sites.filter(site => {
+        if (previewRole === 'admin') return true
+        if (previewRole === 'store') return site.id === sites[0].id
+        return previewRole === 'area' && dailyReviews.some(row =>
+          row.account_id === 'sample-area' && !row.ends_before && row.market === site.market)
+      })
+      const allowed = new Set(locations.map(site => site.id))
       return { data: {
         range_start: args.p_start, range_end: args.p_end, generated_at: now.toISOString(), weekly_cycle_start: weeklyCycleCutover,
-        locations, closures: [], submissions: locations.flatMap(({ id }, index) =>
-          ['opening', 'midday'].slice(0, index % 3 ? 2 : 1).map(template_key =>
-            ({ location_id: id, template_key, period_date: today, status: 'submitted', is_pilot: false }))),
+        locations, closures: [], submissions: checklistSubmissions.filter(row => allowed.has(row.location_id)),
       } }
     }
     return rows([])

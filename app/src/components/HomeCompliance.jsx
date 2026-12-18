@@ -119,9 +119,16 @@ export default function HomeCompliance({ filteredLocations }) {
   // A GM's assigned location is independent of company-wide metric filters.
   const mine = profile.role === 'store' && profile.location_id
     ? locations.filter(site => site.id === profile.location_id && !site.exclude_from_reporting) : []
-  const sites = current?.reviewer && profile.role === 'admin' ? filteredLocations : mine
+  // The daily report includes each active assignment even on weekends and
+  // before any answers are saved. Home filters can only narrow that scope.
+  const markets = profile.role === 'admin' && current?.visible && !current.reviewer
+    ? [...new Set((current.rows ?? []).filter(row => row.accountId === id && row.market?.trim()).map(row => row.market))].sort()
+    : []
+  let sites = mine
+  if (profile.role === 'admin' && current?.reviewer) sites = filteredLocations
+  else if (markets.length) sites = filteredLocations.filter(site => !site.exclude_from_reporting && markets.includes(site.market))
   return <>
-    {!!sites.length && <DashboardCompliance locations={sites} account={id} />}
+    {(sites.length > 0 || markets.length > 0) && <DashboardCompliance locations={sites} account={id} assignedMarkets={markets} />}
     {current?.error && <p role="alert" className="p-3 text-sm">Unable to verify compliance access. <button className="underline" type="button" onClick={refresh}>Retry</button></p>}
     {current?.visible && <AreaPanel key={scope} account={id} reviewer={current.reviewer} rows={current.rows} onRefresh={refresh} />}
   </>

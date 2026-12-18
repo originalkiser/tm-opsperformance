@@ -4,13 +4,14 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { timingLabels } from '../src/leadership/areaManagerComplianceScoring.js'
+import { complianceDateRange, dashboardComplianceRows } from '../src/utils/dashboardCompliance.js'
 
 const sites = [{ id: 'own' }, { id: 'other' }]
 const gm = { id: 'gm', is_active: true, role: 'store', location_id: 'own' }
 const am = { id: 'am', is_active: true, role: 'admin' }
 const reviewer = { ...am, id: 'super' }
 
-function home(profile, access, { managerPreview = false, hidden = false, fail = false } = {}) {
+function home(profile, access, { managerPreview = false, hidden = false, fail = false, assignments } = {}) {
   const auth = { profile, locations: sites, managerPreview }
   const calls = []
   const document = { visibilityState: hidden ? 'hidden' : 'visible' }
@@ -27,7 +28,7 @@ function home(profile, access, { managerPreview = false, hidden = false, fail = 
     loadAreaRows: async (_, actor) => {
       calls.push(actor)
       if (fail) throw Error('unavailable')
-      return [actor.id]
+      return assignments ?? [actor.id]
     },
     watchBudgetReport(fn) { refresh = fn; return () => { refresh = null } },
   }, { filteredLocations: [sites[1]] })
@@ -51,7 +52,7 @@ test('the GM card uses the assigned site even when Home KPIs select a different 
   }
 })
 
-test('AM sees personal reviews only, ordinary unassigned Admin sees neither compliance card', async () => {
+test('a missing market never grants company access, and unassigned Admin sees neither card', async () => {
   for (const assigned of [true, false]) {
     const page = home(am, () => ({ data: { assigned, reviewer: false } }))
     await page.h.flush()
@@ -60,6 +61,67 @@ test('AM sees personal reviews only, ordinary unassigned Admin sees neither comp
     assert.deepEqual(page.calls, assigned ? ['access', { id: 'am', reviewer: false }] : ['access'])
     page.h.unmount()
   }
+})
+
+test('AM site compliance follows personal assignments, including weekends, narrowed by the Home filters', async () => {
+  const north = { id: 'n', market: 'North' }
+  const south = { id: 's', market: 'South' }
+  const east = { id: 'e', market: 'East' }
+  const all = [north, south, east, { id: 'excluded', market: 'North', exclude_from_reporting: true }]
+  const assignments = [
+    { accountId: am.id, market: 'North', required: false, status: 'weekend' },
+    { accountId: am.id, market: 'South', status: 'pending' },
+  ]
+  const page = home(am, () => ({ data: { assigned: true, reviewer: false } }), { assignments })
+  page.h.props({ filteredLocations: all })
+  await page.h.flush()
+  assert.deepEqual(page.site(), [north, south])
+  page.h.props({ filteredLocations: [east] })
+  assert.deepEqual(page.site(), [])
+  page.h.props({ filteredLocations: [south, east] })
+  assert.deepEqual(page.site(), [south])
+  assert.deepEqual(page.area().rows, assignments)
+  assert.deepEqual(page.calls, ['access', { id: am.id, reviewer: false }])
+  page.h.unmount()
+})
+
+test('losing the AM assignment removes the market card even if the previous market is still selected', async () => {
+  let assigned = true
+  const page = home(am, () => ({ data: { assigned, reviewer: false } }),
+    { assignments: [{ accountId: am.id, market: 'North' }] })
+  page.h.props({ filteredLocations: [{ id: 'n', market: 'North' }] })
+  await page.h.flush()
+  assert.equal(page.site().length, 1)
+  assigned = false
+  await page.refresh()
+  assert.equal(page.site(), undefined)
+  assert.equal(page.area(), undefined)
+  page.h.unmount()
+})
+
+test('the AM card ignores outside submissions and a site that moved markets after sign-in', async () => {
+  const DateAtNoon = class extends Date { constructor(value) { super(value ?? '2026-12-18T18:00:00Z') } }
+  const location = (id, market) => ({ id, name: id, market, timezone: 'America/Chicago' })
+  const north = location('North site', 'North')
+  const moved = location('Moved site', 'North')
+  const outside = location('Outside site', 'South')
+  const all = [north, { ...moved, market: 'South' }, outside, location('Filtered site', 'North')]
+  const CompliancePanel = () => null, DashboardSiteCard = () => null
+  const page = locationHelpHarness('components/DashboardCompliance', {
+    Date: DateAtNoon, document: {}, supabase: {}, watchBudgetReport: () => () => {},
+    complianceDateRange, dashboardComplianceRows, CompliancePanel, DashboardSiteCard, DashboardSiteGrid: () => null,
+    fetchChecklistCompliance: async () => ({
+      locations: all, closures: [], weekly_cycle_start: '2026-12-08',
+      submissions: all.map(site => ({ location_id: site.id, template_key: 'opening', status: 'submitted', period_date: '2026-12-18' })),
+    }),
+  }, { locations: [north, moved], assignedMarkets: ['North'], account: am.id })
+  await page.flush()
+  assert.equal(page.render().props.summary, 'North · 1/3 site tasks complete')
+  assert.deepEqual(page.all(node => node.type === DashboardSiteCard).map(node => node.props.name), ['North site'])
+  page.props({ locations: [], assignedMarkets: ['North'], account: am.id })
+  assert.equal(page.render().props.summary, 'North · No assigned sites selected')
+  assert.equal(page.all(node => node.type === DashboardSiteCard).length, 0)
+  page.unmount()
 })
 
 test('only a verified Super Admin sees the network, with no cross-account data during role changes', async () => {
