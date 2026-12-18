@@ -1,8 +1,9 @@
 {
-  "version": "1.59",
-  "applicationRelease": "Net New / Day in market meetings",
+  "version": "1.60",
+  "applicationRelease": "Review ADP schedule hours",
   "applicationCommit": null,
   "whatsNew": [
+    "In Weekly Labor Planner, GMs and administrators can compare listed hours with ADP totals when they differ. Check the times and confirm before applying the schedule to your draft.",
     "New Monday and Friday market meetings show Net New / Day as an average per site. The Sunday–Saturday reporting week and published meetings stay unchanged.",
     "Authorized leaders can add, correct or clear site notes after publishing a Friday Weekend Push. Reopen the briefing to see changes. Existing acknowledgments stay in place.",
     "Dashboard reports avoid duplicate history and monthly data reads, and Official DVT refreshes no longer overlap on repeated window focus. Report calculations and Daily Log date protection remain unchanged.",
