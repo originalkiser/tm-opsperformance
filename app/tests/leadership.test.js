@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { agenda, gmMeetingWeeks, gmTeamSalesRange, leadershipAccountability, leadershipWeek, meetingAgenda, meetingKpiRanges, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
+import { agenda, gmMeetingWeeks, gmTeamSalesRange, leadershipAccountability, leadershipWeek, meetingAgenda, meetingRanges, meetingStandards, openActionsForMeeting, recapEmail } from '../src/leadership/meetingModel.js'
 
 test('the weekly agenda retains every numbered section and three meeting standards', () => {
   assert.deepEqual(agenda.map(([title]) => title), [
@@ -10,7 +10,7 @@ test('the weekly agenda retains every numbered section and three meeting standar
   assert.equal(meetingStandards.length,3)
 })
 
-test('market operations use Sunday boundaries and the Thursday cutoff for Friday', () => {
+test('market reporting uses Sunday boundaries and the Thursday cutoff for Friday', () => {
   const locations = [{timezone:'America/Chicago'},{timezone:'America/Los_Angeles'}]
   const now = new Date('2026-12-03T07:00:00Z')
   assert.equal(leadershipWeek('2026-12-06'),'2026-11-30')
@@ -23,20 +23,6 @@ test('market operations use Sunday boundaries and the Thursday cutoff for Friday
     {label:'MTD',start:'2026-12-01',end:'2026-12-05'},
   ])
   assert.equal(meetingRanges('one_on_one','2026-12-04',locations,now)[1].end, '2026-12-01')
-})
-
-test('only Friday KPI WTD starts Monday, including across a month boundary', () => {
-  for (const [date, monday, thursday] of [['2026-12-18','2026-12-14','2026-12-17'], ['2026-12-04','2026-11-30','2026-12-03']]) {
-    const ranges = meetingRanges('friday', date, [])
-    const [wtd, mtd] = meetingKpiRanges('friday', date, ranges)
-    assert.deepEqual(wtd, { label: 'WTD', start: monday, end: thursday })
-    assert.deepEqual(mtd, { label: 'MTD', start: '2026-12-01', end: thursday })
-    assert.equal(new Date(ranges[0].start).getUTCDay(), 0)
-  }
-  for (const kind of ['monday','one_on_one']) {
-    const ranges = meetingRanges(kind, '2026-12-14', [])
-    assert.equal(meetingKpiRanges(kind, '2026-12-14', ranges), ranges)
-  }
 })
 
 test('recap includes explicit commitments and omits private form responses', () => {

@@ -39,9 +39,9 @@ Open **Site Entry → Leadership Briefings**. Choose **Week containing** and exp
 
 New Monday recaps show **Updates**, shared text and images, checklist results and photo review notes, Last Week and MTD KPIs, and the saved Monday–Friday **5-Day Forecast**. Each icon sits above the high and low in °F. A dash means the forecast was unavailable. Original checklist evidence retains its existing permissions.
 
-In new Monday and Friday market tables, the **Net New / Day** subtotal averages each site’s daily change in active members. A zero counts. Filtering rows keeps the same subtotal. Conversion uses total sales divided by total opportunities. Published meetings keep their saved dates and values.
+In new Monday and Friday market tables, the **Net New / Day** subtotal averages each site’s daily change in active members. A zero counts. Filtering rows keeps the same subtotal. Published meetings keep their saved dates and values.
 
-Friday WTD KPIs start Monday. MTD starts on the first of the month. Both stop at the latest completed Official DVT date through Thursday. Expand your location for the daily and weekly completion details saved with the briefing.
+Friday WTD starts Sunday. MTD starts on the first of the month. Both use completed Official DVT dates through Thursday. Expand your location for the daily and weekly completion details saved with the briefing.
 
 ## Store Manager operating cadence
 

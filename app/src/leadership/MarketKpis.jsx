@@ -20,7 +20,6 @@ const baseColumns = [
 ]
 const laborColumns = [...baseColumns, { key: 'laborUsed', label: '% budgeted labor hours used',
   heading: 'Labor budget used', format: 'percent', type: 'percent', ratio: true, width: 118, value: row => row.laborUsed }]
-const precisePercent = new Set(['retailMix', 'penetration', 'redeemMix', 'p_mix', 'growth'])
 const bands = ['Red', 'Orange', 'Yellow', 'Light green', 'Green']
 const button = 'rounded-md border px-2 py-1.5 font-semibold disabled:opacity-40 dark:border-tm-dark-border'
 
@@ -44,7 +43,6 @@ function TargetKey() {
 }
 
 export default function MarketKpis({ period, legacy, display }) {
-  const perSite = period.rows.some(row => row.total && row.netDailyBasis === 'per-site')
   const columns = period.laborWeek ? laborColumns : baseColumns
   const { user, profile } = useDisplayAuth()
   const layout = useReportTableLayout('meeting-kpis-' + period.label, user?.id ?? profile?.id, columns, { col: 'name', dir: 'asc' })
@@ -58,12 +56,7 @@ export default function MarketKpis({ period, legacy, display }) {
     return () => observer.disconnect()
   }, [])
 
-  const visible = visibleColumns(columns, config).map(column => {
-    if (!perSite || !column.ratio) return column
-    const format = precisePercent.has(column.key) ? 'percent2' : 'percent'
-    // Use the same rounding for filters as the displayed percentage, including negative ties.
-    return { ...column, format, filterDisplay: row => display(row[column.key], format) }
-  })
+  const visible = visibleColumns(columns, config)
   const sites = period.rows.filter(row => !row.total).map(row => ({ ...row.values, name: row.label, source: row }))
   const filtered = filterRows(sites, visible, config.filters)
   const sorted = orderReportRows(filtered, visible, layout.sort)
@@ -87,13 +80,14 @@ export default function MarketKpis({ period, legacy, display }) {
     </th>
     {visible.slice(1).map(({ key, format }) => {
       const value = row.values[key]
-      // Only the intervening snapshot format stored a sum of site rates.
+      // Earlier market-v2 and friday-v3 subtotals stored a sum of site rates.
+      const perSite = row.total && row.netDailyBasis === 'per-site'
       const count = row.total && !legacy && !perSite ? sites.length : 1
       const incompleteTotal = row.total && key === 'netDaily' && row.partial?.includes(key)
       const band = incompleteTotal ? null : marketBand(key, value, count)
       return <td key={key} data-report-number data-band={band} title={band == null ? undefined : bands[band]}>
         {display(value, format)}{row.partial?.includes(key) && ' *'}
-        {perSite && row.total && key === 'netDaily' && <span className="block text-[0.9em] font-normal">per site</span>}
+        {perSite && key === 'netDaily' && <span className="block text-[0.9em] font-normal">per site</span>}
       </td>
     })}
   </tr>

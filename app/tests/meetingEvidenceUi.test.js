@@ -13,11 +13,11 @@ import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-test('market tables score a per-site figure once, preserve historical units and filter at displayed precision', () => {
+test('market tables score the full per-site average once and preserve historical units', () => {
   const stub = () => null
-  const site = (label, growth) => ({ label, values: { netDaily: 2, growth } })
+  const site = (label, netDaily) => ({ label, values: { netDaily } })
   const render = (total, legacy = false, filters = {}) => {
-    const period = { label: 'MTD', warnings: [], rows: [site('A', .0123), site('B', -29 / 800),
+    const period = { label: 'MTD', warnings: [], rows: [site('A', 3), site('B', 1),
       { label: 'Subtotal', total: true, ...total }] }
     const props = locationHelpHarness('leadership/MarketSnapshotTables', { marketColumns, MarketKpis: stub },
       { period, legacy }, 'MarketPerformance').find(node => node.type === stub).props
@@ -25,15 +25,14 @@ test('market tables score a per-site figure once, preserve historical units and 
       marketColumns, marketBand, marketTargets, activeFilter, filterRows, visibleColumns, orderReportRows,
       useDisplayAuth: () => ({}), useLayoutEffect: stub, KpiTableControls: stub,
       ReportLayoutColumns: stub, ReportLayoutHeader: stub,
-      useReportTableLayout: () => ({ config: { order: ['name','growth','netDaily'], hidden: [], filters },
+      useReportTableLayout: () => ({ config: { order: ['name','netDaily'], hidden: [], filters },
         sort: { col: 'name', dir: 'asc' }, width: c => c.width }),
     }, props).render())
   }
   const current = { netDailyBasis: 'per-site', values: { netDaily: 2 } }
-  const html = render(current, false, { growth: { op: 'eq', value: '1.23' } })
-  assert.match(html, />1\.23%/)
-  assert.doesNotMatch(html, />-3\.63%/)
-  assert.match(render(current, false, { growth: { op: 'eq', value: '-3.63' } }), />-3\.63%/)
+  const html = render(current, false, { netDaily: { op: 'eq', value: '3' } })
+  assert.match(html, />3\.00</)
+  assert.doesNotMatch(html, />1\.00</)
   assert.match(html, /Subtotal \(all sites\).*data-band="4"[^>]*>2\.00<span[^>]*>per site/)
   assert.match(render({ ...current, values: { netDaily: -3.125 } }), />-3\.13<span/)
   assert.match(render({ ...current, partial: ['netDaily'] }), /Subtotal.*<td data-report-number="true">2\.00 \*/)

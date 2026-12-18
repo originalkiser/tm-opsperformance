@@ -113,13 +113,6 @@ export function meetingRanges(kind, date, locations, now = new Date()) {
   return [primary, { label: 'MTD', start: lastComplete.slice(0, 7) + '-01', end: lastComplete }]
 }
 
-// Only Friday's performance table follows the Monday-based reporting week.
-// The meeting's operational windows (including checklist evidence) start Sunday.
-export function meetingKpiRanges(kind, date, ranges) {
-  if (kind !== 'friday') return ranges
-  return [{ ...ranges[0], start: leadershipWeek(date) }, ranges[1]]
-}
-
 export function newActionItems(body) {
   return sectionBriefingBlocks(body, 'new_actions').filter(block => block.kind === 'image' || block.text.trim())
 }

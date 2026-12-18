@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { weeklyCoverage, marketChecklistTables, marketColumns, marketPerformanceRows } from '../src/leadership/marketSnapshot.js'
+import { meetingRanges } from '../src/leadership/meetingModel.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 
 const friday = { label: 'WTD', start: '2026-12-08', end: '2026-12-09' }
@@ -45,22 +46,23 @@ test('Friday market performance weights matched data, preserves missing metrics 
 })
 
 test('market net daily averages unrounded site rates while growth and conversion pool their denominators', () => {
-  const range = { label: 'WTD', start: '2026-12-07', end: '2026-12-10' }
+  const [range] = meetingRanges('friday', '2026-12-11', locations)
+  assert.deepEqual(range, { label: 'WTD', start: '2026-12-06', end: '2026-12-10' })
   const sites = buildSitePerformance({ locations, range, records: [], goals: [], entries: [], logs: [], budgetRows: [] })
   const byId = new Map(locations.map(({ id }, i) => [id, { takeover: '2026-01-01', cutoff: range.end, periods: [
-    { date: '2026-12-06', grain: 'daily', values: { CX: i ? '400' : '100', CR: '50', BF: '50' } },
-    ...['07','08','09','10'].map(day => ({ date: '2026-12-' + day, grain: 'daily',
+    { date: '2026-12-05', grain: 'daily', values: { CX: i ? '400' : '100', CR: '50', BF: '50' } },
+    ...['06','07','08','09','10'].map(day => ({ date: '2026-12-' + day, grain: 'daily',
       values: { CX: i ? '375' : '100', CR: i ? '2' : '1', BF: i ? '30' : '5' } })),
   ] }]))
   const read = (selected = sites) => marketPerformanceRows(selected, range, { byId })
   const [a,b,total] = read()
   assert.equal(a.values.netDaily, 0)
-  assert.equal(b.values.netDaily, -6.25)
+  assert.equal(b.values.netDaily, -5)
   assert.equal(total.netDailyBasis, 'per-site')
-  assert.equal(total.values.netDaily, -3.125)
+  assert.equal(total.values.netDaily, -2.5)
   assert.equal(total.values.growth, -25 / 500)
-  assert.equal(total.values.conversion, 12 / 140)
-  assert.equal(read([sites[1]]).at(-1).values.netDaily, -6.25)
+  assert.equal(total.values.conversion, 15 / 175)
+  assert.equal(read([sites[1]]).at(-1).values.netDaily, -5)
   byId.get('A').periods[0].values.CX = null
   assert.equal(read().at(-1).values.netDaily, null)
   assert.ok(read().at(-1).partial.includes('netDaily'))

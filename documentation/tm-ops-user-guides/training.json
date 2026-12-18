@@ -257,11 +257,11 @@
       "store"
     ],
     "image": "leadership/friday-market-performance-desktop.jpg",
-    "alt": "Friday KPIs for Monday through Thursday and month to date. The WTD subtotal shows 1.33 net new members per site per day.",
+    "alt": "Friday WTD and MTD tables with the Net New / Day subtotal labeled per site.",
     "steps": [
       "Administrators select a market in Friday Weekend Push or Monday Market Recap. An assigned Store Manager can view the snapshot in a published Friday briefing.",
       "Choose 7 target KPIs or use Columns & filters to select metrics. Use Fit width or zoom each period. Select a heading to sort and drag its edge to resize. The subtotal includes every location even with filters applied.",
-      "Read Net New / Day as the average daily change per site in the subtotal. Friday WTD starts Monday and ends at the last completed DVT date through Thursday. Daily checklist compliance still starts Sunday."
+      "Read the Net New / Day subtotal as the average daily change per site. Friday WTD starts Sunday. Monday Last Week covers Sunday through Saturday."
     ],
     "notes": []
   },

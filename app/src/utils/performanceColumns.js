@@ -113,8 +113,7 @@ export function matchesColumn(row, column, filter) {
   if (!activeFilter(filter, column)) return true
   const raw = columnValue(row, column)
   const decimals = column.type === 'percent' ? 1 : column.filterDecimals
-  const value = column.filterDisplay && typeof raw === 'number' ? numeric(column.filterDisplay(row))
-    : typeof raw === 'number' && decimals !== undefined ? Number(raw.toFixed(decimals)) : raw
+  const value = typeof raw === 'number' && decimals !== undefined ? Number(raw.toFixed(decimals)) : raw
   const missing = value == null || value === ''
   if (filter.op === 'missing') return missing
   if (filter.op === 'present') return !missing
