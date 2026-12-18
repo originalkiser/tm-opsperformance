@@ -1,5 +1,42 @@
 [
   {
+    "title": "Compare dashboard KPIs by location",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Dashboard and choose the markets or sites you want to compare.",
+      "Choose a KPI in Today’s Performance or MTD Performance. Use Edit cards to change the metrics and their order.",
+      "Select a bar for the site’s full name and KPI details. Use the arrows to see more locations.",
+      "Check Location coverage. A reported zero counts as data. A dash means unavailable and an asterisk flags partial data."
+    ],
+    "image": "store-manager/dashboard/dashboard-desktop.jpg",
+    "alt": "Dashboard with site filters, four KPI cards, a location comparison and a coverage chart.",
+    "notes": [
+      {
+        "x": 29,
+        "y": 14,
+        "label": "Market and site filters"
+      },
+      {
+        "x": 42,
+        "y": 31,
+        "label": "Select a KPI to update both charts"
+      },
+      {
+        "x": 49,
+        "y": 53,
+        "label": "Select a location for its KPI details"
+      },
+      {
+        "x": 85,
+        "y": 51,
+        "label": "Share of locations reporting this metric"
+      }
+    ]
+  },
+  {
     "title": "Enter and review a daily log",
     "roles": [
       "admin",

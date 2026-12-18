@@ -59,7 +59,7 @@ export default function DashboardCompliance({ locations }) {
     <button type="button" aria-expanded={open} aria-controls="dashboard-compliance-body" onClick={toggle}
       className="tm-dashboard-section-heading w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-tm-dark-card transition-colors">
       <div className="flex flex-wrap items-center gap-3 text-left">
-        <span id="dashboard-compliance" className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-tm-blue">COMPLIANCE</span>
+        <span id="dashboard-compliance" className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-tm-blue">Compliance</span>
         <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">
           {rows.length ? `${completed}/${expected} network tasks complete` : 'Site checklist compliance'}
         </span>

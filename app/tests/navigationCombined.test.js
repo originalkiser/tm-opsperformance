@@ -1,3 +1,4 @@
+import { needsDailyLogs } from '../src/utils/reportReads.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -10,7 +11,7 @@ const CustomerReviews = () => null
 function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
     supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
-    useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
+    needsDailyLogs, usePayrollAccess: () => null, useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
@@ -80,7 +81,7 @@ test('Import Center tabs and existing budget editor require active Admin access'
     [{ role: 'admin', is_active: true, deleted_at: '2026-12-01' }, false, false],
   ]) {
     const center = locationHelpHarness('pages/ImportCenter', {
-      NavLink, BudgetTargetsTable, useOfficialDvtAccess: () => false, OnlineCancellationImport: noop, PosImportCenter, EditAuditLog: noop, NavBar: noop,
+      NavLink, BudgetTargetsTable, usePayrollAccess: () => null, useOfficialDvtAccess: () => false, OnlineCancellationImport: noop, PosImportCenter, EditAuditLog: noop, NavBar: noop,
       useMemo: callback => callback(), useAuth: () => ({ profile, locations, managerPreview }),
     }, { monthlyBudget: true })
     assert.deepEqual(center.all(node => node.type === NavLink).map(node => node.props.to),

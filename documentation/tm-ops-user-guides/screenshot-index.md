@@ -33,7 +33,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Dashboard
 
-- [Dashboard desktop](admin/dashboard/dashboard-desktop.jpg)
+- [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
+- [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)
 
 ### Import Center
 
@@ -90,8 +91,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Dashboard
 
-- [Dashboard desktop](store-manager/dashboard/dashboard-desktop.jpg)
-- [Dashboard mobile](store-manager/dashboard/dashboard-mobile.jpg)
+- [Dashboard cards and location comparison on desktop](store-manager/dashboard/dashboard-desktop.jpg)
+- [Dashboard cards and site codes on a phone](store-manager/dashboard/dashboard-mobile.jpg)
 
 ### Resources
 

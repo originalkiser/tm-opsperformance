@@ -192,14 +192,16 @@ export const employeeRankLabel = row => row.rank == null ? 'Unranked · Incomple
 
 // Team Sales needs a complete read before qualification and ranks are meaningful.
 // Advance by actual page size (PostgREST can cap below the requested range).
-export async function fetchEmployeeLogs(client, locationIds, range) {
+export async function fetchEmployeeLogs(client, locationIds, range, signal) {
   if (!locationIds.length) return []
   const rows = [], seen = new Set()
   let expected = null
   for (let offset = 0;;) {
-    const { data, error, count } = await client.from('daily_logs').select('*', { count: 'exact' })
+    if (signal?.aborted) throw signal.reason
+    const query = client.from('daily_logs').select('*', { count: 'exact' })
       .in('location_id', locationIds).gte('log_date', range.start).lte('log_date', range.end)
       .order('id').range(offset, offset + 499)
+    const { data, error, count } = await (signal ? query.abortSignal(signal) : query)
     if (error) throw error
     if (!Array.isArray(data) || !Number.isSafeInteger(count) || count < 0) throw new Error('Team Sales read completeness could not be verified.')
     if (expected !== null && count !== expected) throw new Error('Team Sales records changed while loading. Reload before scoring.')

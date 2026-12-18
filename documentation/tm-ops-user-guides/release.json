@@ -1,8 +1,9 @@
 {
-  "version": "1.57",
-  "applicationRelease": "Reduce redundant reporting requests",
+  "version": "1.58",
+  "applicationRelease": "Dashboard cards and location comparisons",
   "applicationCommit": null,
   "whatsNew": [
+    "Select a Today or MTD card to compare locations and see how many reported a value. Use Edit cards to choose and reorder KPIs. On desktop, collapse the sidebar for more room. History sections now share data and offer Retry if loading fails.",
     "Dashboard reports avoid duplicate history and monthly data reads, and Official DVT refreshes no longer overlap on repeated window focus. Report calculations and Daily Log date protection remain unchanged.",
     "GMs can complete the official Monthly Site Assessment and Quarterly Safety Audit for their assigned location. Each site has one record per month or quarter, shared completion status, and unchanged signature and draft ownership rules.",
     "Weekly GM 1:1s with the three-period performance comparison can now be finalized. Previously saved drafts can be resumed and shared without re-entering meeting notes.",
