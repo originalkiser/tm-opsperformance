@@ -257,11 +257,11 @@
       "store"
     ],
     "image": "leadership/friday-market-performance-desktop.jpg",
-    "alt": "Friday WTD and MTD tables showing seven color-coded KPIs and bordered market subtotals.",
+    "alt": "Friday WTD and MTD tables with the Net New / Day subtotal labeled per site.",
     "steps": [
       "Administrators select a market in Friday Weekend Push or Monday Market Recap. An assigned Store Manager can view the snapshot in a published Friday briefing.",
       "Choose 7 target KPIs or use Columns & filters to select metrics. Use Fit width or zoom each period. Select a heading to sort and drag its edge to resize. The subtotal includes every location even with filters applied.",
-      "Review daily and weekly checklist compliance for WTD on Friday or Last Week on Monday. Unscored pending weeks are excluded."
+      "Read the Net New / Day subtotal as the average daily change per site. Friday WTD starts Sunday. Monday Last Week covers Sunday through Saturday."
     ],
     "notes": []
   },
