@@ -43,6 +43,8 @@ Roster controls use site scope and active/inactive status. Search/select an empl
 
 Weekly Labor Planner combines a site/week selector, approved cap and budget context, roster eligibility, staffing settings, schedule matrix and notices. Adjust staffing levels and time windows where enabled. Use **Generate** to propose staffing, edit permitted shifts, **Save draft** to persist, **Reload draft** to reload, and **Print schedule** for the print layout. Use the current approved cap when a newer cap is offered. Manager Preview displays the planner read-only.
 
+Choose **Import ADP schedule** for a one-page schedule matching the site and week. If **Review hours** appears, compare the listed times and leave against the printed ADP hours for each day and the week. Confirm only if the shift times are correct. A missing department requires separate location confirmation. **Apply to draft** keeps the listed times. Review estimated breaks and planned paid hours before **Save draft**.
+
 ## Checklists and audits
 
 Choose a site and checklist period before opening a new or saved record. Opening, Mid-Day, Closing, Weekly Administrative and Weekly PM use site assignment and applicable template. Management audit links open Monthly Site Assessment or Quarterly Safety Audit. The GM or AM can select **Start audit** for one official audit per site and calendar month or quarter. A signed-in GM can resume or view their own record and see the shared completion status of another author’s audit at their assigned site. Coordinate with the original author if a draft is in progress; do not start a duplicate. Guest checklist QR access is site-scoped and separate from the account menus.

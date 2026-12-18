@@ -39,7 +39,8 @@ export function parseSchedule(items, location, week) {
   const totals = cells.splice(-7)
   const footer = cells.pop()
   const total = footer?.text.match(/^Total Hours:\s*(\d+\.\d\d)$/)
-  if (!total || totals.some((c, d) => column(c.x) !== d || !/^\d+\.\d\d$/.test(c.text))) invalid(format)
+  if (!total || !Number.isFinite(Number(total[1])) || totals.length !== 7 ||
+      totals.some((c, d) => column(c.x) !== d || !/^\d+\.\d\d$/.test(c.text) || !Number.isFinite(Number(c.text)))) invalid(format)
   for (let i = cells.length - 1; i > 0; i--) {
     const left = cells[i - 1], right = cells[i]
     if (left.x < right.x && right.x < nameBoundary && Math.abs(left.y - right.y) < 0.5) {
@@ -101,13 +102,18 @@ export function parseSchedule(items, location, week) {
       !names.includes(department.replace(/^\d{4}/, ''))))
     invalid('The ADP department must match the selected location. Check the site and export again.')
   const sum = minutes.reduce((a, b) => a + b, 0)
-  if (!sum || (sum / 60).toFixed(2) !== total[1] ||
-      totals.some((c, d) => (minutes[d] / 60).toFixed(2) !== c.text))
-    invalid('Shift times do not reconcile with ADP daily and weekly totals.')
+  const adpDaily = totals.map(c => c.text)
+  const adpTotal = total[1]
+  // A difference in hours can be reviewed. A missing day of shifts cannot.
+  if (!sum || adpDaily.some((value, d) => !minutes[d] && Number(value) > 0))
+    invalid('ADP shows hours without readable shifts. Check the schedule and export it again.')
+  const totalsMismatch = (sum / 60).toFixed(2) !== adpTotal ||
+    adpDaily.some((value, d) => (minutes[d] / 60).toFixed(2) !== value)
   const ptoMinutes = rows.flatMap(r => r.slots).reduce((m, s) => m + (s.pto ? s.end - s.start : 0), 0)
   if (ptoMinutes === sum) invalid('This PDF only contains leave. No working shifts to apply.')
   const sickMinutes = rows.flatMap(r => r.slots).reduce((m, s) => m + (s.sick ? s.end - s.start : 0), 0)
-  return { week, minutes, sum, ptoMinutes, sickMinutes, needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
+  return { week, minutes, sum, adpDaily, adpTotal, totalsMismatch, ptoMinutes, sickMinutes,
+    needsSiteConfirmation: !departments.size, rows: rows.filter(r => r.slots.length).map(r => ({
     name: display(r.name), slots: r.slots,
   })) }
 }

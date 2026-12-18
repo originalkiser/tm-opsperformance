@@ -60,6 +60,31 @@ export function LeadershipSettings({ roster, week, policy, save, disabled }) {
   </details>
 }
 
+function HoursReview({ report }) {
+  const row = (label, minutes, printed) => {
+    const listed = (minutes / 60).toFixed(2)
+    const difference = Number(listed) - Number(printed)
+    return <tr key={label} className="border-t border-amber-200 dark:border-amber-900">
+      <th scope="row" className="py-1 text-left">{label}</th>
+      <td>{listed}</td>
+      <td>{printed}</td>
+      <td className={difference ? 'font-semibold text-amber-900 dark:text-amber-200' : ''}>
+        {difference > 0 ? '+' : ''}{difference.toFixed(2)}
+      </td>
+    </tr>
+  }
+  return <section aria-label="Review hours" className="space-y-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-gray-900 dark:bg-amber-950/30 dark:text-tm-dark-text">
+    <h3 role="alert" className="font-bold">Review hours · Listed times differ from ADP totals</h3>
+    <p>Compare hours before applying. TM Ops keeps the listed start and end times and calculates paid hours separately using planner break rules.</p>
+    <table aria-label="Listed and ADP hours" className="w-full max-w-lg text-right text-xs tabular-nums sm:text-sm">
+      <thead><tr><th scope="col" className="py-1 text-left">Day</th><th scope="col">Listed</th>
+        <th scope="col">ADP</th><th scope="col">Difference</th></tr></thead>
+      <tbody>{days.map((day, i) => row(day.slice(0, 3), report.minutes[i], report.adpDaily[i]))}</tbody>
+      <tfoot className="font-bold">{row('Week', report.sum, report.adpTotal)}</tfoot>
+    </table>
+  </section>
+}
+
 export function AdpSchedule({ location, week, roster, policy, inputs, shifts, disabled, apply, onOpen }) {
   const input = useRef(null)
   const [report, setReport] = useState(null)
@@ -100,12 +125,12 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
     {report && <fieldset className="space-y-3 rounded-lg border p-3" disabled={disabled}>
       <legend className="px-1 font-bold">{location.name} · Week of {week}</legend>
       <p>{report.rows.length} employees · {report.rows.reduce((n, r) => n + r.slots.filter(s => !s.pto).length, 0)} shifts · {hours(report.sum - report.ptoMinutes)} scheduled</p>
-      {!!report.ptoMinutes && <p>ADP total {hours(report.sum)} includes {hours(report.ptoMinutes - report.sickMinutes)} PTO and {hours(report.sickMinutes)} sick time. Daily totals include leave. Floor coverage and shift hours exclude leave.</p>}
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+      {!!report.ptoMinutes && <p>Listed hours include {hours(report.ptoMinutes - report.sickMinutes)} PTO and {hours(report.sickMinutes)} sick time. Floor coverage and shift hours exclude leave.</p>}
+      {report.totalsMismatch ? <HoursReview report={report} /> : <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {days.map((day, i) => <div key={day} className="rounded bg-gray-100 p-2 dark:bg-tm-dark-card">
           <small>{day.slice(0, 3)}</small><strong className="block">{hours(report.minutes[i])}</strong>
         </div>)}
-      </div>
+      </div>}
       {report.needsSiteConfirmation && <label className="block rounded border border-amber-500 p-3">
         <input type="checkbox" checked={!!report.confirmed} onChange={e => setReport({ ...report, confirmed: e.target.checked })} />
         {' '}ADP lists no department. I confirm this schedule belongs to {location.name} ({location.site_code}).
@@ -127,8 +152,14 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
       {analysis && <><p className="font-semibold">{hours(analysis.combined)} planned paid time · {analysis.warnings.length} planner warnings</p>
         {!!analysis.warnings.length && <details><summary>Review planner warnings</summary>
           <ul>{analysis.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}</>}
+      {report.totalsMismatch && <label className="flex items-start gap-2 rounded border border-amber-500 p-3">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={!!report.hoursConfirmed}
+          onChange={e => setReport({ ...report, hoursConfirmed: e.target.checked })} />
+        I reviewed the hours and want to use the listed shift times.
+      </label>}
       <div className="flex flex-wrap gap-2">
-        <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)} onClick={() => {
+        <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)
+          || (report.totalsMismatch && !report.hoursConfirmed)} onClick={() => {
           if (shifts.length && !window.confirm('Replace the current draft shifts for this week?')) return
           apply(proposed, report.rows.flatMap(row => row.slots.filter(s => s.pto).map(s => ({
             employeeId: row.employeeId, day: s.day, minutes: s.end - s.start, ...(s.sick ? { sick: true } : {}),

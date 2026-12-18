@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { parseSchedule, buildShifts, matchRoster, suggestedPosition, remainingExceptions } from '../src/utils/adpSchedule.js'
-import { analyzePlan, defaults, recommendPlan } from '../src/utils/laborPlanner.js'
+import { analyzePlan, clock, days, defaults, leaders, recommendPlan } from '../src/utils/laborPlanner.js'
 
 const site = { name: '1530 Batesville' }
 const week = '2026-12-13'
@@ -22,6 +24,7 @@ const cells = () => [
 test('wraps, empty days, noon, employee review and local dates', () => {
   const report = parseSchedule(cells(),site,week)
   assert.deepEqual(report.minutes,[360,480,0,0,0,0,0])
+  assert.equal(report.totalsMismatch, false)
   assert.equal(report.rows[0].name,roster[0].name)
   assert.equal(matchRoster(report.rows[0].name,roster),'1')
   assert.equal(matchRoster('Alex Jordan Demo',[...roster,roster[0]]),'')
@@ -39,18 +42,67 @@ test('wraps, empty days, noon, employee review and local dates', () => {
   assert.throws(() => buildShifts(rows,[],policy))
   assert.throws(() => buildShifts(rows,roster,{}))
 })
-test('reject wrong site, week, missing shifts, time errors and inconsistent totals', () => {
+test('reject wrong site, week, missing shifts, time errors and malformed totals', () => {
   assert.throws(() => parseSchedule(cells(),{name:'Elsewhere'},week))
   assert.throws(() => parseSchedule(cells(),site,'2026-12-20'))
   const wrong = cells()
   wrong[12].str = 'D: 9999 Batesville'
   assert.throws(() => parseSchedule(wrong,site,week))
-  for (const [index,text] of [[11,'07:00 PM - 03:00 PM'],[12,'D: Other'],[15,'Total Hours: 12.00'],[17,'7.00'],[5,'Wed 12/30']]) {
+  for (const [index,text] of [[11,'07:00 PM - 03:00 PM'],[12,'D: Other'],[15,'Total Hours: --'],[17,'7h'],[5,'Wed 12/30']]) {
     const data = cells()
     data[index].str = text
     assert.throws(() => parseSchedule(data,site,week))
   }
   assert.throws(() => parseSchedule(cells().filter((_,i) => i!==14),site,week))
+  assert.throws(() => parseSchedule(cells().slice(0, -1),site,week))
+})
+
+test('daily and weekly differences independently require review and leave the listed times intact', () => {
+  for (const [weekly,sun,mon] of [['13.50','6.00','7.50'], ['15.00','6.00','8.00'], ['14.00','5.50','8.50']]) {
+    const data = cells()
+    data[15].str = 'Total Hours: ' + weekly
+    data[16].str = sun
+    data[17].str = mon
+    const report = parseSchedule(data, site, week)
+    assert.equal(report.totalsMismatch, true)
+    assert.equal(report.adpTotal, weekly)
+    assert.deepEqual(report.adpDaily, [sun,mon,...Array(5).fill('0.00')])
+    assert.equal(report.sum, 840)
+    assert.deepEqual(report.minutes, [360,480,0,0,0,0,0])
+    assert.deepEqual(report.rows, parseSchedule(cells(),site,week).rows)
+  }
+})
+
+test('preview requires independent site and hours confirmation, applies listed shifts and preserves leave', () => {
+  const data = cells()
+  data[12].str = 'Sick'
+  data[15].str = 'Total Hours: 13.50'
+  data[16].str = '5.50'
+  const parsed = parseSchedule(data, site, week)
+  let report = { ...parsed, rows: parsed.rows.map((row,i) => ({ ...row, employeeId: roster[i].id, role: 'CWA' })) }
+  const applied = []
+  const preview = locationHelpHarness('components/AdpSchedule', {
+    analyzePlan, buildShifts, clock, days, leaders, suggestedPosition,
+    useState: initial => initial === null ? [report, value => { report = value }] : [initial, () => {}],
+  }, { location: site, week, roster, inputs, policy, shifts: [], onOpen: () => {},
+    apply: (shifts, leave) => applied.push({ shifts, leave }) }, 'AdpSchedule')
+  const button = () => preview.find(node => node.props?.children === 'Apply to draft')
+  const check = (index, checked) => preview.all(node => node.props?.type === 'checkbox')[index].props.onChange({ target: { checked } })
+  assert.match(renderToStaticMarkup(preview.render()), /Week<\/th><td>14\.00<\/td><td>13\.50<\/td><td[^>]*>\+0\.50/)
+  assert.ok(button().props.disabled)
+  check(1, true)
+  assert.ok(button().props.disabled)
+  check(0, true)
+  check(1, false)
+  assert.ok(button().props.disabled)
+  check(1, true)
+  assert.equal(button().props.disabled, false)
+  assert.deepEqual(applied, [])
+  button().props.onClick()
+  assert.equal(applied.length, 1)
+  assert.deepEqual(applied[0].shifts.map(({day,start,end}) => [day,start,end]), [[0,720,1080]])
+  assert.deepEqual(applied[0].leave, [{ employeeId: '1', day: 1, minutes: 480, sick: true }])
+  assert.equal(report, null)
 })
 test('hourly interim GM counts once, limit is inclusive, ordinary GM unaffected', () => {
   const shifts = [0,1,2,5,6].map(day => ({ day, role:'GM', employeeId:'1', start:420, end:960, breakStart:660, adminStart:420 }))

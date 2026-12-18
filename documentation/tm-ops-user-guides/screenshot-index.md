@@ -5,6 +5,11 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Weekly Labor Planner for both roles
+
+- [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
+- [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)
+
 ## Administrator
 
 ### Account
