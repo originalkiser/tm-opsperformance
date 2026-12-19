@@ -5,16 +5,6 @@ import { managementAudits } from '../utils/managementAudits.js'
 import { authConfigured, supabase } from '../lib/supabase'
 import '../styles/login.css'
 
-function WashWaves() {
-  return <svg viewBox="0 0 612 196" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4">
-    {Array.from({ length: 15 }, (_, i) => (
-      <path key={i} opacity={1 - i * 0.048}
-        d={`M1 ${92 + i * 6} C102 ${-42 + i * 8} 195 ${-10 + i * 7} 297 ${73 + i * 4}
-          S513 ${209 + i * 1.6} 611 ${3 + i * 6.5}`} />
-    ))}
-  </svg>
-}
-
 function signInError(error) {
   if (error?.name === 'AuthRetryableFetchError' || /failed to fetch|load failed|networkerror/i.test(error?.message)) {
     return 'TM Ops could not reach the sign-in service. Check your connection and try again.'
@@ -50,13 +40,7 @@ export default function Login({ preview }) {
 
   return (
     <main data-update-safe-view={!email && !password && !loading || undefined} data-update-block={loading || undefined} className="tm-signin">
-      <div className="tm-signin-hero">
-        <div>
-          <p>Trademark Car Wash <span>/</span> Operations</p>
-          <p>One clear view<br />of every shift.</p>
-          <WashWaves />
-        </div>
-      </div>
+      <div className="tm-signin-map" aria-hidden="true" />
       <div className="tm-signin-side">
         <section className="tm-signin-card" aria-labelledby="login-heading">
           <div className="tm-signin-brand"><TrademarkLogo size="sm" />TM Ops Performance</div>

@@ -7,8 +7,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Signing in and finding your way
 
-- [Sign in on desktop](shared/login-desktop.jpg)
-- [Sign in on a phone](shared/login-mobile.jpg)
+- [Location map and sign-in card on desktop](shared/login-desktop.jpg)
+- [Location map and sign-in card on a phone](shared/login-mobile.jpg)
 - [Phone navigation and Sign Out](shared/navigation-mobile.jpg)
 - [Welcome name and section order](shared/home-customize.jpg)
 - [Market dashboard](shared/market-dashboard.jpg)
