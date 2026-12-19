@@ -34,7 +34,7 @@ export function kpiCustomizationHarness(props, storage = memoryStorage(), userId
   const details=compile(source('components/BudgetScoreDetails.jsx'),{React,SCORE_LABELS,SCORE_WEIGHTS})
   const exports=[]
   const bindings={React,useState,useRef:React.useRef,window:{localStorage:storage},...columns,...helpers,...colors,...display,pct1,fmtNum,netMembersCls,
-    useAuth:()=>({user:currentUser?{id:currentUser}:null}),KpiTableControls:Controls,ExportMenu:Menu,
+    DashboardOverview: () => null, useAuth:()=>({user:currentUser?{id:currentUser}:null}),KpiTableControls:Controls,ExportMenu:Menu,
     BudgetSourceNote:()=>null,BudgetScoreDetails:details.default,formatBudgetScore:details.formatBudgetScore,fmtDateRange:()=> 'October',
     exportCsv:spec=>exports.push({format:'csv',spec}),exportPdf:spec=>exports.push({format:'pdf',spec}),exportXlsx:spec=>exports.push({format:'xlsx',spec})}
   const hook=source('hooks/useKpiTablePreferences.js').replace('export default function','function')

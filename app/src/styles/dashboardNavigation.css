@@ -1,0 +1,183 @@
+/* Reserve space only on pages that actually render account navigation. */
+@media screen {
+  :is(.tm-app-shell, .tm-dashboard-page:not(.tm-app-shell *)):has(.tm-app-nav) {
+    --dashboard-rail: 0px;
+    --dashboard-header: 56px;
+    padding-inline-start: var(--dashboard-rail);
+    padding-top: var(--dashboard-header);
+  }
+  html:has(.tm-app-nav) { scroll-padding-top: 72px; }
+  html:has(.tm-rail[open]) { overflow: hidden; }
+  .tm-app-shell:has(.tm-app-nav) > div > .min-h-screen {
+    min-height: calc(100dvh - var(--dashboard-header));
+  }
+  /* Page-level sticky controls sit below the top bar. Tables and filter menus
+     scroll in their own containers and keep their original offsets. */
+  .tm-app-shell :is(
+    .tm-site-entry-content [role="alert"],
+    form > p[role],
+    nav[aria-label="Guide contents"],
+    section[aria-label="Historical employee name mapping"] > div
+  ).sticky.top-0 { top: var(--dashboard-header); }
+  /* Keep the previous-day warning above the log and below the account menu. */
+  .tm-site-entry-content .tm-entry-workspace .sticky[role="alert"] { z-index: 35; }
+}
+@media screen and (min-height: 480px) {
+  /* overflow:hidden would trap the warning in a non-scrolling container. */
+  .tm-site-entry-content .tm-entry-workspace:has(.sticky[role="alert"]) { overflow: clip; }
+}
+@media screen and (min-width: 1024px) {
+  :is(.tm-app-shell, .tm-dashboard-page:not(.tm-app-shell *)):has(.tm-app-nav) {
+    --dashboard-rail: 216px;
+    --dashboard-header: 64px;
+  }
+  :is(.tm-app-shell, .tm-dashboard-page:not(.tm-app-shell *)):has(.tm-app-nav[data-rail="compact"]) {
+    --dashboard-rail: 68px;
+  }
+}
+@media print { .tm-app-nav { display: none; } }
+
+.tm-app-nav {
+  --rail-line: #dbe3ec;
+  --rail-surface: #fff;
+  --rail-active: #e0f3f1;
+  --rail-ink: #006963;
+  --rail-text: #132844;
+  --rail-muted: #4c627b;
+  --rail-hover: #f1f6fb;
+  color: var(--rail-text);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  text-align: left;
+}
+.dark .tm-app-nav {
+  --rail-line: #2e435d;
+  --rail-surface: #162438;
+  --rail-active: #17454c;
+  --rail-ink: #99ebe1;
+  --rail-text: #edf5ff;
+  --rail-muted: #b5c7de;
+  --rail-hover: #223b54;
+}
+.tm-top-bar, .tm-rail {
+  position: fixed;
+  z-index: 39;
+  top: 0;
+  background: var(--rail-surface);
+  color: var(--rail-text);
+}
+.tm-top-bar {
+  inset-inline: var(--dashboard-rail) 0;
+  height: var(--dashboard-header);
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding-inline: 1rem 1.5rem;
+  font-size: .875rem;
+  border-bottom: 1px solid var(--rail-line);
+}
+.tm-rail {
+  inset-inline-start: 0;
+  width: var(--dashboard-rail);
+  height: 100dvh;
+  border-right: 1px solid var(--rail-line);
+}
+dialog.tm-rail {
+  margin: 0;
+  padding: 0;
+  width: min(18rem, 92vw);
+  max-height: none;
+  overflow: hidden;
+}
+.tm-rail::backdrop { background: #081c3580; }
+.tm-rail-content { display: flex; flex-direction: column; height: 100%; }
+.tm-rail-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--dashboard-header);
+  padding-inline: .875rem;
+}
+.tm-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -.04em;
+  min-height: 44px;
+}
+.tm-nav-brand img { width: 56px; height: auto; }
+.tm-dashboard-icon { display: block; flex: none; }
+.tm-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  color: var(--rail-muted);
+}
+.tm-account-name {
+  min-width: 0;
+  max-width: 35vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--rail-muted);
+  font-size: .8125rem;
+}
+.tm-nav-account { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; }
+.tm-nav-account > div > button { color: var(--rail-muted); }
+.tm-nav-account .tm-nav-summary { border-color: var(--rail-line); }
+.tm-rail-sections {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .375rem .75rem;
+  scrollbar-width: thin;
+}
+.tm-rail-sections h2 {
+  margin: .875rem .625rem .375rem;
+  font-size: .65625rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--rail-muted);
+}
+.tm-rail-link {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: .4rem .625rem;
+  width: 100%;
+  border-radius: 9px;
+  min-height: 41px;
+  color: var(--rail-muted);
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.tm-app-nav :is(.tm-nav-icon, .tm-nav-summary, .tm-rail-link, .tm-nav-account > div > button):hover {
+  background: var(--rail-hover);
+  color: var(--rail-text);
+}
+.tm-app-nav .tm-rail-link[aria-current],
+.tm-app-nav .tm-rail-link[aria-current]:hover {
+  background: var(--rail-active);
+  color: var(--rail-ink);
+  font-weight: 650;
+}
+.tm-rail-footer { margin-inline: .75rem; padding-block: .625rem; border-top: 1px solid var(--rail-line); }
+.tm-app-nav[data-rail="compact"] :is(.tm-rail-link span, .tm-rail-head .tm-nav-brand span, .tm-rail-sections h2) { display: none; }
+.tm-app-nav[data-rail="compact"] :is(.tm-rail-link, .tm-rail-head) { justify-content: center; padding-inline: 0; }
+.tm-app-nav[data-rail="compact"] .tm-rail-sections > div + div { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--rail-line); }
+@media (max-width: 1023px) {
+  .tm-top-bar { padding-inline: .375rem .75rem; gap: .375rem; }
+  .tm-rail-link { min-height: 44px; font-size: .875rem; }
+  .tm-nav-account { gap: .25rem; }
+  .tm-top-bar .tm-nav-brand img { width: 50px; }
+}
+@media (max-width: 639px) {
+  .tm-top-bar :is(.tm-nav-brand span, .tm-account-name) { display: none; }
+  .tm-nav-account > div > div.absolute { position: fixed; top: var(--dashboard-header); right: .5rem; }
+}

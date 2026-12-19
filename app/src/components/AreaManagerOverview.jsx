@@ -85,7 +85,11 @@ export default function AreaManagerOverview({ locations }) {
     try { localStorage.setItem(OPEN_STORAGE_KEY, String(next)) } catch {}
   }
 
-  const reporting = useBudgetPerformance([], locations, currentMtdRange(locations), { gsrReporting: true })
+  // The collapsed alert counts use manual submissions. Fetch MTD conversion
+  // only when the site cards that display it are visible.
+  const showConversion = open && budgetLocations.length > 0
+  const reporting = useBudgetPerformance([], showConversion ? locations : [],
+    showConversion ? currentMtdRange(locations) : null, { gsrReporting: true })
   const goToReport = (report, locationId) => {
     navigate('/reports', { state: { report, locationId } })
   }
@@ -174,12 +178,13 @@ export default function AreaManagerOverview({ locations }) {
   return (
     <div className="tm-site-health-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-md dark:border dark:border-tm-dark-border overflow-hidden">
       <button
+        aria-expanded={open}
         onClick={toggle}
         className="tm-site-health-heading w-full flex items-center justify-between px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-tm-dark-card transition-colors"
       >
         <div className="flex items-center gap-3">
-          <span className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-red-600">SITE HEALTH</span>
-          <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">Budget entries, ownership posts, and hourly updates that need attention</span>
+          <span className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-red-600">Site Health</span>
+          <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">Budget, ownership and hourly updates</span>
         </div>
         <span className="tm-dashboard-section-chevron text-gray-400 dark:text-tm-dark-muted"><ChevronIcon open={open} /></span>
       </button>

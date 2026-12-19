@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import DashboardOverview from './DashboardOverview'
 import ProvisionalMtd from './ProvisionalMtd'
 import '../styles/performanceTable.css'
 import { performanceBand } from '../leadership/marketTargets.js'
@@ -227,7 +228,6 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const sortColumn = allColumns.find(c => c.key === sort.col) || allColumns[1] || allColumns[0]
   const sorted = [...displayedRows].sort((a, b) => compareRows(a, b, sortColumn, sort.dir))
   const fullSorted = [...rows].sort((a, b) => compareRows(a, b, sortColumn, sort.dir))
-  const hasReportedData = rows.some(row => !row.missing)
   const incomplete = rows.some(r => r.missing || r.provisional)
   const netIncomplete = showNet && rows.some(r => r.nm === null)
   const maxWashes = Math.max(...rows.map(r => r.tw ?? 0), 1)
@@ -290,6 +290,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const totalValue = (summary, c, label) => c.key === 'name' ? label : c.key === 'nm' && !official ? summary.netTotal ?? ''
     : isSelectedMetric(c) ? selectedValue(summary, c, true) : c.budget ? '' : summary[c.key]
   const exportRange = dvtRange ?? dateRange
+  const overviewEnd = !daily && source.cutoff && source.cutoff < exportRange?.end ? source.cutoff : exportRange?.end
   const buildExport = (exportColumns, exportRows, summary, label, visible) => {
     const fields = exportColumns.flatMap(c => [
       { ...c, exportType: c.key === 'p_mix' ? 'pmix' : c.key === 'conversion' ? 'conv' : c.money ? 'money' : c.type !== 'number' || c.budget ? 'text' : 'num' },
@@ -391,20 +392,12 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
 
   return (
     <div className={`tm-performance min-w-0 ${consolidated || dashboard ? '' : 'tm-performance-cards'}`}>
-      {dashboard && <div className="mb-4">
-        <p className="mb-2 text-xs font-semibold text-[var(--tm-muted)]">{fullLabel} · {exportRange.end >= exportRange.start ? fmtDateRange(exportRange.start, exportRange.end) : 'No completed business dates'}</p>
-        <dl className="tm-kpi-summary grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            ['Total Washes', hasReportedData ? (fmtNum(totals.tw) || '0') : '—'],
-            ['Memberships Sold', hasReportedData ? (fmtNum(totals.ms) || '0') : '—'],
-            ['Conversion', hasReportedData ? (official ? pct1(totals.conversion) : totals.conversion) : '—'],
-            ['P-Mix', hasReportedData ? (official ? pct1(totals.p_mix) : totals.p_mix) : '—'],
-          ].map(([label, value]) => <div key={label} className="tm-performance-panel min-w-0 rounded-lg border px-3 py-2.5">
-            <dt className="text-xs font-medium text-[var(--tm-muted)]">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums sm:text-xl">{value || '—'}</dd>
-          </div>)}
-        </dl>
-      </div>}
+      {dashboard && <DashboardOverview
+        key={JSON.stringify([user?.id || profile?.id, tableId, rows.map(r => r.id)])}
+        storageKey={`tm_dashboard_cards:${user?.id || profile?.id}:${tableId}`}
+        rows={rows} totals={totals} filtered={filtered} byLoc={byLoc}
+        period={fullLabel + ' · ' + (overviewEnd >= exportRange.start ? fmtDateRange(exportRange.start, overviewEnd) : 'No completed business dates')}
+      />}
       {!official && <BudgetSourceNote source={source} />}
       {official && !resizable && <p className="mb-2 text-xs">Certified metric totals include completed official values only. Partial and provisional coverage is shown by metric.</p>}
       {!official && incomplete && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Provisional subtotal includes the available values. {daily ? 'Sites without a reported Daily Log are shown below.' : 'See source details where available.'}</p>}
@@ -412,7 +405,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       {netIncomplete && !official && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
       <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} resetLabel={canResize ? 'Reset Layout' : undefined} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-      <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} locations. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
+      <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} ${rows.length === 1 ? "location" : "locations"}. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
       <div className="ml-auto flex flex-wrap items-end gap-2">
         <div className="tm-performance-mobile-sort mr-auto flex flex-wrap items-end gap-2">
           <label className="grid min-w-0 gap-1 text-xs font-semibold">

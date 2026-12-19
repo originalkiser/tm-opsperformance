@@ -52,16 +52,13 @@ export default function DashboardPerformance({ locations, daily = false, company
   if (!locations.length) return <p className="text-sm py-3">No locations match the filters.</p>
   const current = state.key === ids
   return <div className="min-w-0">
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-[var(--tm-muted)]">
-      <p role="status" className="font-semibold">
-        Last Refreshed: {current && state.updated ? state.updated.toLocaleString() : 'Not loaded yet'}
-      </p>
-      <p>Refreshes every 60 seconds while the dashboard is visible.</p>
+    <div className="tm-performance-refresh">
+      <p role="status">Last refreshed {current && state.updated ? state.updated.toLocaleString() : '· pending'}</p>
+      <span>Every 60 seconds while active</span>
     </div>
-    <p className="mb-3 text-xs text-[var(--tm-muted)]">
-      {daily ? 'Uses each location’s current business day. Net Members shows the last reported balance and date.'
-        : 'Uses completed business days and your existing reporting access.'}
-    </p>
+    {daily && todaySources.error && <p role="alert" className="tm-form-error mb-3">
+      Some sources failed to load. Showing available performance data.
+    </p>}
     {state.netError && <p role="alert" className="tm-form-error mb-3">Net Members: {state.netError}</p>}
     {state.error && <p role="alert" className="tm-form-error mb-3">
       {current && state.updated ? 'Refresh failed. Showing the last loaded data. ' : 'Performance could not be loaded. '}{state.error}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import { useAuth } from '../contexts/AuthContext'
-import { control, frequencies, readCompliance, today } from '../leadership/areaManagerCompliance'
+import { control, frequencies, readCompliance } from '../leadership/areaManagerCompliance'
+import { areaChecklistSelection } from '../leadership/areaChecklistSelection'
 import AreaComplianceReview from '../leadership/AreaComplianceReview'
 import AreaComplianceReport from '../leadership/AreaComplianceReport'
 import AreaComplianceAdministration from '../leadership/AreaComplianceAdministration'
@@ -41,9 +42,6 @@ export function AreaManagerCompliancePage({ report = false, administration = fal
 export function AreaManagerCompliance({ access, report = false, administration = false }) {
   const [directory, setDirectory] = useState(null)
   const [error, setError] = useState('')
-  const [cadence, setCadence] = useState('daily')
-  const [date, setDate] = useState(() => today())
-  const [selection, setSelection] = useState('')
   const [pending, setPending] = useState(false)
   const [reload, setReload] = useState(0)
 
@@ -60,8 +58,6 @@ export function AreaManagerCompliance({ access, report = false, administration =
 
   if (access.loading) return <p role="status">Checking access…</p>
   if (!access.visible) return <p role="alert">{access.error || 'An Area Manager Compliance assignment is required.'}</p>
-  const assignments = directory?.assignments.filter(row => row.account_id === access.id) || []
-  const assignment = assignments.find(row => row.id === selection) || assignments.find(row => !row.ends_before) || assignments[0]
   return <section data-update-safe-view={!report && !administration && !pending && !error && !!directory || undefined} className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="font-brand text-xl font-bold">{title}{administration ? ' Administration' : ''}</h1>
@@ -75,23 +71,47 @@ export function AreaManagerCompliance({ access, report = false, administration =
     {directory && (administration
       ? access.reviewer && <AreaComplianceAdministration directory={directory} refresh={() => setReload(value => value + 1)} />
       : report ? <AreaComplianceReport directory={directory} />
-      : assignment ? <>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">Market assignment
-            <select className={control} disabled={pending} value={assignment.id} onChange={event => setSelection(event.target.value)}>
-              {assignments.map(row => <option key={row.id} value={row.id}>{row.market}{row.ends_before ? ' (Ended)' : ''}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">Checklist frequency
-            <select className={control} disabled={pending} value={cadence} onChange={event => setCadence(event.target.value)}>
-              {Object.entries(frequencies).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">Checklist date
-            <input type="date" className={control} disabled={pending} value={date} max={today(assignment.timezone)} onChange={event => event.target.value && setDate(event.target.value)} />
-          </label>
-        </div>
-        <AreaComplianceReview key={[assignment.id, cadence, date].join(':')} assignment={assignment} cadence={cadence} date={date} onPending={setPending} />
-      </> : <p>Choose a market assignment in Administration to start a checklist.</p>)}
+      : <AreaChecklist directory={directory} access={access} pending={pending} onPending={setPending} />)}
   </section>
+}
+
+export function AreaChecklist({ directory, access, pending, onPending }) {
+  const { state } = useLocation()
+  const [choice, setChoice] = useState(() => ({ assignment: state?.complianceAssignment, date: state?.complianceDate }))
+  const [cadence, setCadence] = useState('daily')
+  // Do not let a re-render at midnight move an open draft to another day.
+  const [openedAt] = useState(() => new Date())
+  const { markets, market, assignments, assignment, date, localDay, readOnly } =
+    areaChecklistSelection(directory, access, choice, openedAt)
+  if (!markets.length) return <p>No active market assignment is available.</p>
+  return <>
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="flex min-w-0 max-w-full flex-col gap-1">Market assignment
+        <select className={control} disabled={pending} value={market} onChange={event => setChoice({ market: event.target.value })}>
+          {markets.map(value => <option key={value}>{value}</option>)}
+        </select>
+      </label>
+      {assignment && <>
+        {access.reviewer && <label className="flex min-w-0 max-w-full flex-col gap-1">Area Manager
+          <select className={control} disabled={pending} value={assignment.id}
+            onChange={event => setChoice({ assignment: event.target.value, date })}>
+            {assignments.map(row => <option key={row.id} value={row.id}>{row.name}{row.account_id === access.id ? ' (You)' : ''}</option>)}
+          </select>
+        </label>}
+        <label className="flex flex-col gap-1">Checklist frequency
+          <select className={control} disabled={pending} value={cadence} onChange={event => setCadence(event.target.value)}>
+            {Object.entries(frequencies).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">Checklist date
+          <input type="date" className={control} disabled={pending} value={date} min={assignment.starts_on} max={localDay}
+            onChange={event => event.target.value && setChoice({ assignment: assignment.id, date: event.target.value })} />
+        </label>
+      </>}
+    </div>
+    {readOnly && <p role="status">Viewing {assignment.name}’s checklist. Only the assigned Area Manager can make changes here.</p>}
+    {assignment ? <AreaComplianceReview key={[assignment.id, cadence, date].join(':')} assignment={assignment}
+      cadence={cadence} date={date} readOnly={readOnly} onPending={onPending} />
+      : <p role="status">No active Area Manager assignment for {market}.</p>}
+  </>
 }

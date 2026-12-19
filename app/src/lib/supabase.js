@@ -9,9 +9,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 export const supabasePublicKey =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 
-if (!supabaseUrl || !supabasePublicKey) {
-  console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_ANON_KEY — check GitHub repository secrets.')
-}
+export const authConfigured = Boolean(supabaseUrl && supabasePublicKey
+  && supabaseUrl !== 'https://placeholder.supabase.co' && supabasePublicKey !== 'placeholder-key')
 
 export const supabase = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',

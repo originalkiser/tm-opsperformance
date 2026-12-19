@@ -26,7 +26,7 @@ Market entries require access to every included reporting location. The workspac
 
 ## Store Manager edition
 
-Open **Site Entry → Leadership Briefings**. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. Published briefings appear for eligible assigned GMs. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
+Open **Operations → Leadership Briefings**. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. Published briefings appear for eligible assigned GMs. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
 ## Calculation and date reference
 

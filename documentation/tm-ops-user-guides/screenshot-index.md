@@ -5,6 +5,16 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Signing in and finding your way
+
+- [Sign in on desktop](shared/login-desktop.jpg)
+- [Sign in on a phone](shared/login-mobile.jpg)
+- [Phone navigation and Sign Out](shared/navigation-mobile.jpg)
+- [Welcome name and section order](shared/home-customize.jpg)
+- [Market dashboard](shared/market-dashboard.jpg)
+- [Location dashboard](shared/location-dashboard.jpg)
+- [Month-to-date performance ratings](shared/ratings.jpg)
+
 ## Weekly Labor Planner for both roles
 
 - [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
@@ -26,7 +36,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Am Entry
 
-- [Area Manager Compliance desktop](leadership/area-manager-compliance-desktop.jpg)
+- [Area Manager Compliance market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
 - [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
@@ -38,9 +48,13 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [GM 1:1 previous commitments desktop](leadership/gm-one-on-one-commitments-desktop.jpg)
 - [Delete a saved meeting draft desktop](leadership/delete-meeting-draft-desktop.jpg)
 
-### Dashboard
+### Home
 
-- [Dashboard desktop](admin/dashboard/dashboard-desktop.jpg)
+- [Site checklists in an Area Manager’s assigned market on desktop](admin/dashboard/market-compliance-desktop.jpg)
+- [Site checklists in an Area Manager’s assigned market on a phone](admin/dashboard/market-compliance-mobile.jpg)
+- [Area Manager Compliance on Home](admin/dashboard/area-compliance.jpg)
+- [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
+- [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)
 
 ### Import Center
 
@@ -95,10 +109,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Menu desktop](store-manager/account/menu-desktop.jpg)
 - [Settings desktop](store-manager/account/settings-desktop.jpg)
 
-### Dashboard
+### Home
 
-- [Dashboard desktop](store-manager/dashboard/dashboard-desktop.jpg)
-- [Dashboard mobile](store-manager/dashboard/dashboard-mobile.jpg)
+- [Home cards and location comparison on desktop](store-manager/dashboard/dashboard-desktop.jpg)
+- [Assigned site checklist details on a phone](store-manager/dashboard/site-compliance.jpg)
+- [Home cards and site codes on a phone](store-manager/dashboard/dashboard-mobile.jpg)
 
 ### Resources
 
@@ -106,7 +121,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Site Entry
 
-- [Area Manager Compliance mobile](leadership/area-manager-compliance-mobile.jpg)
+- [Reviewing another AM’s checklist read-only on a phone](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)

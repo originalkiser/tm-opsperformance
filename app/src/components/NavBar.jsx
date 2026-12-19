@@ -9,16 +9,71 @@ import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import SettingsModal from './SettingsModal'
 import TargetsBell from './TargetsBell'
 import { resourceAccess } from '../utils/resourceLibrary'
+import { useChecklistAccess } from '../hooks/useChecklistAccess'
+import '../styles/dashboardNavigation.css'
+
+const sectionIcons = {
+  home: 'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+  market: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+  location: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  ratings: 'M3 21v-7h6v7H3z M9 21V4h6v17H9z M15 21V9h6v12h-6z',
+  '/employees': 'M15 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0z M4 21v-2a6 6 0 0 1 6-5.5h3A6 6 0 0 1 19 19v2',
+  '/weekly-labor-planner': 'M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M7 14h3 M14 14h3 M7 17h3',
+  '/checklists': 'M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',
+  '/am-entry/leadership': 'M3 4h18v14H9l-6 4z M7 9h10 M7 13h6',
+  '/admin': 'M3 6h4 M11 6h10 M7 4h4v4H7z M3 12h10 M17 12h4 M13 10h4v4h-4z M3 18h4 M11 18h10 M7 16h4v4H7z',
+  signout: 'M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5',
+  menu: 'M3 5h18 M3 12h18 M3 19h18',
+  close: 'M5 5l14 14 M5 19L19 5',
+  moon: 'M20.8 14A9 9 0 1 1 10 3.2 7 7 0 0 0 20.8 14z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.4 1.4 M17.6 17.6L19 19 M19 5l-1.4 1.4 M6.4 17.6L5 19',
+  company: 'M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z',
+  '/': 'M8 5H5v16h14V5h-3 M8 3h8v4H8z M9 12h6 M9 16h4',
+  '/maintenance': 'M14 4a6 6 0 0 0-4 7l-7 7a2.2 2.2 0 0 0 3 3l7-7a6 6 0 0 0 7-8l-4 4-3-3 3-4z',
+  '/resources': 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18',
+  '/reports': 'M3 3v18h18 M8 16v-5 M13 16V5 M18 16V8',
+  '/am-entry': 'M3 21v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2 M13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2',
+  '/pos-import-center': 'M12 16V3 M7 8l5-5 5 5 M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5',
+}
+
+function DashboardIcon({ path }) {
+  return <svg aria-hidden="true" className="tm-dashboard-icon" width="19" height="19" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d={path} />
+  </svg>
+}
+
+const overview = [
+  { view: 'home', label: 'Home' },
+  { view: 'company', label: 'Company overview' },
+  { view: 'market', label: 'Market dashboard' },
+  { view: 'location', label: 'Location dashboard' },
+  { view: 'ratings', label: 'Performance ratings' },
+]
+const smallScreen = '(max-width: 1023px)'
 
 export default function NavBar() {
   const { profile, signOut, managerPreview, maintenance } = useAuth()
-  const { pathname } = useLocation()
-  const isManager = profile?.role === 'admin'
-  const [showSettings, setShowSettings] = useState(false)
-  const [showHelp, setShowHelp] = useState(false)
-  const [, setAppearance, appearance = 'system'] = useDarkModeCtx()
+  const { pathname, search } = useLocation()
+  const dashboard = pathname === '/insights'
+  const railKey = profile?.id ? `tm_dashboard_rail:${profile.id}` : null
+  const [compact, setCompact] = useState(() => {
+    try { return !!railKey && localStorage.getItem(railKey) === 'compact' }
+    catch { return false }
+  })
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(smallScreen).matches)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawer = useRef(null)
   const menu = useRef(null)
   const menuTrigger = useRef(null)
+  const [showSettings, setShowSettings] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const [dark, setAppearance, appearance = 'system'] = useDarkModeCtx()
+  const canUseChecklists = useChecklistAccess()
+  const isManager = profile?.role === 'admin' && !managerPreview
+  const isGM = profile?.role === 'store'
+  const active = profile?.is_active === true && !profile.deleted_at
+  const canCompare = active && !managerPreview && (isManager || isGM)
 
   function closeMenu(restoreFocus = false) {
     if (!menu.current?.open) return
@@ -26,48 +81,114 @@ export default function NavBar() {
     if (restoreFocus) menuTrigger.current?.focus()
   }
 
-  useEffect(() => {
-    const panel = menu.current
-    if (panel?.open) {
-      const hadFocus = panel.contains(document.activeElement)
-      panel.open = false
-      if (hadFocus) menuTrigger.current?.focus()
+  function toggleRail() {
+    closeMenu()
+    if (mobile) {
+      drawer.current.showModal()
+      setDrawerOpen(true)
+      return
     }
-  }, [pathname])
+    setCompact(!compact)
+    try { if (railKey) localStorage.setItem(railKey, compact ? 'expanded' : 'compact') }
+    catch { /* Keep the control usable when browser storage is disabled. */ }
+  }
 
-  const item = 'tm-nav-item inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold'
-  const primary = [
-    { path: '/insights', label: 'Dashboard' },
-    { path: '/', label: 'Site Entry', children: ['/employees', '/weekly-labor-planner', '/checklists', ...(!isManager ? ['/am-entry/leadership'] : [])] },
-    ...(maintenance && !managerPreview ? [{ path: '/maintenance', label: 'Maintenance' }] : []),
-    ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
-    ...(isManager || (!managerPreview && profile?.role === 'store' && profile.is_active === true && !profile.deleted_at) ? [
-      { path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance', '/reports/compliance/area-manager'] },
-    ] : []),
-    ...(isManager ? [
-      { path: '/am-entry', label: 'AM Entry', children: ['/am-entry/leadership'] },
-    ] : []),
-    ...(isManager && profile.is_active === true && !profile.deleted_at ? [
-      { path: '/pos-import-center', label: 'Import Center', children: ['/import-center/online-cancellations', '/import-center/monthly-budget', '/daily-pos-import', '/sales-reconciliation'] },
-    ] : []),
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const media = window.matchMedia(smallScreen)
+    const resize = () => {
+      drawer.current?.close()
+      setDrawerOpen(false)
+      setMobile(media.matches)
+    }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+
+  useEffect(() => {
+    closeMenu(menu.current?.contains(document.activeElement))
+    drawer.current?.close()
+  }, [pathname, search])
+
+  const views = overview.filter(item => item.view !== 'ratings' || canCompare)
+  const view = new URLSearchParams(search).get('view')
+  const selected = views.some(item => item.view === view) ? view : 'home'
+  const groups = [
+    { label: 'Overview', links: views.map(({ view, label }) => ({
+      path: view === 'home' ? '/insights' : '/insights?view=' + view, label, view,
+    })) },
+    { label: 'Operations', links: [
+      { path: '/', label: 'Site Entry' },
+      ...(isManager || isGM ? [
+        { path: '/employees', label: 'Employees' },
+        { path: '/weekly-labor-planner', label: 'Weekly Labor Planner' },
+      ] : []),
+      ...(canUseChecklists ? [{ path: '/checklists', label: 'Manager Checklists', children: ['/management-audits/monthly-site-assessment', '/management-audits/quarterly-safety-audit'] }] : []),
+      ...(isGM && active ? [{ path: '/am-entry/leadership', label: 'Leadership Briefings' }] : []),
+      ...(maintenance && !managerPreview ? [{ path: '/maintenance', label: 'Maintenance' }] : []),
+      ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
+    ] },
+    { label: 'Management', links: [
+      ...(isManager || canCompare ? [{ path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance', '/reports/compliance/area-manager', '/customer-reviews'] }] : []),
+      ...(isManager ? [{ path: '/am-entry', label: 'AM Entry', children: ['/am-entry/leadership', '/am-entry/leadership/compliance'] }] : []),
+      ...(isManager && active ? [{ path: '/pos-import-center', label: 'Import Center', children: ['/import-center/online-cancellations', '/import-center/monthly-budget', '/import-center/weekly-payroll', '/import-center/official-dvt', '/daily-pos-import', '/sales-reconciliation'] }] : []),
+      ...(isManager ? [{ path: '/admin', label: 'Administration', children: ['/admin/area-manager-compliance'] }] : []),
+    ] },
   ]
-  const adminPage = pathname === '/admin'
+
+  const toggleLabel = mobile ? 'Open navigation' : compact ? 'Expand navigation' : 'Collapse navigation'
+  const themeLabel = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  const item = 'tm-nav-item inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold'
+  const logo = <Link to="/" className="tm-nav-brand" onClick={() => drawer.current?.close()}>
+    <img src={tmLogo} alt="Trademark Car Wash" width="2048" height="1230" />
+    <span>TM Operations</span>
+  </Link>
+  const rail = <div className="tm-rail-content">
+    <div className="tm-rail-head">
+      {logo}
+      {mobile && <button type="button" className="tm-nav-icon" aria-label="Close navigation" onClick={() => drawer.current.close()}>
+        <DashboardIcon path={sectionIcons.close} />
+      </button>}
+    </div>
+    <nav aria-label="Primary sections" className="tm-rail-sections">
+      {groups.filter(group => group.links.length).map(group => <div role="group" aria-label={group.label} key={group.label}>
+        <h2>{group.label}</h2>
+        {group.links.map(({ path, label, children, view }) => {
+          const current = view ? dashboard && view === selected : pathname === path
+          return <Link key={path} to={path} className="tm-rail-link" title={!mobile && compact ? label : undefined}
+            onClick={() => drawer.current?.close()} aria-label={label}
+            aria-current={current ? 'page' : children?.includes(pathname) ? 'location' : undefined}>
+            <DashboardIcon path={sectionIcons[view || path]} /><span>{label}</span>
+          </Link>
+        })}
+      </div>)}
+    </nav>
+    <div className="tm-rail-footer">
+      <button type="button" className="tm-rail-link" aria-label="Sign Out" title={compact ? 'Sign Out' : undefined} onClick={() => {
+        drawer.current?.close()
+        signOut()
+      }}>
+        <DashboardIcon path={sectionIcons.signout} /><span>Sign Out</span>
+      </button>
+    </div>
+  </div>
 
   return (
     <>
-      <nav aria-label="Main navigation" className="tm-app-nav tm-navy-controls relative z-40 border-b border-tm-teal/20 bg-tm-navy text-white dark:bg-tm-dark-nav">
-        <div className="mx-auto flex min-h-14 max-w-screen-2xl flex-wrap items-center gap-x-2 px-3 sm:px-5 lg:flex-nowrap lg:gap-x-3">
-          <Link to="/" className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg">
-            <img src={tmLogo} alt="Trademark Car Wash" width="2048" height="1230" className="h-9 w-auto sm:h-10" />
-            <span className="hidden font-brand text-sm font-bold sm:inline">TM Operations</span>
-          </Link>
-
-          <div aria-label="Primary sections" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto py-1 lg:order-none lg:w-auto">
-            {primary.map(({ path, label, children }) => <Link key={path} to={path} className={item}
-              aria-current={pathname === path ? 'page' : children?.includes(pathname) ? 'location' : undefined}>{label}</Link>)}
-          </div>
-
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="tm-app-nav" data-rail={compact && !mobile ? 'compact' : 'expanded'}>
+        <div className="tm-top-bar">
+          <button type="button" className="tm-nav-icon tm-rail-toggle" aria-controls="tm-dashboard-links"
+            aria-expanded={mobile ? drawerOpen : !compact} aria-label={toggleLabel}
+            title={toggleLabel} onClick={toggleRail}>
+            <DashboardIcon path={sectionIcons.menu} />
+          </button>
+          {mobile ? logo : <strong>Trademark Car Wash</strong>}
+          <span className="tm-account-name">{managerPreview ? 'Manager View · Read-only' : profile?.name}</span>
+          <div className="tm-nav-account">
+            <button className="tm-nav-icon" type="button" aria-label={themeLabel} title={themeLabel}
+              onClick={() => setAppearance(dark ? 'light' : 'dark')}>
+              <DashboardIcon path={dark ? sectionIcons.sun : sectionIcons.moon} />
+            </button>
             {isManager && <TargetsBell />}
             {!isManager && <BriefingBell />}
             <details ref={menu} className="relative" onKeyDown={event => {
@@ -76,15 +197,15 @@ export default function NavBar() {
                 closeMenu(true)
               }
             }}>
-              <summary ref={menuTrigger} className={`${item} tm-nav-summary cursor-pointer border ${adminPage ? 'border-tm-teal text-tm-teal' : 'border-white/30'}`}>
+              <summary ref={menuTrigger} className={`${item} tm-nav-summary cursor-pointer border border-gray-300 dark:border-tm-dark-border`}>
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="mr-2 h-4 w-4">
-                  <path d="M3 5h14M3 10h14M3 15h14" />
+                  <path d="M5 7l5 5 5-5" />
                 </svg>
                 Menu
               </summary>
 
-              <div className="tm-nav-panel absolute right-0 top-full mt-2 grid w-80 max-w-[calc(100vw-1.5rem)] gap-3 rounded-xl border border-tm-teal/40 bg-tm-navy p-3 shadow-xl dark:bg-tm-dark-nav">
-                {isManager && <Link to="/admin" className={item} aria-current={adminPage ? 'page' : undefined}
+              <div className="tm-nav-panel tm-navy-controls text-white absolute right-0 top-full mt-2 grid w-80 max-w-[calc(100vw-1.5rem)] gap-3 rounded-xl border border-tm-teal/40 bg-tm-navy p-3 shadow-xl dark:bg-tm-dark-nav">
+                {isManager && <Link to="/admin" className={item}
                   onClick={event => {
                     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closeMenu(true)
                   }}>Administration</Link>}
@@ -111,8 +232,16 @@ export default function NavBar() {
             </details>
           </div>
         </div>
-      </nav>
-      {pathname === "/insights" && !isManager && <BriefingBanner />}
+        {mobile ?
+          <dialog id="tm-dashboard-links" aria-label="Main navigation" className="tm-rail" ref={drawer}
+            onClose={() => setDrawerOpen(false)} onClick={event => {
+              if (event.target === event.currentTarget) event.currentTarget.close()
+            }}>
+            {rail}
+          </dialog> :
+          <aside id="tm-dashboard-links" className="tm-rail" aria-label="Main navigation">{rail}</aside>}
+      </div>
+      {dashboard && !isManager && <BriefingBanner />}
       {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </>

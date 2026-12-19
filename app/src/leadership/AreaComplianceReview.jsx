@@ -5,12 +5,14 @@ import AreaComplianceHistory from './AreaComplianceHistory'
 import AreaComplianceEvidence from './AreaComplianceEvidence'
 import { control, periodFor, readCompliance, statuses, timeLabel, writeCompliance } from './areaManagerCompliance'
 
-export default function AreaComplianceReview({ assignment, cadence, date, onPending }) {
+export default function AreaComplianceReview({ assignment, cadence, date, readOnly = true, onPending }) {
   const [data, setData] = useState(null)
   const [actions, setActions] = useState([])
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
-  const [pending, setPending] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [resolving, setResolving] = useState(false)
+  const pending = editing || resolving
   const period = periodFor(cadence, date)
 
   useEffect(() => {
@@ -23,43 +25,6 @@ export default function AreaComplianceReview({ assignment, cadence, date, onPend
     }).catch(failure => { if (active) setError(failure.message) })
     return () => { active = false }
   }, [assignment.id, cadence, period, refresh])
-
-  useEffect(() => {
-    onPending(pending)
-    return () => onPending(false)
-  }, [onPending, pending])
-
-  if (error) return <p role="alert">{error} <button className="underline" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>
-  if (!data) return <p role="status">Loading checklist…</p>
-  return <>
-    <ReviewForm key={refresh} data={data} assignment={assignment} cadence={cadence} period={period}
-      onPending={setPending} refresh={() => setRefresh(value => value + 1)} />
-    <CorrectiveActions disabled={pending} actions={actions} assignment={assignment} onResolved={() => setRefresh(value => value + 1)} />
-  </>
-}
-
-function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
-  const [saved, setSaved] = useState(data.review)
-  const [answers, setAnswers] = useState(data.review?.answers || {})
-  const [changes, setChanges] = useState(0)
-  const [synced, setSynced] = useState(0)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [signature, setSignature] = useState('')
-  const [drawing, setDrawing] = useState(false)
-  const [retry, setRetry] = useState(0)
-  const inFlight = useRef(false)
-  const mounted = useRef(true)
-  const dirty = changes !== synced
-  const pending = dirty || busy || drawing || !!signature
-  const required = isRequiredPeriod(cadence, period)
-  const editable = data.editable && !saved?.submitted_at
-  const ready = canSubmit(data.questions, answers)
-
-  useEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false }
-  }, [])
 
   useEffect(() => {
     onPending(pending)
@@ -77,10 +42,48 @@ function ReviewForm({ data, assignment, cadence, period, onPending, refresh }) {
       window.removeEventListener('beforeunload', unload)
       document.removeEventListener('click', click, true)
     }
+  }, [onPending, pending])
+
+  if (error) return <p role="alert">{error} <button className="underline" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>
+  if (!data) return <p role="status">Loading checklist…</p>
+  return <>
+    <ReviewForm key={refresh} data={data} assignment={assignment} cadence={cadence} period={period}
+      readOnly={readOnly} onPending={setEditing} refresh={() => setRefresh(value => value + 1)} />
+    <CorrectiveActions readOnly={readOnly} disabled={editing} actions={actions} assignment={assignment}
+      onPending={setResolving} onResolved={() => setRefresh(value => value + 1)} />
+  </>
+}
+
+function ReviewForm({ data, assignment, cadence, period, readOnly, onPending, refresh }) {
+  const [saved, setSaved] = useState(data.review)
+  const [answers, setAnswers] = useState(data.review?.answers || {})
+  const [changes, setChanges] = useState(0)
+  const [synced, setSynced] = useState(0)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [signature, setSignature] = useState('')
+  const [drawing, setDrawing] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const inFlight = useRef(false)
+  const mounted = useRef(true)
+  const dirty = changes !== synced
+  const pending = dirty || busy || drawing || !!signature
+  const required = isRequiredPeriod(cadence, period)
+  const editable = !readOnly && data.editable && !saved?.submitted_at
+  const ready = canSubmit(data.questions, answers)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+
+  useEffect(() => {
+    onPending(pending)
+    return () => onPending(false)
   }, [pending, onPending])
 
   async function persist(mode) {
-    if (inFlight.current) return
+    if (!editable || inFlight.current) return
     inFlight.current = true
     setBusy(true)
     setError('')
@@ -216,13 +219,18 @@ function IssueFields({ answer, sites, editable, change }) {
   </div>
 }
 
-function CorrectiveActions({ actions, assignment, onResolved, disabled }) {
+function CorrectiveActions({ actions, assignment, onResolved, disabled, readOnly, onPending }) {
   const [selected, setSelected] = useState('')
   const [resolution, setResolution] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    onPending(!!selected || busy)
+    return () => onPending(false)
+  }, [selected, busy, onPending])
   async function resolve(event) {
     event.preventDefault()
+    if (readOnly || disabled || busy || !selected || assignment.ends_before) return
     setBusy(true)
     setError('')
     try {
@@ -239,13 +247,14 @@ function CorrectiveActions({ actions, assignment, onResolved, disabled }) {
       <p><strong>{item.location}</strong> · {actionStatusLabels[item.status]} · Follow up {item.follow_up_on} · Review {item.period_start}</p>
       <p>{item.details}</p>
       {item.resolved_at && <p>{item.resolution} · {timeLabel(item.resolved_at, assignment.timezone)}</p>}
-      {!item.resolved_at && !assignment.ends_before && selected !== item.id && <button className={control} disabled={disabled} onClick={() => { setSelected(item.id); setResolution(''); setError('') }}>Record resolution</button>}
-      {selected === item.id && <form className="space-y-2" onSubmit={resolve}>
+      {!readOnly && !item.resolved_at && !assignment.ends_before && !selected && <button className={control} disabled={disabled} onClick={() => { setSelected(item.id); setResolution(''); setError('') }}>Record resolution</button>}
+      {!readOnly && selected === item.id && <form className="space-y-2" onSubmit={resolve}>
         <label className="flex flex-col gap-1">Resolution details
           <textarea className={control} value={resolution} required maxLength={4000} onChange={event => setResolution(event.target.value)} />
         </label>
         {error && <p role="alert">{error}</p>}
         <button className={control} disabled={disabled || busy || !resolution.trim()}>Resolve action</button>
+        <button type="button" className={control} disabled={busy} onClick={() => setSelected('')}>Cancel</button>
       </form>}
     </li>)}</ul>
   </details>

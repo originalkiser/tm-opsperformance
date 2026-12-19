@@ -107,9 +107,9 @@ test('both Management Audit photo controls retain the native camera/library pick
 })
 test('navigation follows the active assigned-account access decision',()=>{
  for(const allowed of [false,true]){
-  const h=locationHelpHarness('components/SiteEntryLayout',{
-   useAuth:()=>({profile:{role:'store'}}),useChecklistAccess:()=>allowed,
-   NavLink:()=>null,NavBar:()=>null,Outlet:()=>null,
+  const h=locationHelpHarness('components/NavBar',{
+   useAuth:()=>({profile:{role:'store',is_active:true}}),useChecklistAccess:()=>allowed,
+   useDarkModeCtx:()=>[false,()=>{}],resourceAccess:()=>true,Link:()=>null,tmLogo:'',
   })
   assert.equal(!!h.find(n=>n.props?.to==='/checklists'),allowed);h.unmount()
  }
