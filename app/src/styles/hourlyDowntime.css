@@ -1,0 +1,21 @@
+/* Override alternating stripes and calculated KPI fills, retaining warning rings. */
+tr[data-hour-down] > td,
+[data-hour-down] :is(.tm-entry-hour-card, .tm-entry-metric-card) {
+  background: #fee2e2 !important;
+  color: #7f1d1d !important;
+}
+.dark tr[data-hour-down] > td,
+.dark [data-hour-down] :is(.tm-entry-hour-card, .tm-entry-metric-card) {
+  background: #601c28 !important;
+  color: #fff1f2 !important;
+}
+.tm-down-label {
+  background: #b91c1c;
+  color: white;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 5px;
+  margin: 4px 0;
+}

@@ -409,3 +409,11 @@ Set starter text for updates or briefing and checklist photo review. Friday also
 ### Reporting refresh efficiency
 
 Today’s Performance reuses the current business-day results when they contain a supported Net Members balance. Only sites that still need a balance look at older history. Monthly Budget and GSR report reads refresh independently of hourly log changes, and repeated window focus events queue a single follow-up Official DVT read instead of overlapping batches. Source rules, displayed dates, manual corrections and the Daily Log date-change protection remain unchanged. No additional action is required.
+
+## Site Down and hourly entry
+
+On **Home → Site Health**, a red **Site Down** badge next to the site name and a red card indicate a current full-site outage. The list above the cards stays visible when collapsed. Check the usual submission alerts separately.
+
+In **Site Entry → Daily Log**, a full-site outage pauses today's hourly edits, including Paste Data, shared hours and undo. You can still review saved numbers. Authorized users can select **End Downtime** when the wash reopens. Lane and vacuum outages allow continued entry. Other open screens check for changes every 15 seconds and on return to the tab.
+
+Red rows and cards mark the affected time at the wash, including previous dates. For example, an outage from 9:15 to 10:00 marks the 9 AM hour. A handoff splits the hour at its displayed time. Ending downtime restores entry and keeps the red history. Cancelled events do not count. Use the normal date confirmation for historical corrections.

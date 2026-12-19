@@ -22,12 +22,12 @@ function log(view='table',formula='simple', clock={day:'2025-01-15'}) {
   then(resolve){return Promise.resolve({data:table==='daily_logs'?structuredClone(db):active,count:table==='employees'?active.length:undefined,error:null}).then(resolve)},
  };return q}}
  const h=locationHelpHarness('components/DailyLogTable',{
-  siteDay:()=>clock.day,
+  siteDay:()=>clock.day, useSiteDowntime:()=>clock.downtime ?? { events: [] },
   ...membership,...employeeHelpers,netMemberStyle,netMembersCls,shopTotals,fmtNum,supabase:client,
   useCallback:f=>f,useAuth:()=>({updateProfileSettings(){}}),EmployeeSelect:Picker,PlansLostInput:()=>null,TmLoader:()=>null,DowntimeModal:()=>null,
   pmixCls:()=>'',convCls:()=>'',pmixTotalsCls:()=>'',convTotalsCls:()=>'',localStorage:{getItem:()=>view,setItem(){}},
   window:{confirm:()=>clock.confirm,addEventListener(type,fn){if(type==='keydown')keydown=fn},removeEventListener(){}},clearTimeout(){},setTimeout(fn,ms){if(ms===2500)timer=fn},
- },{onToday:day=>{clock.advanced=day},locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,profile:{role:'store'},onRowsChange:r=>{live=r}})
+ },{onToday:day=>{clock.advanced=day},locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,siteZone:'America/Chicago',profile:{role:clock.role ?? 'store'},onRowsChange:r=>{live=r}})
  return Object.assign(h,{db,writes,undo(){keydown({ctrlKey:true,key:'z',target:{closest:()=>false},preventDefault(){}})},live:()=>live,async save(){await timer();await h.flush()},picker:()=>h.find(n=>n.type===Picker)})
 }
 for(const view of ['table','card'])for(const formula of ['simple','detailed'])test(`${view}/${formula}: backdated edits preserve historical name/ID and formulas; explicit replacement saves name only`,async()=>{
@@ -108,3 +108,34 @@ test('pending corrections stay with yesterday and require confirmation to contin
   clock.day = '2025-01-17'
   assert.ok(locked())
 })
+
+for (const [role, view] of [['admin', 'table'], ['store', 'card']]) {
+ test(`${role} ${view}: whole-site lock, equipment exception, reopening and historical shading`, async () => {
+  const clock = { day: '2025-01-15', role }
+  const h = log(view, 'simple', clock)
+  h.render()
+  await h.flush()
+  if (view === 'card') h.find(n => n.type === 'select').props.onChange({target:{value:'08:00:00'}})
+  const edits = () => h.all(n => n.props?.id?.startsWith('daily-log-') && n.type === 'input' && !n.props.disabled)
+  const active = { id: 'down', scope: 'Site', status: 'active', started_at: '2025-01-15T14:10Z' }
+  clock.downtime = { events: [active], active }
+  assert.equal(edits().length, 0)
+  assert.equal(h.picker(), undefined)
+  assert.equal(h.live()[0].total_washes, 20)
+  assert.ok(h.find(n => n.props?.children === 'End Downtime'))
+  assert.equal(h.find(n => n.props?.children === '⎗ Paste Data'), undefined)
+  const closed = { ...active, status: 'resolved', ended_at: '2025-01-15T14:40Z' }
+  clock.downtime = { events: [closed] }
+  assert.ok(edits().length)
+  assert.equal(h.all(n => n.props?.['data-hour-down']).length, 1)
+  clock.downtime = { events: [], active: { ...active, scope: 'Lane' } }
+  assert.ok(edits().length)
+  clock.day = '2025-01-16'
+  clock.downtime = { events: [closed], active }
+  h.render()
+  assert.equal(h.all(n => n.props?.['data-hour-down']).length, 1)
+  assert.equal(h.find(n => n.props?.children === 'End Downtime'), undefined)
+  assert.equal(h.writes.length, 0)
+  h.unmount()
+ })
+}

@@ -1,3 +1,5 @@
+import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
+import { activeSite } from '../utils/siteDowntime.js'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import { currentMtdRange } from '../utils/dashboardPerformance.js'
 import { agg } from '../utils/insightsHelpers.js'
@@ -173,6 +175,8 @@ export default function AreaManagerOverview({ locations }) {
     }).sort((a, b) => (b.flagged ? 1 : 0) - (a.flagged ? 1 : 0))
   }, [locations, latestLogs, budgetEntries, ownershipToday, globalHours, now])
 
+  const downtime = useSiteDowntime(locations.map(loc => loc.id))
+  const down = new Set(downtime.events.filter(activeSite).map(event => event.location_id))
   const flaggedCount = rows.filter(r => r.flagged).length
 
   return (
@@ -193,11 +197,16 @@ export default function AreaManagerOverview({ locations }) {
         <p role="status" className="px-5 pb-3 text-xs text-gray-500 dark:text-tm-dark-muted">Some hourly submission times could not be loaded.</p>
       )}
 
+      {downtime.unavailable && <p role="status" className="px-5 pb-3 text-xs">Live downtime unavailable. Retrying automatically.</p>}
+      {down.size > 0 && <div role="status" className="mx-5 mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-800 dark:bg-red-900/30 dark:text-red-200">
+        Site Down · {rows.filter(r => down.has(r.loc.id)).map(r => r.loc.name).join(', ')}
+      </div>}
+
       {/* Always visible, whether collapsed or not */}
       {!loading && flaggedCount > 0 && (
         <div className="px-5 pb-3">
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg px-3 py-2 text-xs text-red-700 dark:text-red-400 font-brand font-semibold">
-            {flaggedCount} site{flaggedCount !== 1 ? 's' : ''} need attention
+            {flaggedCount} {flaggedCount === 1 ? 'site needs' : 'sites need'} attention
           </div>
         </div>
       )}
@@ -211,7 +220,11 @@ export default function AreaManagerOverview({ locations }) {
           ) : (
             <DashboardSiteGrid>
               {rows.map(r => (
-                <DashboardSiteCard key={r.loc.id} name={r.loc.name} flagged={r.flagged}>
+                <DashboardSiteCard key={r.loc.id} flagged={r.flagged || down.has(r.loc.id)}
+                  name={<span className="flex flex-wrap items-center justify-between gap-1">
+                    <span>{r.loc.name}</span>
+                    {down.has(r.loc.id) && <span className="rounded-full bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Site Down</span>}
+                  </span>}>
                   {/* Hourly update freshness */}
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="text-gray-400 dark:text-tm-dark-muted">Last update</span>

@@ -136,3 +136,9 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Snapshot desktop](store-manager/site-entry/snapshot-desktop.jpg)
 - [Weekly labor planner desktop](store-manager/site-entry/weekly-labor-planner-desktop.jpg)
 - [Weekly labor planner mobile](store-manager/site-entry/weekly-labor-planner-mobile.jpg)
+
+## Downtime in Site Health and Daily Log
+
+- [Active site alert and hourly lock on desktop](shared/site-down-desktop.jpg)
+- [Active site alert and hourly card on mobile](shared/site-down-mobile.jpg)
+- [Reviewing a prior date with a completed outage](shared/site-down-history.jpg)

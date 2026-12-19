@@ -1,3 +1,6 @@
+import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
+import { downtimeBySlot, entireSite } from '../utils/siteDowntime.js'
+import '../styles/hourlyDowntime.css'
 import { dateAction, siteDay, watchHourlyDate } from '../utils/hourlyDate.js'
 import SharedHour from './SharedHour'
 import { checkpointChanges, salesWithoutOpportunities } from '../utils/sharedSales.js'
@@ -272,14 +275,16 @@ export default function DailyLogTable({
   })
 
   // ── Downtime state ───────────────────────────────────────────────────────────
-  const [activeDowntime,          setActiveDowntime]          = useState(null)
+  const downtime = useSiteDowntime([locationId], selectedDate)
+  const currentDay = selectedDate === today
+  const activeDowntime = currentDay ? downtime.active : null
+  const siteDown = entireSite(activeDowntime)
+  const hourlyEditable = canEdit && !siteDown && !(currentDay && (downtime.pending || downtime.unavailable))
   const [downtimeElapsed,         setDowntimeElapsed]         = useState(0)
   const [downtimeReasons,         setDowntimeReasons]         = useState([])
   const [showDowntimeModal,       setShowDowntimeModal]       = useState(false)
+  const [modalEvent, setModalEvent] = useState(null)
   const [downtimeModalMode,       setDowntimeModalMode]       = useState('start')
-  const [downtimeWarningVisible,  setDowntimeWarningVisible]  = useState(false)
-  const downtimeWarningSeenRef    = useRef(false)
-
   const { updateProfileSettings } = useAuth()
   const profileSyncedRef = useRef(false)
 
@@ -328,12 +333,16 @@ export default function DailyLogTable({
     return () => { logRequest.current++ }
   }, [locationId, selectedDate])
 
-  // Downtime: fetch active downtime + reasons when location changes
+  // Downtime: fetch reasons when location changes
   useEffect(() => {
     if (!downtimeEnabled) return
-    fetchActiveDowntime()
     fetchDowntimeReasons()
   }, [locationId, downtimeEnabled])
+
+  useEffect(() => {
+    if (!showDowntimeModal) return
+    if (downtimeModalMode === 'end' ? modalEvent !== activeDowntime?.id : !!activeDowntime) setShowDowntimeModal(false)
+  }, [showDowntimeModal, downtimeModalMode, modalEvent, activeDowntime?.id])
 
   // Downtime: live elapsed-time ticker
   useEffect(() => {
@@ -474,19 +483,6 @@ export default function DailyLogTable({
 
   // ── Downtime helpers ─────────────────────────────────────────────────────────
 
-  const fetchActiveDowntime = async () => {
-    try {
-      const { data } = await supabase
-        .from('downtime_logs')
-        .select('*')
-        .eq('location_id', locationIdRef.current)
-        .eq('status', 'active')
-        .order('started_at', { ascending: false })
-        .limit(1)
-      setActiveDowntime(data?.[0] ?? null)
-    } catch {}
-  }
-
   const fetchDowntimeReasons = async () => {
     try {
       const { data } = await supabase
@@ -505,8 +501,7 @@ export default function DailyLogTable({
       .select()
       .single()
     if (!data) return false
-    setActiveDowntime(data)
-    downtimeWarningSeenRef.current = false
+    downtime.update(data)
     setShowDowntimeModal(false)
   }
 
@@ -533,11 +528,9 @@ export default function DailyLogTable({
       status:    'resolved',
       ended_by:  profile?.id,
       updated_at: new Date().toISOString(),
-    }).eq('id', downtimeId)
+    }).eq('id', downtimeId).eq('status', 'active').select('id').single()
     if (updateError) return false
-    setActiveDowntime(null)
-    setDowntimeWarningVisible(false)
-    downtimeWarningSeenRef.current = false
+    downtime.update({ ...activeDowntime, ended_at, status: 'resolved' })
     setShowDowntimeModal(false)
     if (!updateError) sendToJotform(downtimeId)
   }
@@ -548,23 +541,14 @@ export default function DailyLogTable({
       cancelled_at: new Date().toISOString(),
       cancelled_by: profile?.id,
       updated_at:   new Date().toISOString(),
-    }).eq('id', activeDowntime.id)
+    }).eq('id', activeDowntime.id).eq('status', 'active').select('id').single()
     if (error) return false
-    setActiveDowntime(null)
-    setDowntimeWarningVisible(false)
-    downtimeWarningSeenRef.current = false
+    downtime.update({ ...activeDowntime, status: 'cancelled' })
     setShowDowntimeModal(false)
   }
 
   const openStartDowntime = () => { setDowntimeModalMode('start'); setShowDowntimeModal(true) }
-  const openEndDowntime   = () => { setDowntimeModalMode('end');   setShowDowntimeModal(true) }
-
-  const handleEditDuringDowntime = () => {
-    if (activeDowntime && !downtimeWarningSeenRef.current) {
-      downtimeWarningSeenRef.current = true
-      setDowntimeWarningVisible(true)
-    }
-  }
+  const openEndDowntime   = () => { setModalEvent(activeDowntime.id); setDowntimeModalMode('end');   setShowDowntimeModal(true) }
 
   // ── Save / delete ────────────────────────────────────────────────────────────
 
@@ -618,7 +602,7 @@ export default function DailyLogTable({
   // ── Undo ─────────────────────────────────────────────────────────────────────
 
   const undo = useCallback(() => {
-    if (!historyRef.current.length) return
+    if (!hourlyEditable || !historyRef.current.length) return
     const entry = historyRef.current[historyRef.current.length - 1]
     const snapshot = entry.map(row => isLossAnchor(row) ? { ...row, plans_lost_today: plansLost(rowsRef.current) } : row)
     historyRef.current = historyRef.current.slice(0, -1)
@@ -654,7 +638,7 @@ export default function DailyLogTable({
       revived.forEach(i => next.delete(i))
       return next
     })
-  }, [scheduleBatch])
+  }, [scheduleBatch, hourlyEditable])
 
   useEffect(() => {
     const handler = (e) => {
@@ -670,6 +654,7 @@ export default function DailyLogTable({
   // ── Edit handlers ────────────────────────────────────────────────────────────
 
   const update = (index, field, value) => {
+    if (!hourlyEditable) return
     const snapshot = rowsRef.current.map(r => ({ ...r }))
     if (field === 'employee_name') snapshot.employeeChanges = [index]
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
@@ -690,6 +675,7 @@ export default function DailyLogTable({
   // END of the storage array so no other row's index ever shifts.
 
   const addSplit = (timeSlotValue) => {
+    if (!hourlyEditable) return
     if (!logLoaded || rowsRef.current.some((r, i) => r.time_slot === timeSlotValue && !removedSplitIndices.has(i))) return
     historyRef.current = [
       ...historyRef.current.slice(-(MAX_HISTORY - 1)),
@@ -706,7 +692,7 @@ export default function DailyLogTable({
   const applyShared = (second, result) => {
     const current = rowsRef.current
     const row = current[sharing]
-    if (!canEdit || !logLoaded || !row || result.error) return
+    if (!hourlyEditable || !logLoaded || !row || result.error) return
     const snapshot = current.map(r => ({ ...r }))
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), snapshot]
     const existing = pairedIndex(sharing)
@@ -727,6 +713,7 @@ export default function DailyLogTable({
   }
 
   const removeSplit = (index) => {
+    if (!hourlyEditable) return
     const slot = rowsRef.current[index].time_slot
     if (groupInfo[slot]?.count > 1 && rowHasData(rowsRef.current[index]) &&
         !window.confirm('Remove this entry and its running totals? To keep the closing totals and reassign sales, cancel and choose Review shared hour.')) return
@@ -984,6 +971,7 @@ export default function DailyLogTable({
   // ── Paste from table ──────────────────────────────────────────────────────────
 
   const applyPaste = (text) => {
+    if (!hourlyEditable) return { error: 'Hourly entry is locked.' }
     const parsed = parseTSV(text)
     if (parsed.length < 2) return { error: 'No data rows found — paste must include a header row and at least one data row.' }
 
@@ -1121,6 +1109,8 @@ export default function DailyLogTable({
       (a.row.split_index ?? 0) - (b.row.split_index ?? 0)
     )
 
+  const downSlots = downtimeBySlot(downtime.events, selectedDate, siteZone, displayRows.map(({ row }) => row.time_slot))
+  const cardDown = downSlots.get(cardRow.time_slot)
   const cumulativeWarnings = cumulativeLogWarnings(rows, { locationId, date: selectedDate, isCheckpoint: row => !removedSplitIndices.has(rows.indexOf(row)) && hasHourlyActivity(row) })
   cumulativeWarningsRef.current = cumulativeWarnings
   const warningsFor = (index, field) => cumulativeWarnings.filter(w => w.index === index && w.fields.includes(field))
@@ -1160,7 +1150,7 @@ export default function DailyLogTable({
     const group = groupInfo[row.time_slot]
     const single = group?.count === 1
     const pair = group?.count === 2
-    if (!canEdit || (!choices.length && !single && !pair)) return <span>{label}</span>
+    if (!hourlyEditable || (!choices.length && !single && !pair)) return <span>{label}</span>
     return <select aria-label={`Time options for ${label}`} value="" disabled={!logLoaded}
       className="max-w-32 rounded border border-current/20 bg-transparent px-1 py-1 text-xs dark:bg-tm-dark-card"
       onChange={e => {
@@ -1221,17 +1211,17 @@ export default function DailyLogTable({
       data-update-block={sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
-        <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex items-center justify-between gap-3 shadow-md">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <span className="shrink-0 relative flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-60" />
               <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
             </span>
             <div className="min-w-0">
-              <div className="font-brand font-bold text-sm tracking-wide leading-none">SITE DOWN</div>
+              <div className="font-brand font-bold text-sm tracking-wide leading-none">{siteDown ? 'Site Down · Hourly entry locked' : activeDowntime.scope + ' downtime'}</div>
               <div className="text-red-200 text-xs font-brand mt-0.5 truncate">
                 {activeDowntime.reason && `${activeDowntime.reason} · `}
-                Started {new Date(activeDowntime.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                Started {new Date(activeDowntime.started_at).toLocaleTimeString('en-US', { timeZone: siteZone || 'America/Chicago', hour: 'numeric', minute: '2-digit' })}
               </div>
             </div>
             <div className="font-mono font-bold text-xl tracking-widest ml-2 shrink-0">
@@ -1250,24 +1240,12 @@ export default function DailyLogTable({
         </div>
       )}
 
-      {/* ── Downtime warning (soft, dismissable) ──────────────────────────────── */}
-      {downtimeWarningVisible && (
-        <div className="mb-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 px-4 py-3 flex items-start gap-3">
-          <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5 text-amber-500 shrink-0 mt-0.5">
-            <path fillRule="evenodd" d="M8.485 3.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 3.495zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd"/>
-          </svg>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-brand font-semibold text-amber-800 dark:text-amber-300">Site downtime is active</div>
-            <div className="text-xs text-amber-700 dark:text-amber-400 font-brand mt-0.5">
-              Please end downtime before logging new data if possible. You can still edit if you need to catch up.
-            </div>
-          </div>
-          <button
-            onClick={() => setDowntimeWarningVisible(false)}
-            className="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 text-xl leading-none shrink-0 transition-colors"
-          >×</button>
-        </div>
-      )}
+      {downtime.unavailable && <p role="alert" className="mb-2 text-sm font-bold text-red-700 dark:text-red-300">
+        Downtime status unavailable. {currentDay && 'Hourly entry paused. '}Retrying automatically.
+      </p>}
+      {downSlots.size > 0 && <p className="mb-2 text-xs font-semibold text-red-800 dark:text-red-200">
+        Site downtime (local time) · {[...new Set(downSlots.values())].join(' · ')}
+      </p>}
 
       {/* Toolbar */}
       <div className="tm-entry-log-toolbar flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1304,7 +1282,7 @@ export default function DailyLogTable({
           >
             {copyFeedback ? '✓ Copied!' : '⎘ Copy'}
           </button>
-          {canEdit && (
+          {hourlyEditable && (
             <button
               onClick={() => setShowPasteModal(true)}
               className="px-3 py-1.5 rounded-md border border-gray-200 dark:border-tm-dark-border text-gray-600 dark:text-tm-dark-muted bg-white dark:bg-tm-dark-surface hover:border-tm-teal hover:text-tm-blue dark:hover:text-tm-teal transition-colors font-brand text-xs font-semibold"
@@ -1312,7 +1290,7 @@ export default function DailyLogTable({
               ⎗ Paste Data
             </button>
           )}
-          {downtimeEnabled && canEdit && !activeDowntime && (
+          {downtimeEnabled && currentDay && hourlyEditable && !activeDowntime && (
             <button
               onClick={openStartDowntime}
               className="px-3 py-1.5 rounded-md border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 bg-white dark:bg-tm-dark-surface hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-brand text-xs font-semibold"
@@ -1322,7 +1300,7 @@ export default function DailyLogTable({
           )}
         </div>
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-3">
-          {canEdit && historyRef.current.length > 0 && (
+          {hourlyEditable && historyRef.current.length > 0 && (
             <span className="text-xs text-gray-400 dark:text-tm-dark-muted font-brand select-none">
               Ctrl+Z · {historyRef.current.length} step{historyRef.current.length !== 1 ? 's' : ''}
             </span>
@@ -1331,12 +1309,12 @@ export default function DailyLogTable({
         </div>
       </div>
 
-      {canEdit && sharing != null && rows[sharing] && <SharedHour
+      {hourlyEditable && sharing != null && rows[sharing] && <SharedHour
         row={endRow} firstName={rows[sharing].employee_name} label={timeLabel(rows[sharing].time_slot)} employees={employees}
         interval={checkpointChanges(reportRows.filter(r => partner == null || r !== rows[sharing])).get(endRow)}
         existing={partner == null ? null : checkpointChanges(reportRows).get(endRow).change} formula={opportunitiesFormula}
         onApply={applyShared} onClose={() => setSharing(null)} />}
-      {canEdit && <p className="mb-2 text-xs">Use the time menu for 15-minute handoffs. For two sellers, enter one employee and the closing totals, then choose Shared Hour.</p>}
+      {hourlyEditable && <p className="mb-2 text-xs">Use the time menu for 15-minute handoffs. For two sellers, enter one employee and the closing totals, then choose Shared Hour.</p>}
       {flagged.length > 0 && <p role="alert" className="mb-2 rounded-lg bg-amber-100 p-2 text-sm text-amber-950">
         Sales without opportunities · {flagged.map(r => (r.employee_name || 'Unassigned') + ' at ' + timeLabel(r.time_slot)).join(', ')}. Check running totals and seller names. Affected sellers are unranked in Team Sales until corrected.
       </p>}
@@ -1360,7 +1338,8 @@ export default function DailyLogTable({
 
       {/* ── Card View ─────────────────────────────────────────────────────────── */}
       {viewMode === 'card' && (
-        <div className={`max-w-md mx-auto transition-opacity ${activeDowntime && (!activeDowntime.scope || activeDowntime.scope === 'Site') ? 'opacity-60' : ''}`}>
+        <div className="max-w-md mx-auto" data-hour-down={cardDown || undefined}>
+          {cardDown && <div className="tm-down-label">Site Down · {cardDown}</div>}
           {/* Time + Employee header */}
           <div className="tm-entry-hour-card bg-gray-50 dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-xl px-3 pt-3 pb-3 mb-4">
             <div className="grid grid-cols-2 gap-3">
@@ -1377,7 +1356,7 @@ export default function DailyLogTable({
                     const split = row.split_index ?? 0
                     const value = split > 0 ? `${row.time_slot}:${split}` : row.time_slot
                     const label = timeLabel(row.time_slot)
-                    return <option key={value} value={value}>{label}{groupInfo[row.time_slot].count > 1 ? ` (${displayRows.findIndex(d => d.row === row) - groupInfo[row.time_slot].first + 1})` : ''}</option>
+                    return <option key={value} value={value}>{label}{downSlots.has(row.time_slot) ? ' · Site Down' : ''}{groupInfo[row.time_slot].count > 1 ? ` (${displayRows.findIndex(d => d.row === row) - groupInfo[row.time_slot].first + 1})` : ''}</option>
                   })}
                 </select>
               </div>
@@ -1385,7 +1364,7 @@ export default function DailyLogTable({
                 <label className="block text-[10px] font-brand font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">
                   Employee
                 </label>
-                {canEdit ? (
+                {hourlyEditable ? (
                   <div className="border border-gray-300 dark:border-tm-dark-border rounded-lg px-2 py-1.5 bg-white dark:bg-tm-dark-surface min-h-[38px] flex items-center">
                     <EmployeeSelect
                       value={cardRow.employee_name}
@@ -1404,7 +1383,7 @@ export default function DailyLogTable({
             </div>
           </div>
 
-          {canEdit && <div className="mb-3 text-sm">Time options {timeActions(cardRow, cardSlotIdx, timeLabel(cardRow.time_slot))}</div>}
+          {hourlyEditable && <div className="mb-3 text-sm">Time options {timeActions(cardRow, cardSlotIdx, timeLabel(cardRow.time_slot))}</div>}
           {/* Input grid */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             {[
@@ -1434,8 +1413,7 @@ export default function DailyLogTable({
                     placeholder={field === 'net_members' ? '—' : '0'}
                     className={`w-full text-2xl font-semibold bg-transparent border-none outline-none focus:bg-white dark:focus:bg-tm-dark-card rounded transition-colors min-h-[48px] disabled:cursor-default placeholder:text-gray-300 dark:placeholder:text-tm-dark-muted/40 ${field === 'net_members' ? 'text-inherit' : 'text-gray-800 dark:text-tm-dark-text'} ${warningsFor(cardSlotIdx, field).length ? '!bg-amber-50 !text-amber-950 dark:!bg-amber-950 dark:!text-amber-100' : ''}`}
                     value={field === 'net_members' ? displayNet(cardRow) : cardRow[field]}
-                    disabled={!canEdit || !logLoaded || field === 'net_members'}
-                    onFocus={handleEditDuringDowntime}
+                    disabled={!hourlyEditable || !logLoaded || field === 'net_members'}
                     onChange={e => update(cardSlotIdx, field, e.target.value)}
                     onBlur={() => saveImmediately(cardSlotIdx)}
                   />
@@ -1472,7 +1450,7 @@ export default function DailyLogTable({
       {viewMode !== 'table' && <div className="my-3 max-w-xs">{lossInput}<p className={`text-sm rounded p-2 ${netMembersCls(calculatedNet ?? (legacyNet ? totals.net_members : null))}`}>Daily Net Members: {calculatedNet ?? (legacyNet ? totals.net_members : '—')}</p></div>}
       {/* ── Table View ────────────────────────────────────────────────────────── */}
       {viewMode === 'table' && (
-        <div ref={tableContainerRef} className={`overflow-x-auto transition-opacity ${activeDowntime && (!activeDowntime.scope || activeDowntime.scope === 'Site') ? 'opacity-60' : ''}`}>
+        <div ref={tableContainerRef} className="overflow-x-auto">
           <table className="w-full border-collapse text-xs min-w-[1100px]">
             <thead>
               <tr className="bg-tm-blue dark:bg-tm-navy text-white">
@@ -1525,6 +1503,7 @@ export default function DailyLogTable({
             </thead>
             <tbody>
               {displayRows.map(({ row, storageIndex: i }, pos) => {
+                const down = downSlots.get(row.time_slot)
                 const slot = { label: timeLabel(row.time_slot) }
                 const { memberships_sold, opportunities, p_mix, conversion } = compute(reportCounts.get(row) ?? row, opportunitiesFormula)
                 const dim     = dirtySet.current.has(i) ? 'opacity-90' : ''
@@ -1543,9 +1522,9 @@ export default function DailyLogTable({
                 const rightCls  = grouped ? "border-r-2 border-r-sky-400 dark:border-r-sky-500 [border-right-style:dashed]" : ''
 
                 return (
-                  <tr key={`${row.time_slot}-${row.split_index ?? 0}`} className={`${rowBg(g.parity)} ${dim}`}>
+                  <tr data-hour-down={down || undefined} title={down} key={`${row.time_slot}-${row.split_index ?? 0}`} className={`${rowBg(g.parity)} ${dim}`}>
                     <td className={`border border-gray-200 dark:border-tm-dark-border px-1 w-24 ${topCls} ${bottomCls} ${leftCls}`}>
-                      {canEdit ? (
+                      {hourlyEditable ? (
                         <EmployeeSelect
                           value={row.employee_name}
                           onChange={v => update(i, 'employee_name', v)}
@@ -1559,7 +1538,7 @@ export default function DailyLogTable({
                     <td className={`border border-gray-200 dark:border-tm-dark-border px-1.5 py-1.5 text-center font-medium text-gray-700 dark:text-tm-dark-muted w-28 whitespace-nowrap ${topCls} ${bottomCls}`}>
                       <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                         {timeActions(row, i, slot.label + (ordinal > 1 ? ` (${ordinal})` : ''))}
-                        {canEdit && isSplit && (
+                        {hourlyEditable && isSplit && (
                           <div className="relative group shrink-0">
                             <button
                               type="button"
@@ -1574,6 +1553,7 @@ export default function DailyLogTable({
                           </div>
                         )}
                       </div>
+                      {down && <div className="tm-down-label" aria-label={'Site Down ' + down}>Site Down</div>}
                     </td>
                     {orderedCols.map((col, colIdx) => (
                       <td key={col.key} className={`border border-gray-200 dark:border-tm-dark-border px-1 ${topCls} ${bottomCls} ${col.key === 'net_members' ? netMembersCls(displayNet(row)) : ''} ${warningsFor(i, col.key).length ? '!bg-amber-100 dark:!bg-amber-950 ring-2 ring-inset ring-amber-600 dark:ring-amber-400' : ''}`}>
@@ -1588,8 +1568,7 @@ export default function DailyLogTable({
                           data-col={colIdx}
                           className={`w-full text-center py-1.5 bg-transparent focus:outline-none focus:bg-white dark:focus:bg-tm-dark-card rounded disabled:cursor-default transition-colors ${col.key === 'net_members' ? 'text-inherit' : 'text-gray-800 dark:text-tm-dark-text'} ${warningsFor(i, col.key).length ? '!bg-amber-50 !text-amber-950 dark:!bg-amber-950 dark:!text-amber-100' : ''}`}
                           value={col.key === 'net_members' ? displayNet(row) : row[col.key]}
-                          disabled={!canEdit || !logLoaded || col.key === 'net_members'}
-                          onFocus={handleEditDuringDowntime}
+                          disabled={!hourlyEditable || !logLoaded || col.key === 'net_members'}
                           onChange={e => update(i, col.key, e.target.value)}
                           onBlur={() => saveImmediately(i)}
                           onKeyDown={e => handleCellKeyDown(e, pos, colIdx)}
@@ -1640,7 +1619,7 @@ export default function DailyLogTable({
       )}
 
       {/* Paste Data Modal */}
-      {showPasteModal && (
+      {showPasteModal && hourlyEditable && (
         <PasteModal
           onClose={() => setShowPasteModal(false)}
           onApply={applyPaste}
@@ -1648,7 +1627,7 @@ export default function DailyLogTable({
       )}
 
       {/* Downtime Modal */}
-      {showDowntimeModal && (
+      {showDowntimeModal && (downtimeModalMode === 'end' ? modalEvent === activeDowntime?.id : !activeDowntime) && (
         <DowntimeModal account={profile?.id} site={locationId} date={selectedDate}
           mode={downtimeModalMode}
           reasons={downtimeReasons}
