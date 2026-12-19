@@ -97,7 +97,7 @@ export async function readDvtSourceTime(buffer) {
   return new Date(time).toISOString()
 }
 
-export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, progress = () => {}) {
+export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, progress = () => {}, mode = 'full') {
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(capturedDate)) throw new Error('A valid published snapshot date is required')
   if (buffer.byteLength > 90_000_000) throw new Error('Choose a DVT .xlsx workbook under 90 MB')
   const digest = await crypto.subtle.digest('SHA-256', buffer)
@@ -118,17 +118,6 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
       relationships.set(a.Id, 'xl/' + path)
     }
   }))
-  const siteTabs = [...tabs.keys()].filter(siteCode)
-  const unexpected = [...tabs.keys()].filter(name => !siteCode(name) && !supportTabs.includes(name) && !optionalSupportTabs.includes(name))
-  const absent = supportTabs.filter(name => !tabs.has(name))
-  if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + (unexpected.join(', ') || 'none') + '; missing: ' + (absent.join(', ') || 'none'))
-  const codes = new Set(siteTabs.map(siteCode))
-  const missing = approvedSites?.filter(code => !codes.has(code)) ?? []
-  const added = approvedSites ? [...codes].filter(code => !approvedSites.includes(code)) : []
-  if (!siteTabs.length || missing.length || added.length || siteTabs.length !== codes.size) {
-    throw new Error(`Unexpected DVT site roster. Missing: ${missing.join(', ') || 'none'}; new: ${added.join(', ') || 'none'}. Check for duplicate tabs or approve an acquisition before importing.`)
-  }
-
   if (zip.file('xl/sharedStrings.xml')) {
     let inString = false, inText = false, value = ''
     await readXml(zip, 'xl/sharedStrings.xml', 15_000_000, parser => {
@@ -144,6 +133,24 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
     })
   }
   const path = name => relationships.get(tabs.get(name))
+  if (mode === 'seven-day') {
+    if (tabs.size !== 1 || !tabs.has('Sheet1')) throw new Error('Choose the single-sheet 7-day export or select Full DVT.')
+    const { sevenDayReader } = await import('./dvtSeven.js')
+    const reader = sevenDayReader(capturedDate)
+    await sheetRows(zip, path('Sheet1'), strings, reader.visit)
+    return { sha256, ...reader.finish() }
+  }
+  const siteTabs = [...tabs.keys()].filter(siteCode)
+  const unexpected = [...tabs.keys()].filter(name => !siteCode(name) && !supportTabs.includes(name) && !optionalSupportTabs.includes(name))
+  const absent = supportTabs.filter(name => !tabs.has(name))
+  if (unexpected.length || absent.length) throw new Error('Unexpected workbook tabs. Added: ' + (unexpected.join(', ') || 'none') + '; missing: ' + (absent.join(', ') || 'none'))
+  const codes = new Set(siteTabs.map(siteCode))
+  const missing = approvedSites?.filter(code => !codes.has(code)) ?? []
+  const added = approvedSites ? [...codes].filter(code => !approvedSites.includes(code)) : []
+  if (!siteTabs.length || missing.length || added.length || siteTabs.length !== codes.size) {
+    throw new Error(`Unexpected DVT site roster. Missing: ${missing.join(', ') || 'none'}; new: ${added.join(', ') || 'none'}. Check for duplicate tabs or approve an acquisition before importing.`)
+  }
+
   const roster = new Map()
   await sheetRows(zip, path('DATA'), strings, (row, cells) => {
     if (row === 1 && (cells.B?.text !== 'Site #' || cells.F?.text !== 'Take Over Date')) throw new Error('DATA roster columns changed')

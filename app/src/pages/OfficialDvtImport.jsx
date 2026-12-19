@@ -34,6 +34,8 @@ async function finishReviewDetails() {
 
 export default function OfficialDvtImport() {
   const fileInput = useRef(null)
+  const [mode, setMode] = useState('full')
+  const [week, setWeek] = useState(null)
   const [file, setFile] = useState(null)
   const [status, setStatus] = useState(null)
   const [staged, setStaged] = useState(null)
@@ -125,6 +127,32 @@ export default function OfficialDvtImport() {
     await publish(draft, comparison)
   }
 
+  async function applyWeek() {
+    await run('Staging seven days…', async () => {
+      const { rows, sha256, sourceAt, baseline } = week
+      const result = await tracked('validation', sourceAt, async () => {
+        const draft = await request('stage_seven', {
+          rows, sha256, source_at: sourceAt, file_name: file.name, baseline,
+        })
+        if (draft.duplicate) {
+          setMessage('This workbook was already imported.')
+          return { outcome: 'unchanged', snapshot: draft.id }
+        }
+        const stagedDraft = { id: draft.id, file_name: file.name, source_at: sourceAt }
+        setStaged(stagedDraft)
+        setWeek(null)
+        setFile(null)
+        fileInput.current.value = ''
+        return { ...await compareSnapshot(stagedDraft), draft: stagedDraft }
+      })
+      setWeek(null)
+      if (result.comparison) {
+        if (result.comparison.missing || result.comparison.missing_values) throw new Error('History check failed. Use Full DVT.')
+        await publish(result.draft, result.comparison)
+      }
+    })
+  }
+
   async function prepare(event) {
     event.preventDefault()
     if (!file && !staged) return
@@ -134,12 +162,17 @@ export default function OfficialDvtImport() {
         await completeImport(staged, result.comparison)
         return
       }
-      await finishReviewDetails()
       const { parseDvtWorkbook, readDvtSourceTime } = await import('../utils/dvtWorkbook')
       const bytes = await file.arrayBuffer()
       const sourceAt = await readDvtSourceTime(bytes)
       const parts = Object.fromEntries(easternDate.formatToParts(new Date(sourceAt)).map(({ type, value }) => [type, value]))
       const sourceDate = [parts.year, parts.month, parts.day].join('-')
+      if (mode === 'seven-day') {
+        const parsed = await parseDvtWorkbook(bytes, sourceDate, null, undefined, mode)
+        setWeek({ ...parsed, sourceAt, baseline: status.current })
+        return
+      }
+      await finishReviewDetails()
       const result = await tracked('validation', sourceAt, async () => {
         const workbook = await parseDvtWorkbook(bytes, sourceDate, status?.roster,
           (done, total) => setBusy(`Validating site tabs (${done}/${total})…`))
@@ -184,14 +217,46 @@ export default function OfficialDvtImport() {
       <h2 className="text-lg font-bold">Official DVT</h2>
       <p>Latest successful import: {status?.published_at ? formatDate(status.published_at) : 'Unavailable'}</p>
       <p>Latest completed business date: {status?.completed_date ?? 'Unavailable'}</p>
+      <label className="grid max-w-sm gap-1">DVT format
+        <select className={field} value={mode} disabled={!!busy || !!preview}
+          onChange={event => {
+            setMode(event.target.value)
+            setFile(null)
+            setWeek(null)
+            setError('')
+            setMessage('')
+            fileInput.current.value = ''
+          }}>
+          <option value="full">Full DVT</option>
+          <option value="seven-day">7-day DVT</option>
+        </select>
+      </label>
+      {mode === 'seven-day' && <p>Refresh Excel links and save before uploading. Use the seven completed dates before the workbook’s save date (Eastern). Earlier history and reviews are retained. Use Full DVT for gaps and new reviews.</p>}
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 max-w-full gap-1">Choose workbook
           <input ref={fileInput} className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx"
-            disabled={!!busy || !!preview} onChange={event => setFile(event.target.files[0] ?? null)} />
+            disabled={!!busy || !!preview} onChange={event => { setWeek(null); setFile(event.target.files[0] ?? null) }} />
         </label>
-        <button className={button} disabled={!!busy || !!preview || (!file && !staged)}>Import DVT</button>
+        <button className={button} disabled={!!busy || !!preview || !!week || (!file && !staged) || (mode === 'seven-day' && !!file && !status?.current)}>
+          {mode === 'seven-day' && file ? 'Review 7-day DVT' : 'Import DVT'}
+        </button>
       </form>
-      <p className="text-sm">After an interrupted upload, choose the same unchanged workbook under the same account. Import DVT checks saved rows before continuing.</p>
+      {mode === 'seven-day' && !status?.current && <p>Publish a full DVT first.</p>}
+      {week && <div className="space-y-2 rounded-lg border p-3">
+        <h3 className="font-bold">{week.start} through {week.end}</h3>
+        <p>{week.count} {week.count === 1 ? 'location' : 'locations'} · {week.rows.length} daily records · saved {formatDate(week.sourceAt)}</p>
+        <p>Confirm these dates are complete. Matching values will be updated. Blank cells leave stored values unchanged.</p>
+        {!!week.warnings.length && <details>
+          <summary className="cursor-pointer">Review {week.warnings.length} checks on tiers and conversion</summary>
+          <p>Published totals and rates are kept as supplied.</p>
+          <ul className="max-h-48 overflow-auto">{week.warnings.map(w => <li key={w}>{w}</li>)}</ul>
+        </details>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={button} disabled={!!busy} onClick={applyWeek}>Import 7-day DVT</button>
+          <button type="button" className={button} disabled={!!busy} onClick={() => setWeek(null)}>Cancel</button>
+        </div>
+      </div>}
+      {mode === 'full' && <p className="text-sm">After an interrupted upload, choose the same unchanged workbook under the same account. Import DVT checks saved rows before continuing.</p>}
       {staged && !file && !preview && <p>Ready to resume: {staged.file_name}</p>}
       <p role="status">{busy || message}</p>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {staged && !file && 'Choose Import DVT to retry the staged workbook.'}</p>}

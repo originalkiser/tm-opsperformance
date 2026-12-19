@@ -36,6 +36,7 @@ await fixture(async db => {
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
+  await db.exec(migration('20261219033000_seven_day_dvt.sql'))
   await db.exec(read('verify.sql'))
   await db.exec(read('completed.sql'))
   await db.exec(read('../../../supabase/maintenance/finish_dvt_period_conversion.sql'))
@@ -48,6 +49,9 @@ await fixture(async db => {
   await db.exec(install)
   await db.exec(migration('20261215204000_dvt_completed_dates.sql'))
   await db.exec(migration('20261216143000_resume_dvt_upload.sql'))
+  await db.exec(migration('20261219033000_seven_day_dvt.sql'))
+  await db.exec(read('seven.sql'))
+  console.log('PASS seven-day merge, history, duplicates, rollback and stale baseline')
   await db.exec(read('resume.sql'))
   console.log('PASS interrupted upload, account isolation, workbook identity and metadata checks')
   // Adapt the two older suites' fixture setup to the combined schema.

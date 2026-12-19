@@ -467,27 +467,27 @@
     ],
     "steps": [
       "Open Import Center and choose Official DVT.",
-      "Choose the downloaded Excel workbook and select Import DVT.",
+      "Choose Full DVT and Import DVT for history and reviews. For a refreshed seven-day file, select 7-day DVT and Review 7-day DVT. Verify the dates and select Import 7-day DVT.",
       "Watch the import progress and verify the latest completed business date. Review omissions only if prompted.",
       "Expand Publication history and administration to review prior publications or restore an earlier snapshot."
     ],
     "image": "admin/import-center/official-dvt-desktop.jpg",
-    "alt": "Official DVT synchronization and coverage using synthetic data.",
+    "alt": "Seven-day DVT review with synthetic dates and counts.",
     "notes": [
       {
-        "x": 21,
-        "y": 6,
-        "label": "Official DVT tab"
+        "x": 37,
+        "y": 28,
+        "label": "Choose DVT format"
       },
       {
-        "x": 27,
-        "y": 19,
-        "label": "Newest published source"
+        "x": 45,
+        "y": 59,
+        "label": "Confirm the seven dates"
       },
       {
-        "x": 13,
-        "y": 45,
-        "label": "Synchronization status"
+        "x": 22,
+        "y": 78,
+        "label": "Import after review"
       }
     ]
   }

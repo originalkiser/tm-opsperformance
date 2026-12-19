@@ -8,7 +8,7 @@
 
 During an interrupted DVT upload, reports continue using the last published workbook. Check the completed business date before comparing totals. Super Admins handle upload recovery.
 
-Administrators handle Official DVT imports. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
+Super Admins can update the last seven completed days or import a full DVT. The seven-day update keeps earlier dates and the existing review feed. Review dates may lag performance until the next full import. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
 
 **Opening shift** — Check the location and date in Daily Entry before entering hourly numbers. If yesterday is still on screen, choose **Go to today**. Never clear yesterday’s numbers to start a new day.
 
