@@ -15,6 +15,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Location dashboard](shared/location-dashboard.jpg)
 - [Month-to-date performance ratings](shared/ratings.jpg)
 
+## Weekly Labor Planner for both roles
+
+- [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
+- [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)
+
 ## Administrator
 
 ### Account
@@ -34,7 +39,9 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Area Manager Compliance market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
-- [Friday market performance with seven target KPIs (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
+- [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
+- [Editing published Friday site notes on a phone](leadership/friday-site-notes-mobile.jpg)
+- [Friday WTD and MTD with per-site daily membership averages (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
 - [Leadership accountability desktop](leadership/accountability-desktop.jpg)
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
 - [Market Meeting agenda desktop](leadership/market-meeting-agenda-desktop.jpg)

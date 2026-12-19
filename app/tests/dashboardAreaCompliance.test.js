@@ -38,12 +38,30 @@ test('super reviewers see different accounts while filters exclude known ended o
   const other = { ...signed, id: 'second', account_id: 'other' }
   const rows = await loadAreaRows({ rpc(_, { payload }) {
     assert.equal(Object.hasOwn(payload, 'account'), false)
+    if (payload.mode === 'directory') {
+      return { data: { assignments: [daily, other].map(({ id }) => ({ id, ends_before: null })) } }
+    }
     assert.equal(payload.from, payload.through)
     return { data: [daily, other, { ...other, id: 'ended', ends_before: daily.first_day }, { ...other, cadence: 'weekly' }] }
   } }, { ...reviewer, now: new Date(daily.as_of) })
   assert.deepEqual(rows.map(row => row.accountId), ['manager', 'other'])
   const activeAssignmentIds = new Set(['second'])
   assert.deepEqual(areaRows([daily, other], { ...reviewer, activeAssignmentIds }), rows.slice(1))
+})
+
+test('Home counts only current assignments after a saved review and same-day reassignment', async () => {
+  const replacement = { ...daily, id: 'new', account_id: 'other', name: 'Taylor' }
+  const history = [signed, replacement]
+  const load = directory => loadAreaRows({ rpc(_, { payload }) {
+    return payload.mode === 'directory' ? directory : { data: history }
+  } }, { ...reviewer, now: new Date(daily.as_of) })
+  const rows = await load({ data: { assignments: [
+    { id: signed.id, ends_before: daily.first_day }, { id: replacement.id, ends_before: null },
+  ] } })
+  assert.deepEqual(rows.map(row => [row.assignmentId, row.status]), [['new', 'pending']])
+  assert.equal(areaRows(history, reviewer).length, 2)
+  await assert.rejects(load({ error: { message: 'private' } }), /could not be verified/)
+  await assert.rejects(load({ data: { assignments: [{ id: signed.id }] } }), /could not be verified/)
 })
 
 test('unsigned answers, including N/A, never complete responsibilities and morning cutoff is independent of signing', () => {

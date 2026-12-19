@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { weeklyCoverage, marketChecklistTables, marketColumns, marketPerformanceRows } from '../src/leadership/marketSnapshot.js'
+import { meetingRanges } from '../src/leadership/meetingModel.js'
 import { buildSitePerformance, summarizeSitePerformance } from '../src/utils/sitePerformance.js'
 
 const friday = { label: 'WTD', start: '2026-12-08', end: '2026-12-09' }
@@ -31,6 +32,7 @@ test('Friday market performance weights matched data, preserves missing metrics 
   assert.equal(total.values.washRevenue, 400)
   assert.equal(total.values.conversion, .2)
   assert.equal(total.values.netDaily, 2)
+  assert.ok(total.partial.includes('netDaily'))
   assert.equal(total.values.members, null)
   assert.equal(total.values.growth, .04)
   assert.ok(total.partial.includes('growth'))
@@ -41,6 +43,39 @@ test('Friday market performance weights matched data, preserves missing metrics 
   assert.equal(missing.values.retailWashes, 75)
   assert.ok(missing.partial.includes('retailWashes'))
   assert.ok(missing.partial.includes('retailRevenue'))
+})
+
+test('market net daily averages unrounded site rates while growth and conversion pool their denominators', () => {
+  const [range] = meetingRanges('friday', '2026-12-11', locations)
+  assert.deepEqual(range, { label: 'WTD', start: '2026-12-06', end: '2026-12-10' })
+  const sites = buildSitePerformance({ locations, range, records: [], goals: [], entries: [], logs: [], budgetRows: [] })
+  const byId = new Map(locations.map(({ id }, i) => [id, { takeover: '2026-01-01', cutoff: range.end, periods: [
+    { date: '2026-12-05', grain: 'daily', values: { CX: i ? '400' : '100', CR: '50', BF: '50' } },
+    ...['06','07','08','09','10'].map(day => ({ date: '2026-12-' + day, grain: 'daily',
+      values: { CX: i ? '375' : '100', CR: i ? '2' : '1', BF: i ? '30' : '5' } })),
+  ] }]))
+  const read = (selected = sites) => marketPerformanceRows(selected, range, { byId })
+  const [a,b,total] = read()
+  assert.equal(a.values.netDaily, 0)
+  assert.equal(b.values.netDaily, -5)
+  assert.equal(total.netDailyBasis, 'per-site')
+  assert.equal(total.values.netDaily, -2.5)
+  assert.equal(total.values.growth, -25 / 500)
+  assert.equal(total.values.conversion, 15 / 175)
+  assert.equal(read([sites[1]]).at(-1).values.netDaily, -5)
+  byId.get('A').periods[0].values.CX = null
+  assert.equal(read().at(-1).values.netDaily, null)
+  assert.ok(read().at(-1).partial.includes('netDaily'))
+  byId.get('A').cutoff = '2026-12-09'
+  byId.get('A').periods[0].values.CX = '100'
+  assert.equal(read().at(-1).values.netDaily, null)
+})
+
+test('a site with zero growth counts in the market average even without Official DVT', () => {
+  const sites = buildSitePerformance({ locations, range: friday, records: [], goals: [], entries: [], logs: [], budgetRows: [] })
+  sites.forEach((site, i) => { site.membershipGrowth = { start: friday.start, through: friday.end, net: i ? 8 : 0, startingMembers: 100 } })
+  assert.equal(marketPerformanceRows(sites, friday).at(-1).values.netDaily, 2)
+  assert.equal(summarizeSitePerformance(sites).netNewDaily, 4)
 })
 
 test('market checklist tables exclude other sites and pending weeks and show unavailable locations', () => {

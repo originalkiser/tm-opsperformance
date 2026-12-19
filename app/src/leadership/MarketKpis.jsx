@@ -80,11 +80,14 @@ export default function MarketKpis({ period, legacy, display }) {
     </th>
     {visible.slice(1).map(({ key, format }) => {
       const value = row.values[key]
-      const count = row.total && !legacy ? sites.length : 1
+      // Earlier market-v2 and friday-v3 subtotals stored a sum of site rates.
+      const perSite = row.total && row.netDailyBasis === 'per-site'
+      const count = row.total && !legacy && !perSite ? sites.length : 1
       const incompleteTotal = row.total && key === 'netDaily' && row.partial?.includes(key)
       const band = incompleteTotal ? null : marketBand(key, value, count)
       return <td key={key} data-report-number data-band={band} title={band == null ? undefined : bands[band]}>
         {display(value, format)}{row.partial?.includes(key) && ' *'}
+        {perSite && key === 'netDaily' && <span className="block text-[0.9em] font-normal">per site</span>}
       </td>
     })}
   </tr>

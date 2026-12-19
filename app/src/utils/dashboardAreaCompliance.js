@@ -49,7 +49,7 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
   return rows
 }
 
-export async function loadAreaRows(client, { id, reviewer, now = new Date(), activeAssignmentIds }) {
+export async function loadAreaRows(client, { id, reviewer, now = new Date() }) {
   if (!id) throw new Error(unavailable)
   // One daily report for the US date range. The server authorizes assignments
   // and its as_of timestamp determines the actual date for each market.
@@ -60,6 +60,18 @@ export async function loadAreaRows(client, { id, reviewer, now = new Date(), act
     ...(reviewer === true ? {} : { account: id }),
   }
   const { data, error } = await client.rpc('read_area_manager_compliance', { payload })
-  if (error) throw new Error(unavailable)
+  if (error || !Array.isArray(data)) throw new Error(unavailable)
+  // The reviewer report retains saved work after reassignment, without an
+  // end date on the row. Home links only to current assignments. The server
+  // already scopes ordinary assignees to their active assignments.
+  let activeAssignmentIds
+  if (reviewer === true && data.some(row => row?.review_id)) {
+    const directory = await client.rpc('read_area_manager_compliance', { payload: { mode: 'directory' } })
+    const assignments = directory.data?.assignments
+    if (directory.error || !Array.isArray(assignments) || assignments.some(a => !a?.id || !Object.hasOwn(a, 'ends_before'))) {
+      throw new Error(unavailable)
+    }
+    activeAssignmentIds = new Set(assignments.filter(a => a.ends_before === null).map(a => a.id))
+  }
   return areaRows(data, { id, reviewer, activeAssignmentIds })
 }

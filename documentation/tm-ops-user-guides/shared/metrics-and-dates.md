@@ -70,7 +70,13 @@ The active official DVT publication supplies completed site metrics. The report 
 
 ## Leadership reporting dates
 
-Meeting accountability uses a Monday week key. Monday market recaps use the previous Sunday through Saturday and MTD through that Saturday. Friday market WTD starts on Sunday. With Official DVT enabled, market Member Penetration divides summed member washes by summed total washes on matching dates. Blank premium counts count as zero when membership sales are confirmed zero. A published zero conversion with positive opportunities can confirm a blank sales count. Missing reports, invalid cells and undefined ratios remain unavailable. Completed meetings retain their snapshots. The following date windows apply to GM meetings. A market window stops at the earliest last completed business date across the selected locations. WTD starts on Monday, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
+Meeting accountability uses a Monday week key. Monday market recaps use the previous Sunday through Saturday and MTD through that Saturday. Friday WTD starts Sunday. MTD starts on the first of the month. Both use completed Official DVT dates through Thursday.
+
+In new Monday and Friday market tables, the **Net New / Day** subtotal averages each site’s daily change in active members. A zero counts. Filtering rows keeps the same subtotal. Published meetings keep their saved dates and values. For example, three locations with daily changes of +3, −1 and +2 average +1.33 members per site per day. TM Ops averages before rounding. If official opening or closing balances do not cover comparable dates across sites, the membership change subtotal is unavailable.
+
+With Official DVT enabled, market Member Penetration divides summed member washes by summed total washes on matching dates. Blank premium counts count as zero when membership sales are confirmed zero. A published zero conversion with positive opportunities can confirm a blank sales count. Missing reports, invalid cells and undefined ratios remain unavailable.
+
+For GM 1:1 meetings, Last Week is the prior Monday through Sunday, and MTD follows the latest completed activity month. Checklist snapshots use existing daily and weekly eligibility and cycle rules. Coverage notes distinguish missing days from supported values. Weekend briefing targets are entered as commitments and are separate from existing Budget Tracker targets.
 
 
 ## Daily and MTD financial checkpoints

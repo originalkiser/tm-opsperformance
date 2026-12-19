@@ -123,6 +123,9 @@ function areaCompliance(payload) {
   const reviewer = previewRole === 'admin'
   const assigned = reviewer || previewRole === 'area'
   if (payload.mode === 'access') return { data: { reviewer, assigned } }
+  if (payload.mode === 'directory' && reviewer) {
+    return { data: { assignments: dailyReviews.map(({ id }) => ({ id, ends_before: null })) } }
+  }
   if (payload.mode !== 'report' || payload.cadence !== 'daily') return { error: { message: 'Unavailable in preview.' } }
   return { data: dailyReviews.filter(row =>
     assigned && (reviewer || row.account_id === 'sample-area') &&

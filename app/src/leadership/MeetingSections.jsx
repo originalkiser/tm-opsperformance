@@ -32,25 +32,99 @@ export function AgendaSections({ required = [], template, order, change, busy, s
   </>
 }
 
-export function SiteNotes({ body, sites, change, busy }) {
+export function SiteNotes({ body, sites, change, busy, published, children }) {
   const notes = sectionBriefingBlocks(body, 'site_notes')
-  if (!change && !siteNotes(body).length) return null
-  return <section className="grid min-w-0 gap-3 rounded-lg border p-4">
+  if (!change && !children && !siteNotes(body).length) return null
+  return <section className="grid min-w-0 gap-3 rounded-lg border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card">
     <h3 className="font-bold">Site notes</h3>
     {change ? <>
-      <p className="text-sm">Everyone in this market can read these notes after sharing.</p>
+      <p className="text-sm">{published
+        ? 'Everyone in this market can read your changes once you save. Existing acknowledgments stay in place.'
+        : 'Everyone in this market can read these notes after sharing.'}</p>
       {sites.map(site => {
         const note = notes.find(item => item.siteId === site.id)
         const full = !note && briefingBlocks(body).length >= 32
         return <label key={site.id} className="grid gap-1 text-sm font-semibold">{site.name}
-          <textarea rows={3} maxLength={1500} className="w-full rounded border bg-transparent p-2 font-normal"
+          <textarea rows={3} maxLength={1500} className="w-full rounded border border-slate-400 bg-transparent p-2 font-normal"
             disabled={busy || full} value={note?.text ?? ''} onChange={e => change(writeNote(body, site, e.target.value))} />
-          {full && 'Remove an unused content block to add another note.'}
+          {full && (published ? 'This briefing has reached its content limit.' : 'Remove an unused content block to add another note.')}
         </label>
       })}
     </> : siteNotes(body).map(note => <div key={note.id}><h4 className="font-semibold">{note.name}</h4>
       <p className="whitespace-pre-wrap break-words">{note.text}</p></div>)}
+    {children}
   </section>
+}
+
+// Keep edits separate from meeting draft autosave. Only send changed text for
+// locations that belong to both the published meeting and the current market.
+export function PublishedSiteNotes({ entry, sites, busy, saveSiteNotes, onState }) {
+  const [saved, setSaved] = useState(entry)
+  const [editing, setEditing] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const allowed = sites.filter(site => saved.site_ids?.includes(site.id) &&
+    site.market === saved.market && !site.exclude_from_reporting)
+  if (!saveSiteNotes || !allowed.length || saved.can_edit_site_notes !== true ||
+      saved.kind !== 'friday' || saved.status !== 'published') return <SiteNotes body={saved.body} />
+
+  function edit(body) {
+    setError('')
+    if (!body) {
+      setEditing(null)
+      onState('idle')
+      return
+    }
+    const previous = sectionBriefingBlocks(saved.body, 'site_notes')
+    const next = sectionBriefingBlocks(body, 'site_notes')
+    const text = (notes, id) => notes.find(note => note.siteId === id)?.text ?? ''
+    const patch = {}
+    for (const { id } of allowed) {
+      const value = text(next, id)
+      if (value !== text(previous, id)) patch[id] = value.trim() ? value : ''
+    }
+    const dirty = Object.keys(patch).length > 0
+    setEditing({ body, patch, dirty })
+    onState(dirty ? 'dirty' : 'editing')
+  }
+
+  async function persist() {
+    if (busy || saving || !editing?.dirty) return
+    setSaving(true)
+    setError('')
+    onState('saving')
+    try {
+      const result = await saveSiteNotes(saved.id, saved.revision, editing.patch)
+      if (result?.id !== saved.id || result.status !== 'published' || result.revision !== saved.revision + 1) throw Error()
+      setSaved(result)
+      edit(null)
+    } catch (failure) {
+      setError(failure.code === '40001'
+        ? 'This briefing changed. Copy your edits, reopen the record and check the latest notes before saving again.'
+        : failure.code === '42501' ? 'You no longer have access to edit these notes.'
+        : failure.code === '22023' ? failure.message
+        : 'Could not confirm the save. Your edits are still here. Check your connection and try again.')
+      onState('dirty')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <SiteNotes published body={editing?.body ?? saved.body} sites={allowed} change={editing && edit} busy={busy || saving}>
+    <div className="flex flex-wrap items-center gap-2">
+      {editing ? <>
+        <button type="button" className={control + ' bg-tm-teal font-semibold text-tm-navy'}
+          disabled={busy || saving || !editing.dirty} onClick={persist}>
+          {saving ? 'Saving…' : 'Save site notes'}
+        </button>
+        <button type="button" className={control + ' border-slate-400'} disabled={busy || saving} onClick={() => edit(null)}>Cancel</button>
+      </> : <>
+        <button type="button" className={control + ' border-tm-blue font-semibold dark:border-tm-teal'} disabled={busy} onClick={() => edit(saved.body)}>Edit site notes</button>
+        {saved !== entry && <span className="text-sm" role="status">Site notes saved.</span>}
+      </>}
+    </div>
+    {error && <p className="text-sm text-red-700 dark:text-red-300" role="alert">{error}</p>}
+  </SiteNotes>
 }
 
 function Evidence({ row, viewer, include, added, busy }) {

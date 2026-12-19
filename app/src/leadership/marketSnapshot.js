@@ -76,7 +76,14 @@ export function marketPerformanceRows(sites, range, authority) {
     }
   }
   const ordered = [...sites].sort((a, b) => siteLabel(a.location).localeCompare(siteLabel(b.location), undefined, { numeric: true }))
-  return [...ordered.map(site => row(siteLabel(site.location), [site])), row('Market subtotal', ordered, true)]
+  const rows = ordered.map(site => row(siteLabel(site.location), [site]))
+  const subtotal = row('Market subtotal', ordered, true)
+  // The shared report sums unrounded daily rates. Keep its comparability guard
+  // and count only contributing sites for partial, non-DVT membership data.
+  const contributors = rows.filter(site => Number.isFinite(site.values.netDaily)).length
+  const dailySum = subtotal.values.netDaily
+  subtotal.values.netDaily = contributors && Number.isFinite(dailySum) ? dailySum / contributors : null
+  return [...rows, { ...subtotal, netDailyBasis: 'per-site' }]
 }
 
 export function weeklyCoverage(table) {

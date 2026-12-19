@@ -41,7 +41,9 @@ Open **Operations → Leadership Briefings**. Choose **Week containing** and exp
 
 New Monday recaps show **Updates**, shared text and images, checklist results and photo review notes, Last Week and MTD KPIs, and the saved Monday–Friday **5-Day Forecast**. Each icon sits above the high and low in °F. A dash means the forecast was unavailable. Original checklist evidence retains its existing permissions.
 
-In newer Friday briefings, the performance snapshot covers Sunday through scheduled Friday. Partial and provisional figures are labeled. Expand your location for the daily and weekly completion details saved with the briefing.
+In new Monday and Friday market tables, the **Net New / Day** subtotal averages each site’s daily change in active members. A zero counts. Filtering rows keeps the same subtotal. Published meetings keep their saved dates and values.
+
+Friday WTD starts Sunday. MTD starts on the first of the month. Both use completed Official DVT dates through Thursday. Expand your location for the daily and weekly completion details saved with the briefing.
 
 ## Store Manager operating cadence
 
@@ -174,7 +176,7 @@ GM 1:1s and Site Performance use the same five colors as market meetings for mat
 
 ### Friday Weekend Push briefing
 
-Open the Friday briefing shared with your location. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Use Acknowledge briefing if assigned.
+Open the Friday briefing shared with your location. Leaders can update **Site notes** after publication. Reopen the briefing to read the latest notes for the market. Your acknowledgment stays on record. The text and images appear in the published order. Select any image to enlarge it, and use **Close image** or Escape to return. Use Acknowledge briefing if assigned.
 
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
@@ -240,11 +242,13 @@ In **Operations → Weekly Labor Planner**, select the location and the Sunday s
 
 Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Admins maintain the salaried GM, AGM and two team lead assignments. If a role changes after import, review the position on existing shifts before saving the draft.
 
-ADP daily and weekly totals include **Paid Time Off** and **Sick**. The preview shows each leave total separately. Match employees with leave only to the roster. They need no shift position. Review **ADP leave** in the draft. Leave adds no shift hours, breaks or floor coverage. Check any same-day schedule conflicts before saving.
+The listed hours include **Paid Time Off** and **Sick**. The preview shows each leave total separately. Match employees with leave only to the roster. They need no shift position. Review **ADP leave** in the draft. Leave adds no shift hours, breaks or floor coverage. Check any same-day schedule conflicts before saving.
+
+If **Review hours** appears, compare each day and the week with the PDF. **Listed** adds the time from each shift’s start to its end plus any leave. **ADP** shows the printed totals. **Difference** is Listed minus ADP. If any shift is missing or incorrect, choose **Cancel** to keep the current draft. If the times are correct, check **I reviewed the hours and want to use the listed shift times.** Confirm the location separately if prompted. Matching totals skip the hours confirmation.
 
 Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
-ADP totals show elapsed shift time. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
+TM Ops keeps the listed shift times and calculates paid hours separately. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
 
 ### Reporting data and refreshes
 
