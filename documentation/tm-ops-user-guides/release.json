@@ -1,8 +1,9 @@
 {
-  "version": "1.62",
-  "applicationRelease": "Seven-day Official DVT updates",
+  "version": "1.63",
+  "applicationRelease": "Trademark map on the sign-in page",
   "applicationCommit": null,
   "whatsNew": [
+    "The sign-in page now shows the Trademark location map. Use the same email and password as before.",
     "Super Admins can review and import seven completed days in Import Center. Full DVT stays available for history, older corrections and new reviews. Site entry requirements stay the same.",
     "On Home, GMs see checklist progress for their site. AMs see site checklists for their assigned markets alongside their own daily reviews. Super Admins can check every location and market. Open your checklist directly from your card. Existing report access stays the same.",
     "Sign in and choose Home → Customize to set your welcome name and organize sections. Explore company, market and location dashboards or open Performance ratings. Site Entry is under Operations. On a phone, use the menu at the top left to find Sign Out at the bottom.",
