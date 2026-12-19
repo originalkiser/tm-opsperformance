@@ -1,3 +1,4 @@
+import { downtimeBySlot, entireSite, activeSite } from '../../src/utils/siteDowntime.js'
 import { dateAction } from '../../src/utils/hourlyDate.js'
 import { checkpointChanges, salesWithoutOpportunities } from '../../src/utils/sharedSales.js'
 import { entryDraftBindings } from './entryDraftBindings.js'
@@ -30,6 +31,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
   const mod = { exports: {} }
   const bindings = {
+    downtimeBySlot, entireSite, activeSite, useSiteDowntime: () => ({ events: [] }),
     useLayoutEffect: (fn, deps) => deps ? useEffect(fn, deps) : fn(),
     dateAction, siteDay: () => props.selectedDate, watchHourlyDate: () => () => {},
     BriefingBell: () => null, checkpointChanges, salesWithoutOpportunities, SharedHour: () => null, ...entryDraftBindings(useRef, useState, useEffect), InteractiveReportTable, withUpdateWork, useNavigate: () => () => {}, useLocation: () => ({}), allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, checklistExplanationRequired, runningDailyCounts, questionRemovalReason, ChecklistSubmissionReview: () => null, DailyLogRevenueGoal: () => null, cumulativeLogWarnings, confirmCumulativeLeave, canLeaveDailyLog: () => true, validateWeeklyPeriods, addChecklistDays, ChecklistWeeklyDue: () => null, ChecklistPrintButton: () => null, requiredChecklistPhotos, assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey, PreviewReadOnly: ({children}) => children, ManagerViewSwitch: () => null, React, createContext: React.createContext, useState, useEffect, useRef, ChecklistCamera: () => null, ...globals }
