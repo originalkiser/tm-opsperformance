@@ -6,6 +6,10 @@
 
 Choose **View saved photo** under a question or section heading. The selected photo opens directly below its links. For example, the weekly Communications Board photo opens under that heading. Opening another photo replaces the preview. **Close evidence** hides the preview and keeps the saved photo. Reviewers with meeting permissions can use **Flag for meeting review** for the open photo.
 
+## Choosing DVT coverage
+
+Only Super Admins import workbooks. Use **Full DVT** to establish history, fill gaps and update reviews. For the single-sheet export, refresh links before saving. Select **7-day DVT**, choose **Review 7-day DVT**, verify dates and counts, then choose **Import 7-day DVT**. Check the latest completed date after publishing. Neither import counts as a manager submission.
+
 ## Resuming an interrupted Official DVT import
 
 1. Check **Latest successful import**. If the new date already published, stop. If an upload is still running, leave its tab open.

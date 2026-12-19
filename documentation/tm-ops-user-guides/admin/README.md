@@ -67,9 +67,12 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 
 ## Official DVT workbook imports
 
-Open **Import Center → Official DVT** with an active Super Admin account. Select the downloaded Excel workbook and choose **Import DVT**. TM Ops reads the timestamp, validates the workbook, and publishes it when validation passes. If an import was interrupted after staging, choose **Import DVT** to continue the saved comparison for the staged workbook. If TM Ops reports omissions, review them before accepting the missing data. The optional Last7Days summary worksheet is accepted but is not imported; the required site, DATA and review worksheets are still validated.
+Open **Import Center → Official DVT** with an active Super Admin account. Choose **DVT format**.
 
-Keep uploading the full workbook, including historical dates. TM Ops reuses unchanged figures and retains earlier values when a correction is published. Uploading the same published file again does not create a new publication.
+- **Full DVT** is the default. Select the downloaded workbook and choose **Import DVT**. Use it for the first publication, roster changes, gaps, older corrections and fresh reviews. The full workbook still requires the DATA, review and site sheets. Its optional Last7Days tab is ignored. Check any omissions before accepting them.
+- **7-day DVT** updates a published full history. Refresh the Excel links, save and select the single-sheet export. Choose **Review 7-day DVT**. Confirm that all active sites are present and the seven dates ending the day before the Eastern save date are complete. Expand any checks to see tier discrepancies and conversion exceptions. If the source is wrong, choose **Cancel** and get a refreshed file. Otherwise choose **Import 7-day DVT** to compare and publish.
+
+Matching daily values can change, including confirmed zeros. Blank optional cells leave stored values in place. Earlier dates, monthly totals, closed sites and the previous review feed carry forward. If coverage, totals or duplicate reporting columns cannot be verified, check the source or use a current full DVT. A published file cannot be imported twice. If comparison stops, use **Import DVT** with the saved draft under the same account.
 
 The tab shows the latest successful import and completed business date. Expand **Publication history and administration** to see prior publications, restore a snapshot, or manage the approved site roster.
 

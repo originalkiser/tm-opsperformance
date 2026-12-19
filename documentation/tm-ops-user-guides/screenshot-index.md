@@ -58,8 +58,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Import Center
 
-- [Official DVT synchronization desktop](admin/import-center/official-dvt-desktop.jpg)
-- [Official DVT synchronization mobile](admin/import-center/official-dvt-mobile.jpg)
+- [Seven-day DVT review desktop](admin/import-center/official-dvt-desktop.jpg)
+- [Seven-day DVT review mobile](admin/import-center/official-dvt-mobile.jpg)
 - [Budget workbook dialog desktop](admin/import-center/budget-workbook-dialog-desktop.jpg)
 - [Budget workbook dialog mobile](admin/import-center/budget-workbook-dialog-mobile.jpg)
 - [Gsr review desktop](admin/import-center/gsr-review-desktop.jpg)
