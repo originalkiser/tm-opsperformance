@@ -330,22 +330,22 @@
     ],
     "steps": [
       "Open Import Center and choose POS Reports.",
-      "Review detected sites, file types and business dates. Confirm explicitly verified DRB site-days and use the printed period for Micrologic commissions.",
+      "Review the automatic preview. Verify the DRB export externally and confirm sites and dates once, including zero days. Expand Automatic DRB changes for ticket details. Enter a reason only for manual changes. Use the printed period for Micrologic commissions.",
       "Save eligible workbooks. Review missing dates under Coverage and count differences under Reconciliation.",
       "Use Import history to check prior saves, rejections and replacements. On a phone, swipe the coverage table to see the remaining columns."
     ],
     "image": "admin/import-center/pos-reports-desktop.jpg",
-    "alt": "POS Reports inside Import Center.",
+    "alt": "DRB preview showing automatic changes and one confirmation for the source and coverage.",
     "notes": [
       {
-        "x": 5,
-        "y": 47,
-        "label": "Coverage filters use completed local business dates"
+        "x": 4,
+        "y": 48,
+        "label": "Expand automatic changes to see the affected tickets"
       },
       {
-        "x": 51,
-        "y": 59,
-        "label": "Reconciliation appears separately from Coverage"
+        "x": 3,
+        "y": 77,
+        "label": "Verify the source, locations and dates before saving"
       }
     ]
   },

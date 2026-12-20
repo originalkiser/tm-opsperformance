@@ -69,8 +69,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Membership reconciliation desktop](admin/import-center/membership-reconciliation-desktop.jpg)
 - [Monthly budget goals desktop](admin/import-center/monthly-budget-goals-desktop.jpg)
 - [Monthly budget goals mobile](admin/import-center/monthly-budget-goals-mobile.jpg)
-- [Pos reports desktop](admin/import-center/pos-reports-desktop.jpg)
-- [Pos reports mobile](admin/import-center/pos-reports-mobile.jpg)
+- [POS Reports desktop · DRB automatic changes and confirmation](admin/import-center/pos-reports-desktop.jpg)
+- [POS Reports mobile · DRB automatic changes and confirmation](admin/import-center/pos-reports-mobile.jpg)
 
 ### Reports
 

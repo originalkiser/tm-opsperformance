@@ -174,7 +174,8 @@ test('DRB review identifies omitted Plano and sends only explicitly confirmed co
   } }
   const locations = ['1508-Mesquite', '1516-Plano', '1512-Fort Mohave'].map(site_code => ({ site_code }))
   const inspected = await inspectImportWorkbook(file)
-  const preview = await previewImportWorkbook(client, file, locations, inspected, { externallyValidated: true, end: '2026-12-02' })
+  const preview = await previewImportWorkbook(client, file, locations, inspected, { end: '2026-12-02' })
+  assert.equal(preview.request.externallyValidated, false)
   assert.deepEqual(preview.availableSites, ['1508', '1516'])
   assert.deepEqual(preview.sites, ['1508'])
   const job = { file, preview, status: 'Reviewed' }
@@ -184,6 +185,7 @@ test('DRB review identifies omitted Plano and sends only explicitly confirmed co
   assert.equal(calls.at(-1).name, 'pos_import_center_save_drb')
   assert.deepEqual(calls.at(-1).args.p_sites, ['1508'])
   assert.equal(calls.at(-1).args.p_payload.end, '2026-12-02')
+  assert.equal(calls.at(-1).args.p_payload.externallyValidated, true)
 })
 
 test('Dunedin and Cape Girardeau zero-unit commissions keep the printed period and require replacement approval', async () => {
@@ -328,4 +330,29 @@ test('default coverage omits retired Daily GSR for all sites without masking act
     assert.deepEqual(importCoverage(report, '2026-12-10', end, now, history), [])
   }
   assert.deepEqual(report, original)
+})
+
+test('automatic DRB changes need one confirmation and never clear a separate manual review', async () => {
+  const file = await workbook('daily.xlsx', [
+    ['SITENUMBER','LOGDATE','SALEID','ITEM_NAME','CUST_ALTPHONE','COMMISSION','Legal Name'],
+    ...['100','101'].map(ticket => ['1508','2026-12-18',ticket,'Unl. Best Sld','1234','5','']),
+  ])
+  const inspected = await inspectImportWorkbook(file)
+  for (const mixed of [false,true]) {
+    const client = { async rpc(name, args) {
+      if (name === 'pos_membership_product_tiers') return { data: { 'unl. best sld': 'best' } }
+      if (name === 'pos_import_center_seen') return { data: false }
+      assert.equal(args.p_action, 'preview')
+      assert.equal(args.p_payload.externallyValidated, false)
+      return { data: { snapshots: [], rows: args.p_payload.events.map((event, i) => ({
+        ...event, previousActivity: 'new', action: 'correction', expectedRevision: 1, routineDrb: event.blankDrbName && !(mixed && i),
+      })) } }
+    } }
+    const preview = await previewImportWorkbook(client, file, [{ site_code: '1508' }], inspected)
+    assert.equal(preview.routineChanges.length, mixed ? 1 : 2)
+    assert.equal(preview.changes.length, mixed ? 1 : 0)
+    const job = { file, preview, status: 'Reviewed', confirmCoverage: true }
+    assert.equal(importJobReady(job), !mixed)
+    assert.equal(importJobReady({ ...job, reason: 'Source amount corrected' }), true)
+  }
 })
