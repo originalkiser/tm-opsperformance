@@ -11,7 +11,7 @@ import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 
 const statuses = {
   complete: 'Signed', late: 'Signed · Late', draft: 'Draft', pending: 'Pending',
-  overdue: 'Overdue', weekend: 'Not required',
+  overdue: 'Overdue', weekend: 'Optional',
 }
 
 function statusStyle(status) {
@@ -31,14 +31,14 @@ function ReviewCard({ row, mine }) {
     </div>
     <div className="my-2 flex flex-wrap items-center justify-between gap-2 text-xs">
       <span className={'rounded px-2 py-1 font-semibold ' + statusStyle(row.status)}>{statuses[row.status]}</span>
-      {row.required && <span className="tabular-nums">{row.expected ? row.completed + '/' + row.expected + ' credited' : 'All N/A'}</span>}
+      {row.tasks.length > 0 && <span className="tabular-nums">{row.expected ? row.completed + '/' + row.expected + ' credited' : 'All N/A'}</span>}
     </div>
-    {row.required && <details className="text-xs">
+    {row.tasks.length > 0 && <details className="text-xs">
       <summary className="cursor-pointer py-1">Checklist details</summary>
       <ul className="divide-y dark:divide-tm-dark-border">
         {row.tasks.map(task => <li key={task.id} className="flex items-start justify-between gap-2 py-2">
           <span className="min-w-0 break-words">{task.label}</span>
-          <span className="shrink-0 font-semibold">{timingLabels[task.status]}</span>
+          <span className="shrink-0 font-semibold">{!row.required && task.status !== 'na' ? 'Completed' : timingLabels[task.status]}</span>
         </li>)}
       </ul>
     </details>}
@@ -57,16 +57,23 @@ export function AreaPanel({ account, rows, reviewer, onRefresh }) {
   const required = visible.filter(row => row.required)
   const signed = required.filter(row => ['complete', 'late'].includes(row.status)).length
   const overdue = required.filter(row => row.status === 'overdue').length
-  const summary = !rows ? 'Review status unavailable' : !visible.length ? 'No reviews found'
-    : !required.length ? 'No daily review required'
-      : (market ? market + ' · ' : '') + signed + '/' + required.length + (required.length === 1 ? ' review signed' : ' reviews signed') + (overdue ? ' · ' + overdue + ' overdue' : '')
+  // Markets can be on different local dates. Keep optional signatures
+  // separate so they never offset a missed weekday or add a requirement.
+  const optionalSigned = visible.filter(row => !row.required && row.status === 'complete').length
+  const parts = []
+  if (market) parts.push(market)
+  if (required.length) parts.push(signed + '/' + required.length + (required.length === 1 ? ' review signed' : ' reviews signed'))
+  if (overdue) parts.push(overdue + ' overdue')
+  if (optionalSigned) parts.push(optionalSigned + (optionalSigned === 1 ? ' optional review signed' : ' optional reviews signed'))
+  else if (!required.length) parts.push('Weekend reviews are optional')
+  const summary = !rows ? 'Review status unavailable' : !visible.length ? 'No reviews found' : parts.join(' · ')
   return <CompliancePanel id="dashboard-area-compliance" title="Area Manager Daily Market Review" summary={summary} flagged={overdue > 0}
     storageKey={'tm_section_open_am_compliance:' + account} onRefresh={onRefresh}>
     {!rows ? <p role="alert">Unable to verify daily reviews. Select Refresh to try again.</p>
       : !visible.length ? <p role="status">No daily reviews were found for your assignments today.</p>
         : <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Only signed reviews count. Daily reviews are required Monday through Friday.</p>
+            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Only signed reviews count. Reviews are required Monday through Friday and optional on weekends.</p>
             {reviewer && markets.length > 1 && <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">Review market
               <select className="min-h-10 max-w-full rounded border bg-transparent px-2 dark:bg-tm-dark-card"
                 value={market} onChange={event => setChoice(event.target.value)}>

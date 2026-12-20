@@ -110,25 +110,25 @@
     ],
     "steps": [
       "Expand Area Manager Daily Market Review. AMs see their own reviews. Super Admins see all markets and their own assignments.",
-      "Use Review market to narrow the list as a Super Admin. Expand Checklist details for a breakdown.",
+      "Use Review market to narrow the list as a Super Admin. Expand Checklist details for a breakdown. Signed weekend reviews are counted separately. Skipped weekends stay optional.",
       "Select Open my checklist to review the prior day’s entries. Submit your signed review for credit. View checklist opens another AM’s review read-only."
     ],
     "image": "admin/dashboard/area-compliance.jpg",
-    "alt": "Area Manager Daily Market Review with signed, overdue and late reviews across three sample markets.",
+    "alt": "Area Manager Daily Market Review with signed and optional weekend reviews across three sample markets.",
     "notes": [
       {
-        "x": 26,
-        "y": 36,
-        "label": "Signed reviews and overdue work"
+        "x": 32,
+        "y": 10,
+        "label": "Signed weekend reviews"
       },
       {
         "x": 91,
-        "y": 46,
+        "y": 38,
         "label": "Filter reviews by market"
       },
       {
-        "x": 24,
-        "y": 62,
+        "x": 8,
+        "y": 87,
         "label": "Open your own checklist"
       }
     ]

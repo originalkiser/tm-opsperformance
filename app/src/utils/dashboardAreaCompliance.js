@@ -28,7 +28,7 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
     const identity = {
       assignmentId: row.id, accountId: row.account_id, name: row.name, market: row.market, date: row.first_day, required,
     }
-    if (!required) {
+    if (!required && !row.submitted_at) {
       rows.push({ ...identity, status: 'weekend', completed: 0, expected: 0, tasks: [] })
       continue
     }
@@ -44,7 +44,7 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
     // items. The formal report's denominator counts only items already due.
     const expected = tasks.filter(task => task.status !== 'na').length
     const completed = tasks.filter(task => task.status === 'on_time' || task.status === 'late').length
-    rows.push({ ...identity, status: submissionStatus(row, tasks), completed, expected, tasks })
+    rows.push({ ...identity, status: required ? submissionStatus(row, tasks) : 'complete', completed, expected, tasks })
   }
   return rows
 }

@@ -91,10 +91,21 @@ test('signed tasks exclude N/A and retain timing, but no answer details or corre
   assert.equal(areaRows([{ ...signed, submission_timing: 'late' }], owner)[0].status, 'late')
 })
 
-test('weekend entries remain optional, including signed submissions', () => {
+test('Saturday and Sunday show signatures without penalties for late, draft or missing reviews', () => {
   for (const day of ['2026-12-19', '2026-12-20']) {
-    const [row] = areaRows([{ ...signed, first_day: day, as_of: day + 'T18:00:00Z' }], owner)
-    assert.deepEqual([row.required, row.status, row.completed, row.expected, row.tasks], [false, 'weekend', 0, 0, []])
+    const period = { first_day: day, as_of: day + 'T18:00:00Z', pending: false }
+    for (const timing of ['on_time', 'late']) {
+      const [row] = areaRows([{ ...signed, ...period, submitted_at: day + 'T17:00:00Z', submission_timing: timing,
+        answers: { ...signed.answers, 1: { status: 'complete', timing_status: timing } },
+      }], owner)
+      assert.deepEqual([row.required, row.status, row.completed, row.expected], [false, 'complete', 1, 1])
+      assert.equal(row.tasks[1].status, 'na')
+      assert.equal(JSON.stringify(row).includes('private'), false)
+    }
+    for (const source of [daily, { ...signed, submitted_at: null }]) {
+      const [row] = areaRows([{ ...source, ...period }], owner)
+      assert.deepEqual([row.required, row.status, row.completed, row.expected, row.tasks], [false, 'weekend', 0, 0, []])
+    }
   }
 })
 

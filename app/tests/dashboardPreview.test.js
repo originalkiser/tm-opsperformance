@@ -82,7 +82,7 @@ test('preview switches compliance scope using the selected account, including si
   const cards = areaRows(report(), { id: 'sample-admin', reviewer: true })
   assert.deepEqual(cards.map(card => card.market), ['MS/MO', 'North', 'South'])
   assert.deepEqual(cards.map(card => card.status), isRequiredPeriod('daily', date)
-    ? ['complete', 'overdue', 'late'] : ['weekend', 'weekend', 'weekend'])
+    ? ['complete', 'overdue', 'late'] : ['complete', 'weekend', 'complete'])
 
   setPreviewRole('area')
   assert.deepEqual(access(), { reviewer: false, assigned: true })
