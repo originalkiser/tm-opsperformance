@@ -1,39 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import NavBar from '../components/NavBar'
-import { useAuth } from '../contexts/AuthContext'
+import { useComplianceAccess } from '../hooks/useComplianceAccess'
+export { useComplianceAccess } from '../hooks/useComplianceAccess'
 import { control, frequencies, readCompliance } from '../leadership/areaManagerCompliance'
 import { areaChecklistSelection } from '../leadership/areaChecklistSelection'
 import AreaComplianceReview from '../leadership/AreaComplianceReview'
 import AreaComplianceReport from '../leadership/AreaComplianceReport'
 import AreaComplianceAdministration from '../leadership/AreaComplianceAdministration'
 
-const title = 'Area Manager Compliance'
-
-export function useComplianceAccess() {
-  const { profile, managerPreview } = useAuth()
-  const id = profile?.is_active && !profile.deleted_at && !managerPreview ? profile.id : null
-  const [result, setResult] = useState(null)
-  useEffect(() => {
-    if (!id) return
-    let current = true
-    readCompliance({ mode: 'access' }).then(data => {
-      if (current) setResult({ id, ...data })
-    }).catch(error => {
-      if (current) setResult({ id, error: error.message })
-    })
-    return () => { current = false }
-  }, [id])
-  const access = result?.id === id ? result : null
-  return { ...access, id, visible: !!(access?.reviewer || access?.assigned), loading: !!id && !access }
-}
+const title = 'Area Manager Daily Market Review'
 
 export function AreaManagerCompliancePage({ report = false, administration = false }) {
   const access = useComplianceAccess()
+  const { state } = useLocation()
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
-    <NavBar />
+    <NavBar amAccess={access} />
     <main className="mx-auto max-w-screen-xl space-y-3 p-4 sm:p-6">
-      <Link className="inline-block py-2 underline" to="/am-entry/leadership">Leadership Workspace</Link>
+      <Link className="inline-block py-2 underline" to="/am-entry/leadership" state={{ weekDate: state?.weekDate }}>Leadership Workspace</Link>
       <AreaManagerCompliance key={access.id} access={access} report={report} administration={administration} />
     </main>
   </div>
@@ -57,17 +41,17 @@ export function AreaManagerCompliance({ access, report = false, administration =
   }, [access.visible, access.id, reload])
 
   if (access.loading) return <p role="status">Checking access…</p>
-  if (!access.visible) return <p role="alert">{access.error || 'An Area Manager Compliance assignment is required.'}</p>
+  if (!access.visible) return <p role="alert">{access.error || 'An Area Manager Daily Market Review assignment is required.'}</p>
   return <section data-update-safe-view={!report && !administration && !pending && !error && !!directory || undefined} className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="font-brand text-xl font-bold">{title}{administration ? ' Administration' : ''}</h1>
       {!report && !administration && <nav className="flex flex-wrap gap-3">
-        <Link className="underline" to="/reports/compliance/area-manager">View compliance report</Link>
+        <Link className="underline" to="/reports/compliance/area-manager">View market review report</Link>
         {access.reviewer && <Link className="underline" to="/admin/area-manager-compliance">Manage checklists and assignments</Link>}
       </nav>}
     </header>
     {error && <p role="alert">{error} <button className="underline" onClick={() => setReload(value => value + 1)}>Retry</button></p>}
-    {!directory && !error && <p role="status">Loading compliance…</p>}
+    {!directory && !error && <p role="status">Loading market review…</p>}
     {directory && (administration
       ? access.reviewer && <AreaComplianceAdministration directory={directory} refresh={() => setReload(value => value + 1)} />
       : report ? <AreaComplianceReport directory={directory} />

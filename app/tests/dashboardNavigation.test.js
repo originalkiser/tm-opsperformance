@@ -1,15 +1,17 @@
+import * as amNavigation from '../src/leadership/amNavigation.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { resourceAccess } from '../src/utils/resourceLibrary.js'
 
+const AmEntryLinks = () => null
 const Link = () => null
 const BriefingBanner = () => null
 function nav({ role = 'admin', id = 'a', pathname = '/insights', search = '', managerPreview = false, localStorage, window } = {}) {
   return locationHelpHarness('components/NavBar', {
     useAuth: () => ({ profile: { role, id, is_active: true }, managerPreview, maintenance: true }),
     useLocation: () => ({ pathname, search }), useChecklistAccess: () => true, useDarkModeCtx: () => [false, () => {}],
-    Link, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage, window,
+    Link, AmEntryLinks, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage, window,
   })
 }
 const toggle = h => h.find(n => n.props['aria-controls'] === 'tm-dashboard-links')
@@ -86,4 +88,42 @@ test('mobile navigation opens as a modal and closes on link selection and deskto
   assert.ok(h.find(n => n.type === 'aside'))
   h.unmount()
   assert.equal(resize, null)
+})
+
+test('AM shortcuts expand on demand and automatically on leadership routes for active admins', () => {
+  const h = nav()
+  const toggleAm = () => h.find(n => n.props['aria-label'] === 'Leadership Workspace')
+  assert.equal(toggleAm().props['aria-expanded'], false)
+  toggleAm().props.onClick()
+  assert.ok(h.find(n => n.type === AmEntryLinks))
+  toggleAm().props.onClick()
+  assert.equal(h.find(n => n.type === AmEntryLinks), undefined)
+  for (const pathname of ['/am-entry', amNavigation.workspacePath, amNavigation.reviewPath]) {
+    assert.ok(nav({ pathname }).find(n => n.type === AmEntryLinks))
+    for (const options of [{ role: 'store' }, { managerPreview: true }]) {
+      assert.equal(nav({ pathname, ...options }).find(n => n.type === AmEntryLinks), undefined)
+    }
+  }
+})
+
+test('workspace sections round trip, retain the week and restrict the review shortcut', () => {
+  const { sectionFor, sectionPath, workspacePath, reviewPath } = amNavigation
+  for (const invalid of ['', '?section=other', '?section=constructor']) assert.equal(sectionFor(invalid), 'accountability')
+  for (const visible of [false, true]) {
+    const workspace = { date: '2026-12-09', tab: 'friday' }
+    const h = locationHelpHarness('components/AmEntryLinks', {
+      ...amNavigation, Link, useComplianceAccess: () => ({ visible }),
+      useLocation: () => ({ pathname: workspacePath }),
+    }, { workspace })
+    const links = h.all(n => n.type === Link)
+    assert.deepEqual(links.map(n => n.props.children), ['AM Entry', 'Accountability', 'Weekly GM 1:1',
+      'Monday Market Recap', 'Friday Weekend Push', ...(visible ? ['Area Manager Daily Market Review'] : [])])
+    assert.deepEqual(links.filter(n => n.props['aria-current']).map(n => n.props.to), [sectionPath('friday')])
+    assert.ok(links.every(n => n.props.state.weekDate === workspace.date))
+    assert.equal(links[0].props.to, '/am-entry')
+    assert.deepEqual(links.slice(1, 5).map(n => sectionFor(n.props.to.split('?')[1])), ['accountability', 'one_on_one', 'monday', 'friday'])
+    if (visible) assert.equal(links.at(-1).props.to, reviewPath)
+    h.props({ workspace: { ...workspace, locked: true } })
+    assert.equal(h.all(n => n.type === Link).length, 0)
+  }
 })

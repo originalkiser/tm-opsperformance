@@ -69,10 +69,10 @@ export default function AreaComplianceReport({ directory }) {
   async function download(excel) {
     setBusy(true)
     setExportError('')
-    const data = { filename: `am-compliance-${cadence}-${from}-${through}`, columns, rows: exportRows(),
+    const data = { filename: `area-manager-daily-market-review-${cadence}-${from}-${through}`, columns, rows: exportRows(),
       totalsRow: ['Totals', '', frequencies[cadence], '', '', totals.credited, totals.expected, percent(totals), onTimePercent(totals)] }
     try {
-      if (excel) await exportXlsx({ ...data, title: 'Area Manager Compliance', subtitle: `${from} to ${through}` })
+      if (excel) await exportXlsx({ ...data, title: 'Area Manager Daily Market Review', subtitle: `${from} to ${through}` })
       else exportCsv({ ...data, rows: data.rows.map(row => row.map(safeCell)) })
     } catch (error) { setExportError(error.message) } finally { setBusy(false) }
   }
@@ -133,7 +133,7 @@ export default function AreaComplianceReport({ directory }) {
     {valid && !settled && <p role="status">Loading compliance report…</p>}
     {settled?.error && <p role="alert">{settled.error}</p>}
     {exportError && <p role="alert">{exportError}</p>}
-    {settled?.rows && !rows.length && <p>No Area Manager Compliance periods match these filters.</p>}
+    {settled?.rows && !rows.length && <p>No Area Manager Daily Market Review periods match these filters.</p>}
     {settled?.actions && <section className="rounded border border-slate-300 p-3">
       <h2 className="font-bold">Corrective actions</h2>
       <div className="my-2 flex flex-wrap gap-2" role="group" aria-label="Filter corrective actions">
