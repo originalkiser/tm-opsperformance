@@ -121,7 +121,7 @@ function parseCommissionDetails(rows, start, end) {
   return { site, activeUsers, activeCustomers, details: [...details.values()] }
 }
 
-export function parseMembershipSheet(rows, start, end) {
+export function parseMembershipSheet(rows, start, end, { reviewDrbChanges = false } = {}) {
   if (date(start) !== start || date(end) !== end || start > end) throw new Error('Choose a valid business-date range.')
   const events=[], snapshot=new Map(), found=new Map(), overlaps=[]
   let comparison=null,outside=0
@@ -160,6 +160,8 @@ export function parseMembershipSheet(rows, start, end) {
       const day=date(get('LOGDATE')),tier=memberTier('DRB',product)
       if (day >= start && day <= end) soldEligibility.push({ site, date: day, ticket, status: drbSoldCommissionStatus(get('CUST_ALTPHONE')) })
       record('DRB',{site,date:day,ticket,product,tier,activity:id.activity,
+        // Regular sales discard names. Retain only the blank-field signal for review.
+        ...(reviewDrbChanges && id.activity === 'regular' && !get('Legal Name') ? { blankDrbName: true } : {}),
         identifier:id.digits?id.raw:null,legalName:id.activity==='new'?get('Legal Name')||null:null,
         commission:cents(get('COMMISSION')),greeter:null,cashier:null,eligible:id.activity==='new' && tier !== null})
     }

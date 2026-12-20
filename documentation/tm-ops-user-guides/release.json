@@ -1,8 +1,9 @@
 {
-  "version": "1.64",
-  "applicationRelease": "Leadership Workspace navigation",
+  "version": "1.65",
+  "applicationRelease": "DRB import review",
   "applicationCommit": null,
   "whatsNew": [
+    "DRB sales exports preview automatically. Authorized reviewers confirm the source, locations and dates once. Matching new-to-regular changes are logged automatically. Other corrections still need a reason.",
     "Expand Leadership Workspace in the sidebar to open AM Entry, Accountability or a meeting section. Area Manager Compliance is now called Area Manager Daily Market Review. Assignments and saved reviews stay the same.",
     "The sign-in page now shows the Trademark location map. Use the same email and password as before.",
     "Super Admins can review and import seven completed days in Import Center. Full DVT stays available for history, older corrections and new reviews. Site entry requirements stay the same.",

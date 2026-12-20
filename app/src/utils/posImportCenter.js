@@ -90,7 +90,7 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
   if (kind === 'drb-membership' && (start < POS_START || end > shiftDate(start, 92))) {
     return { kind, start, end, needsScope: true, blocked: 'Choose up to 93 days starting November 1, 2026 or later.' }
   }
-  const parsed = parseMembershipSheet(inspected.rows, start, end)
+  const parsed = parseMembershipSheet(inspected.rows, start, end, { reviewDrbChanges: true })
   if (parsed.comparison) return { kind, start, end, blocked: parsed.comparison.reason }
   if (kind === 'mla-commissions') {
     const request = { ...parsed.commissions, sha: inspected.sha, start, end }
@@ -109,7 +109,6 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
         ...commissionFilterNotes(parsed.commissionFilters)],
     }
   }
-  if (kind === 'drb-membership' && !options.externallyValidated) return { kind, start, end, needsValidation: true }
   const classified = await classifyMembershipProducts(client, parsed)
   const { events, snapshots, system, outside, overlaps } = classified.parsed
   const sites = [...new Set([...events, ...snapshots].map(row => row.site))].sort()
@@ -120,10 +119,13 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
     return { kind, start, end, blocked: 'The workbook contains a location outside the eligible DRB locations.' }
   }
   if (!drb && !events.length && !snapshots.length) return { kind, start, end, blocked: 'No membership activity or snapshots in this scope.' }
-  const request = { start, end, sha: inspected.sha, system, events, snapshots, externallyValidated: kind === 'drb-membership' }
+  const request = { start, end, sha: inspected.sha, system, events, snapshots, externallyValidated: false }
   const review = await rpc(client, 'pos_membership_import', { p_action: 'preview', p_payload: request })
   const revisions = new Map(review.rows.map(row => [membershipEventKey(system, row), row.expectedRevision]))
-  const correction = review.rows.some(row => ['correction', 'attribution'].includes(row.action)) || review.snapshots.some(row => row.correction)
+  const routine = new Set(review.rows.filter(row => drb && row.routineDrb === true && row.action === 'correction'
+    && row.previousActivity === 'new' && row.activity === 'regular'))
+  const manual = review.rows.filter(row => ['correction', 'attribution'].includes(row.action) && !routine.has(row))
+  const correction = manual.length > 0 || review.snapshots.some(row => row.correction)
   const recorded = !correction && await rpc(client, 'pos_import_center_seen', { p_kind: kind, p_sha: inspected.sha, p_start: start, p_end: end })
   return {
     kind, start, end, sites, availableSites, count: events.length + snapshots.length, correction,
@@ -131,14 +133,17 @@ export async function previewImportWorkbook(client, file, locations, inspected, 
     repeat: recorded,
     request: { ...request, events: events.map(row => ({ ...row, expectedRevision: revisions.get(membershipEventKey(system, row)) })),
       snapshots: snapshots.map((row, index) => ({ ...row, expectedBatch: review.snapshots[index].expectedBatch })) },
+    routineChanges: [...routine].map(row => `${row.site} · ${row.date} · ticket ${row.ticket}: new → regular`),
     changes: [
-      ...review.rows.filter(row => ['correction', 'attribution'].includes(row.action)).map(row =>
+      ...manual.map(row =>
         `${row.site} · ${row.date} · ticket ${row.ticket}: ${row.action === 'attribution' ? 'Employee attribution resolved' : `${row.previousActivity || 'prior source'} → ${row.activity}`}`),
       ...review.snapshots.filter(row => row.correction).map(row =>
         `${row.site} · ${row.date} · ${row.activity} · ${row.product}: ${row.previousQuantity} → ${row.quantity}`),
     ],
-    notes: [`${events.length} transactions · ${snapshots.length} snapshot groups · ${review.rows.filter(row => row.attribution === 'matched').length} matched identities`,
-      `${review.rows.filter(row => ['unmatched', 'ambiguous', 'name-conflict'].includes(row.attribution)).length} unresolved identities · ${review.rows.filter(row => row.action === 'duplicate').length} previously observed transactions`,
+    notes: [
+      drb ? `${review.rows.filter(row => row.action === 'new').length} new tickets · ${review.rows.filter(row => row.action === 'duplicate').length} unchanged tickets`
+        : `${events.length} transactions · ${snapshots.length} snapshot groups · ${review.rows.filter(row => row.action === 'duplicate').length} previously observed transactions`,
+      `${review.rows.filter(row => row.attribution === 'matched').length} matched identities · ${review.rows.filter(row => ['unmatched', 'ambiguous', 'name-conflict'].includes(row.attribution)).length} unresolved identities`,
       ...(outside ? [`${outside} rows outside the selected dates.`] : []), ...(overlaps?.length ? [`${overlaps.length} repeated source rows counted once.`] : [])],
   }
 }
@@ -184,7 +189,7 @@ export async function saveImportWorkbook(client, job) {
   if (kind === 'gsr') return (await commitPosWorkbook({
     rpc: async (_name, args) => ({ data: await save(args) }),
   }, workbook, job.reason))
-  return save(kind === 'mla-commissions' ? request : { ...request, reason: job.reason?.trim() || null })
+  return save(kind === 'mla-commissions' ? request : { ...request, externallyValidated: kind === 'drb-membership' && job.confirmCoverage === true, reason: job.reason?.trim() || null })
 }
 
 function inRanges(day, ranges) {

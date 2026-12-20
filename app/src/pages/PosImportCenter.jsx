@@ -30,7 +30,7 @@ const dates = ranges => ranges.map(({ start, end }) => start === end ? shortDay(
 const locationLabel = ({ site_code, name }) => !name || site_code === name || site_code.endsWith(`-${name}`)
   ? site_code : `${site_code} · ${name}`
 const formatTime = value => value ? new Date(value).toLocaleString(undefined, {year: '2-digit', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '—'
-const readyStatus = preview => preview.needsScope ? 'Confirm dates' : preview.needsValidation ? 'Confirm DRB validation'
+const readyStatus = preview => preview.needsScope ? 'Confirm dates'
   : preview.repeat ? 'Already imported' : preview.blocked ? 'Needs review' : 'Reviewed'
 
 function Coverage({ rows }) {
@@ -218,7 +218,7 @@ function DrbCoverageScope({ job, disabled, update }) {
       {code}
     </label>)}</div>
     {!!selectedOmitted.length && <p role="status">Confirm zero activity for these selected locations only with source evidence: {selectedOmitted.join(', ')}.</p>}
-    <label className="block"><input type="checkbox" checked={!!job.confirmCoverage} onChange={event => update({ confirmCoverage: event.target.checked })} /> I verified the selected locations and every business date in the range, including dates with zero source rows.</label>
+    <label className="block"><input type="checkbox" checked={!!job.confirmCoverage} onChange={event => update({ confirmCoverage: event.target.checked })} /> I verified the DRB source externally and confirmed all selected sites and dates, including days with zero transactions.</label>
   </fieldset>
 }
 
@@ -238,6 +238,11 @@ function WorkbookReview({ job, disabled, retry, update, superseded, classify }) 
     <PosProductReview products={preview?.unknownProducts} disabled={disabled} classify={classify} />
     {preview?.notes?.map((note, i) => <p key={i}>{note}</p>)}
     {superseded && <p role="status">A newer commission workbook for this location and start date is in the batch. Only the latest will be saved.</p>}
+    {!!preview?.routineChanges?.length && <details>
+      <summary className="cursor-pointer font-semibold">Automatic DRB changes ({preview.routineChanges.length}) · new → regular · no employee sales credit</summary>
+      <p>The commission amount is unchanged. Saving records the reason and keeps the previous revision.</p>
+      <ul className="mt-2 max-h-56 space-y-1 overflow-auto">{preview.routineChanges.map(detail => <li key={detail}>{detail}</li>)}</ul>
+    </details>}
     {!!preview?.changes?.length && <details>
       <summary className="cursor-pointer font-semibold">Review {preview.changes.length} changes</summary>
       <ul className="mt-2 max-h-56 space-y-1 overflow-auto">{preview.changes.map((detail, index) => <li key={index}>{detail}</li>)}</ul>
@@ -247,11 +252,10 @@ function WorkbookReview({ job, disabled, retry, update, superseded, classify }) 
       <label>Business date from <input className={control} type="date" disabled={disabled} value={job.start ?? preview?.start ?? ''} onChange={e => update({ start: e.target.value, confirmCoverage: false, status: 'Scope changed' })} /></label>
       <label>Through <input className={control} type="date" disabled={disabled} value={job.end ?? preview?.end ?? ''} onChange={e => update({ end: e.target.value, confirmCoverage: false, status: 'Scope changed' })} /></label>
     </div>}
-    {preview?.needsValidation && <label className="block"><input type="checkbox" disabled={disabled} checked={!!job.externallyValidated} onChange={e => update({ externallyValidated: e.target.checked })} /> DRB source has been externally validated</label>}
     {drb && job.status === 'Reviewed' && <DrbCoverageScope job={job} disabled={disabled} update={update} />}
     {job.status === 'Reviewed' && preview?.correction && <label className="grid gap-1">Correction reason <input disabled={disabled} maxLength={500} className={control} value={job.reason || ''} onChange={e => update({ reason: e.target.value })} /></label>}
     {job.status === 'Reviewed' && preview?.replacement && <label className="block"><input disabled={disabled} type="checkbox" checked={!!job.approveReplacement} onChange={e => update({ approveReplacement: e.target.checked })} /> Approve replacing the previous commission report for this reporting scope</label>}
-    {(preview?.needsScope || preview?.needsValidation || job.status === 'Import Failed' || job.status === 'Scope changed') && <button type="button" className={control} disabled={disabled || preview?.needsValidation && !job.externallyValidated || hasDates && !canPreview} onClick={retry}>Preview again</button>}
+    {(preview?.needsScope || job.status === 'Import Failed' || job.status === 'Scope changed') && <button type="button" className={control} disabled={disabled || hasDates && !canPreview} onClick={retry}>Preview again</button>}
   </li>
 }
 
@@ -314,7 +318,7 @@ export default function PosImportCenter() {
   }
 
   async function preview(job, seen) {
-    update(job.id, { status: 'Reviewing', error: '', reason: '', approveReplacement: false, confirmCoverage: false })
+    update(job.id, { status: 'Reviewing', error: '', reason: '', approveReplacement: false, confirmCoverage: false, selectedSites: undefined })
     try {
       const inspected = await inspectImportWorkbook(job.file)
       if (seen?.has(inspected.sha)) {
