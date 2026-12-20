@@ -134,3 +134,11 @@ export const siteHeaders = {
   "EE": "Air Freshener",
   "DU": "Sales Tax"
 }
+
+// A saved empty string is a blank result. A formula without a saved result
+// may be an unrefreshed Excel link, so never turn it into a reported zero.
+export function blankDvtMetric(cell) {
+  if (!cell) return true
+  if (cell.type === 'e' || cell.text?.trim()) return false
+  return !cell.formula || (cell.type === 'str' && cell.hasValue)
+}

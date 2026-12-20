@@ -227,7 +227,7 @@
 "DRB export","Import Center"
 "DRB file was externally validated","Import Center"
 "Due date","Leadership Workspace / Action items"
-"DVT format","Import Center / Official DVT · Active Super Admin · Choose Full DVT or 7-day DVT"
+"DVT format","Import Center / Official DVT · Active Super Admin · Choose Full DVT or 7-day DVT. Blank metrics on reported rows replace prior values with zero."
 "DVT workbook","Import Center / Official DVT · Active Super Admin"
 "Earlier snapshot","Import Center / Official DVT · Active Super Admin"
 "Edit","Dashboard · Reports · Site Entry / Daily Entry · AM Entry"

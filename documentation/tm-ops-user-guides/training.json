@@ -467,7 +467,7 @@
     ],
     "steps": [
       "Open Import Center and choose Official DVT.",
-      "Choose Full DVT and Import DVT for history and reviews. For a refreshed seven-day file, select 7-day DVT and Review 7-day DVT. Verify the dates and select Import 7-day DVT.",
+      "Choose Full DVT and Import DVT for history and reviews. For a refreshed seven-day file, select 7-day DVT and Review 7-day DVT. Check the dates and blank metrics before saving. Both formats import blanks as zero on reported rows. Select Import 7-day DVT to confirm a seven-day update.",
       "Watch the import progress and verify the latest completed business date. Review omissions only if prompted.",
       "Expand Publication history and administration to review prior publications or restore an earlier snapshot."
     ],

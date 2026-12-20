@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { SaxesParser } from 'saxes'
-import { siteHeaders } from './dvtLayout.js'
+import { blankDvtMetric, siteHeaders } from './dvtLayout.js'
 import { fingerprintReviewFeed } from './customerReviewFeed.js'
 
 export const DVT_LAYOUT = 'dvt-2026-12-v1'
@@ -60,7 +60,10 @@ async function sheetRows(zip, path, strings, visit) {
       } else if (cells && local === 'c') {
         cell = { address: attributes.r, type: attributes.t ?? 'n', text: '', formula: false }
       } else if (cell && local === 'f') cell.formula = true
-      else if (cell && (local === 'v' || (local === 't' && cell.type === 'inlineStr'))) mode = local
+      else if (cell && (local === 'v' || (local === 't' && cell.type === 'inlineStr'))) {
+        mode = local
+        if (local === 'v') cell.hasValue = true
+      }
     })
     parser.on('text', text => { if (mode && cell) cell.text += text })
     parser.on('closetag', ({ name }) => {
@@ -73,7 +76,7 @@ async function sheetRows(zip, path, strings, visit) {
           cell.text = strings[Number(cell.text)]
           if (cell.text == null) throw new Error('Invalid shared string reference')
         }
-        if (cell.text !== '' || cell.formula) cells[match[1]] = cell
+        if (cell.text !== '' || cell.formula || cell.type === 'e') cells[match[1]] = cell
         cell = null
       }
       if (local === 'row' && cells) { visit(row, cells); cells = null }
@@ -222,13 +225,18 @@ export async function parseDvtWorkbook(buffer, capturedDate, approvedSites, prog
       let observed = false
       for (const column of metricColumns) {
         const cell = cells[column]
-        if (!cell || !cell.text) continue
+        if (blankDvtMetric(cell)) continue
         if (cell.type === 'n' && numericPattern.test(cell.text) && Number.isFinite(Number(cell.text))) {
           values[column] = cell.text
           if ((Number(cell.text) !== 0 || !cell.formula) && column !== 'DW') observed = true
         } else invalid.push(column)
       }
       if (observed || Object.hasOwn(values, 'H') || Object.hasOwn(values, 'T')) {
+        // Decide whether this period exists before filling blanks. A template
+        // row or an absent optional column must not create reporting coverage.
+        for (const column of metricColumns) {
+          if (header?.[column] && blankDvtMetric(cells[column])) values[column] = '0'
+        }
         periods.push({ grain, date, row, values, invalid, provisional: date > cutoff || date === capturedDate })
       }
     })
