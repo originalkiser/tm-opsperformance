@@ -54,6 +54,11 @@ test('the Home link selects the intended AM, pending work blocks navigation and 
   const AreaComplianceReview = () => null
   const props = { directory, access: superAdmin, pending: true }
   const page = locationHelpHarness('pages/AreaManagerCompliance', {
+    // The page also re-exports its access hook through the test harness's CommonJS transform.
+    require: path => {
+      assert.equal(path, '../hooks/useComplianceAccess')
+      return { useComplianceAccess: () => superAdmin }
+    },
     useLocation: () => ({ state: { complianceAssignment: other.id, complianceDate: '2026-12-10' } }),
     areaChecklistSelection: (directory, access, choice) => areaChecklistSelection(directory, access, choice, openedAt),
     AreaComplianceReview, control: '', frequencies: { daily: 'Daily' },

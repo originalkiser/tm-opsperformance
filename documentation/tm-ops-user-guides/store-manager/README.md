@@ -90,7 +90,7 @@ Micrologic financial reports can confirm zero wash sales or zero signups when th
 
 ## Area Manager Daily Market Review
 
-In Manager View, **Compliance** stays limited to your site. Area Managers can check their assigned markets in Admin View. If you have a separate AM assignment, **Home → Area Manager Daily Market Review** shows only your own reviews. Choose **Open my checklist** to record the daily review for that market. Your store’s checklist submissions do not complete the AM review.
+In Manager View, **Compliance** stays limited to your site. Area Managers can check their assigned markets in Admin View. If you have a separate AM assignment, **Home → Area Manager Daily Market Review** shows only your own reviews. Choose **Open my checklist** to record the daily review for that market. Your store’s checklist submissions do not complete the AM review. On Saturday and Sunday, Home counts signed reviews separately and shows their checklist details. Unsigned weekend reviews stay optional. Neither affects weekday compliance.
 
 An active Store account with an Area Manager Daily Market Review assignment can open **Operations → Leadership Briefings → Area Manager Daily Market Review**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Daily checklists are required Monday through Friday only. Weekend entries are optional and excluded from Daily scores, missing periods and exports. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
 
