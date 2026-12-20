@@ -1,4 +1,4 @@
-import { siteHeaders } from './dvtLayout.js'
+import { blankDvtMetric, siteHeaders } from './dvtLayout.js'
 
 // C:CP follow the site tab's AR:EE block, including its unnamed gaps.
 // Excel disambiguates repeated headings in this export with numeric suffixes.
@@ -6,7 +6,6 @@ const letters = i => (i > 26 ? String.fromCharCode(64 + Math.floor((i - 1) / 26)
 const labels = { A: 'Location', B: 'Date', S: 'Column1', CF: 'Column16', CK: 'Column17' }
 const suffix = 'AX AY AZ BA BV BW BX BY BZ CA CB CC CD CE'.split(' ')
 const ignore = new Set('A B O P S T U V CF CI CK'.split(' '))
-const required = new Set('Q AD AE AF AG AH AI AJ AT AU AV AX AY AZ BA BC BD BE BF BI BW BX BY BZ'.split(' '))
 export const sevenColumns = Array.from({ length: 94 }, (_, index) => {
   const col = letters(index + 1), target = letters(index + 42)
   const n = suffix.indexOf(col)
@@ -37,27 +36,31 @@ export function sevenDayReader(capturedDate) {
     sites.get(code).add(date)
     dates.add(date)
     const values = {}
+    let hasNumber = false
     for (const { col, key } of sevenColumns) {
       if (!key) continue
       const cell = cells[col]
-      if (!cell?.text) {
-        if (required.has(col)) throw new Error('Missing saved value at ' + col + row + '. Refresh workbook links and save again.')
+      if (blankDvtMetric(cell)) {
+        values[key] = '0'
         continue
+      }
+      if (cell.formula && !cell.text.trim() && cell.type !== 'e') {
+        throw new Error('Missing saved value at ' + col + row + '. Refresh workbook links and save again.')
       }
       if (cell.type !== 'n' || !/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d{1,3})?$/.test(cell.text) || !Number.isFinite(+cell.text)) {
         throw new Error('Invalid saved number at ' + col + row)
       }
+      hasNumber = true
       values[key] = cell.text
     }
+    if (!hasNumber) throw new Error('No reported metrics at row ' + row)
     const sum = keys => keys.split(' ').reduce((s,k) => s + Number(values[k] ?? 0), 0)
     if (sum('BW BX') !== +values.BY || Math.abs(sum('CI CJ') - values.CK) > 0.005) throw new Error('Wash or revenue totals disagree at row ' + row)
     const warn = reason => warnings.push(code + ' · ' + date + ' · ' + reason)
     if (sum('BR BS BT BU BV') !== +values.BW) warn('Retail tiers differ from total')
     if (sum('CM CN CO CP') !== +values.CR) warn('Sold tiers differ from total')
     if (sum('DK DL DM DN DO') !== +values.BX) warn('Redemption tiers differ from total')
-    if (+values.BF && !values.CV) throw new Error('Missing conversion at BG' + row)
     if (+values.BF && Math.abs(values.CR / values.BF - values.CV) > 1e-7) warn('Published conversion differs from sales ÷ opportunities')
-    if (!+values.BF && !values.CV) warn('No opportunities or published conversion')
     rows.push({ code, date, values })
   }
   let header = false

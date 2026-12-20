@@ -231,6 +231,7 @@ export default function OfficialDvtImport() {
           <option value="seven-day">7-day DVT</option>
         </select>
       </label>
+      <p>Blank metric cells import as zero, even if a previous import had a value.</p>
       {mode === 'seven-day' && <p>Refresh Excel links and save before uploading. Use the seven completed dates before the workbook’s save date (Eastern). Earlier history and reviews are retained. Use Full DVT for gaps and new reviews.</p>}
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 max-w-full gap-1">Choose workbook
@@ -245,7 +246,7 @@ export default function OfficialDvtImport() {
       {week && <div className="space-y-2 rounded-lg border p-3">
         <h3 className="font-bold">{week.start} through {week.end}</h3>
         <p>{week.count} {week.count === 1 ? 'location' : 'locations'} · {week.rows.length} daily records · saved {formatDate(week.sourceAt)}</p>
-        <p>Confirm these dates are complete. Matching values will be updated. Blank cells leave stored values unchanged.</p>
+        <p>Confirm these dates are complete. Only the metrics included in this export will be updated.</p>
         {!!week.warnings.length && <details>
           <summary className="cursor-pointer">Review {week.warnings.length} checks on tiers and conversion</summary>
           <p>Published totals and rates are kept as supplied.</p>

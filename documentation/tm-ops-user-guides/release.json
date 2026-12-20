@@ -1,8 +1,9 @@
 {
-  "version": "1.65",
-  "applicationRelease": "DRB import review",
+  "version": "1.66",
+  "applicationRelease": "DVT blank metric handling",
   "applicationCommit": null,
   "whatsNew": [
+    "Full DVT and 7-day DVT now import blank metric cells on reported rows as zero. Check blanks before importing because zero replaces a previous value.",
     "DRB sales exports preview automatically. Authorized reviewers confirm the source, locations and dates once. Matching new-to-regular changes are logged automatically. Other corrections still need a reason.",
     "Expand Leadership Workspace in the sidebar to open AM Entry, Accountability or a meeting section. Area Manager Compliance is now called Area Manager Daily Market Review. Assignments and saved reviews stay the same.",
     "The sign-in page now shows the Trademark location map. Use the same email and password as before.",
