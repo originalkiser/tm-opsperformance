@@ -1,3 +1,4 @@
+import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
 import MasterTemplate from '../leadership/MasterTemplate'
 import { marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
 import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
@@ -10,7 +11,7 @@ import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useComplianceAccess } from './AreaManagerCompliance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBriefings } from '../leadership/BriefingAlerts'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
@@ -227,15 +228,19 @@ function Workspace({ target, initialDate }) {
   const inbox = useBriefings()
   const { profile, locations, managerPreview } = useAuth()
   const compliance = useComplianceAccess()
+  const route = useLocation()
+  const navigate = useNavigate()
   const admin = profile?.role === 'admin' && !managerPreview
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin','store'].includes(profile.role)
   const zone = locations[0]?.timezone
   const today = shiftDate(lastCompletedBusinessDate(zone), 1)
   const [resume] = useState(() => meetingResume(window.history.state, profile?.id, allowed && admin))
   const [restoring, setRestoring] = useState(!!resume)
-  const [date, setDate] = useState(resume?.date ?? initialDate ?? today)
+  const weekDate = route.state?.weekDate
+  const returningDate = admin && /^\d{4}-\d{2}-\d{2}$/.test(weekDate) && Number.isFinite(Date.parse(weekDate)) ? weekDate : null
+  const [date, setDate] = useState(resume?.date ?? initialDate ?? returningDate ?? today)
   const week = leadershipWeek(date)
-  const [tab, setTab] = useState(resume?.kind ?? 'accountability')
+  const tab = admin ? sectionFor(route.search) : 'accountability'
   const [data, setData] = useState(empty)
   const [loadedWeek, setLoadedWeek] = useState(null)
   useEffect(() => {
@@ -272,6 +277,7 @@ function Workspace({ target, initialDate }) {
     if (!window.history.state?.tmMeeting) return
     const { tmMeeting, ...state } = window.history.state
     window.history.replaceState(state, '')
+    if (resume) navigate(sectionPath(resume.kind), { replace: true, state: { weekDate: resume.date } })
   }, [])
 
   useEffect(() => {
@@ -342,12 +348,12 @@ function Workspace({ target, initialDate }) {
   const listing = data.entries.filter(row => row.kind === tab)
   const loading = !managerPreview && loadedWeek !== week
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
-    <NavBar />
+    <NavBar amAccess={compliance} workspace={{ tab, date, locked: !!entry || busy || restoring }} />
     <main data-update-safe-view={!entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
-        {compliance.visible && <Link to="/am-entry/leadership/compliance" className="mt-2 inline-block py-2 text-sm font-semibold text-tm-teal underline">Area Manager Compliance</Link>}
+        {compliance.visible && <Link to="/am-entry/leadership/compliance" state={{ weekDate: date }} className="mt-2 inline-block py-2 text-sm font-semibold text-tm-teal underline">Area Manager Daily Market Review</Link>}
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
       {!allowed ? <p role="alert">An active account is required.</p> : restoring ? <p role="status">Reopening your saved meeting…</p> : entry ? (
@@ -370,8 +376,8 @@ function Workspace({ target, initialDate }) {
           }} />
         </label>
         {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
-          {Object.entries({ accountability: 'Accountability', ...meetingTypes }).map(([id, label]) => (
-            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} disabled={busy} onClick={() => setTab(id)}>{label}</button>
+          {Object.entries(sections).map(([id, label]) => (
+            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} disabled={busy} onClick={() => navigate(sectionPath(id), { state: { weekDate: date } })}>{label}</button>
           ))}
         </nav>}
         {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :

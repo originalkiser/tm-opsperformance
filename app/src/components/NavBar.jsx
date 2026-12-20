@@ -1,3 +1,4 @@
+import AmEntryLinks from './AmEntryLinks'
 import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
 import HelpPanel from './HelpPanel'
@@ -52,7 +53,7 @@ const overview = [
 ]
 const smallScreen = '(max-width: 1023px)'
 
-export default function NavBar() {
+export default function NavBar({ workspace, amAccess } = {}) {
   const { profile, signOut, managerPreview, maintenance } = useAuth()
   const { pathname, search } = useLocation()
   const dashboard = pathname === '/insights'
@@ -63,6 +64,17 @@ export default function NavBar() {
   })
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(smallScreen).matches)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const inAmEntry = pathname === '/am-entry' || pathname?.startsWith('/am-entry/')
+  const [amOpen, setAmOpen] = useState(inAmEntry)
+  const amGroup = useRef(null)
+  useEffect(() => {
+    if (inAmEntry) setAmOpen(true)
+  }, [inAmEntry, pathname, search])
+  useEffect(() => {
+    if (amOpen && (!mobile || drawerOpen)) {
+      amGroup.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [amOpen, mobile, drawerOpen, compact])
   const drawer = useRef(null)
   const menu = useRef(null)
   const menuTrigger = useRef(null)
@@ -130,7 +142,7 @@ export default function NavBar() {
     ] },
     { label: 'Management', links: [
       ...(isManager || canCompare ? [{ path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance', '/reports/compliance/area-manager', '/customer-reviews'] }] : []),
-      ...(isManager ? [{ path: '/am-entry', label: 'AM Entry', children: ['/am-entry/leadership', '/am-entry/leadership/compliance'] }] : []),
+      ...(isManager && active ? [{ path: '/am-entry', label: 'Leadership Workspace' }] : []),
       ...(isManager && active ? [{ path: '/pos-import-center', label: 'Import Center', children: ['/import-center/online-cancellations', '/import-center/monthly-budget', '/import-center/weekly-payroll', '/import-center/official-dvt', '/daily-pos-import', '/sales-reconciliation'] }] : []),
       ...(isManager ? [{ path: '/admin', label: 'Administration', children: ['/admin/area-manager-compliance'] }] : []),
     ] },
@@ -155,6 +167,26 @@ export default function NavBar() {
         <h2>{group.label}</h2>
         {group.links.map(({ path, label, children, view }) => {
           const current = view ? dashboard && view === selected : pathname === path
+          if (path === '/am-entry') {
+            const iconOnly = compact && !mobile
+            const expanded = amOpen && !iconOnly
+            return <div key={path} ref={amGroup}>
+              <button type="button" className="tm-rail-link tm-am-parent" aria-label={label}
+                title={iconOnly ? label : undefined} aria-expanded={expanded}
+                aria-current={inAmEntry ? 'location' : undefined}
+                aria-controls={expanded ? 'am-entry-sections' : undefined}
+                onClick={() => {
+                  if (iconOnly) toggleRail()
+                  setAmOpen(!expanded)
+                }}>
+                <DashboardIcon path={sectionIcons[path]} /><span>{label}</span>
+                {!iconOnly && <svg className="ml-auto shrink-0" width="16" height="16" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d={expanded ? 'M5 12l5-5 5 5' : 'M5 8l5 5 5-5'} />
+                </svg>}
+              </button>
+              {expanded && <AmEntryLinks workspace={workspace} access={amAccess} close={() => drawer.current?.close()} />}
+            </div>
+          }
           return <Link key={path} to={path} className="tm-rail-link" title={!mobile && compact ? label : undefined}
             onClick={() => drawer.current?.close()} aria-label={label}
             aria-current={current ? 'page' : children?.includes(pathname) ? 'location' : undefined}>

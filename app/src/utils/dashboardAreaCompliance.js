@@ -1,7 +1,7 @@
 import { isRequiredPeriod, responsibilityTiming } from '../leadership/areaManagerComplianceScoring.js'
 import { localChecklistDate } from './checklistRules.js'
 
-const unavailable = 'Area Manager Compliance could not be verified.'
+const unavailable = 'Area Manager Daily Market Review could not be verified.'
 
 function submissionStatus(row, tasks) {
   if (row.submitted_at) {

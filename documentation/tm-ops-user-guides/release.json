@@ -1,8 +1,9 @@
 {
-  "version": "1.63",
-  "applicationRelease": "Trademark map on the sign-in page",
+  "version": "1.64",
+  "applicationRelease": "Leadership Workspace navigation",
   "applicationCommit": null,
   "whatsNew": [
+    "Expand Leadership Workspace in the sidebar to open AM Entry, Accountability or a meeting section. Area Manager Compliance is now called Area Manager Daily Market Review. Assignments and saved reviews stay the same.",
     "The sign-in page now shows the Trademark location map. Use the same email and password as before.",
     "Super Admins can review and import seven completed days in Import Center. Full DVT stays available for history, older corrections and new reviews. Site entry requirements stay the same.",
     "On Home, GMs see checklist progress for their site. AMs see site checklists for their assigned markets alongside their own daily reviews. Super Admins can check every location and market. Open your checklist directly from your card. Existing report access stays the same.",
@@ -33,7 +34,7 @@
     "In GM 1:1 preparation, compare all ten Site Manager Scorecard ratings for the meeting month and previous month.",
     "Super Admins can choose a response type and use + Add Question beneath each checklist or audit section.",
     "Add text and paste screenshots into New Action Items in a weekly GM 1:1. The selected GM sees them after Finalize & Share.",
-    "Area managers can flag submitted photos for meeting review directly from AM Compliance, including the enlarged photo preview.",
+    "Area managers can flag submitted photos for meeting review directly from Area Manager Daily Market Review, including the enlarged photo preview.",
     "The bell and Dashboard link to new Monday recaps, Friday pushes and GM 1:1s. Acknowledge each after review. Leaders can check names and times in Accountability.",
     "Use Save draft while preparing a Monday recap or GM 1:1. Finalize & Share locks the meeting and makes shared sections available in Leadership Briefings.",
     "GM 1:1s and Site Performance use the market meeting KPI colors. Site Performance totals appear in light blue.",

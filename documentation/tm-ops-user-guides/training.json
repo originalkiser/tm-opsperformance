@@ -81,7 +81,7 @@
     "steps": [
       "On Home, expand Compliance. Area Managers see site tasks in their assigned markets. Super Admins can see every reporting site.",
       "Choose a market or site to narrow the list. Choose All Markets and All Sites to see all your assigned locations again.",
-      "Expand Checklist details under a location to find outstanding tasks. Use Area Manager Compliance separately to complete your own daily review."
+      "Expand Checklist details under a location to find outstanding tasks. Use Area Manager Daily Market Review separately to complete your own daily review."
     ],
     "image": "admin/dashboard/market-compliance-desktop.jpg",
     "alt": "The North market has three of six site tasks complete. Willow Bend has a closing checklist pending and Oak Springs has two open tasks.",
@@ -109,12 +109,12 @@
       "admin"
     ],
     "steps": [
-      "Expand Area Manager Compliance. AMs see their own reviews. Super Admins see all markets and their own assignments.",
+      "Expand Area Manager Daily Market Review. AMs see their own reviews. Super Admins see all markets and their own assignments.",
       "Use Review market to narrow the list as a Super Admin. Expand Checklist details for a breakdown.",
       "Select Open my checklist to review the prior day’s entries. Submit your signed review for credit. View checklist opens another AM’s review read-only."
     ],
     "image": "admin/dashboard/area-compliance.jpg",
-    "alt": "Area Manager Compliance with signed, overdue and late reviews across three sample markets.",
+    "alt": "Area Manager Daily Market Review with signed, overdue and late reviews across three sample markets.",
     "notes": [
       {
         "x": 26,
@@ -378,7 +378,7 @@
     "image": "leadership/accountability-desktop.jpg",
     "alt": "Leadership Workspace showing weekly accountability and required GM meetings.",
     "steps": [
-      "Open AM Entry, then Leadership Workspace.",
+      "Expand Leadership Workspace in the sidebar.",
       "Choose Week containing and review Accountability.",
       "Open Weekly GM 1:1, Monday Market Recap or Friday Weekend Push to review the associated records."
     ],
@@ -423,7 +423,7 @@
     "image": "leadership/friday-site-notes-desktop.jpg",
     "alt": "Published Friday briefing with editable notes for two sites and the Save site notes and Cancel buttons.",
     "steps": [
-      "In AM Entry, open Leadership Workspace and select Friday Weekend Push. Choose the week and select View record.",
+      "Expand Leadership Workspace and select Friday Weekend Push. Choose the week and select View record.",
       "In Site notes, choose Edit site notes. Enter or correct each location’s notes. Clear a field to remove its note.",
       "Select Save site notes. Everyone in the market can read the update. Existing acknowledgments stay in place."
     ],

@@ -265,7 +265,7 @@ export default function Reports() {
     ? !!payrollScope : !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
-  const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Compliance', filterNeeds: {} }
+  const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Daily Market Review', filterNeeds: {} }
   const availableReports = profile?.role === 'store'
     ? visibleReports.filter(view => (view.id === 'weekly_payroll' && !managerPreview && !maintenance && profile.location_id) || (view.id === 'revenue_impact' && maintenance && !managerPreview) || ['sites', 'online_cancellations', 'customer_reviews'].includes(view.id))
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]

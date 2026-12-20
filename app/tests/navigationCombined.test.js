@@ -52,7 +52,7 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
   assert.ok(report.find(node => node.props.embedded === true))
   const complianceViews = report.find(node => node.props['aria-label'] === 'Compliance views')
   assert.deepEqual(complianceViews.props.children.map(node => node.props.children), [
-    'Checklist Compliance', 'Daily Entry', 'Area Manager Compliance',
+    'Checklist Compliance', 'Daily Entry', 'Area Manager Daily Market Review',
   ])
   complianceViews.props.children[2].props.onClick()
   assert.ok(report.find(node => node.props.report === true && node.props.access?.reviewer))

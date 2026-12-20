@@ -60,7 +60,7 @@ export function AreaPanel({ account, rows, reviewer, onRefresh }) {
   const summary = !rows ? 'Review status unavailable' : !visible.length ? 'No reviews found'
     : !required.length ? 'No daily review required'
       : (market ? market + ' · ' : '') + signed + '/' + required.length + (required.length === 1 ? ' review signed' : ' reviews signed') + (overdue ? ' · ' + overdue + ' overdue' : '')
-  return <CompliancePanel id="dashboard-area-compliance" title="Area Manager Compliance" summary={summary} flagged={overdue > 0}
+  return <CompliancePanel id="dashboard-area-compliance" title="Area Manager Daily Market Review" summary={summary} flagged={overdue > 0}
     storageKey={'tm_section_open_am_compliance:' + account} onRefresh={onRefresh}>
     {!rows ? <p role="alert">Unable to verify daily reviews. Select Refresh to try again.</p>
       : !visible.length ? <p role="status">No daily reviews were found for your assignments today.</p>

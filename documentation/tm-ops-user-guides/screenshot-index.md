@@ -7,6 +7,9 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Signing in and finding your way
 
+- [Leadership Workspace shortcuts on desktop](leadership/am-entry-sidebar-desktop.jpg)
+- [Leadership Workspace navigation on mobile](leadership/am-entry-sidebar-mobile.jpg)
+
 - [Location map and sign-in card on desktop](shared/login-desktop.jpg)
 - [Location map and sign-in card on a phone](shared/login-mobile.jpg)
 - [Phone navigation and Sign Out](shared/navigation-mobile.jpg)
@@ -32,11 +35,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Administration
 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
-- [Area Manager Compliance administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
+- [Area Manager Daily Market Review administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
 ### Am Entry
 
-- [Area Manager Compliance market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
+- [Area Manager Daily Market Review market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
 - [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
 - [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
@@ -52,7 +55,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 - [Site checklists in an Area Manager’s assigned market on desktop](admin/dashboard/market-compliance-desktop.jpg)
 - [Site checklists in an Area Manager’s assigned market on a phone](admin/dashboard/market-compliance-mobile.jpg)
-- [Area Manager Compliance on Home](admin/dashboard/area-compliance.jpg)
+- [Area Manager Daily Market Review on Home](admin/dashboard/area-compliance.jpg)
 - [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
 - [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)
 
@@ -71,7 +74,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Reports
 
-- [Area Manager Compliance report desktop](leadership/area-manager-compliance-report-desktop.jpg)
+- [Area Manager Daily Market Review report desktop](leadership/area-manager-compliance-report-desktop.jpg)
 
 - [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
 - [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)

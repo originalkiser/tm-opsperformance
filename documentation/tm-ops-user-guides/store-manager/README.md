@@ -88,11 +88,11 @@ In reports using the established POS sources, validated DRB GSR and Micrologic f
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
 
-## Area Manager Compliance
+## Area Manager Daily Market Review
 
-In Manager View, **Compliance** stays limited to your site. Area Managers can check their assigned markets in Admin View. If you have a separate AM assignment, **Home → Area Manager Compliance** shows only your own reviews. Choose **Open my checklist** to record the daily review for that market. Your store’s checklist submissions do not complete the AM review.
+In Manager View, **Compliance** stays limited to your site. Area Managers can check their assigned markets in Admin View. If you have a separate AM assignment, **Home → Area Manager Daily Market Review** shows only your own reviews. Choose **Open my checklist** to record the daily review for that market. Your store’s checklist submissions do not complete the AM review.
 
-An active Store account with an Area Manager Compliance assignment can open **Operations → Leadership Briefings → Area Manager Compliance**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Daily checklists are required Monday through Friday only. Weekend entries are optional and excluded from Daily scores, missing periods and exports. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
+An active Store account with an Area Manager Daily Market Review assignment can open **Operations → Leadership Briefings → Area Manager Daily Market Review**. Select your **Market assignment**, **Checklist frequency** and **Checklist date**. Daily checklists are required Monday through Friday only. Weekend entries are optional and excluded from Daily scores, missing periods and exports. Weekly periods start on Sunday and Monthly periods use calendar months. Check the due time next to each responsibility. Tuesday Administrative and PM reviews open on Tuesday. Reviews saved after their own deadline are marked late even if you sign the checklist on time.
 
 For each responsibility select **Complete**, **Action Required**, or **N/A**. For Action Required, enter each site's corrective action details, location and follow-up date. For N/A, explain why the responsibility does not apply. Open the supporting evidence where available. **Open record and photos** uses your existing site record permissions.
 

@@ -2,7 +2,9 @@
 
 ## Administrator edition
 
-Open **AM Entry → Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
+Expand **Leadership Workspace** in the sidebar. Choose a meeting section, or select **AM Entry** for scorecards, targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
+
+Open **Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
 
 ### Weekly GM 1:1
 
@@ -51,7 +53,7 @@ Authorized leadership users can select **Delete Draft** next to **Resume draft**
 
 ## Flag a checklist photo for meeting review
 
-In **Area Manager Compliance**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
+In **Area Manager Daily Market Review**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
 
 ## GM 1:1 · New Action Items
 
