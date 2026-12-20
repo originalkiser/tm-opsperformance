@@ -64,19 +64,20 @@ export default function DashboardCompliance({ locations, account, assignedMarket
   const rows = current?.data ? dashboardComplianceRows(activeSites, current.data, now) : []
   const completed = rows.reduce((sum, row) => sum + row.completed, 0)
   const expected = rows.reduce((sum, row) => sum + row.expected, 0)
+  const late = rows.reduce((sum, row) => sum + row.tasks.filter(task => task.late).length, 0)
   const flagged = rows.some(row => row.tasks.some(task => task.status === 'overdue'))
   const summary = !activeSites.length ? 'No assigned sites selected'
     : !range || current?.error ? 'Site checklist status unavailable'
     : !current ? 'Loading site checklists…'
     : rows.some(row => row.unavailable) ? 'Incomplete site data'
-      : expected ? `${completed}/${expected} site tasks complete` : 'No required tasks'
+      : expected ? `${completed}/${expected} site tasks complete` + (late ? ' · ' + late + ' submitted late' : '') : 'No required tasks'
   const label = assignedMarkets.length === 1 ? assignedMarkets[0] : 'Assigned markets'
   return <CompliancePanel id="dashboard-compliance" title="Compliance" summary={restricted ? label + ' · ' + summary : summary} flagged={flagged}
     storageKey={'tm_section_open_compliance:' + account} onRefresh={() => setRefresh(value => value + 1)}>
     {!activeSites.length ? <p className="mt-2 text-sm">No assigned locations match the current selection.</p>
       : !range || current?.error ? <p role="alert" className="mt-2 text-sm">Compliance unavailable. Verify site time zones, saved records, and the closure calendar.</p>
         : !current ? <p role="status" className="mt-2 text-sm">Loading compliance…</p>
-          : <DashboardSiteGrid>
+          : <><p className="mt-1 text-xs">Site-local times · Late daily checklists count as complete.</p><DashboardSiteGrid>
             {rows.map(row => {
               const overdue = row.tasks.some(task => task.status === 'overdue')
               const status = overdue ? 'overdue' : row.completed === row.expected ? 'complete' : 'pending'
@@ -89,16 +90,22 @@ export default function DashboardCompliance({ locations, account, assignedMarket
                     {!!row.tasks.length && <span className={`rounded px-2 py-0.5 font-semibold ${statusStyles[status]}`}>{statusLabels[status]}</span>}
                   </div>
                 </div>
-                {!!row.tasks.length && <details className="text-xs">
+                {!!row.tasks.length && <details open className="text-xs">
                   <summary className="cursor-pointer text-gray-600 dark:text-tm-dark-text">Checklist details</summary>
                   <ul className="mt-2 space-y-1">
-                    {row.tasks.map(task => <li key={task.task} className="flex items-center justify-between gap-2">
-                      <span>{task.label}</span><span className={`shrink-0 rounded px-2 py-1 font-semibold ${statusStyles[task.status]}`}>{task.required ? statusLabels[task.status] : 'Completed early'}</span>
+                    {row.tasks.map(task => <li key={task.task} className="flex flex-wrap items-center justify-between gap-1 border-t border-gray-100 py-1 dark:border-tm-dark-border">
+                      <span>{task.label}{task.due && <span className="block opacity-75">Due {task.due}</span>}</span>
+                      <span className="ml-auto flex flex-wrap items-center justify-end gap-2 tabular-nums">
+                        {task.stamp}
+                        <span className={`rounded px-2 py-1 font-semibold ${task.late ? 'bg-amber-100 text-amber-900' : statusStyles[task.status]}`}>
+                          {task.late ? 'Complete · Submitted late' : task.required ? statusLabels[task.status] : 'Completed early'}
+                        </span>
+                      </span>
                     </li>)}
                   </ul>
                 </details>}
               </DashboardSiteCard>
             })}
-          </DashboardSiteGrid>}
+          </DashboardSiteGrid></>}
   </CompliancePanel>
 }

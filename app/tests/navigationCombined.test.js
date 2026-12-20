@@ -8,6 +8,9 @@ const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 
 const noop = () => null
 
 const CustomerReviews = () => null
+const picker = report => report.find(node => node.type === 'select' && node.props['aria-label'] === 'Report')
+const choose = (report, value) => picker(report).props.onChange({ target: { value } })
+const options = report => picker(report).props.children.map(node => node.props)
 function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
     supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
@@ -33,7 +36,8 @@ function reports(initial, location = {}, role = 'admin', maintenance = false) {
 
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
-  assert.deepEqual(report.all(node => node.props['data-report-id']).map(node => node.props.children[1].props.children), [
+  assert.equal(report.find(node => node.type === 'aside'), undefined)
+  assert.deepEqual(options(report).map(option => option.children), [
     'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Revenue Impact', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
@@ -42,13 +46,13 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
     ['sites', 'Site Performance', ['Site Performance', 'Budget Tracking']],
     ['ownership_scorecard', 'Ownership Scorecard', ['Ownership Scorecard', 'Ownership Log']],
   ]) {
-    if (section !== 'daily') report.find(node => node.props['data-report-id'] === section).props.onClick()
+    if (section !== 'daily') choose(report, section)
     const group = report.find(node => node.props.role === 'group')
     assert.deepEqual(group.props.children.map(node => node.props.children), views)
     assert.equal(group.props.children.find(node => node.props['aria-pressed']).props.children, activeView)
-    assert.equal(report.find(node => node.props['data-report-id'] === section).props['aria-pressed'], true)
+    assert.equal(picker(report).props.value, section)
   }
-  report.find(node => node.props['data-report-id'] === 'checklist_compliance').props.onClick()
+  choose(report, 'checklist_compliance')
   assert.ok(report.find(node => node.props.embedded === true))
   const complianceViews = report.find(node => node.props['aria-label'] === 'Compliance views')
   assert.deepEqual(complianceViews.props.children.map(node => node.props.children), [
@@ -61,8 +65,8 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
 
 test('reopening an unavailable legacy view falls back to Site Performance', () => {
   const report = reports('ownership_log')
-  assert.equal(report.find(node => node.props['data-report-id'] === 'sites').props['aria-pressed'], true)
-  assert.equal(report.find(node => node.props['data-report-id'] === 'ownership_scorecard'), undefined)
+  assert.equal(picker(report).props.value, 'sites')
+  assert.equal(options(report).find(option => option.value === 'ownership_scorecard'), undefined)
   assert.equal(report.find(node => node.props.role === 'group'), undefined)
   report.unmount()
 })
@@ -103,11 +107,10 @@ test('Admin and Store can open Customer Reviews inside Reports with its own filt
   for (const role of ['admin', 'store']) {
     const report = reports('customer_reviews', {}, role)
     assert.ok(report.find(node => node.type === CustomerReviews && node.props.embedded))
-    const button = () => report.find(node => node.props['data-report-id'] === 'customer_reviews')
-    assert.equal(button().props['aria-pressed'], true)
-    report.find(node => node.props['data-report-id'] === 'online_cancellations').props.onClick()
+    assert.equal(picker(report).props.value, 'customer_reviews')
+    choose(report, 'online_cancellations')
     assert.equal(report.find(node => node.type === CustomerReviews), undefined)
-    button().props.onClick()
+    choose(report, 'customer_reviews')
     assert.ok(report.find(node => node.type === CustomerReviews))
     report.unmount()
   }
@@ -116,7 +119,7 @@ test('Admin and Store can open Customer Reviews inside Reports with its own filt
 test('revenue impact is available to admins and facilities, hidden from ordinary store accounts', () => {
   for (const [role, maintenance, visible] of [['admin',false,true],['store',false,false],['store',true,true]]) {
     const report=reports('revenue_impact',{},role,maintenance)
-    assert.equal(!!report.find(n=>n.props['data-report-id']==='revenue_impact' && n.props['aria-pressed']),visible)
+    assert.equal(picker(report).props.value === 'revenue_impact',visible)
     report.unmount()
   }
 })

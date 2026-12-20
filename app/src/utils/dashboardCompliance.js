@@ -1,3 +1,4 @@
+import { afterDailyDeadline, dailyDueLabel, siteStamp } from './checklistDeadlines.js'
 import { localChecklistDate, mondayOf, weeklyPeriodStart } from './checklistRules.js'
 
 export const complianceTasks = [
@@ -31,8 +32,12 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
       const timing = weekly ? record?.weekly_timing ?? weeklyPeriods.get(`${site.id}:${week}`) : null
       const required = !weekly || monday
       const status = record?.status === 'submitted' ? 'complete'
-        : timing && now >= new Date(timing.due_at) ? 'overdue' : 'pending'
-      return { task, label, status, required }
+        : (weekly ? timing && now >= new Date(timing.due_at) : afterDailyDeadline(task, date, site.timezone, now)) ? 'overdue' : 'pending'
+      const stamp = status === 'complete' && siteStamp(record.submitted_at, site.timezone, date)
+      const late = status === 'complete' && (weekly ? timing?.phase === 'completed_late'
+        : afterDailyDeadline(task, date, site.timezone, record.submitted_at))
+      return { task, label, status, required, ...(!weekly && { due: dailyDueLabel(task) }),
+        ...(stamp && { stamp }), ...(late && { late: true }) }
     })
     if (closed) {
       const credited = tasks.filter(task => monday && task.task.startsWith('weekly') && task.status === 'complete')

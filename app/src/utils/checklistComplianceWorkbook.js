@@ -10,7 +10,7 @@ const red = 'FFFCE3E3'
 const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } })
 const ratio = (count, expected) => expected ? count / expected : 'N/A'
 const periodText = ({ start, end }) => `${start} to ${end}`
-const credited = cell => ['submitted', 'submitted_on_time'].includes(cell.displayStatus || cell.status)
+const credited = cell => ['submitted', 'submitted_on_time', 'submitted_late'].includes(cell.displayStatus || cell.status)
 
 function totals(rows, templates) {
   const values = checklistComplianceTotals(rows, templates)
@@ -80,7 +80,7 @@ function locationSection(sheet, entry, templates, labels, period, cadence, offse
     ])
     detail.height = 32
     row.cells.forEach((cell, j) => {
-      detail.getCell(j + 2).fill = fill(credited(cell) ? green : cell.status === 'not_applicable' ? pale : cell.status === 'missing' && cell.displayStatus !== 'pending' ? red : yellow)
+      detail.getCell(j + 2).fill = fill(cell.displayStatus === 'submitted_late' ? yellow : credited(cell) ? green : cell.status === 'not_applicable' ? pale : cell.status === 'missing' && cell.displayStatus !== 'pending' ? red : yellow)
     })
     detail.getCell(columnCount - 2).fill = fill(row.score === 100 ? green : !row.pending && row.missing.length === row.cells.length ? red : yellow)
   })

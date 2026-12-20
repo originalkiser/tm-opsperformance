@@ -81,25 +81,25 @@
     "steps": [
       "On Home, expand Compliance. Area Managers see site tasks in their assigned markets. Super Admins can see every reporting site.",
       "Choose a market or site to narrow the list. Choose All Markets and All Sites to see all your assigned locations again.",
-      "Expand Checklist details under a location to find outstanding tasks. Use Area Manager Daily Market Review separately to complete your own daily review."
+      "Check Site Health for local update times. In Compliance, compare due and submission times. Late daily checklists count as complete."
     ],
     "image": "admin/dashboard/market-compliance-desktop.jpg",
-    "alt": "The North market has three of six site tasks complete. Willow Bend has a closing checklist pending and Oak Springs has two open tasks.",
+    "alt": "Site Health and Compliance show site-local times. Willow Bend submitted Opening at 9:04 AM and received credit.",
     "notes": [
       {
-        "x": 19,
-        "y": 20,
-        "label": "Assigned market and total progress"
+        "x": 8,
+        "y": 26,
+        "label": "Budget save and ownership submission"
       },
       {
-        "x": 9,
-        "y": 56,
-        "label": "Checklist details for this site"
+        "x": 25,
+        "y": 43,
+        "label": "Four complete, including one late submission"
       },
       {
-        "x": 31,
-        "y": 94,
-        "label": "Your separate AM review"
+        "x": 41,
+        "y": 76,
+        "label": "Opening submitted after 9 AM"
       }
     ]
   },
@@ -140,25 +140,25 @@
     ],
     "steps": [
       "Expand Compliance on Home. The card follows your assigned site even when the company filters change.",
-      "Open Checklist details for each required task. Refresh after a submission."
+      "Compare the local deadline and submission time in Checklist details. Late daily checklists count as complete. Refresh after submitting."
     ],
     "image": "store-manager/dashboard/site-compliance.jpg",
     "alt": "Assigned site on a phone with completed and pending tasks.",
     "notes": [
       {
-        "x": 24,
-        "y": 32,
-        "label": "Site total"
+        "x": 28,
+        "y": 13,
+        "label": "Two tasks complete"
       },
       {
-        "x": 80,
-        "y": 39,
+        "x": 83,
+        "y": 25,
         "label": "Check for new submissions"
       },
       {
-        "x": 31,
-        "y": 51,
-        "label": "Individual checklist results"
+        "x": 67,
+        "y": 66,
+        "label": "Late opening receives credit"
       }
     ]
   },
@@ -309,7 +309,7 @@
       {
         "x": 9,
         "y": 13,
-        "label": "Site Performance in the Reports sidebar"
+        "label": "Choose Site Performance in the Report dropdown"
       },
       {
         "x": 19,

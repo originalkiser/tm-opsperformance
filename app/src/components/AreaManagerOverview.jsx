@@ -1,3 +1,5 @@
+import { siteStamp } from '../utils/checklistDeadlines.js'
+import { localChecklistDate } from '../utils/checklistRules.js'
 import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
 import { activeSite } from '../utils/siteDowntime.js'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
@@ -8,24 +10,16 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import TmLoader from './TmLoader'
 import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
-import { isCurrentlyOpen } from '../utils/operatingHours'
-import { yesterdayMetrics, mtdMetrics, pct1, toDateStr } from '../utils/budgetMath'
+import { DEFAULT_TIMEZONE, isCurrentlyOpen } from '../utils/operatingHours'
+import { yesterdayMetrics, mtdMetrics, pct1 } from '../utils/budgetMath'
 import { isDayComplete } from '../utils/budgetDailyFields'
 import { morningEntryStatus, STATUS_LABEL } from '../utils/morningStatus'
 import { ownershipLogStatus } from '../utils/ownershipLog'
 import { formatSubmissionAge, hourlySubmissionStatus, readSiteHealthSubmissions } from '../utils/siteHealth.js'
 
-const todayStr = () => toDateStr(new Date())
+const siteDay = (loc, now) => localChecklistDate(loc.timezone || DEFAULT_TIMEZONE, now)
 
 const OPEN_STORAGE_KEY = 'tm_section_open_site_health'
-
-function fmtWhen(iso) {
-  if (!Number.isFinite(Date.parse(iso))) return 'never'
-  const d = new Date(iso)
-  const sameDay = d.toDateString() === new Date().toDateString()
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-  return sameDay ? time : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + time
-}
 
 function ChevronIcon({ open }) {
   return (
@@ -81,6 +75,9 @@ export default function AreaManagerOverview({ locations }) {
   const budgetLocations    = locations.filter(l => l.show_budget_tracking)
   const ownershipLocations = locations.filter(l => l.show_ownership_tools)
 
+  const localDates = [...new Set(locations.map(loc => siteDay(loc, now)))].sort()
+  const dateKey = locations.map(loc => siteDay(loc, now)).join(',')
+
   const toggle = () => {
     const next = !open
     setOpen(next)
@@ -100,7 +97,7 @@ export default function AreaManagerOverview({ locations }) {
     let active = true
     fetchAll(() => active)
     return () => { active = false }
-  }, [locations])
+  }, [locations, dateKey])
 
   // Keep "time since last update" and the morning-status escalation current
   useEffect(() => {
@@ -120,13 +117,13 @@ export default function AreaManagerOverview({ locations }) {
     if (budgetLocations.length) {
       queries.push(
         supabase.from('budget_daily_entries').select('*')
-          .in('location_id', budgetLocations.map(l => l.id)).order('entry_date', { ascending: false }),
+          .in('location_id', budgetLocations.map(l => l.id)).lte('entry_date', localDates.at(-1)).order('entry_date', { ascending: false }),
       )
     }
     if (ownershipLocations.length) {
       queries.push(
         supabase.from('ownership_log_entries').select('*')
-          .in('location_id', ownershipLocations.map(l => l.id)).eq('log_date', todayStr()),
+          .in('location_id', ownershipLocations.map(l => l.id)).in('log_date', localDates),
       )
     }
 
@@ -140,7 +137,10 @@ export default function AreaManagerOverview({ locations }) {
     // Keep only the latest row per location for logs / budget entries
     const firstPerLoc = (rows) => {
       const seen = {}
-      ;(rows || []).forEach(r => { if (!seen[r.location_id]) seen[r.location_id] = r })
+      const days = new Map(locations.map(loc => [loc.id, siteDay(loc, now)]))
+      ;(rows || []).forEach(r => {
+        if (!seen[r.location_id] && r.entry_date <= days.get(r.location_id)) seen[r.location_id] = r
+      })
       return Object.values(seen)
     }
     setLatestLogs(logs)
@@ -152,6 +152,8 @@ export default function AreaManagerOverview({ locations }) {
 
   const rows = useMemo(() => {
     return locations.map(loc => {
+      const today = siteDay(loc, now)
+      const stamp = value => siteStamp(value, loc.timezone || DEFAULT_TIMEZONE, today)
       const lastLog = latestLogs.find(r => r.locationId === loc.id)
       const openNow = isCurrentlyOpen(loc, globalHours, now)
       const hourly = hourlySubmissionStatus(lastLog, openNow, now)
@@ -159,19 +161,19 @@ export default function AreaManagerOverview({ locations }) {
       let budget = null
       if (loc.show_budget_tracking) {
         const entry = budgetEntries.find(r => r.location_id === loc.id)
-        const hasToday = entry?.entry_date === todayStr() && isDayComplete(entry)
+        const hasToday = entry?.entry_date === today && isDayComplete(entry)
         const status = morningEntryStatus(hasToday, loc.timezone, now)
-        budget = { entry, status, yst: yesterdayMetrics(entry, loc), mtd: mtdMetrics(entry, loc) }
+        budget = { entry, status, saved: hasToday && stamp(entry.updated_at), yst: yesterdayMetrics(entry, loc), mtd: mtdMetrics(entry, loc) }
       }
 
       let ownership = null
       if (loc.show_ownership_tools) {
-        const entry = ownershipToday.find(r => r.location_id === loc.id)
-        ownership = { entry, status: ownershipLogStatus(entry, loc.timezone, now) }
+        const entry = ownershipToday.find(r => r.location_id === loc.id && r.log_date === today)
+        ownership = { entry, submitted: stamp(entry?.submitted_at), status: ownershipLogStatus(entry, loc.timezone, now) }
       }
 
       const flagged = hourly.stale || budget?.status === 'overdue' || ownership?.status === 'overdue'
-      return { loc, lastLog, hourly, budget, ownership, flagged }
+      return { loc, lastUpdate: stamp(lastLog?.updatedAt), hourly, budget, ownership, flagged }
     }).sort((a, b) => (b.flagged ? 1 : 0) - (a.flagged ? 1 : 0))
   }, [locations, latestLogs, budgetEntries, ownershipToday, globalHours, now])
 
@@ -188,7 +190,7 @@ export default function AreaManagerOverview({ locations }) {
       >
         <div className="flex items-center gap-3">
           <span className="tm-dashboard-section-badge text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-red-600">Site Health</span>
-          <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">Budget, ownership and hourly updates</span>
+          <span className="tm-dashboard-section-subtitle text-sm text-gray-500 dark:text-tm-dark-muted">Budget, ownership and hourly updates · Site-local times</span>
         </div>
         <span className="tm-dashboard-section-chevron text-gray-400 dark:text-tm-dark-muted"><ChevronIcon open={open} /></span>
       </button>
@@ -226,10 +228,10 @@ export default function AreaManagerOverview({ locations }) {
                     {down.has(r.loc.id) && <span className="rounded-full bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Site Down</span>}
                   </span>}>
                   {/* Hourly update freshness */}
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5">
                     <span className="text-gray-400 dark:text-tm-dark-muted">Last update</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-gray-600 dark:text-tm-dark-text">{r.hourly.unavailable ? 'Unavailable' : fmtWhen(r.lastLog?.updatedAt)}</span>
+                      <span className="text-gray-600 dark:text-tm-dark-text">{r.hourly.unavailable ? 'Unavailable' : r.lastUpdate || '—'}</span>
                       {!r.hourly.stale && r.hourly.age !== null && (
                         <span className="text-gray-500 dark:text-tm-dark-muted">{formatSubmissionAge(r.hourly.age)} ago</span>
                       )}
@@ -243,8 +245,10 @@ export default function AreaManagerOverview({ locations }) {
 
                   {/* Budget Tracking */}
                   {r.budget && (
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-gray-400 dark:text-tm-dark-muted">Budget entry</span>
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5">
+                      <span className="text-gray-400 dark:text-tm-dark-muted">Budget entry
+                        {r.budget.saved && <span className="block text-gray-600 dark:text-tm-dark-text">Saved {r.budget.saved}</span>}
+                      </span>
                       <div className="flex items-center gap-1.5">
                         {r.budget.entry && (
                           <span className="text-gray-600 dark:text-tm-dark-text">MTD Conv {reporting.authoritativeSites?.has(r.loc.id)
@@ -259,7 +263,9 @@ export default function AreaManagerOverview({ locations }) {
                   {/* Ownership Log */}
                   {r.ownership && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400 dark:text-tm-dark-muted">Ownership post</span>
+                      <span className="text-gray-400 dark:text-tm-dark-muted">Ownership post
+                        {r.ownership.submitted && <span className="block text-gray-600 dark:text-tm-dark-text">Submitted {r.ownership.submitted}</span>}
+                      </span>
                       <StatusBadge status={r.ownership.status} onClick={() => goToReport('ownership_log', r.loc.id)} />
                     </div>
                   )}

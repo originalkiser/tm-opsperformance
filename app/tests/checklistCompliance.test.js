@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addChecklistDays, complianceRange, fetchChecklistCompliance, buildComplianceRows, summarizeCompliance, complianceCsv } from '../src/utils/checklistCompliance.js'
+import { compliancePeriodLabel, checklistComplianceTotals, complianceTemplates, addChecklistDays, complianceRange, fetchChecklistCompliance, buildComplianceRows, summarizeCompliance, complianceCsv } from '../src/utils/checklistCompliance.js'
 
 const range = { start: '2026-11-09', end: '2026-11-11' }
 const site = { id: 'a', site_code: '1001', name: 'Fictional North', market: 'North', timezone: 'America/New_York', local_today: '2026-11-11' }
@@ -121,4 +121,25 @@ test('a missing calendar or out-of-scope closure never generates a false score',
   for (const closures of [undefined,null,[{day:range.start,location_id:'other'}],[{day:'bad',location_id:null}]]) {
     await assert.rejects(fetchChecklistCompliance({rpc:async()=>({data:{...data(),closures}})},range))
   }
+})
+
+test('daily timestamps survive the scoped read and late work earns full report and export credit', async () => {
+  const input = data()
+  input.submissions = ['opening', 'midday', 'closing'].map((key, i) => ({
+    ...submission(key), submitted_at: ['2026-11-09T14:00:00Z','2026-11-09T20:05:00Z','2026-11-10T02:09:00Z'][i],
+    answers: { private: true },
+  }))
+  const saved = await fetchChecklistCompliance({rpc: async () => ({data: input})}, range)
+  assert.equal(saved.submissions[1].submitted_at, input.submissions[1].submitted_at)
+  assert.equal(saved.submissions[1].answers, undefined)
+  const [row] = buildComplianceRows(saved, 'daily', range)
+  assert.equal(row.score, 100)
+  assert.deepEqual(row.late, ['Mid-Day', 'Closing'])
+  assert.deepEqual(row.missing, [])
+  assert.deepEqual(checklistComplianceTotals([row], complianceTemplates.daily).counts, [1,1,1])
+  assert.match(complianceCsv([row], 'daily', input.generated_at), /"Submitted","Submitted late","Submitted late"/)
+  assert.equal(compliancePeriodLabel(row), 'Compliant')
+  const today = buildComplianceRows(saved, 'daily', range)[2]
+  assert.equal(compliancePeriodLabel(today), 'Overdue')
+  assert.deepEqual(today.overdue, ['Opening'])
 })

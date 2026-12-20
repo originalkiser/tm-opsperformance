@@ -53,8 +53,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Home
 
-- [Site checklists in an Area Manager’s assigned market on desktop](admin/dashboard/market-compliance-desktop.jpg)
-- [Site checklists in an Area Manager’s assigned market on a phone](admin/dashboard/market-compliance-mobile.jpg)
+- [Site Health and Compliance times on desktop](admin/dashboard/market-compliance-desktop.jpg)
+- [Site Health and Compliance times on a phone](admin/dashboard/market-compliance-mobile.jpg)
 - [Signed and optional weekend market reviews on Home](admin/dashboard/area-compliance.jpg)
 - [Today's Performance and location coverage on desktop](admin/dashboard/dashboard-desktop.jpg)
 - [Conversion and selected location details in dark mode](admin/dashboard/dashboard-dark.jpg)
@@ -77,7 +77,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Area Manager Daily Market Review report desktop](leadership/area-manager-compliance-report-desktop.jpg)
 
 - [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
-- [Checklist compliance desktop](admin/reports/checklist-compliance-desktop.jpg)
+- [Daily deadlines in Checklist Compliance on desktop](admin/reports/checklist-compliance-desktop.jpg)
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)
 - [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
@@ -115,7 +115,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ### Home
 
 - [Home cards and location comparison on desktop](store-manager/dashboard/dashboard-desktop.jpg)
-- [Assigned site checklist details on a phone](store-manager/dashboard/site-compliance.jpg)
+- [Late and on-time checklist submissions on a phone](store-manager/dashboard/site-compliance.jpg)
 - [Home cards and site codes on a phone](store-manager/dashboard/dashboard-mobile.jpg)
 
 ### Resources
@@ -127,7 +127,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Reviewing another AM’s checklist read-only on a phone](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
-- [Checklist compliance desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
+- [Daily deadlines in Checklist Compliance on desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
 - [Daily entry desktop](store-manager/site-entry/daily-entry-desktop.jpg)
 - [Daily entry mobile](store-manager/site-entry/daily-entry-mobile.jpg)
 - [Employees desktop](store-manager/site-entry/employees-desktop.jpg)

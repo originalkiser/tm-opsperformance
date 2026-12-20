@@ -1,3 +1,4 @@
+import ChecklistDailyDue from '../components/ChecklistDailyDue'
 import { FlagChecklistPhoto } from '../leadership/FridayPhotoReview'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { managementAuditScoreText } from '../utils/managementAudits.js'
@@ -323,6 +324,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>
     {managementAudit && row.status === 'submitted' && !correcting && <p className="font-semibold">{managementAuditScoreText(row)}</p>}
     <ChecklistPrintButton row={row} transport={transport} locationLabel={locationLabel} locationName={locationName} disabled={busy || !evidenceReady || unavailable.current} />
+    <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} />
     <ChecklistWeeklyDue timing={weeklyTiming} timezone={row.template_snapshot.timezone} />
     {weeklyTiming && <p className="text-sm">Initial submissions remain allowed after this deadline; those received late are permanently marked Completed Late. Corrections close at this deadline.</p>}
     {transport && !weeklyTiming && capabilities?.edit_deadline_at && <p className="text-sm">Corrections close: {checklistTimestamp(capabilities.edit_deadline_at, row.template_snapshot.timezone)}. The assigned date or week sets this deadline.</p>}
