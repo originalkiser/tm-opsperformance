@@ -1,3 +1,4 @@
+import { impersonation } from './impersonation.js'
 import { createViewFetch } from './managerViewPolicy.js'
 import { validateEvidence } from './checklistRules.js'
 
@@ -42,6 +43,10 @@ export function createChecklistTransport(client, publicKey, { token = null, reco
       if (error || !data?.session?.access_token) throw new Error('Sign in again before using checklists.')
       headers.Authorization = `Bearer ${data.session.access_token}`
     }
+    if (!token && impersonation) {
+      action = 'delegated:' + action
+      fields = { ...fields, ticket: impersonation.id }
+    }
     let body
     if (fields.file) {
       body = new FormData(); body.set('action', action)
@@ -59,7 +64,7 @@ export function createChecklistTransport(client, publicKey, { token = null, reco
       error.status = response.status
       throw error
     }
-    return action === 'download' ? response.blob() : response.json()
+    return ['download', 'delegated:download'].includes(action) ? response.blob() : response.json()
   }
   const photoRequests = new WeakMap()
   const transport = {

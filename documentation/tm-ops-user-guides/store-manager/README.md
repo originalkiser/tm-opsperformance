@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Account impersonation** — Only the designated support account can impersonate another user. Changes made on your behalf can appear under your name. TM Ops separately records who started the session. You do not need to share your password. Contact an administrator about unexpected changes.
+
 **Monthly Site Assessment** — If a Super Admin publishes a version without a question and its follow-ups, assessments already underway keep their original questions. Completed records and photos stay available under existing permissions.
 
 **Sign in** — The Trademark location map fades behind the sign-in card. On a phone in portrait orientation, the map appears above the form. Enter your usual email and password and select **Sign in**.

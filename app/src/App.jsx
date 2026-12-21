@@ -76,10 +76,10 @@ function ReportsRoute() {
 
 function VersionWatcher({ children }) {
   const { pathname } = useLocation()
-  const { user, profile, loading, locationError, repairingLocation, managerPreview } = useAuth()
+  const { user, profile, loading, locationError, repairingLocation, managerPreview, impersonating } = useAuth()
   const update = useVersionCheck(pathname, !loading && !locationError && !repairingLocation &&
     (pathname === '/login' || !!user && !!profile))
-  const account = !managerPreview && user?.id === profile?.id && profile?.is_active && !profile.deleted_at ? user?.id : null
+  const account = !impersonating && !managerPreview && user?.id === profile?.id && profile?.is_active && !profile.deleted_at ? user?.id : null
   useEffect(() => {
     if (!account || !BUILD_ID || import.meta.env.DEV) return
     const report = () => {

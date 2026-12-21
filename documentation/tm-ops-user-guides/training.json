@@ -1,5 +1,43 @@
 [
   {
+    "title": "Work as another account",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Administration → People & Access → User accounts with the designated account.",
+      "Select Impersonate and verify the name and email before confirming. Saves change live records."
+    ],
+    "image": "admin/administration/impersonate.jpg",
+    "alt": "Work as another account",
+    "notes": [
+      {
+        "x": 68,
+        "y": 47,
+        "label": "Impersonate"
+      }
+    ]
+  },
+  {
+    "title": "Return to your account",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Check the amber bar before editing.",
+      "Save your work and select Stop impersonating within 30 minutes."
+    ],
+    "image": "admin/administration/stop-impersonating.jpg",
+    "alt": "Return to your account",
+    "notes": [
+      {
+        "x": 76,
+        "y": 96,
+        "label": "Stop impersonating"
+      }
+    ]
+  },
+  {
     "title": "Make Home your own",
     "roles": [
       "admin",

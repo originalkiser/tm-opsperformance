@@ -1,3 +1,4 @@
+import { delegatedFetch } from '../utils/impersonation'
 import { viewFetch } from '../utils/managerViewPolicy'
 import { createClient } from '@supabase/supabase-js'
 
@@ -15,5 +16,5 @@ export const authConfigured = Boolean(supabaseUrl && supabasePublicKey
 export const supabase = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabasePublicKey || 'placeholder-key',
-  { global: { fetch: viewFetch } }
+  { global: { fetch: delegatedFetch(viewFetch) } }
 )

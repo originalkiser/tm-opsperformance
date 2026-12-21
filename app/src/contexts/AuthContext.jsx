@@ -1,3 +1,5 @@
+import Impersonation from '../components/Impersonation'
+import { impersonation, switchAccount } from '../utils/impersonation'
 import { mergeSettings } from '../utils/appVersions'
 import { assertViewWritable, loadManagerView, managerViewState, pendingViewWrites, setManagerViewReadOnly, viewStorageKey } from '../utils/managerViewPolicy'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -19,7 +21,7 @@ export function AuthProvider({ children }) {
   const [viewPreference, setViewPreference] = useState(null)
   let storage = null
   try { storage = typeof window !== 'undefined' ? window.sessionStorage : null } catch { /* Blocked storage must not prevent sign-in. */ }
-  const preference = viewPreference?.userId === user?.id ? viewPreference : loadManagerView(storage, user?.id)
+  const preference = impersonation ? { manager: false } : viewPreference?.userId === user?.id ? viewPreference : loadManagerView(storage, user?.id)
   const [maintenanceUser, setMaintenanceUser] = useState(null)
   useEffect(() => {
     let current = true
@@ -59,6 +61,10 @@ export function AuthProvider({ children }) {
         setLocationSelectionVersion(value => value + 1)
       }
       try {
+        if (impersonation) {
+          const { data, error } = await supabase.rpc('impersonation_identity')
+          if (error || data !== impersonation.target) throw new Error('Access unavailable')
+        }
         const result = await recoverLocationAccess(supabase, userId)
         if (!alive || generation !== request || currentId !== userId) return
         setProfile(result.profile); setLocations(result.locations)
@@ -80,7 +86,7 @@ export function AuthProvider({ children }) {
     }
     const acceptSession = session => {
       if (!alive) return
-      const next = session?.user || null
+      const next = session?.user && impersonation ? { id: impersonation.target } : session?.user || null
       setUser(next)
       if (next?.id !== currentId || !next) {
         currentId = next?.id || null
@@ -132,7 +138,10 @@ export function AuthProvider({ children }) {
   }, [])
 
   const reloadMyLocation = () => repair.current?.()
-  const signOut = () => supabase.auth.signOut()
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut()
+    if (impersonation && !error) switchAccount(null)
+  }
 
   const updateProfileSettings = async (updates) => {
     if (!user) return
@@ -146,9 +155,9 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{ maintenance: !!user && maintenanceUser === user.id, user, profile, locations, loading, signOut, updateProfileSettings,
       locationError, repairingLocation, locationRepairMessage, locationSelectionVersion, reloadMyLocation,
-      managerViewAllowed: view.allowed, managerPreview: view.active, previewReadOnly: view.active, previewSiteId: view.site,
+      impersonating: !!impersonation, managerViewAllowed: !impersonation && view.allowed, managerPreview: view.active, previewReadOnly: view.active, previewSiteId: view.site,
       actualLocations: locations, setManagerPreview, setPreviewSite }}>
-      {children}
+      <Impersonation profile={profile} unavailable={!loading && (!user || !!locationError)}>{children}</Impersonation>
     </AuthContext.Provider>
   )
 }

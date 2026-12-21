@@ -42,10 +42,15 @@ export async function checklistAccess(req, userClient, serverClient, cryptoImpl 
       const form = await new Response(bytes, { headers: { 'Content-Type': req.headers.get('content-type') } }).formData()
       body = Object.fromEntries([...form.entries()].filter(([key]) => key !== 'file'))
       file = form.get('file')
-      if (body.action !== 'upload') throw new RequestError('Invalid upload action')
+      if (!['upload','delegated:upload'].includes(body.action)) throw new RequestError('Invalid upload action')
     } else {
       try { body = JSON.parse(new TextDecoder().decode(bytes)) } catch { throw new RequestError('Invalid JSON request') }
-      if (!body || Array.isArray(body) || !jsonActions.has(body.action)) throw new RequestError('Unsupported checklist action')
+      if (!body || Array.isArray(body) || typeof body.action !== 'string' || !jsonActions.has(body.action.replace(/^delegated:/, ''))) throw new RequestError('Unsupported checklist action')
+    }
+    const delegated = typeof body.action === 'string' && body.action.startsWith('delegated:')
+    if (delegated) {
+      if (Object.hasOwn(body, 'token') || typeof body.ticket !== 'string') throw new RequestError('Invalid impersonation', 403)
+      body.action = body.action.slice('delegated:'.length)
     }
     let actor = null, tokenHash = null
     if (Object.hasOwn(body, 'token')) {
@@ -56,6 +61,11 @@ export async function checklistAccess(req, userClient, serverClient, cryptoImpl 
       const auth = await userClient.auth.getUser()
       if (auth.error || !auth.data?.user?.id) throw new RequestError('Sign in again to continue', 401)
       actor = auth.data.user.id
+      if (delegated) {
+        const result = await userClient.rpc('impersonated_checklist_actor', { ticket: body.ticket, action: body.action })
+        if (result.error || !result.data) throw new RequestError('Impersonation unavailable', 403)
+        actor = result.data
+      }
     }
     // Whitelist actual action fields; never pass a token or caller-controlled actor/hash/path through.
     const payload = {}

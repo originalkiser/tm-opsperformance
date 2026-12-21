@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Account impersonation** — Only the designated account can select **Impersonate** in **Administration → People & Access → User accounts**. Finish any edits, choose another active user and confirm the name and email. The amber bar identifies the account. Saves affect live records under that user’s permissions. TM Ops records the operator separately. Password changes, account service actions, direct file storage and external submissions are unavailable. Choose **Stop impersonating** before the 30-minute limit. Save first, as unsaved edits can be lost at expiry. Manager View remains read-only.
+
 **Monthly Site Assessment** — In the template editor, select **Remove Question** on the parent and review the follow-ups listed in the confirmation. Cancel to keep them all. To apply the change, enter a revision note, save the draft, preview and publish. Only newly started assessments use the new version. Required signatures stay protected.
 
 **Sign in** — The Trademark location map fades behind the sign-in card. On a phone in portrait orientation, the map appears above the form. Enter your usual email and password and select **Sign in**.

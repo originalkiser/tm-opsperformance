@@ -1,3 +1,4 @@
+import { impersonation } from './impersonation.js'
 import { resumableStorageUrl } from './resumableStorageUrl.js'
 import { withViewWrite } from './managerViewPolicy.js'
 import { categoryFolder, resourceLabels } from './resourceCatalog.js'
@@ -62,6 +63,7 @@ export async function downloadResource(client, row, userId, signal) {
 
 // The upload remains reserved in the index on failure, allowing explicit resume or cancel.
 async function transferResource(client, file, row, publicKey, onProgress, signal, UploadClass) {
+  if (impersonation) throw new Error('Stop impersonating before uploading resources.')
   const info = await validatePdf(file), pending = row.pending_upload
   if (!pending || pending.sha256 !== info.sha256 || pending.size !== info.size) throw new Error('Reselect the exact PDF used for this pending upload, or cancel it.')
   const session = await client.auth.getSession(), userId = session.data?.session?.user?.id

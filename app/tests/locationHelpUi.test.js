@@ -20,7 +20,7 @@ function provider() {
     },
   }
   const h = locationHelpHarness('contexts/AuthContext', {
-    supabase: client, clearLocationSelection() {}, locationFailureMessage,
+    impersonation: null, Impersonation: ({ children }) => children, supabase: client, clearLocationSelection() {}, locationFailureMessage,
     recoverLocationAccess: async (...args) => { calls++; return read(...args) },
     setTimeout(fn) { const id = ++timer; timers.set(id, fn); return id },
     clearTimeout(id) { timers.delete(id) },
