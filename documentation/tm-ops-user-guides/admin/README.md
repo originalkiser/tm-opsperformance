@@ -24,6 +24,8 @@ Where available, **Site Health** shows the latest hourly update, the last save f
 
 **Choose a report** by expanding **Reports** under **Management** in the left sidebar. On a phone, open the navigation menu first. Select a report to open it. The active report is highlighted. Its tabs and filters stay above the results. Select **Reports** again to collapse the list. The choices depend on your account and site settings.
 
+**Reorder reports** appears at the top of the expanded Reports list. Select it, then use the up and down arrows beside a report. Each move saves automatically for your account in this browser. Choose **Done** to return to the links or **Reset order** to restore the default sequence. Report access and the tabs within each report stay the same.
+
 Closure dates saved in the Import Center exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
 
 [Automatic application updates](../shared/workflows.md#automatic-application-updates) show a countdown on every screen, including Site Entry and Daily Log, once your work is safe. **Update Now** skips the countdown. Save or submit your work before leaving an entry or administration screen.
@@ -237,9 +239,9 @@ Site Performance calculates through the latest completed official DVT business d
 
 Drag a column heading’s right edge to resize it. Double-click the edge to AutoFit. Headings wrap and the table scrolls horizontally on narrow screens. **Reset Layout** restores company default widths, order, visibility, and sort.
 
-### Compare periods in Site Performance
+### Performance Comparison
 
-Open **Reports → Site Performance** and expand **Performance Comparison** below the existing report. Choose two or three periods independently, or start with a week-over-week, month-over-month, or year-over-year preset. Select your location scope and metrics. Store Managers can choose **My Location** while retaining company-wide site-level reporting scope through **All Sites**.
+Open **Reports → Performance Comparison** in the sidebar. The report opens directly with its own filters. Choose two or three periods independently, or start with a week-over-week, month-over-month, or year-over-year preset. Select your location scope and metrics. Store Managers can choose **My Location** while retaining company-wide site-level reporting scope through **All Sites**.
 
 Use **Match elapsed days** to align monthly and annual periods, including MTD and YTD. Turn on **Same-store comparison** to include only sites that operated throughout every effective period. Review the effective dates above the results. A partial marker indicates incomplete coverage, and a dash indicates a value or variance is unavailable. The table compares each later period with Period 1. Percentage metrics show percentage-point and relative changes where available.
 

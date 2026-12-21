@@ -41,6 +41,7 @@ const todayStr = () => {
 // ── Report items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
+  { id: 'comparison', label: 'Performance Comparison', filterNeeds: {} },
   { id: 'revenue_impact', label: 'Revenue Impact', filterNeeds: { date: 'range' } },
   { id: 'customer_reviews', label: 'Customer Reviews', filterNeeds: {} },
   { id: 'weekly_payroll', label: 'Weekly Payroll', filterNeeds: {} },
@@ -255,19 +256,20 @@ export default function Reports() {
   const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
   const storePerformance = profile?.role === 'store' && profile.is_active === true && !profile.deleted_at && !managerPreview
+  const performanceReport = activeReport === 'sites' || activeReport === 'comparison'
   const [performanceScope, setPerformanceScope] = useState('all')
   const [companySites, setCompanySites] = useState(null)
   const [companySitesError, setCompanySitesError] = useState(false)
   const [companySitesRetry, setCompanySitesRetry] = useState(0)
   useEffect(() => {
-    if (!storePerformance || activeReport !== 'sites') return
+    if (!storePerformance || !performanceReport) return
     let active = true
     setCompanySitesError(false)
     loadCompanyReportingLocations(supabase).then(sites => {
       if (active) setCompanySites({ profileId: profile.id, sites })
     }).catch(() => { if (active) setCompanySitesError(true) })
     return () => { active = false }
-  }, [storePerformance, activeReport, profile?.id, companySitesRetry])
+  }, [storePerformance, performanceReport, profile?.id, companySitesRetry])
   const performanceSites = companySites?.profileId === profile?.id ? companySites?.sites : null
   const sections = sectionsFor(access)
   const section = sections.find(section => section.views.includes(activeReport))
@@ -432,7 +434,7 @@ export default function Reports() {
                     <option value="mine">My Location</option>
                   </select>
                 </label>}
-                {activeReport !== 'weekly_payroll' && !section.views.includes('checklist_compliance') && <DateSelector
+                {activeReport !== 'comparison' && activeReport !== 'weekly_payroll' && !section.views.includes('checklist_compliance') && <DateSelector
                   dateRange={dateRange}
                   includeYesterday
                   includePosWeeks={report.id === 'sites'}
@@ -459,27 +461,26 @@ export default function Reports() {
               <NetworkDayView locations={visibleLocations} date={dateRange.end} />
             )}
 
-            {/* Site Performance */}
-            {activeReport === 'sites' && (<>
+            {/* Both reports use the same authorized sites, but only the selected report loads. */}
+            {performanceReport && (storePerformance && !performanceSites ? (companySitesError
+              ? <p role="alert">Reporting locations could not be loaded. <button type="button" className="underline"
+                onClick={() => setCompanySitesRetry(value => value + 1)}>Retry</button></p>
+              : <TmLoader />)
+              : activeReport === 'sites' ? (
               <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
-                {storePerformance && !performanceSites ? (companySitesError
-                  ? <p role="alert">Reporting locations could not be loaded. <button type="button" className="underline"
-                    onClick={() => setCompanySitesRetry(value => value + 1)}>Retry</button></p>
-                  : <TmLoader />)
-                  : <SitePerformanceReport
+                <SitePerformanceReport
                     locations={storePerformance ? (performanceScope === 'all' ? performanceSites : locations) : visibleLocations}
                     scoringLocations={storePerformance ? performanceSites.filter(site => site.show_budget_tracking) : budgetLocations}
                     dateRange={dateRange} storeReporting={storePerformance}
-                    canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />}
+                    canReadPos={profile?.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />
               </div>
-              {profile?.id && (!storePerformance || performanceSites) && <SitePeriodComparison
+            ) : profile?.id && <SitePeriodComparison
                 key={profile.id} profileId={profile.id}
                 locations={storePerformance ? performanceSites : locations}
                 scoringLocations={storePerformance ? performanceSites.filter(site => site.show_budget_tracking) : budgetLocations}
                 myLocationId={storePerformance ? profile.location_id : null}
                 storeReporting={storePerformance}
-                canReadPos={profile.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />}
-            </>)}
+                canReadPos={profile.role === 'admin' && profile.is_active === true && !profile.deleted_at && !managerPreview} />)}
 
             {/* Team Sales */}
             {activeReport === 'team' && (

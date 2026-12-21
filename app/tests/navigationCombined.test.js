@@ -8,20 +8,22 @@ import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
 const noop = () => null
 
+const SitePeriodComparison = () => null
+const SitePerformanceReport = () => null
 const CustomerReviews = () => null
 const picker = report => report.find(node => node.props.reports)?.props.reports
 const choose = (report, value) => picker(report).choose(value)
 const options = report => picker(report).sections
 function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
-    supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
+    supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, id: 'test', is_active: true }, locations: [{ id: 'site', ...location }] }),
     reportAllowed, sectionsFor, needsDailyLogs, usePayrollAccess: () => null, useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
     loadSavedDateRange: () => ({ start: '2026-12-01', end: '2026-12-01' }),
     fmtDateRange: () => 'December 1',
-    CustomerReviews, OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport: noop, Link: noop,
+    CustomerReviews, OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport, SitePeriodComparison, Link: noop,
     BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop,
     adminDestination: () => '/admin', ChecklistCompliance: noop, AreaManagerCompliance: noop, NetworkDayView: noop,
     TeamSalesTable: noop, DailyTrendsSection: noop, DayOfWeekSection: noop, MonthlyRollup: noop,
@@ -39,7 +41,7 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
   assert.equal(report.find(node => node.type === 'aside' || node.props['aria-label'] === 'Report'), undefined)
   assert.deepEqual(options(report).map(option => option.label), [
-    'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Revenue Impact', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
+    'Site Performance', 'Performance Comparison', 'Team Performance', 'Performance Trends', 'Downtime', 'Revenue Impact', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
@@ -123,4 +125,19 @@ test('revenue impact is available to admins and facilities, hidden from ordinary
     assert.equal(picker(report).selected === 'revenue_impact',visible)
     report.unmount()
   }
+})
+
+test('Comparison is independent of Site Performance and uses its own filters', () => {
+  const h = reports('sites')
+  assert.ok(h.find(n => n.type === SitePerformanceReport))
+  assert.ok(!h.find(n => n.type === SitePeriodComparison))
+  choose(h, 'comparison')
+  assert.equal(picker(h).selected, 'comparison')
+  assert.ok(!h.find(n => n.props.includeYesterday))
+  assert.ok(!h.find(n => n.type === SitePerformanceReport))
+  assert.ok(!h.find(n => n.props.role === 'group'))
+  assert.equal(h.find(n => n.type === SitePeriodComparison).props.profileId, 'test')
+  choose(h, 'sites')
+  assert.ok(!h.find(n => n.type === SitePeriodComparison))
+  h.unmount()
 })

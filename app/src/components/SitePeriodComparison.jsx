@@ -19,7 +19,7 @@ const span = range => range ? range.start + ' to ' + range.end : 'No completed d
 const emptyPeriod = Object.freeze({})
 
 function loadPreferences(key) {
-  const defaults = { expanded:false, periods:comparisonPreset('mom',today(),2), metrics:['revenue','tw','ms'],
+  const defaults = { periods:comparisonPreset('mom',today(),2), metrics:['revenue','tw','ms'],
     scope:'all', markets:[], sites:[], sameStore:false, match:false, display:'table', horizontal:false }
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(key)) } }
   catch { return defaults }
@@ -150,7 +150,7 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
       } else await { csv:exportCsv, xlsx:exportXlsx, pdf:exportPdf }[kind](spec)
     } catch { setExportError(true) }
   }
-  return <div className="space-y-3 border-t p-3 text-sm dark:border-tm-dark-border">
+  return <div className="space-y-3 p-3 text-sm dark:border-tm-dark-border">
     <div className="flex flex-wrap gap-2">
       {[['wow','Week over week'],['mom','Month over month'],['yoy','Year over year']].map(([id,label]) => <button key={id} type="button" className={control}
         onClick={() => update('periods',comparisonPreset(id,metadata.data?.completed_through || reference,periods.length))}>{label}</button>)}
@@ -158,7 +158,7 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
         {periods.length === 3 ? 'Remove third period' : 'Add third period'}
       </button>
     </div>
-    <div className="grid gap-2 lg:grid-cols-3">{periods.map((period,i) => <fieldset key={i} className="flex flex-wrap gap-2 rounded border p-2 dark:border-tm-dark-border">
+    <div className="grid gap-2 lg:grid-cols-3">{periods.map((period,i) => <fieldset key={i} className="flex min-w-0 flex-wrap gap-2 rounded border p-2 dark:border-tm-dark-border">
       <legend className="px-1 font-semibold">Period {i+1}</legend>
       <select aria-label={'Period ' + (i+1) + ' type'} value={period.type} onChange={event => adjust(i,'type',event.target.value)} className={control}>
         {Object.entries(periodTypes).map(([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -201,7 +201,7 @@ function ComparisonBody({ config, update, locations, scoringLocations, profileId
       : !metadata.data.enabled ? <p>Official DVT reporting is currently unavailable.</p>
       : !effective.some(Boolean) ? <p>The selected periods contain no completed business dates.</p>
       : !operating.length ? <p>No selected locations operated throughout all effective periods.</p>
-      : current.some(result => result?.error) ? <p role="alert">A comparison period could not load. Change dates or reopen the section to retry.</p>
+      : current.some(result => result?.error) ? <p role="alert">A comparison period could not load. Change dates or reopen Performance Comparison to retry.</p>
       : !metrics.length ? <p>Select one or more metrics.</p>
       : !ready ? <p role="status">Loading comparison periods…</p>
       : metrics.length > 0 && <>
@@ -243,11 +243,7 @@ export default function SitePeriodComparison(props) {
   useEffect(() => {
     try { localStorage.setItem(key,JSON.stringify(config)) } catch { /* Storage can be disabled. */ }
   }, [key,config])
-  return <section className="mt-3 rounded-xl border border-gray-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-surface">
-    <h2><button type="button" onClick={() => update('expanded',!config.expanded)} aria-expanded={config.expanded}
-      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold">
-      Performance Comparison <span aria-hidden>{config.expanded ? '▾' : '▸'}</span>
-    </button></h2>
-    {config.expanded && <ComparisonBody {...props} {...{ config,update }} />}
+  return <section aria-label="Performance Comparison" className="rounded-xl border border-gray-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-surface">
+    <ComparisonBody {...props} {...{ config,update }} />
   </section>
 }

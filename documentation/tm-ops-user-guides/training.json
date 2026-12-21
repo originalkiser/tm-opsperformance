@@ -51,7 +51,7 @@
     "notes": [
       {
         "x": 7,
-        "y": 48,
+        "y": 40,
         "label": "Expand or collapse Reports"
       },
       {
@@ -76,12 +76,12 @@
     "notes": [
       {
         "x": 24,
-        "y": 69,
+        "y": 61,
         "label": "Expand or collapse Reports"
       },
       {
         "x": 28,
-        "y": 75,
+        "y": 71,
         "label": "Site Performance"
       }
     ]
@@ -538,6 +538,56 @@
         "x": 22,
         "y": 78,
         "label": "Import after review"
+      }
+    ]
+  },
+  {
+    "title": "Put your most-used reports first",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Expand Reports in the main sidebar. Performance Comparison is a separate report with its own dates, metrics and exports.",
+      "Select Reorder reports. Use the arrows to move a report up or down. Each change saves for your account on this browser.",
+      "Select Done to use the links again. Reset order restores the default list."
+    ],
+    "image": "admin/reports/reorder-reports.jpg",
+    "alt": "Performance Comparison moved to the top of Reports with the arrow controls.",
+    "notes": [
+      {
+        "x": 5,
+        "y": 45,
+        "label": "Done"
+      },
+      {
+        "x": 12,
+        "y": 50,
+        "label": "Move a report"
+      }
+    ]
+  },
+  {
+    "title": "Put your most-used reports first",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Expand Reports in the main sidebar. Performance Comparison is a separate report with its own dates, metrics and exports.",
+      "Select Reorder reports. Use the arrows to move a report up or down. Each change saves for your account on this browser.",
+      "Select Done to use the links again. Reset order restores the default list."
+    ],
+    "image": "store-manager/site-entry/reorder-reports.jpg",
+    "alt": "Performance Comparison moved to the top of Reports with the arrow controls.",
+    "notes": [
+      {
+        "x": 16,
+        "y": 67,
+        "label": "Done"
+      },
+      {
+        "x": 54,
+        "y": 72,
+        "label": "Move a report"
       }
     ]
   }
