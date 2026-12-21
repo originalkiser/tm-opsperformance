@@ -1,3 +1,5 @@
+import { sharedRain } from '../utils/weatherHistory'
+import { supabase } from '../lib/supabase'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rainHours } from '../utils/mrmsHours'
 
@@ -8,16 +10,29 @@ function readCache() {
 }
 
 export default function RainSource({data,onChange,control}) {
-  const worker=useRef(null)
+  const worker=useRef(null), request=useRef(null)
   const [progress,setProgress]=useState(null)
   const hours=useMemo(()=>rainHours(data.sites,data,data.now),[data.sites,data.start,data.end,data.now])
   function stop() {
+    request.current?.abort()
+    request.current=null
     worker.current?.terminate()
     worker.current=null
   }
   useEffect(()=>stop,[])
-  function load() {
+  async function load() {
     const cache=readCache()
+    const controller=new AbortController()
+    request.current=controller
+    const count=()=>hours.filter(t=>cache.has(t)).length
+    if(count()===hours.length) return finish()
+    setProgress([count(),hours.length])
+    try {
+      await sharedRain(supabase,hours,cache,controller.signal,()=>{
+        if (!controller.signal.aborted) setProgress([count(),hours.length])
+      })
+    } catch { /* Fall back to direct downloads for remaining maps. */ }
+    if(controller.signal.aborted) return
     const missing=hours.filter(t=>!cache.has(t))
     function finish() {
       stop()
@@ -27,7 +42,7 @@ export default function RainSource({data,onChange,control}) {
       onChange(new Map(hours.filter(t=>cache.has(t)).map(t=>[t,cache.get(t)])))
     }
     if (!missing.length) return finish()
-    setProgress([0,missing.length])
+    setProgress([count(),hours.length])
     try {
       const job=new Worker(new URL('../utils/mrmsWorker.js',import.meta.url),{type:'module'})
       worker.current=job

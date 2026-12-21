@@ -1,52 +1,14 @@
 import { shiftDate } from './budgetRevenue.js'
 import { DEFAULT_TIMEZONE, getEffectiveSchedule } from './operatingHours.js'
 
-// Nearest practical reporting stations. Only station identifiers and dates go to IEM.
-export const stations = {
-  1508:'HQZ',1511:'TKI',1512:'IFP',1515:'ABQ',1516:'ADS',1517:'HQZ',1518:'GWO',
-  1519:'GLH',1520:'RNV',1521:'BPT',1522:'BPT',1524:'BMT',1525:'LFT',1526:'ESF',
-  1527:'LFT',1528:'PIE',1529:'PIE',1530:'PMU',1531:'CGI',1532:'CGI',
-}
-// Secondary observations are used only for missing fields in the same local hour.
-export const backupStations = {
-  HQZ:'DAL', TKI:'ADS', IFP:'EED', ABQ:'AEG', ADS:'DAL', GWO:'RNV', GLH:'RNV',
-  RNV:'GLH', BPT:'BMT', BMT:'BPT', LFT:'ARA', ESF:'AEX', PIE:'TPA', PMU:'UOX', CGI:'SIK',
-}
+import { stations, backupStations, fetchArchive } from '../../supabase/functions/weather-history/archive.js'
+export { stations, backupStations, parseObservations } from '../../supabase/functions/weather-history/archive.js'
+
 export const cutoff = 10
 const comparisonWeeks = 4
 const number = v => v != null && String(v).trim() && Number.isFinite(+v) ? +v : null
 const round = n => Math.round(n * 100) / 100
 const minute = s => Number(s.slice(0,2))*60 + Number(s.slice(3,5))
-
-// METAR sky layers are cumulative. Use the lower bound in eighths for each category.
-// https://www.weather.gov/lzk/metar.htm
-const skyEighths = new Map(Object.entries({CLR:0, SKC:0, FEW:1, SCT:3, BKN:5, OVC:8}))
-
-export function parseObservations(csv) {
-  const [header, ...lines] = csv.trim().split(/\r?\n/)
-  if (!/^station,valid,p01i,skyc1,skyc2,skyc3(,skyc4)?,wxcodes$/.test(header)) throw Error('Weather archive unavailable')
-  const width=header.split(',').length
-  const byStation = new Map()
-  for (const line of lines) {
-    const cells=line.split(',')
-    if (cells.length!==width) continue
-    const [station,stamp,rain] = cells
-    const codes=cells.at(-1)
-    const time = Date.parse(stamp?.replace(' ','T') + ':00Z')
-    if (!Number.isFinite(time) || codes == null) continue
-    if (!byStation.has(station)) byStation.set(station, [])
-    const inches = number(rain)
-    const hasRain = rain === 'T' || (inches != null && inches >= 0)
-    const eighths = Math.max(...cells.slice(3,-1).map(code=>skyEighths.get(code) ?? -1))
-    const hasSky = eighths>=0
-    const wet = inches > 0.01
-    const storm = /TS|TORNADO|\+FC/.test(codes)
-    const skyPct = hasSky ? eighths*12.5 : null
-    byStation.get(station).push({ time, wet, storm, skyPct,
-      hasRain, hasSky, known: hasRain && hasSky })
-  }
-  return byStation
-}
 
 // One public weather range per tab. Never persist sales, site records or outages.
 const weatherKey='tmops.stationWeather.v1'
@@ -72,8 +34,8 @@ export async function loadObservations(sites, range, signal, previous) {
     if (!pending.length || stopped) return
     signal?.throwIfAborted()
     try {
-      const timeout = AbortSignal.timeout(15000)
-      const batch = await fetchStations(pending,range,signal ? AbortSignal.any([signal,timeout]) : timeout)
+      const timeout = AbortSignal.timeout(35000)
+      const batch = await fetchArchive(pending,range.start,shiftDate(range.end,2),signal ? AbortSignal.any([signal,timeout]) : timeout)
       for (const id of pending) {
         errors.delete(id)
         if (batch.has(id)) observations.set(id,batch.get(id))
@@ -90,7 +52,7 @@ export async function loadObservations(sites, range, signal, previous) {
   await collect(all)
   // After a transport failure, isolate slow stations in smaller requests.
   // Limit concurrent archive traffic and stop scheduling on rate limits.
-  if (all.length>6 && [...errors.values()].some(e=>['timeout','network error'].includes(e))) {
+  if (all.length>6 && [...errors.values()].some(e=>['timeout','network error'].includes(e) || /^HTTP 5/.test(e))) {
     for (let i=0;i<all.length && !stopped;i+=8) {
       await Promise.all([collect(all.slice(i,i+4)),collect(all.slice(i+4,i+8))])
     }
@@ -118,24 +80,6 @@ export async function loadObservations(sites, range, signal, previous) {
     }
   }
   return { observations, failed, empty, retained, errors }
-}
-
-async function fetchStations(ids, range, signal) {
-  const params = new URLSearchParams()
-  for (const station of ids) params.append('station',station)
-  if (!params.has('station')) return new Map()
-  for (const key of ['p01i','skyc1','skyc2','skyc3','skyc4','wxcodes']) params.append('data',key)
-  params.set('sts',range.start+'T00:00Z')
-  params.set('ets',shiftDate(range.end,2)+'T00:00Z')
-  params.set('tz','Etc/UTC')
-  params.set('format','onlycomma')
-  params.set('report_type','3')
-  const response = await fetch('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?'+params,
-    { signal, credentials:'omit', referrerPolicy:'no-referrer', redirect:'error' })
-  if (!response.ok) throw Object.assign(Error('Weather archive unavailable'), {
-    status:response.status, retryAfter:response.headers?.has('Retry-After'),
-  })
-  return parseObservations(await response.text())
 }
 
 // Convert instants once, then intersect and merge intervals in site-local wall time.
@@ -184,7 +128,7 @@ function calendar(site, observations, now, backup, grid) {
       slots.get(slot)[obs.source].push(obs)
     }
     const expectedHours = Math.max(0,Math.ceil((close-open)/60))
-    let noaaHours=0, stationHours=0, coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
+    let skyHours=0, aviationHours=0, noaaHours=0, stationHours=0, coveredHours=0, backupHours=0, rain=0, storm=0, cloud=0
     let skyMinutes=0, weightedCover=0
     const gaps=[]
     for (let i=0;i<expectedHours;i++) {
@@ -206,11 +150,14 @@ function calendar(site, observations, now, backup, grid) {
       // One weight per local slot, even with multiple observations or a partial last hour.
       const sky=(useSky ? spare : main).filter(o=>o.skyPct!=null)
       if (sky.length) {
+        skyHours++
         const duration=Math.min(60,close-open-i*60)
         skyMinutes+=duration
         weightedCover+=duration*sky.reduce((sum,o)=>sum+o.skyPct,0)/sky.length
         if (sky.some(o=>o.skyPct===100)) cloud++
       }
+      if (sky.some(o=>o.aviationSky) || main.some(o=>o.aviationStorm) ||
+          ((useRain || useSky) && spare.some(o=>o.aviationStorm))) aviationHours++
       if (main.some(o=>o.storm) || ((useRain || useSky) && spare.some(o=>o.storm))) storm++
       if ((mm!=null || primaryRain || useRain) && (primarySky || useSky)) {
         coveredHours++
@@ -223,8 +170,10 @@ function calendar(site, observations, now, backup, grid) {
     const cloudPct = skyMinutes>0 && skyMinutes===close-open ? weightedCover/skyMinutes : null
     const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, open, close, windowsList, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
+    return { date, minutes, open, close, windowsList, skyHours, aviationHours, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
       backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
+      rainCoverage:expectedHours ? 100*(noaaHours+stationHours)/expectedHours : null,
+      skyCoverage:expectedHours ? 100*skyHours/expectedHours : null,
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
   }}

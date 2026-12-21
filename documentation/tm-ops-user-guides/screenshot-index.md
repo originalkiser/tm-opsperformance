@@ -167,5 +167,5 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Revenue Impact
 
-- [Daily loss and downtime exposure on desktop](admin/reports/impact-desktop.jpg)
-- [Revenue Impact on a phone](admin/reports/impact-mobile.jpg)
+- [Daily loss, downtime exposure and separate weather coverage on desktop](admin/reports/impact-desktop.jpg)
+- [Revenue Impact and weather coverage on a phone](admin/reports/impact-mobile.jpg)

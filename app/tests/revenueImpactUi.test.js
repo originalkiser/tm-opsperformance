@@ -45,3 +45,10 @@ test('gap details include local hours for non-event days and respect site select
   for(const text of ['90.0%','2 covered hours used a backup station','Weather download failed for GWO','No archive readings returned for RNV','<summary','First','12:00','2026-12-07','RNV']) assert.ok(html.includes(text))
   assert.ok(!html.includes('Second') && !html.includes('XYZ'))
 })
+
+test('Dallas rain-only coverage is visibly separate from sky coverage',()=>{
+  const data={sites:[],grid:new Map(),rows:[{name:'Dallas',id:'d',date:'2026-12-13',expectedHours:304,
+    coveredHours:0,noaaHours:304,stationHours:0,skyHours:0,backupHours:0,complete:false}]}
+  const html=renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab:'Weather'}))
+  for(const label of ['Rainfall coverage 100.0%','Cloud coverage 0.0%','Both rain and cloud readings 0.0%']) assert.ok(html.includes(label))
+})
