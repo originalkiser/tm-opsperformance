@@ -84,6 +84,16 @@ Open **Import Center → Official DVT** with an active Super Admin account. Choo
 
 In **Full DVT** and **7-day DVT**, a blank metric cell on a reported row imports as **0**, replacing any earlier value for that metric and date. This includes formulas saved with an empty text result. Check the workbook before importing. A missing day, an Excel error or a formula without a saved result does not count as zero. The 7-day import changes only the metrics covered by that export. Earlier dates, monthly totals, closed sites and the previous review feed carry forward. If coverage, totals or duplicate reporting columns cannot be verified, check the source or use a current full DVT. A published file cannot be imported twice. If comparison stops, use **Import DVT** with the saved draft under the same account.
 
+### Add customer reviews separately
+
+In **Import Center → Official DVT**, a Super Admin can use **Choose Activity Report** after the first Full DVT. Select the original Excel export with **Review Response Feed**. This works independently of the seven-day upload. Use overlapping dates to pick up late reviews.
+
+Check the date range and counts before choosing **Import new reviews**. If nothing is new, no save is needed. Choose **Cancel** to discard a pending preview. If the preview expires, select the file again. Open **Check repeated or uncertain feed rows** to find skipped rows in the original worksheet.
+
+The report has no unique review IDs. TM Ops compares store number, platform, review date, reviewer, rating and message. A different reply alone does not add a review. Identical entries can represent different customers, so check flagged rows against the original source. Conflicting matches and dates with incomplete DVT detail are held out. Records outside the 90-day detail window are skipped. Private responses are excluded. A later Full DVT takes precedence for matching identities. This import does not change sales or publish a new DVT.
+
+[Desktop preview](import-center/activity-desktop.jpg) · [Mobile preview](import-center/activity-mobile.jpg)
+
 The tab shows the latest successful import and completed business date. Expand **Publication history and administration** to see prior publications, restore a snapshot, or manage the approved site roster.
 
 ## Import Center and correction workflows
@@ -196,7 +206,7 @@ Site Performance reads the active official DVT publication. The report header sh
 
 Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 
-Review counts and ratings use the workbook’s review feed. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
+Review counts and ratings combine Full DVT reviews with supplemental Activity Report reviews. Overlapping daily totals are never added together. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
 Micrologic financial uploads apply the approved blank $40 Best and Beaches USA House Acct rules automatically. Historical reports use the corrected figures when the saved source or matching archived workbook verifies the rule.
 
@@ -258,10 +268,10 @@ employee names mentioned in a comment. Choose **Newest** or **Lowest rating**
 and select **Apply filters**. The summary reflects all matches. Use **Export**
 for a CSV, Excel, or PDF of the filtered results.
 **Review feed last detected update** changes when a successful DVT import finds
-different review content. **Latest available review date** reflects the newest
+different review content or an Activity Report adds reviews. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.
 Individual review details are kept for 90 days. Historical ratings and counts
-remain in the published reporting snapshots.
+remain available as daily totals after individual details expire.
 
 
 ### Daily POS uploads after DVT cutover

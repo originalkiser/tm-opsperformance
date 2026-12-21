@@ -69,6 +69,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ### Import Center
 
+- [Activity Report review preview on desktop](admin/import-center/activity-desktop.jpg)
+- [Activity Report review preview on mobile](admin/import-center/activity-mobile.jpg)
 - [Seven-day DVT review and blank metric notice on desktop](admin/import-center/official-dvt-desktop.jpg)
 - [Seven-day DVT review and blank metric notice on mobile](admin/import-center/official-dvt-mobile.jpg)
 - [Budget workbook dialog desktop](admin/import-center/budget-workbook-dialog-desktop.jpg)

@@ -20,6 +20,54 @@ async function syncRequest(action, payload = {}) {
   return data
 }
 
+function ActivityReviewImport({ disabled, run }) {
+  const [plan, setPlan] = useState(null)
+  const [result, setResult] = useState(null)
+
+  async function check(rows, token = null) {
+    const { data, error } = await supabase.rpc('import_activity_reviews', { p_rows: rows, p_token: token })
+    if (error) throw error
+    if (!token && data.new_count) setPlan({ rows, token: data.token })
+    setResult(data)
+  }
+
+  return <section className={section} data-update-import={!!plan || undefined}>
+    <h2 className="text-lg font-bold">Customer reviews · Activity Report</h2>
+    <p>Upload separately from the DVT. Overlapping dates are fine. Existing reviews stay in place.</p>
+    <label className="grid gap-1">Choose Activity Report
+      <input type="file" accept=".xlsx" disabled={disabled} className="max-w-full" onChange={event => {
+        const file = event.target.files[0]
+        event.target.value = ''
+        if (!file) return
+        setPlan(null)
+        setResult(null)
+        run('Checking reviews…', async () => {
+          const { readActivity } = await import('../utils/activityReviews.js')
+          await check(await readActivity(file))
+        })
+      }} />
+    </label>
+    {result && <div role="status" className="space-y-2">
+      <p className="font-semibold">{result.applied ? result.new_count + ' reviews imported' : result.new_count + ' new reviews'} · {result.total} rows · {result.first_day} – {result.last_day}</p>
+      <p>{result.existing} already saved · {result.repeated} repeated in file · {result.held} uncertain · {result.expired} outside 90 days</p>
+      <p>Matching reviews count once even if replies differ. Uncertain matches are skipped. No existing review is overwritten.</p>
+      {!!result.skipped_rows.length && <details><summary>Check repeated or uncertain feed rows</summary>
+        <p className="break-words">{result.skipped_rows.join(', ')}</p>
+      </details>}
+    </div>}
+    {plan && <div className="flex flex-wrap gap-2">
+      <button type="button" className={button} disabled={disabled}
+        onClick={() => run('Saving reviews…', async () => {
+          setPlan(null)
+          setResult(null)
+          await check(plan.rows, plan.token)
+        })}>Import new reviews</button>
+      <button type="button" className={button} disabled={disabled}
+        onClick={() => { setPlan(null); setResult(null) }}>Cancel</button>
+    </div>}
+  </section>
+}
+
 async function reviewRequest(action, payload = {}) {
   const { data, error } = await supabase.rpc('official_dvt_review_details', { p_action: action, p_request: payload })
   if (error) throw new Error(error.message)
@@ -232,7 +280,7 @@ export default function OfficialDvtImport() {
         </select>
       </label>
       <p>Blank metric cells import as zero, even if a previous import had a value.</p>
-      {mode === 'seven-day' && <p>Refresh Excel links and save before uploading. Use the seven completed dates before the workbook’s save date (Eastern). Earlier history and reviews are retained. Use Full DVT for gaps and new reviews.</p>}
+      {mode === 'seven-day' && <p>Refresh Excel links and save before uploading. Use the seven completed dates before the workbook’s save date (Eastern). Earlier history and reviews are retained. Use Full DVT for gaps. Add new reviews separately with the Activity Report below.</p>}
       <form onSubmit={prepare} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 max-w-full gap-1">Choose workbook
           <input ref={fileInput} className={`${field} min-w-0 max-w-full`} type="file" accept=".xlsx"
@@ -262,6 +310,7 @@ export default function OfficialDvtImport() {
       <p role="status">{busy || message}</p>
       {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {staged && !file && 'Choose Import DVT to retry the staged workbook.'}</p>}
     </section>
+    <ActivityReviewImport disabled={!!busy || !!preview || !!week} run={run} />
     {preview && <section className={section} aria-label="DVT import data omissions">
       <h3 className="font-bold">Review data omissions</h3>
       <p>This workbook omits {preview.comparison.missing.toLocaleString()} existing periods and {preview.comparison.missing_values.toLocaleString()} existing metric values.</p>

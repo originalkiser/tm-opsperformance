@@ -10,7 +10,7 @@
 
 During an interrupted DVT upload, reports continue using the last published workbook. Check the completed business date before comparing totals. Super Admins handle upload recovery.
 
-Super Admins can update the last seven completed days or import a full DVT. Both DVT formats count blank metric cells on reported rows as zero. A missing reporting day remains a gap. The seven-day update keeps earlier dates and the existing review feed. Review dates may lag performance until the next full import. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
+Super Admins can update the last seven completed days or import a full DVT. Both DVT formats count blank metric cells on reported rows as zero. A missing reporting day remains a gap. The seven-day update keeps earlier dates and the existing review feed. A Super Admin can supply new reviews separately with an Activity Report. No extra upload is needed at the site. The retirement of Daily GSR adds no daily upload for GMs. Continue entering hourly numbers and completing the usual site logs.
 
 **Opening shift** — Check the location and date in Daily Entry before entering hourly numbers. If yesterday is still on screen, choose **Go to today**. Never clear yesterday’s numbers to start a new day.
 
@@ -88,7 +88,7 @@ Site Performance uses dated active-member balances from the official DVT for **N
 
 Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 
-Review counts and ratings use the workbook’s review feed. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
+Review counts and ratings combine Full DVT reviews with supplemental Activity Report reviews. Overlapping daily totals are never added together. Ratings are weighted by the number of reviews at each star level. Check the publication date and coverage before comparing locations. Whole historical months can contribute a published monthly total where daily results are incomplete. Daily charts use dated results only. Scores and rankings use the existing rules with official inputs where available. Membership Sales P-Mix divides Better plus Best memberships sold by total memberships sold. Employee-level and hourly measures retain their existing sources. Continue entering Budget Tracker, Ownership Log, and Daily Entry as usual.
 
 Micrologic site reports count verified blank $40 Unlimited Signups as Best. Beaches USA House Acct redemptions count as member washes, and its signups are excluded from sales and commissions.
 
@@ -158,10 +158,10 @@ employee names mentioned in a comment. Choose **Newest** or **Lowest rating**
 and select **Apply filters**. The summary reflects all matches. Use **Export**
 for a CSV, Excel, or PDF of the filtered results.
 **Review feed last detected update** changes when a successful DVT import finds
-different review content. **Latest available review date** reflects the newest
+different review content or an Activity Report adds reviews. **Latest available review date** reflects the newest
 retained review. These dates can differ from the latest DVT publication date.
 Individual review details are kept for 90 days. Historical ratings and counts
-remain in the published reporting snapshots.
+remain available as daily totals after individual details expire.
 
 
 ### Daily performance and cash audit
