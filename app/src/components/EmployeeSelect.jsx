@@ -17,7 +17,7 @@ export default function EmployeeSelect({ value, onChange, employees = [], disabl
     : loading ? 'Loading active employees…' : !employees.length ? 'No active employees.' : !options.length ? 'No matching active employees.' : ''
   return (
     <div ref={wrapRef} className="relative w-full" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}>
-      <input type="text" role="combobox" aria-label={label} aria-autocomplete="list"
+      <input title={value || undefined} type="text" role="combobox" aria-label={label} aria-autocomplete="list"
         aria-expanded={open} aria-controls={`${id}-list`} aria-describedby={`${id}-help`}
         aria-activedescendant={open && options[highlight] ? `${id}-${highlight}` : undefined}
         className="w-full min-w-0 py-1.5 px-1 bg-transparent focus:outline-none focus:ring-2 focus:ring-tm-teal rounded text-base md:text-xs font-brand text-gray-800 dark:text-tm-dark-text placeholder:text-gray-500 dark:placeholder:text-tm-dark-muted"

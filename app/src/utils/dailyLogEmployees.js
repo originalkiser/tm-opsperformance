@@ -6,7 +6,7 @@ export function activeEmployeeOptions(rows, locationId) {
   const names = new Map()
   for (const row of [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
     const key = employeeNameKey(row.name)
-    if (row.location_id === locationId && row.is_active === true && key && !names.has(key)) names.set(key, row)
+    if (row.location_id === locationId && row.is_active === true && row.show_hourly !== false && key && !names.has(key)) names.set(key, row)
   }
   return [...names.values()].sort((a, b) => employeeNameKey(a.name).localeCompare(employeeNameKey(b.name)))
 }

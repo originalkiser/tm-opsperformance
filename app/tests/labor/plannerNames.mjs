@@ -16,12 +16,13 @@ await db.exec(`create role anon;create role authenticated;create schema auth;
 create function auth.uid() returns uuid language sql as $$select '${a}'::uuid$$;
 create table locations(id uuid primary key,timezone text,operating_hours_override jsonb);
 create table user_profiles(id uuid,role text,location_id uuid,is_active boolean,deleted_at timestamptz);
-create table employees(id uuid primary key,location_id uuid,is_active boolean);
+create table employees(id uuid primary key default gen_random_uuid(),location_id uuid,is_active boolean,name text);
+create function public.can_maintain_employee_roster(loc uuid) returns boolean language sql as $$ select loc=auth.uid() $$;
 create table app_settings(key text,value jsonb);
 create table budget_targets(location_id uuid,target_month date,labor_hours_non_salary numeric,labor_hours_with_salary numeric,full_service_labor_percentage numeric);
 insert into locations(id) values('${a}'),('${b}');
 
-insert into employees values('${a}','${a}',true),('${b}','${a}',true);
+insert into employees values('${a}','${a}',true,'Pat'),('${b}','${a}',true,'Jo');
 insert into user_profiles values('${a}','store','${a}',true,null);
 create schema payroll_private;
 create table payroll_private.lines(site uuid,ending date,employee text,department text);
@@ -49,5 +50,30 @@ assert.equal(link.payroll,'Lane, Pat')
 await save('2026-12-27',{})
 await assert.rejects(save(next,{[a]:{revision:1,alias:'New'}},1),/matches changed/)
 await assert.rejects(save('2027-01-03',{[b]:{revision:0,payroll:'Lane, Pat'}},0,b),/already linked/)
-console.log('Planner payroll links passed')
+await db.exec(`reset role;
+  insert into payroll_private.lines values ('${a}','2026-12-12','West, Jo','1519-0'),
+    ('${a}','2026-12-12','Test, New','1519-2'),('${a}','2026-12-12','Team, Member','1519-0');
+  grant select on employees to authenticated;`)
+const guard = fs.readFileSync(new URL('../../supabase/migrations/20261024232850_employee_roster_names_and_review.sql',import.meta.url),'utf8')
+await db.exec(guard.slice(guard.indexOf('create function public.employee_roster_trim'),guard.indexOf('for each row execute function public.guard_employee_roster_name();')+'for each row execute function public.guard_employee_roster_name();'.length))
+await db.exec(fs.readFileSync(new URL('../../supabase/migrations/20261221183000_shared_payroll_roster.sql', import.meta.url),'utf8'))
+await db.exec('set role authenticated')
+const linkName=(pay,id=null,old=null,show=false,site=a)=>db.query('select link_payroll_roster($1,$2,$3,$4,$5) id',[site,pay,id,old,show]).then(r=>r.rows[0].id)
+const employee=id=>db.query('select name,show_hourly from employees where id=$1',[id]).then(r=>r.rows[0])
+await assert.rejects(linkName('Other, Site',null,null,false,b),/access denied/)
+await assert.rejects(linkName('Oil, Test'),/payroll name/)
+await assert.rejects(linkName('West, Jo',b,'Outdated',true),/Roster changed/)
+assert.equal(await linkName('Lane, Pat',a,'Pat',true),a)
+assert.deepEqual(await employee(a),{name:'Pat Lane',show_hourly:true})
+const added=await linkName('Test, New')
+assert.deepEqual(await employee(added),{name:'New Test',show_hourly:false})
+await assert.rejects(linkName('Test, New'),/already has this name/)
+assert.equal((await employee(await linkName('Team, Member',null,null,true))).show_hourly,true)
+await db.query('update employees set show_hourly=false where id=$1',[b])
+await save('2027-01-10',{[b]:{revision:0,payroll:'West, Jo'}},0,b)
+assert.deepEqual(await employee(b),{name:'Jo West',show_hourly:false})
+await db.exec('reset role')
+await assert.rejects(db.query('update employees set name=$1 where id=$2',['Oops',b]),/linked to ADP/)
+assert.equal((await db.query('select count(*)::int n from labor_planner_private.roster_renames')).rows[0].n,2)
+console.log('Planner and shared payroll roster passed')
 } finally { await db.close() }

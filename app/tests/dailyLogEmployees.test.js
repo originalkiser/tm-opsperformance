@@ -111,3 +111,14 @@ test('late roster responses cannot repopulate a different location or clear its 
  requests[0].resolve([employee('a','A')]);await first
  assert.equal(shown.at(-1)[0].location_id,'b');assert.equal(loading.length,count)
 })
+
+test('hidden staff stay recorded but cannot be selected, pasted or newly saved',async()=>{
+ const hidden=employee('7','Pat Lane',{show_hourly:false})
+ const options=activeEmployeeOptions([...roster,hidden],'a')
+ assert.equal(options.some(e=>e.name===hidden.name),false)
+ assert.equal(resolvePastedEmployee('Pat Lane','Pat Lane',options),'Pat Lane')
+ assert.throws(()=>resolvePastedEmployee('Pat Lane','',options),/active roster/)
+ await assert.rejects(saveDailyLogCheckpoint(client({rows:[hidden]}),{employee_name:hidden.name},payload),/active roster/)
+ const visible={...hidden,show_hourly:true}
+ assert.equal(activeEmployeeOptions([visible],'a')[0].name,'Pat Lane')
+})

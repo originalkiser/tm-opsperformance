@@ -9,7 +9,7 @@ function database(initial=[]) {
   let error=null,readError=null
   const client={from(table){assert.equal(table,'employees');let locationId
     return {
-      select(columns,options){assert.equal(columns,'id, location_id, name, is_active');assert.equal(options.count,'exact');return this},
+      select(columns,options){assert.equal(columns,'id, location_id, name, is_active, show_hourly');assert.equal(options.count,'exact');return this},
       eq(key,id){assert.equal(key,'location_id');locationId=id;return this},order(key){assert.equal(key,'id');return this},
       async range(from,to){reads.push([locationId,from,to]);if(readError)return{error:readError};const all=records.filter(r=>r.location_id===locationId);return{data:all.slice(from,Math.min(to+1,from+2)),count:all.length}},
       async insert(value){writes.push(value);if(error)return{error};records.push({id:`created-${writes.length}`,...value});return{error:null}},

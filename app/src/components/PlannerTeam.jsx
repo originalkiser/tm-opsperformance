@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { fullName } from '../utils/plannerWeek'
 
-export function PlannerTeam({ roster, names, plan, week, edit, disabled, add, button, control }) {
+export function PlannerTeam({ site, roster, names, plan, week, edit, disabled, add, button, control }) {
   const [name, setName] = useState('')
   const used = new Set([...plan.shifts, ...(plan.pto || [])].map(s => s.employeeId))
   const scheduled = roster.filter(p => used.has(p.id))
@@ -15,7 +15,7 @@ export function PlannerTeam({ roster, names, plan, week, edit, disabled, add, bu
     {required.length > 0 && <p role="alert" className="font-semibold text-red-700">Match before saving this week: {required.map(e => e.name).join(', ')}.</p>}
     <details open={missing.length > 0}>
       <summary className="cursor-pointer font-medium">Review employee matches</summary>
-      <p className="my-2">Confirm each scheduled employee once. Save draft remembers the match for this wash. New hires can work one week before a payroll match is required.</p>
+      <p className="my-2">Confirm each scheduled employee once. Save draft updates the shared roster and future hourly entries with the ADP name. New hires can work one week before a payroll match is required.</p>
       {scheduled.map(({ id, original, link }) => <label key={id} className="grid items-center gap-2 border-t py-2 sm:grid-cols-2">
         <span>{original}{link.alias && link.alias !== original && ' · ' + link.alias}</span>
         <select className={control + ' min-w-0'} value={link.payroll || ''} onChange={e => {
@@ -30,6 +30,7 @@ export function PlannerTeam({ roster, names, plan, week, edit, disabled, add, bu
         </select>
       </label>)}
     </details>
+    <p>To add payroll employees or choose who appears in hourly entry, open <a className="underline" href={'#/employees?site=' + encodeURIComponent(site)}>Employees</a>.</p>
     <form className="flex flex-wrap gap-2" onSubmit={async e => {
       e.preventDefault()
       if (await add(name.trim())) setName('')
