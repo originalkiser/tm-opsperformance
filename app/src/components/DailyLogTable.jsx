@@ -755,7 +755,7 @@ export default function DailyLogTable({
     const FONT     = `-apple-system, "Segoe UI", Arial, sans-serif`
 
     const KEY_W = {
-      employee_name: 90, _time: 64,
+      employee_name: 175, _time: 64,
       total_washes: 54, member_washes: 60,
       basic: 44, good: 44, better: 44, best: 44, reactivations: 78, net_members: 54,
       _ms: 74, _opp: 72, _pmix: 55, _conv: 64,
@@ -1523,7 +1523,7 @@ export default function DailyLogTable({
 
                 return (
                   <tr data-hour-down={down || undefined} title={down} key={`${row.time_slot}-${row.split_index ?? 0}`} className={`${rowBg(g.parity)} ${dim}`}>
-                    <td className={`border border-gray-200 dark:border-tm-dark-border px-1 w-24 ${topCls} ${bottomCls} ${leftCls}`}>
+                    <td className={`border border-gray-200 dark:border-tm-dark-border px-1 w-48 min-w-[11rem] ${topCls} ${bottomCls} ${leftCls}`}>
                       {hourlyEditable ? (
                         <EmployeeSelect
                           value={row.employee_name}

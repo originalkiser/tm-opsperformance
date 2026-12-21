@@ -18,6 +18,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Location dashboard](shared/location-dashboard.jpg)
 - [Month-to-date performance ratings](shared/ratings.jpg)
 
+## Employees for both roles
+
+- [ADP matching and hourly entry on desktop](shared/roster-desktop.jpg)
+- [ADP matching and hourly entry on mobile](shared/roster-mobile.jpg)
+
 ## Weekly Labor Planner for both roles
 
 - [Payroll matching and schedule copy, desktop](shared/planner-desktop.jpg)

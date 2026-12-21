@@ -8,7 +8,7 @@ export async function readLocationEmployees(client, locationId) {
   let expected = null
   for (let offset = 0;;) {
     const { data, error, count } = await client.from('employees')
-      .select('id, location_id, name, is_active', { count: 'exact' })
+      .select('id, location_id, name, is_active, show_hourly', { count: 'exact' })
       .eq('location_id', locationId).order('id').range(offset, offset + 499)
     if (error) throw error
     if (!Array.isArray(data) || !Number.isSafeInteger(count) || count < 0 || (expected !== null && expected !== count)) {

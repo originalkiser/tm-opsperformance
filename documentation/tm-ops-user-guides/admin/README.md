@@ -386,6 +386,16 @@ In Monday and Friday drafts, **KPI locations** switches between **This market** 
 
 **Print schedule** prints only the landscape table. The footer shows daily and weekly hours for the whole wash. Printed totals use listed shift lengths plus leave, matching the ADP schedule format. The on-screen paid hours account for breaks and exclude leave.
 
+### Choose who appears in hourly entry
+
+In **Operations → Employees → Roster**, select the wash and expand **ADP payroll names**. Select a payroll name and the matching active employee, then choose **Match employee**. Confirm the identity before replacing a nickname. For a match saved in an earlier planner version, use **Use existing match**. A confirmed ADP match updates the shared roster, planner and future hourly entries. Existing IDs, past sales and recorded Daily Log names stay intact. Use Historical name mapping to review older name-only activity separately.
+
+If the person is missing, check inactive records first. Use **Add as new employee** and **Add to roster** only for a new employee at this wash. Leave names unmatched when they do not belong on the roster. New payroll additions start with **Show in hourly entry** unchecked. Existing employees retain their current setting.
+
+Check or clear **Show in hourly entry** on an active roster row to control both the Daily Log and Shared Hour lists. Changes save immediately. Hidden employees remain available for scheduling. Refresh an already open Daily Log by reopening its name picker.
+
+[Desktop roster](../shared/roster-desktop.jpg) · [Mobile roster](../shared/roster-mobile.jpg)
+
 ### Match employees to ADP
 
 Use **Review employee matches** to link a scheduled roster name to the wash’s weekly payroll name. Verify the suggested matches before saving. The list draws from the latest 13 payroll weeks at this wash and excludes oil changes. After **Save draft**, the planner displays the payroll name and remembers the PDF name and position for future imports. Current leadership assignments take priority. Check similar names carefully. A first name alone cannot identify a payroll record.

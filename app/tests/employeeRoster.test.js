@@ -58,7 +58,7 @@ test('roster initializes from existing rows, filters statuses and offers duplica
   assert.equal(h.all(n => n.type === 'li').length, 1)
   const filter = h.find(n => n.type === 'select'); filter.props.onChange({ target: { value: 'all' } })
   assert.equal(h.all(n => n.type === 'li').length, 3)
-  assert.equal(h.all(n => n.type === 'input' && n.props.type === 'checkbox').length, 3)
+  assert.equal(h.all(n => n.type === 'input' && n.props.type === 'checkbox' && n.props['aria-label']?.startsWith('Select ')).length, 3)
 })
 test('unreversed audited duplicates are kept out of All and Inactive until the last consolidation is reversed', async () => {
   const run = { retained_id: 'a', roster_before: rows.slice(0, 2) }
@@ -92,7 +92,7 @@ test('rename cancellation never writes; accepted confirmation explains retained 
 test('Admin review exposes original IDs/names/status and requires explicit identity confirmation; cancel is write-free', async () => {
   const { h, actions } = harness(); await h.flush()
   h.find(n => n.type === 'select').props.onChange({ target: { value: 'all' } }); h.render()
-  const selections = h.all(n => n.type === 'input' && n.props.type === 'checkbox')
+  const selections = h.all(n => n.type === 'input' && n.props.type === 'checkbox' && n.props['aria-label']?.startsWith('Select '))
   selections[0].props.onChange({ target: { checked: true } }); selections[1].props.onChange({ target: { checked: true } }); h.render()
   h.find(n => n.type === 'button' && textOf(n).startsWith('Review selected duplicates')).props.onClick(); h.render()
   const review = h.find(n => n.props?.['aria-label'] === 'Duplicate review'); assert.match(textOf(review), /Inactive/)
@@ -131,7 +131,7 @@ test('rename positive confirmation sends only a roster name update and refreshes
 test('confirmed duplicate review sends one atomic operation and clears selection after refresh', async () => {
   const { h, actions } = harness(); await h.flush()
   h.find(n => n.type === 'select').props.onChange({ target: { value: 'all' } }); h.render()
-  const boxes = h.all(n => n.type === 'input' && n.props.type === 'checkbox')
+  const boxes = h.all(n => n.type === 'input' && n.props.type === 'checkbox' && n.props['aria-label']?.startsWith('Select '))
   boxes[0].props.onChange({ target: { checked: true } }); boxes[1].props.onChange({ target: { checked: true } }); h.render()
   h.find(n => n.type === 'button' && textOf(n).startsWith('Review selected duplicates')).props.onClick(); h.render()
   h.all(n => n.type === 'input' && n.props.type === 'checkbox').at(-1).props.onChange({ target: { checked: true } }); h.render()
@@ -143,11 +143,27 @@ test('confirmed duplicate review sends one atomic operation and clears selection
 test('assigned Store can complete duplicate review with explicit identity confirmation', async () => {
   const { h, actions } = harness({}, false); await h.flush()
   h.find(n => n.type === 'select').props.onChange({ target: { value: 'all' } }); h.render()
-  const selections = h.all(n => n.type === 'input' && n.props.type === 'checkbox')
+  const selections = h.all(n => n.type === 'input' && n.props.type === 'checkbox' && n.props['aria-label']?.startsWith('Select '))
   selections[0].props.onChange({ target: { checked: true } }); selections[1].props.onChange({ target: { checked: true } })
   h.find(n => n.type === 'button' && textOf(n).startsWith('Review selected duplicates')).props.onClick()
   assert.equal(h.find(button('Retain selected record and deactivate duplicates')).props.disabled, true)
   h.find(n => n.type === 'input' && n.props.type === 'checkbox' && !n.props['aria-label']).props.onChange({ target: { checked: true } })
   await h.find(button('Retain selected record and deactivate duplicates')).props.onClick()
   assert.equal(actions.filter(action => action[0] === 'review').length, 1)
+})
+
+test('payroll-only names start hidden and an existing employee keeps hourly eligibility',async()=>{
+  const {linkPayrollName,setHourlyVisibility}=await import('../src/utils/employeeRoster.js')
+  const calls=[]
+  const q={update(p){calls.push(p);return q},eq(k,v){calls.push([k,v]);return q},select(){return q},single:async()=>({data:{id:'a'}})}
+  const client={from:()=>q,rpc:async(name,p)=>{calls.push(p);return {}}}
+  await linkPayrollName(client,'site','Example, Robin',null,false)
+  await linkPayrollName(client,'site','Example, Cam',rows[0],false)
+  assert.equal(calls[0].p_hourly,false)
+  assert.equal(calls[0].p_employee,null)
+  assert.equal(calls[1].p_employee,'a')
+  assert.equal(calls[1].p_hourly,true)
+  await setHourlyVisibility(client,rows[0],false)
+  assert.deepEqual(calls[2],{show_hourly:false})
+  assert.deepEqual(calls.slice(3),[['location_id','site'],['id','a'],['name','Cam'],['is_active',true],['show_hourly',true]])
 })

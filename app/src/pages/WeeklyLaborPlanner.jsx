@@ -199,6 +199,10 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     const required = roster.filter(e => !e.link.payroll && e.link.first < week &&
       [...shifts, ...pto].some(s => s.employeeId === e.id))
     if (required.length) throw Error('Match to ADP payroll before saving: ' + required.map(e => e.name).join(', '))
+    const renames = roster.filter(e => e.link.payroll && e.name !== e.original &&
+      [...shifts, ...pto].some(s => s.employeeId === e.id))
+    if (renames.length && !window.confirm('Update these roster names across TM Ops? Past entries will keep the recorded name.\n' +
+      renames.map(e => e.original + ' → ' + e.name).join('\n'))) return
     const current = await read(supabase.rpc('weekly_labor_leadership', payload(location.id, week)))
     if (current.revision !== policy.revision) throw Error('Leadership changed. Reload and review the schedule before saving.')
     const saved = await read(supabase.rpc('save_weekly_labor_plan', { ...payload(location.id, week), p_revision: revision, p_plan: plan }))
@@ -208,8 +212,8 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     setRevision(saved)
     dirty.current = false
     try {
-      const names = await readNames(location.id)
-      setSource(previous => ({ ...previous, names }))
+      const [names, refreshed] = await Promise.all([readNames(location.id), readWeeklyLaborRoster(supabase, location.id)])
+      setSource(previous => ({ ...previous, names, roster: refreshed }))
       setMessage('Draft saved.')
     } catch { setError('Draft saved. Reload to refresh employee matches.') }
   })
@@ -277,7 +281,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         {!!policy.vacant.length && <p className="text-sm">Vacant · {policy.vacant.join(', ')}</p>}
         {admin && !preview && <LeadershipSettings key={policy.revision || 'initial'} policy={policy} week={week}
           roster={roster} save={saveLeadership} disabled={busy || importing || !!recovery.conflict} />}
-        {!preview && <PlannerTeam {...{ roster, plan, week, edit, button, control }} names={source.names}
+        {!preview && <PlannerTeam site={location.id} {...{ roster, plan, week, edit, button, control }} names={source.names}
           disabled={busy || importing || !!recovery.conflict} add={name => perform(async () => {
             const employee = await addRosterEmployee(supabase, location.id, name)
             setSource(previous => ({ ...previous, roster: [...previous.roster, employee] }))

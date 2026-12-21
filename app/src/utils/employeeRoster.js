@@ -68,3 +68,18 @@ export async function reviewRosterDuplicates(client, rows, selectedIds, primaryI
   if (data !== selected.length) throw new Error('Unexpected review result. Reload the roster; do not retry blindly.')
   return data
 }
+
+export async function setHourlyVisibility(client, row, visible) {
+  const { error } = await client.from('employees').update({ show_hourly: visible })
+    .eq('location_id', row.location_id).eq('id', row.id).eq('name', row.name)
+    .eq('is_active', true).eq('show_hourly', !visible).select('id').single()
+  if (error) throw error
+}
+
+export async function linkPayrollName(client, site, payroll, employee, include) {
+  const { error } = await client.rpc('link_payroll_roster', {
+    p_site: site, p_payroll: payroll, p_employee: employee?.id ?? null,
+    p_expected_name: employee?.name ?? null, p_hourly: employee ? employee.show_hourly !== false : include,
+  })
+  if (error) throw error
+}

@@ -1,3 +1,4 @@
+import PayrollRoster from '../components/PayrollRoster'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
 import EmployeeConsolidation, { EmployeeConsolidationHistory } from '../components/EmployeeConsolidation'
@@ -11,7 +12,7 @@ import { supabase } from '../lib/supabase'
 import NavBar from '../components/NavBar'
 import HistoricalEmployeeMappings from '../components/HistoricalEmployeeMappings'
 import { loadMappingHistory, rosterHistoricalUsage } from '../utils/historicalEmployeeMappings.js'
-import { addRosterEmployee, consolidatedRosterIds, filterRoster, loadConsolidatedRoster, loadRoster, reviewRosterDuplicates, rosterError, updateRosterEmployee, validateDuplicateReview } from '../utils/employeeRoster.js'
+import { setHourlyVisibility, addRosterEmployee, consolidatedRosterIds, filterRoster, loadConsolidatedRoster, loadRoster, reviewRosterDuplicates, rosterError, updateRosterEmployee, validateDuplicateReview } from '../utils/employeeRoster.js'
 
 const control = 'rounded border border-gray-300 dark:border-tm-dark-border bg-white dark:bg-tm-dark-card p-2 text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tm-teal'
 export default function Employees({ embedded = false } = {}) {
@@ -90,6 +91,9 @@ export function Roster({ locationId, isAdmin, account }) {
   return <section data-update-safe-view={!editing && !review && !selected.length && !busy && !loading && !name || undefined} className="tm-employee-roster space-y-4" aria-label="Employee roster">
     <h2 className="tm-operations-heading font-brand font-bold">Employee roster</h2>
     <p className="text-sm">Your existing roster is ready to review. Deactivation keeps employee records and historical sales. Names are reserved across active and inactive employees at this location.</p>
+    {verified && account && <PayrollRoster site={locationId} rows={rows} disabled={disabled || review || !!editing}
+      save={save} control={control} />}
+    <p className="text-sm">Show in hourly entry controls the Daily Log and Shared Hour lists. Hidden employees stay active for scheduling.</p>
     <form className="tm-employee-add flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); save(() => addRosterEmployee(supabase, locationId, name), 'Employee added.', adding) }}>
       <label>Employee name <input className={control} value={name} onChange={e => adding.change({ name: e.target.value })} disabled={disabled || review} required /></label>
       <button className={control} disabled={disabled || review || !name.trim()}>Add Employee</button>
@@ -112,9 +116,16 @@ export function Roster({ locationId, isAdmin, account }) {
       {visibleRows.map(row => <li key={row.id} data-active={row.is_active === true} className="tm-employee-row border border-gray-200 dark:border-tm-dark-border rounded p-3 flex flex-wrap gap-3 items-center">
         {!isConsolidatedView && <input type="checkbox" aria-label={`Select ${row.name} (${row.id})`} checked={selected.includes(row.id)} disabled={disabled || review}
           onChange={e => setSelected(ids => e.target.checked ? [...ids, row.id] : ids.filter(id => id !== row.id))} />}
-        <div className="flex-1 min-w-0"><strong className="break-words">{row.name}</strong><span className="ml-2 text-sm">{isConsolidatedView ? 'Consolidated' : row.is_active === true ? 'Active' : 'Inactive'}</span>
+        <div className="flex-1 min-w-0" style={{ flexBasis: 200 }}><strong className="break-words">{row.name}</strong><span className="ml-2 text-sm">{isConsolidatedView ? 'Consolidated' : row.is_active === true ? 'Active' : 'Inactive'}</span>
           {isAdmin && <div className="text-xs break-all text-gray-500 dark:text-tm-dark-muted">ID: {row.id}</div>}
         </div>
+        {!isConsolidatedView && row.is_active && <label className="text-sm">
+          <input type="checkbox" aria-label={'Show ' + row.name + ' in hourly entry'} checked={row.show_hourly !== false}
+            disabled={disabled || review || !account} onChange={e => {
+              const visible = e.target.checked
+              save(() => setHourlyVisibility(supabase, row, visible), row.name + (visible ? ' shown in hourly entry.' : ' hidden from hourly entry.'))
+            }} /> Show in hourly entry
+        </label>}
         {!isConsolidatedView && <>
           <button className={control} disabled={disabled || review} onClick={() => { setEditing(row) }}>Edit Name</button>
           <button className={control} disabled={disabled || review} onClick={() => save(() => updateRosterEmployee(supabase, row, { is_active: row.is_active !== true }), 'Employee status updated.')}>
