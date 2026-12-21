@@ -10,12 +10,14 @@ const noop = () => null
 
 const SitePeriodComparison = () => null
 const SitePerformanceReport = () => null
+const BloomGrowth = () => null
 const CustomerReviews = () => null
 const picker = report => report.find(node => node.props.reports)?.props.reports
 const choose = (report, value) => picker(report).choose(value)
 const options = report => picker(report).sections
 function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
+    BloomGrowth, MarketMultiSelect: noop, ReportZoom: noop, useReportZoom: () => ({percent:100}),
     supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, id: 'test', is_active: true }, locations: [{ id: 'site', ...location }] }),
     reportAllowed, sectionsFor, needsDailyLogs, usePayrollAccess: () => null, useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
@@ -140,4 +142,15 @@ test('Comparison is independent of Site Performance and uses its own filters', (
   choose(h, 'sites')
   assert.ok(!h.find(n => n.type === SitePeriodComparison))
   h.unmount()
+})
+
+test('Bloom Growth uses Site Performance tabs with independent dates and market access', () => {
+  const h = reports('sites',{market:'Central'})
+  const group = h.find(n => n.props['aria-label'] === 'Site Performance views')
+  group.props.children.find(n => n.props.children === 'Bloom Growth').props.onClick()
+  assert.ok(h.find(n => n.type === BloomGrowth))
+  assert.equal(picker(h).selected,'sites')
+  assert.ok(!h.find(n => n.props.includeYesterday))
+  h.unmount()
+  assert.equal(reportAllowed('bloom',{profile:{role:'store'},locations:[{market:'Central'}]}),false)
 })

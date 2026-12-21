@@ -200,7 +200,19 @@ Market entries require access to every included reporting location. The workspac
 | The budget preview changed before confirmation | Reopen the source workbook to get a fresh preview. Recheck approved openings and replacement choices before confirming. |
 | Administration action is unavailable | Confirm Admin View, active account status, site scope and any separate reviewer or configuration entitlement. Check feature switches in Location settings where applicable. |
 
-Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
+In **Reports**, use **−** or **+** to change report size in 10% steps from 50% to 200%. Select the percentage to return to 100%. TM Ops remembers each report’s size for your account on this device. Zoom leaves exported values unchanged.
+
+In **Site Performance**, **Starting Members** appears before **Active Members**. Starting Members uses the prior day’s closing DVT balance. Active Members uses the closing balance through the last completed business date. **Net New Daily Members** divides the change by completed calendar days. The total divides the combined change by completed days and by the number of sites. For example, a loss of 58 members across six sites in six days shows −1.61. Totals use unrounded balances and require comparable dates. A dash indicates unavailable data. Open **Source details** to check coverage.
+
+### Bloom Growth
+
+In Admin view, open **Reports → Site Performance → Bloom Growth** for Monday’s 11 a.m. meeting. The week starts Sunday and ends Saturday. **Previous week**, **Next week** and **Last week** change this view independently of the main report dates. Choose **Market** to show the full market. **Site detail** adds one location beside the market without changing the market total. On a phone, scroll across for site details.
+
+Read down the nine rows in meeting order. Sales to Plan divides official revenue by the week’s summed daily goals. Conversion and both P-Mix rates use combined counts. Net New Members Per Day uses the per-site calculation above. Labor to Plan divides ADP hours by budgeted hours. Google Rating weights all retained Google reviews during the week and excludes other platforms. It can differ from Site Performance’s review feed. Individual reviews are available for 90 days.
+
+Rain Day and Total Downtime show estimated retail losses using the Revenue Impact cutoff. A rainy day with downtime can contribute to both rows. Do not sum them. Open **Calculation details** for definitions. A dash indicates missing or pending data. Use **Refresh** after payroll or DVT uploads. Choose **Reset Layout** to restore column widths and meeting order.
+
+[Desktop example](reports/bloom-desktop.jpg) · [Phone example](reports/bloom-mobile.jpg)
 
 Site Performance reads the active official DVT publication. The report header shows the latest completed DVT business date and the latest review date. Review updates follow their own schedule.
 

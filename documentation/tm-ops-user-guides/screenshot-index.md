@@ -95,6 +95,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Move reports up or down](admin/reports/reorder-reports.jpg)
 - [Expanded Reports menu on a phone](admin/reports/reports-mobile.jpg)
 - [Site performance desktop](admin/reports/site-performance-desktop.jpg)
+- [Bloom Growth with site detail and report zoom on desktop](admin/reports/bloom-desktop.jpg)
+- [Bloom Growth with site detail and report zoom on mobile](admin/reports/bloom-mobile.jpg)
 - [Official DVT Site Performance desktop](admin/reports/site-performance-dvt-desktop.jpg)
 - [Official DVT Site Performance mobile](admin/reports/site-performance-dvt-mobile.jpg)
 - [Team performance desktop](admin/reports/team-performance-desktop.jpg)

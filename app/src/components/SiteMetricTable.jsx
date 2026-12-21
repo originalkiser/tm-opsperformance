@@ -27,7 +27,7 @@ import { summarizeSitePerformance } from '../utils/sitePerformance.js'
 
 export function ColumnResizeHandle({ column, width, preview, save }) {
   const drag = useRef(null)
-  const resize = event => clampColumnWidth(drag.current.width + event.clientX - drag.current.x)
+  const resize = event => clampColumnWidth(drag.current.width + (event.clientX - drag.current.x) / drag.current.zoom)
   const fit = event => {
     const header = event.currentTarget.closest('th')
     const table = header.closest('table')
@@ -41,7 +41,7 @@ export function ColumnResizeHandle({ column, width, preview, save }) {
       const style = getComputedStyle(cell)
       probe.style.font = style.font
       probe.textContent = cell.textContent.trim()
-      widest = Math.max(widest, probe.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight))
+      widest = Math.max(widest, probe.getBoundingClientRect().width / (probe.currentCSSZoom || 1) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight))
     }
     probe.remove()
     save(column.key, clampColumnWidth(widest + 12))
@@ -53,7 +53,7 @@ export function ColumnResizeHandle({ column, width, preview, save }) {
     onPointerDown={event => {
       if (event.button !== 0) return
       event.stopPropagation()
-      drag.current = { x: event.clientX, width }
+      drag.current = { x: event.clientX, width, zoom: event.currentTarget.currentCSSZoom || 1 }
       event.currentTarget.setPointerCapture(event.pointerId)
     }}
     onPointerMove={event => { if (drag.current) preview({ key: column.key, width: resize(event) }) }}
@@ -159,11 +159,12 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     if (column.key === 'memberRevenue') return { ...column, label: 'Recurring Revenue' }
     if (column.key === 'rating') return { ...column, label: 'Review Rating', budget: false, filterDecimals: 2 }
     if (column.key === 'gr') return keepCompanyGoogleReviews ? column : { ...column, label: 'Reviews' }
+    if (column.key === 'netNewDaily' && cleanReport) return { ...column, filterDecimals: 2 }
     if (column.key === 'members') return { ...column, budget: false, label: 'Active Members' }
     if (['conversion', 'p_mix'].includes(column.key)) return { ...column, ratio: true }
     if (dashboard && column.key === 'opp') return { ...column, label: 'Conversion Opportunities' }
     if (column.key === 'revenuePct') return { ...column, budget: false }
-    if (['name', 'target', 'rpc', 'comparison', 'members', 'nm', 'netNewDaily', 'memberGrowthPct'].includes(column.key) || Object.hasOwn(sitePerformanceDvtKeys, column.key)) return column
+    if (['name', 'target', 'rpc', 'comparison', 'startingMembers', 'members', 'nm', 'netNewDaily', 'memberGrowthPct'].includes(column.key) || Object.hasOwn(sitePerformanceDvtKeys, column.key)) return column
     return resizable ? column : { ...column, label: column.label + ' (legacy)' }
   }) : columnsForSource
   const siteById = new Map(source.sites?.map(site => [site.location.id, site]))
@@ -246,7 +247,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
         sources: [...new Set(covered.flatMap(row => row.coverage.revenue.sources))],
       } }
     }
-    const dvt = official && combineSitePerformanceDvtMetrics(selected.map(row => row.dvt))
+    const dvt = official && combineSitePerformanceDvtMetrics(selected.map(row => row.dvt), { perSiteDaily: cleanReport })
     if (dvt) {
       const goal = selected.every(row => row.dvtGoal > 0) ? selected.reduce((sum, row) => sum + row.dvtGoal, 0) : null
       const target = selected.every(row => row.dvtTarget > 0) ? selected.reduce((sum, row) => sum + row.dvtTarget, 0) : null
@@ -405,6 +406,9 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       {netIncomplete && !official && <p className="text-xs mb-2 text-gray-700 dark:text-gray-200">Net Members subtotal excludes unavailable locations; missing snapshots or daily losses are not treated as zero.</p>}
       <KpiTableControls columns={allColumns} config={config} update={update} reset={reset} resetLabel={canResize ? 'Reset Layout' : undefined} unsaved={preferences.unsaved} companyDefault={!!companyLayout?.layout} saveCompanyLayout={companyLayout?.save} />
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      {cleanReport && columns.some(c => c.key === 'netNewDaily') && <p className="text-xs mb-1">
+        Net New Daily Members = (total active members − total starting members) ÷ completed days ÷ sites.
+      </p>}
       <p role="status" className="text-xs dark:text-tm-dark-text">{filtered ? `Filtered: ${displayedRows.length} of ${rows.length} locations. Filtered subtotals and full-data totals are shown separately. Companywide ranks are unchanged.` : `${rows.length} ${rows.length === 1 ? "location" : "locations"}. Totals include all locations in the selected site/market scope.`} Sorted by {sortColumn.label} ({sort.dir === 'asc' ? 'ascending' : 'descending'}{!columns.some(c => c.key === sortColumn.key) ? '; hidden column' : ''}).</p>
       <div className="ml-auto flex flex-wrap items-end gap-2">
         <div className="tm-performance-mobile-sort mr-auto flex flex-wrap items-end gap-2">
