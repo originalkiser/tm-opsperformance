@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function SettingsModal({ onClose }) {
-  const { managerPreview, profile } = useAuth()
+  const { managerPreview, profile, impersonating } = useAuth()
   const update = useUpdate()
   const dialogRef = useRef(null)
   useEffect(() => {
@@ -77,8 +77,7 @@ export default function SettingsModal({ onClose }) {
           {update.notice && (newPw || confirm) && <p>Finish the password change or clear both fields before updating.</p>}
         </section>}
 
-        {/* Change password */}
-        <div>
+        {!impersonating && <div>
           <h3 className="text-xs font-brand font-semibold text-[var(--tm-text)] uppercase tracking-widest mb-3">
             Change Password
           </h3>
@@ -132,7 +131,7 @@ export default function SettingsModal({ onClose }) {
               </button>
             </fieldset></form>
           )}
-        </div>
+        </div>}
       </div>
     </dialog>
   )

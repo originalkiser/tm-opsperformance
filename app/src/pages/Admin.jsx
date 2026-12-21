@@ -1,3 +1,4 @@
+import { ImpersonateButton } from '../components/Impersonation'
 import AppVersions from '../components/AppVersions'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import { useState, useEffect, useRef } from 'react'
@@ -37,8 +38,18 @@ function daysLeft(deletedAt) {
 }
 
 function AdminEditor({ tab, site }) {
-  const { profile: currentProfile, locations: myLocations } = useAuth()
+  const { profile: currentProfile, locations: myLocations, impersonating } = useAuth()
   const isAdmin   = currentProfile?.role === 'admin'
+
+  const [owner, setOwner] = useState(null)
+  useEffect(() => {
+    if (!isAdmin || impersonating || tab !== 'users') return
+    let active = true
+    supabase.rpc('can_impersonate').then(({ data, error }) => {
+      if (active && !error && data === true) setOwner(currentProfile.id)
+    })
+    return () => { active = false }
+  }, [currentProfile?.id, isAdmin, impersonating, tab])
 
   const [locations,    setLocations]    = useState([])
   const [users,        setUsers]        = useState([])
@@ -368,6 +379,8 @@ function AdminEditor({ tab, site }) {
                           )}
                           <td className="px-3 py-2">
                             <div className="flex flex-wrap gap-1 items-start">
+                              {isAdmin && owner === currentProfile.id && u.id !== owner && u.is_active &&
+                                ['admin', 'store'].includes(u.role) && <ImpersonateButton account={u} />}
                               {canResetUser(u) && (
                                 <div className="flex flex-col gap-1">
                                   <button
