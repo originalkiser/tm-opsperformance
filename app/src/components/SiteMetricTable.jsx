@@ -12,13 +12,13 @@ import { netMembersCls } from '../utils/netMemberColors'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import useKpiTablePreferences from '../hooks/useKpiTablePreferences'
 import KpiTableControls from './KpiTableControls'
-import { KPI_COLUMNS, SITE_PERFORMANCE_COLUMNS, SITE_PREFERENCE_COLUMNS, visibleColumns, filterRows, activeFilter, compareRows, clampColumnWidth, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH } from '../utils/performanceColumns.js'
+import { COMPANY_COLUMNS, KPI_COLUMNS, SITE_PERFORMANCE_COLUMNS, SITE_PREFERENCE_COLUMNS, visibleColumns, filterRows, activeFilter, compareRows, clampColumnWidth, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH } from '../utils/performanceColumns.js'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import BudgetSourceNote from './BudgetSourceNote'
 import { pmixCls, pmixTotalsCls, convCls, convTotalsCls } from '../utils/metricColors'
 import { fmtNum } from '../utils/format'
-import { agg, thCls } from '../utils/insightsHelpers'
+import { agg, sumReactivations, thCls } from '../utils/insightsHelpers'
 import { exportCsv, exportXlsx, exportPdf } from '../utils/exportTable'
 import { fmtDateRange } from './DateSelector'
 import ExportMenu from './ExportMenu'
@@ -102,7 +102,7 @@ const budgetCell = (r, key) => key === 'rank' ? r.rank ?? (r.dvt ? '—' : 'Unra
   : key === 'revenuePct' || key === 'planPct' ? pct1(r[key])
   : key === 'rating' ? r.rating ?? '—' : displayCount(r[key])
 
-export default function SiteMetricTable({ data, locations, dateRange, title = 'Site Performance', companyRead = false, netMembers, tableId }) {
+export default function SiteMetricTable({ data, locations, dateRange, title = 'Site Performance', companyOverview = false, companyRead = false, netMembers, tableId }) {
   const { profile } = useAuth()
   const source = useBudgetPerformance(data, locations, dateRange, {
     companyRead, gsrReporting: tableId === 'dashboard-mtd', revenueSiteId: profile?.location_id,
@@ -120,18 +120,20 @@ export default function SiteMetricTable({ data, locations, dateRange, title = 'S
   return <>
     {official && <p className="mb-2 text-xs">Official DVT · {new Date(official.source_at).toLocaleString()} · Latest completed business date {completedThrough ? (completedThrough < period.end ? completedThrough : period.end) : 'unavailable'}</p>}
     {!official && <ProvisionalMtd rows={source.provisionalCheckpoints} locations={locations} />}
-    <PerformanceTable source={official ? { ...source, dvt: official, keepCompanyGoogleReviews: companyRead } : source} locations={locations} dateRange={official ? period : dateRange} title={title} netMembers={netMembers} tableId={tableId} />
+    <PerformanceTable companyOverview={companyOverview}
+      reactivationRows={companyOverview && !official ? data.filter(row => row.reported !== false && row.log_date >= dateRange.start && row.log_date <= source.cutoff) : undefined}
+      source={official ? { ...source, dvt: official, keepCompanyGoogleReviews: companyRead } : source} locations={locations} dateRange={official ? period : dateRange} title={title} netMembers={netMembers} tableId={tableId} />
   </>
 }
 
 // Shared compact, sortable presentation; source selection stays outside the table.
-export function PerformanceTable({ source, locations, dateRange, title = 'Site Performance', daily = false, netMembers = source.netMembers, budgetRows, companyLayout, tableId = daily ? 'dashboard-today' : title === 'MTD Performance' ? 'dashboard-mtd' : 'reports-sites' }) {
+export function PerformanceTable({ source, companyOverview = false, reactivationRows = source.reactivationRows ?? source.totals, locations, dateRange, title = 'Site Performance', daily = false, netMembers = source.netMembers, budgetRows, companyLayout, tableId = daily ? 'dashboard-today' : title === 'MTD Performance' ? 'dashboard-mtd' : 'reports-sites' }) {
   const { user, profile } = useAuth()
   const consolidated = !!source.sites
   const official = source.dvt
   const keepCompanyGoogleReviews = source.keepCompanyGoogleReviews
-  const preferences = useKpiTablePreferences(tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
-    consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
+  const preferences = useKpiTablePreferences(companyOverview ? `company-${tableId}` : tableId, user?.id || profile?.id, budgetRows ? 'score' : 'tw',
+    companyOverview ? COMPANY_COLUMNS : consolidated ? SITE_PREFERENCE_COLUMNS : undefined, companyLayout?.layout)
   const { config, update, reset } = preferences
   const [dragWidth, setDragWidth] = useState(null)
   const resizable = consolidated && tableId === 'reports-sites'
@@ -145,7 +147,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const canResize = resizable || dashboard
   const dashboardRevenue = !!source.revenueBySite && !official
   const showNet = netMembers !== undefined
-  const baseColumns = KPI_COLUMNS.filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key) || (dashboardRevenue || official && dashboard) && c.key === 'revenue') && (c.key !== 'nm' || showNet))
+  const baseColumns = (companyOverview ? COMPANY_COLUMNS : KPI_COLUMNS).filter(c => (!c.budget || budgetRows || consolidated && ['revenue', 'members', 'rating'].includes(c.key) || (dashboardRevenue || official && dashboard) && c.key === 'revenue') && (c.key !== 'nm' || showNet))
   const columnsForSource = consolidated ? [
     ...baseColumns.map(c => c.key === 'revenue' ? { ...c, label: 'Total Revenue', budget: false, money: true }
       : c.key === 'p_mix' ? { ...c, label: 'Membership Sold P-Mix', ratio: true }
@@ -193,6 +195,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
       nm: netMembers?.[loc.id]?.value ?? null,
       netStatus: netMembers?.[loc.id],
       ...agg(byLoc[loc.id] || []),
+      ...(companyOverview && !official ? { reactivations: sumReactivations(reactivationRows.filter(row => row.location_id === loc.id)) } : {}),
       missing: !byLoc[loc.id]?.length,
       ...(budget ? {
         p_mix: pct1(budget.formatting.mtdAvailable ? budget.mtd.pmix : null),
@@ -237,6 +240,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
     const known = selected.map(r => r.nm).filter(v => v !== null)
     const metrics = cleanReport ? { coverage: {} } : consolidated ? summarizeSitePerformance(selected.map(row => row.site))
       : agg(dayData.filter(r => ids.has(r.location_id)))
+    if (companyOverview && !official) metrics.reactivations = sumReactivations(selected)
     if (dashboardRevenue) {
       const covered = selected.filter(row => row.coverage?.revenue)
       const known = covered.filter(row => row.revenue != null)
@@ -268,7 +272,7 @@ export function PerformanceTable({ source, locations, dateRange, title = 'Site P
   const totals = summarize(rows), filteredTotals = summarize(displayedRows)
   const fullLabel = official ? (filtered ? 'Full-data totals' : 'Totals') : filtered ? (incomplete ? 'Full-data provisional subtotal' : 'Full-data totals') : incomplete ? 'Provisional subtotal' : 'Totals'
   const filteredLabel = !official && filteredTotals.incomplete ? 'Filtered provisional subtotal' : 'Filtered subtotal'
-  const isSelectedMetric = c => official && (!keepCompanyGoogleReviews || c.key !== 'gr') && (Object.hasOwn(sitePerformanceDvtKeys, c.key) || ['nm', 'gr', 'rating'].includes(c.key)) || consolidated && !c.budget && c.key !== 'name' && (c.key !== 'nm' || official) || dashboardRevenue && c.key === 'revenue'
+  const isSelectedMetric = c => companyOverview && c.key === 'reactivations' || official && (!keepCompanyGoogleReviews || c.key !== 'gr') && (Object.hasOwn(sitePerformanceDvtKeys, c.key) || ['nm', 'gr', 'rating'].includes(c.key)) || consolidated && !c.budget && c.key !== 'name' && (c.key !== 'nm' || official) || dashboardRevenue && c.key === 'revenue'
   const coverageLabel = (row, key) => {
     if (row.dvt?.[key]) return dvtMetricCoverage(row.dvt[dashboard && key === 'opp' ? 'opportunities' : key], ['conversion', 'p_mix'].includes(key) ? pct1 : String)
     const coverage = row.coverage?.[key]

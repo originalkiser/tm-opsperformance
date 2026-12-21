@@ -6,7 +6,7 @@ import { businessToday, currentMtdRange, loadPerformanceLogs, loadDashboardDaily
 import useBudgetPerformance from '../hooks/useBudgetPerformance'
 import SiteMetricTable, { PerformanceTable } from './SiteMetricTable'
 
-export default function DashboardPerformance({ locations, daily = false, companyRead = false }) {
+export default function DashboardPerformance({ locations, daily = false, companyOverview = false, companyRead = false }) {
   const [state, setState] = useState({ key: null, logs: [], range: null, updated: null, error: null, netMembers: {}, netError: null })
   const ids = locations.map(l => l.id).sort().join(',')
   const locationKey = locations.map(l => `${l.id}:${l.timezone}:${l.opportunities_formula}`).sort().join(',')
@@ -46,7 +46,7 @@ export default function DashboardPerformance({ locations, daily = false, company
     const imported = todaySources.authoritativeSites
     const selected = todaySources.daily?.filter(row => imported?.has(row.location_id) && row.log_date === businessToday(locations.find(site => site.id === row.location_id)))
     const ids = new Set((selected ?? []).map(row => row.location_id))
-    return { ...live, totals: [...live.totals.filter(row => !ids.has(row.location_id)), ...(selected ?? [])],
+    return { ...live, reactivationRows: live.totals, totals: [...live.totals.filter(row => !ids.has(row.location_id)), ...(selected ?? [])],
       netMembers: state.netMembers, error: todaySources.error }
   }, [state.logs, state.netMembers, locations, todaySources])
   if (!locations.length) return <p className="text-sm py-3">No locations match the filters.</p>
@@ -64,8 +64,8 @@ export default function DashboardPerformance({ locations, daily = false, company
       {current && state.updated ? 'Refresh failed. Showing the last loaded data. ' : 'Performance could not be loaded. '}{state.error}
     </p>}
     {current && state.range ? daily
-      ? <PerformanceTable tableId="dashboard-today" source={source} locations={locations} dateRange={state.range} title="Today's Performance" daily />
-      : <SiteMetricTable tableId="dashboard-mtd" data={state.logs} locations={locations} dateRange={state.range} title="MTD Performance" companyRead={companyRead} netMembers={state.netMembers} />
+      ? <PerformanceTable companyOverview={companyOverview} tableId="dashboard-today" source={source} locations={locations} dateRange={state.range} title="Today's Performance" daily />
+      : <SiteMetricTable companyOverview={companyOverview} tableId="dashboard-mtd" data={state.logs} locations={locations} dateRange={state.range} title="MTD Performance" companyRead={companyRead} netMembers={state.netMembers} />
       : !state.error && <p role="status" className="py-3 text-sm">Loading performance…</p>}
   </div>
 }

@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Company overview** — Choose **Today** for each location’s current Daily Log reactivations or **Month to Date** for completed dates. Reactivations replaces Google Reviews between Opportunities and P-Mix.
+
 **Monthly Site Assessment** — In the template editor, select **Remove Question** on the parent and review the follow-ups listed in the confirmation. Cancel to keep them all. To apply the change, enter a revision note, save the draft, preview and publish. Only newly started assessments use the new version. Required signatures stay protected.
 
 **Sign in** — The Trademark location map fades behind the sign-in card. On a phone in portrait orientation, the map appears above the form. Enter your usual email and password and select **Sign in**.

@@ -1,8 +1,9 @@
 {
-  "version": "1.76",
-  "applicationRelease": "Daily market review deadline and progress",
+  "version": "1.77",
+  "applicationRelease": "Company overview reactivations",
   "applicationCommit": null,
   "whatsNew": [
+    "Company overview shows Reactivations in place of Google Reviews for Today and Month to Date.",
     "Area managers can monitor the day before signing by 6 PM market time. Home shows saved checklist progress before sign-off.",
     "Use New Action Items for GM 1:1 notes and screenshots. The extra assignment form is gone. Existing assignments and market meeting controls are unchanged.",
     "Monday Market Recap, Friday Weekend Push and GM 1:1 review lists now show only outstanding photo flags. Previously included content stays in place.",

@@ -1,9 +1,14 @@
-import { dailyLogCounts, hasCount, membershipTiers, positiveCount, runningDailyCounts } from './dailyLogCounts.js'
+import { dailyLogCounts, validCount, hasCount, membershipTiers, positiveCount, runningDailyCounts } from './dailyLogCounts.js'
 
 export const toInt = (v) => Math.max(0, parseInt(v) || 0)
 export const pct   = (num, den) => den > 0 ? (num / den * 100).toFixed(1) + '%' : ''
 export const pctN  = (num, den) => den > 0 ? parseFloat((num / den * 100).toFixed(1)) : null
 export const parsePct = (v) => parseFloat(v) || 0
+
+export function sumReactivations(rows) {
+  return rows.reduce((sum, row) => validCount(row.reactivations)
+    ? (sum ?? 0) + Number(row.reactivations) : sum, null)
+}
 
 export function agg(rows) {
   const tw  = rows.reduce((s, r) => s + toInt(r.total_washes),    0)

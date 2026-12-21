@@ -19,6 +19,8 @@ export const KPI_COLUMNS = [
   { key: 'rating', label: 'Rating', type: 'number', budget: true },
   { key: 'score', label: 'Score', type: 'number', filterDecimals: 1, budget: true },
 ]
+export const COMPANY_COLUMNS = KPI_COLUMNS.map(column => column.key === 'gr'
+  ? { key: 'reactivations', label: 'Reactivations', type: 'number' } : column)
 export const SITE_PERFORMANCE_COLUMNS = [
   { key: 'startingMembers', label: 'Starting Members', type: 'number', officialOnly: true },
   { key: 'retailRevenue', label: 'Retail Revenue', type: 'number', money: true },
