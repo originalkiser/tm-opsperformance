@@ -84,7 +84,9 @@ Today’s Dashboard shows live operational entries. Site Performance and complet
 
 Reports follow the active Official DVT publication. A corrected publication can change earlier dates. No additional store entry is needed for those corrections.
 
-Site Performance uses dated active-member balances from the official DVT for **Net New Daily Members** and **Member Growth %**. Open **Source details** to inspect coverage for an individual metric.
+In **Reports**, use **−** or **+** to change report size in 10% steps from 50% to 200%. Select the percentage to return to 100%. TM Ops remembers each report’s size for your account on this device. Zoom leaves exported values unchanged.
+
+In **Site Performance**, **Starting Members** appears before **Active Members**. Starting Members uses the prior day’s closing DVT balance. Active Members uses the closing balance through the last completed business date. **Net New Daily Members** divides the change by completed calendar days. The total divides the combined change by completed days and by the number of sites. For example, a loss of 58 members across six sites in six days shows −1.61. Totals use unrounded balances and require comparable dates. A dash indicates unavailable data. Open **Source details** to check coverage.
 
 Site Performance, Budget Tracking, completed dashboard metrics, trends, leadership snapshots, performance evidence, and their associated exports use the active official DVT publication for supported site metrics. Recurring Revenue, membership sales, cancellations, declines, and reactivations use the published values. Daily conversion uses the published daily percentage. Period conversion divides total membership sales by total opportunities. Membership growth compares the active balances at the end of the period and the day before it starts.
 

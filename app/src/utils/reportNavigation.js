@@ -1,5 +1,5 @@
 const reportSections = [
-  { id: 'sites', label: 'Site Performance', views: ['sites', 'budget'] },
+  { id: 'sites', label: 'Site Performance', views: ['sites', 'budget', 'bloom'] },
   { id: 'comparison', label: 'Performance Comparison', views: ['comparison'] },
   { id: 'team', label: 'Team Performance', views: ['team', 'monthly'] },
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
@@ -20,6 +20,7 @@ export function reportAllowed(id, { profile, managerPreview, maintenance, payrol
     || (id === 'revenue_impact' && maintenance && !managerPreview)
   if (profile?.role !== 'admin') return false
   if (id === 'ownership_scorecard' || id === 'ownership_log') return locations.some(site => site.show_ownership_tools)
+  if (id === 'bloom') return !!profile.is_active && !profile.deleted_at && !managerPreview && locations.some(site => site.market)
   if (id === 'budget') return locations.some(site => site.show_budget_tracking)
   return true
 }

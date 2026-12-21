@@ -20,6 +20,7 @@ export const KPI_COLUMNS = [
   { key: 'score', label: 'Score', type: 'number', filterDecimals: 1, budget: true },
 ]
 export const SITE_PERFORMANCE_COLUMNS = [
+  { key: 'startingMembers', label: 'Starting Members', type: 'number', officialOnly: true },
   { key: 'retailRevenue', label: 'Retail Revenue', type: 'number', money: true },
   { key: 'memberRevenue', label: 'Member Revenue', type: 'number', money: true },
   { key: 'target', label: 'Revenue Target', type: 'number', money: true },
@@ -50,6 +51,11 @@ export const clampColumnWidth = width => Math.max(MIN_COLUMN_WIDTH, Math.min(MAX
 export function normalizePreferences(saved, columns = KPI_COLUMNS, defaultSort = 'tw') {
   const keys = columns.map(c => c.key), valid = new Set(keys)
   const order = ['name', ...new Set((Array.isArray(saved?.order) ? saved.order : keys).filter(k => valid.has(k) && k !== 'name'))]
+  // Place the new column beside Active Members when upgrading saved layouts.
+  if (valid.has('startingMembers') && order.includes('members') && !saved?.order?.includes?.('startingMembers')) {
+    if (order.includes('startingMembers')) order.splice(order.indexOf('startingMembers'), 1)
+    order.splice(order.indexOf('members'), 0, 'startingMembers')
+  }
   for (const key of keys) if (!order.includes(key)) order.push(key)
   const hidden = [...new Set((Array.isArray(saved?.hidden) ? saved.hidden : []).filter(k => valid.has(k) && k !== 'name'))]
   const filters = {}

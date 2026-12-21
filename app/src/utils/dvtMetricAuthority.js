@@ -192,7 +192,7 @@ export function sitePerformanceDvtMetrics(site, range) {
   return { ...metrics, ...dvtBalances(site, range), ...dvtReviews(site, range) }
 }
 
-const balanceFields = ['members', 'nm', 'netNewDaily', 'memberGrowthPct']
+const balanceFields = ['startingMembers', 'members', 'nm', 'netNewDaily', 'memberGrowthPct']
 
 function dvtBalances(site, range) {
   const start = site ? dateMax(range.start, site.takeover) : range.start
@@ -207,10 +207,10 @@ function dvtBalances(site, range) {
   const closing = start <= through ? balance(through) : null
   const net = opening == null || closing == null ? null : closing - opening
   const elapsed = start <= through ? periodDays({ start, end: through }) : 0
-  const metric = value => ({ value, start, through, opening, net, status: value == null ? 'unavailable' : through < range.end ? 'partial' : 'complete',
+  const metric = value => ({ value, start, through, opening, closing, net, status: value == null ? 'unavailable' : through < range.end ? 'partial' : 'complete',
     reason: value == null ? 'Requires published active-member balances on the applicable dates.' : '' })
   return {
-    members: metric(closing), nm: metric(net),
+    startingMembers: metric(opening), members: metric(closing), nm: metric(net),
     netNewDaily: metric(net == null ? null : net / elapsed),
     memberGrowthPct: metric(net != null && opening > 0 ? net / opening : null),
   }
@@ -234,7 +234,7 @@ function dvtReviews(site, range) {
   }
 }
 
-export function combineSitePerformanceDvtMetrics(sites) {
+export function combineSitePerformanceDvtMetrics(sites, { perSiteDaily = false } = {}) {
   return Object.fromEntries([...Object.keys(sitePerformanceDvtKeys), ...balanceFields, 'gr', 'rating'].map(key => {
     const results = sites.map(site => site[key])
     if (key === 'gr' || key === 'rating') {
@@ -245,9 +245,10 @@ export function combineSitePerformanceDvtMetrics(sites) {
         status: !coveredDays ? 'unavailable' : coveredDays === expectedDays ? 'complete' : 'partial' }]
     }
     if (balanceFields.includes(key)) {
-      const matched = results.length > 0 && results.every(row => row.value != null && row.through === results[0].through && (key === 'members' || row.start === results[0].start))
+      const matched = results.length > 0 && results.every(row => row.value != null && (key === 'startingMembers' || row.through === results[0].through) && (key === 'members' || row.start === results[0].start))
       const add = field => results.reduce((total, metric) => total + metric[field], 0)
       const value = !matched ? null
+        : key === 'netNewDaily' && perSiteDaily ? (add('closing') - add('opening')) / (results.length * periodDays({ start: results[0].start, end: results[0].through }))
         : key === 'memberGrowthPct' ? add('net') / add('opening') : add('value')
       return [key, { value, through: matched ? results[0].through : null,
         status: !matched ? 'unavailable' : results.every(row => row.status === 'complete') ? 'complete' : 'partial',

@@ -6,7 +6,7 @@ const definitions = [
   ['Financial Performance', ['revenue','retailRevenue','memberRevenue','target','comparison','revenuePct','planPct','rpc']],
   ['Wash Volume', ['tw','mw','opp','retailMix','redeemMix']],
   ['Sales Performance', ['ms','conversion','opportunities','p_mix']],
-  ['Membership Health', ['members','nm','growth','expectedGrowth','netNewDaily','memberGrowthPct','cancellations','declines','reactivations']],
+  ['Membership Health', ['startingMembers','members','nm','growth','expectedGrowth','netNewDaily','memberGrowthPct','cancellations','declines','reactivations']],
   ['Customer Experience', ['gr','rating']],
   ['Overall Performance', ['score','rank']],
 ]
@@ -93,7 +93,7 @@ export function comparisonPeriodValues(locationIds, { authority, range, sites, b
   const list = sites.filter(site => ids.has(site.location.id))
   const budgets = new Map(budgetRows.map(row => [row.loc.id, row]))
   const official = locationIds.map(id => metricsBySite?.get(id) ?? sitePerformanceDvtMetrics(authority.byId.get(id), range))
-  const summary = official.length === 1 ? official[0] : combineSitePerformanceDvtMetrics(official)
+  const summary = official.length === 1 ? official[0] : combineSitePerformanceDvtMetrics(official, { perSiteDaily: true })
   const monthlyGoal = sumKnown(locationIds.map((id, index) => sitePerformanceDvtGoal(official[index], budgets.get(id)?.target, range)))
   const targets = list.length === ids.size && list.every(site => site.targetComplete)
     && list.reduce((sum, site) => sum + site.targets.length, 0) === summary.revenue.expectedDays

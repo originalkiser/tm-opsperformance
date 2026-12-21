@@ -594,6 +594,7 @@ test('published Site Performance renders completed dates, configured targets and
   assert.match(html, /\$180\.00/)
   assert.match(html, /\$200\.00/)
   assert.match(html, /-10\.0%/)
+  assert.match(html, /data-column="startingMembers"[^>]*>100<\/td><td[^>]*data-column="members"[^>]*>102<\/td>/)
   assert.match(html, /aria-label="Resize Total Revenue"/)
   assert.match(html, /data-band="4" data-column="conversion"/)
   assert.match(html, /data-band="2" data-column="p_mix"/)

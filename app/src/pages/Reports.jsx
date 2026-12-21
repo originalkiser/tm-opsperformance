@@ -1,6 +1,8 @@
 import { reportAllowed, sectionsFor } from '../utils/reportNavigation.js'
 import { PayrollReport, usePayrollAccess } from '../components/WeeklyPayroll'
 import { needsDailyLogs } from '../utils/reportReads.js'
+import BloomGrowth from '../components/BloomGrowth'
+import { ReportZoom, useReportZoom } from '../components/ReportZoom'
 import RevenueImpact from '../components/RevenueImpact'
 import CustomerReviews from './CustomerReviews'
 import OnlineCancellationReport from '../components/OnlineCancellationReport'
@@ -41,6 +43,7 @@ const todayStr = () => {
 // ── Report items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
+  { id: 'bloom', label: 'Bloom Growth', filterNeeds: {} },
   { id: 'comparison', label: 'Performance Comparison', filterNeeds: {} },
   { id: 'revenue_impact', label: 'Revenue Impact', filterNeeds: { date: 'range' } },
   { id: 'customer_reviews', label: 'Customer Reviews', filterNeeds: {} },
@@ -255,6 +258,8 @@ export default function Reports() {
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
+  const bloom = activeReport === 'bloom'
+  const zoom = useReportZoom(profile?.id, activeReport)
   const storePerformance = profile?.role === 'store' && profile.is_active === true && !profile.deleted_at && !managerPreview
   const performanceReport = activeReport === 'sites' || activeReport === 'comparison'
   const [performanceScope, setPerformanceScope] = useState('all')
@@ -396,6 +401,8 @@ export default function Reports() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
+                <ReportZoom {...zoom} />
+                {!bloom && <>
                 {/* Single-shop picker (Snapshot / Monthly) */}
                 {report.filterNeeds.shops === 'single' && report.id === 'snapshot' && (
                   <SingleShopSelect
@@ -440,12 +447,13 @@ export default function Reports() {
                   includePosWeeks={report.id === 'sites'}
                   onChange={handleDateRangeChange}
                 />}
+                </>}
               </div>
             </div>
           </div>
 
           {/* Report content */}
-          <div className="tm-reports-content px-3 py-2">
+          <div className="tm-reports-content px-3 py-2" style={{ zoom: zoom.percent / 100 }}>
             {activeReport === 'revenue_impact' && <RevenueImpact key={profile.id} range={dateRange}
               initialSite={jumpTo?.impactSite} initialTab={jumpTo?.impactTab === 'Downtime' ? 'Downtime' : 'Combined'} />}
             {activeReport === 'customer_reviews' && <CustomerReviews embedded />}
@@ -462,6 +470,7 @@ export default function Reports() {
             )}
 
             {/* Both reports use the same authorized sites, but only the selected report loads. */}
+            {bloom && <BloomGrowth key={profile.id} profileId={profile.id} locations={locations} initialMarket={selectedMarkets?.length === 1 ? selectedMarkets[0] : null} today={todayStr()} />}
             {performanceReport && (storePerformance && !performanceSites ? (companySitesError
               ? <p role="alert">Reporting locations could not be loaded. <button type="button" className="underline"
                 onClick={() => setCompanySitesRetry(value => value + 1)}>Retry</button></p>
