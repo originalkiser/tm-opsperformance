@@ -162,3 +162,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Active site alert and hourly lock on desktop](shared/site-down-desktop.jpg)
 - [Active site alert and hourly card on mobile](shared/site-down-mobile.jpg)
 - [Reviewing a prior date with a completed outage](shared/site-down-history.jpg)
+
+## Revenue Impact
+
+- [Daily loss and downtime exposure on desktop](admin/reports/impact-desktop.jpg)
+- [Revenue Impact on a phone](admin/reports/impact-mobile.jpg)

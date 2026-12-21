@@ -2,7 +2,7 @@ import RainSource from './RainSource'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue'
-import { backupStations, cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
+import { backupStations, cachedStations, cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
 import { InteractiveReportTable } from './ReportTableLayout'
 
 const control = 'rounded-lg border px-3 py-2 text-sm font-semibold bg-white dark:bg-tm-dark-card dark:border-tm-dark-border'
@@ -18,9 +18,10 @@ const weatherFields = [
   ['coveragePct','Coverage %','percent'],['coveredHours','Covered hrs'],['expectedHours','Open hrs'],
   ['backupHours','Backup hrs'],['backupStation','Backup station','text',138],['missingHours','Missing hours (local)','text',200],
 ]
+const riskFields = [['risk','Retail at risk','money',130],['riskWashes','Washes at risk','number',135]]
 const fields = [
   ['name','Location','text',175],['date','Business date','text',126],['cause','Event','text',144],
-  ['status','Assessment','text',146],['loss','Est. retail loss','money',138],['hours','Down hours'],
+  ['status','Assessment','text',146],['loss','Daily retail loss','money',138],['hours','Down hours'],...riskFields,['windows','Downtime (local)','text',178],
   ['retail','Retail sales','money'],['expected','Avg. retail','money'],['drop','Retail drop','percent'],
   ['sample','Days used'],['basis','Comparison','text',235],['club','New member $','money',134],
   ['clubGap','New member $ gap','money',154],['saleGap','Est. missed signups'],['washGap','Est. missed retail washes'],
@@ -28,8 +29,8 @@ const fields = [
   ['coverage','Weather data','text',132],...weatherFields,['total','Actual revenue','money',138],['plan','Plan','money'],
 ]
 const summaryFields = [
-  fields[0], ['days','Event days'], ['qualifying','≥'+cutoff+'% days'], fields[4], fields[5],
-  ['missing','Unscored'], ['overlap','Both events'], fields[11],fields[12],fields[13],fields[14],
+  fields[0], ['days','Event days'], ['qualifying','≥'+cutoff+'% days'], fields[4], fields[5],...riskFields,
+  ['missing','Unscored'], ['overlap','Both events'], ...fields.filter(([key])=>['club','clubGap','saleGap','washGap'].includes(key)),
   ['period','Period revenue','money',145],['goal','Period plan','money',140],
 ]
 const makeColumns = list => list.map(([key,label,type,width])=>({key,label,type:type==='text'?'text':'number',width:width||118,
@@ -87,7 +88,7 @@ function ImpactResults({data,initialSite,initialTab}) {
   const actual=sum(published,'total'), goal=sum(published,'plan')
   const potential=actual!=null && loss!=null && !missing ? actual+loss : null
   const cards=[
-    [missing ? 'Est. retail loss · partial' : 'Est. retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
+    [missing || (incomplete && tab!=='Downtime') ? 'Daily retail loss · partial' : 'Daily retail loss',money(loss),qualifying.length+' of '+events.length+' event days met the cutoff'],
     ['Operating hours down',format(sum(visible,'hours')),overlap+' days with both events'],
     ['Period revenue',money(actual),comparison(actual,goal)],
     [incomplete && tab!=='Downtime' ? 'Potential · partial' : 'Potential revenue',money(potential),comparison(potential,goal)],
@@ -99,7 +100,8 @@ function ImpactResults({data,initialSite,initialTab}) {
     if (!selected.length) return []
     const period=published.filter(r=>r.id===s.id)
     const scored=selected.filter(r=>r.loss!=null)
-    return [{id:s.id,name:s.name,days:selected.length,qualifying:selected.filter(r=>r.qualifies).length,
+    const outages=selected.filter(r=>r.minutes>0)
+    return [{risk:sum(outages,'risk'),riskWashes:sum(outages,'riskWashes'),id:s.id,name:s.name,days:selected.length,qualifying:selected.filter(r=>r.qualifies).length,
       missing:selected.length-scored.length,overlap:selected.filter(r=>r.cause==='Both').length,
       hours:sum(selected,'hours'),loss:sum(scored,'loss'),club:sum(selected,'club'),clubGap:sum(scored,'clubGap'),
       saleGap:sum(scored,'saleGap'),washGap:sum(scored,'washGap'),period:sum(period,'total'),goal:sum(period,'plan')}]
@@ -130,14 +132,17 @@ function ImpactResults({data,initialSite,initialTab}) {
         <p className="text-xs">{detail}</p>
       </section>)}
     </div>
+    {tab!=='Weather' && events.some(r=>r.minutes>0) && <p className="text-sm"><strong>Retail at risk</strong> estimates typical sales during downtime, even on strong days. Keep it separate from daily loss. Select a location to see local times. A dash on a downtime day means history is insufficient.</p>}
+    {data.loadingWeather ? <p role="status" className="text-sm">Checking weather… Sales and downtime are available now. {data.observations.size>0 && 'Showing previous readings while refreshing.'}</p> :
+      expected>0 && !covered && !data.grid && <p role="status" className="text-sm">No complete station coverage. Weather impact is unknown. Try Use NOAA for rainfall.</p>}
     <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays (3 if one had downtime) · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
     {failed.length>0 && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Weather download failed for {failed.join(', ')}{reasons.length ? ' ('+reasons.join(', ')+')' : ''}. Try Refresh impact later. Estimates use available readings only.</p>}
     {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
     {retained.length>0 && <p role="status" className="text-sm">Using previously loaded readings for {retained.join(', ')} from this date range.</p>}
-    {expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
+    {!data.loadingWeather && expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
     {data.grid && <p role="status" className="text-sm"><strong>NOAA rainfall · {sum(visible,'noaaHours')||0} of {expected} operating hours</strong> · {sum(visible,'stationHours')||0} hours used station precipitation. Missing readings are unknown.</p>}
-    {incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+    {!data.loadingWeather && incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <summary className="cursor-pointer font-semibold">Weather gaps · {incomplete} {incomplete===1?'location-day has':'location-days have'} incomplete weather. Estimates may be partial. <span className="underline">View locations and dates</span></summary>
       <p className="my-2">Missing hours show local start times across all selected days, including days without a confirmed event.</p>
       <InteractiveReportTable id="impact-weather-gaps" label="Weather gaps" columns={gapColumns} rows={gaps}
@@ -159,10 +164,11 @@ function ImpactResults({data,initialSite,initialTab}) {
       </section>}
       <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. If one date had downtime during operating hours, TM Ops averages the other three. Two or more downtime dates or missing retail sales on any remaining date leave the estimate blank. A reported zero counts. The average must be positive to estimate a loss. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
+      <p>For each comparison date, we subtract member washes from total washes for each affected Daily Log hour and prorate by the minutes down. We multiply that volume by the date’s DVT retail sales per retail wash, then average across dates. Missing checkpoints or unavailable prices leave the affected estimate blank, including location totals. Retail at risk assumes typical traffic and cannot tell whether customers returned later. It never increases potential revenue.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
       <p>Use NOAA replaces station precipitation for full clock hours with NOAA MRMS hourly estimates at each wash coordinate. Missing estimates and partial hours use stations. Storms and cloud cover still come from stations. Station reports are archived by the Iowa Environmental Mesonet. Only missing precipitation or sky readings use the backup station in the same local hour. Coverage requires both readings. Nearby stations can differ and both depend on the same archive. More than 0.01 inch of precipitation in an hour or a reported thunderstorm or tornado qualifies the day. Clouds alone require at least 90% average cover across operating hours with sky readings in every slot. We use the low end of each station category and weight hours by open minutes. Overcast hours are shown for reference. Station conditions may differ from the wash. A dash means unavailable. Cards summarize the selected period and event view. Qualifying only filters the table and export.</p>
     </details>
-    {!rows.length ? <p className={panel}>{visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
+    {!rows.length ? <p className={panel}>{visible.length && tab==='Weather' && incomplete && !only ? data.loadingWeather?'Checking for weather events…':'No confirmed events in the available weather data.' : visible.length?'No matching days in this view.':'No completed dates in this selection.'}</p> :
       <div className={panel+' min-w-0'}>
         <InteractiveReportTable key={String(grouped)} id={grouped?'impact-summary':'impact-detail'} label="Revenue Impact"
           columns={grouped?summaryColumns:columns} rows={displayRows}
@@ -197,13 +203,20 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
     async function load() {
       const {data:sites,error}=await supabase.rpc('revenue_impact',{p_start:start,p_end:end}).abortSignal(controller.signal)
       if (error || !sites?.length) throw Error('Revenue Impact is unavailable for this account or period.')
-      const {observations,failed,empty,retained,errors}=await loadObservations(sites,{start,end},controller.signal,priorWeather.current)
-      if (controller.signal.aborted) return
-      priorWeather.current={start,end,observations}
       const through=sites.flatMap(s=>Object.entries(s.sales||{}).filter(([,v])=>v[0]!=null || v[2]!=null)
         .map(([date])=>date)).sort().at(-1)
       const now=Date.now()
-      setResult(withRain({key,sites,start,end,observations,now,through,failed,empty,retained,errors},null))
+      if (controller.signal.aborted) return
+      const previous=priorWeather.current?.start===start && priorWeather.current.end===end
+        ? priorWeather.current : cachedStations({start,end})
+      const cached=previous?.observations ?? new Map()
+      const base={key,sites,start,end,now,through}
+      setResult(withRain({...base,observations:cached,loadingWeather:true},null))
+      const weather=await loadObservations(sites,{start,end},controller.signal,previous)
+        .catch(()=>({observations:cached,failed:sites.map(s=>stations[s.code]).filter(Boolean)}))
+      if (controller.signal.aborted) return
+      priorWeather.current={start,end,observations:weather.observations}
+      setResult(current=>current?.key===key ? withRain({...base,...weather},current.grid) : current)
     }
     load().catch(()=>{if(!controller.signal.aborted) setResult({key,error:'Revenue Impact could not load. Check access and refresh.'})})
     return ()=>controller.abort()
@@ -211,7 +224,7 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
   if (!start||!end||start>end||shiftDate(start,92)<end) return <p role="status">Choose a range of 1–93 days.</p>
   return <div className="min-w-0 space-y-3">
     <div className="flex justify-end"><button className={control} onClick={()=>retry(n=>n+1)}>Refresh impact</button></div>
-    {result?.key!==key ? <p role="status">Loading sales, downtime and historical weather…</p> :
+    {result?.key!==key ? <p role="status">Loading sales and downtime…</p> :
       result.error ? <p role="alert">{result.error}</p> :
         <>
           <RainSource key={key} data={result} control={control}
