@@ -39,8 +39,8 @@ test('print keeps the eight columns and totals, omitting editing controls and pe
   const print = renderToStaticMarkup(React.createElement(Matrix, { ...props, print: true }))
   assert.equal((print.match(/scope="col"/g) || []).length, 8)
   assert.match(print, /Fixture Employee/)
-  assert.match(print, /Weekly total<small>21.00 h/)
-  assert.doesNotMatch(print, /labor-person-total|<button|labor-matrix-scroll/)
+  assert.match(print, /Weekly total<small>21.50 h/)
+  assert.doesNotMatch(print, /Employee \/ Position|AGM|labor-person-total|<button|labor-matrix-scroll/)
   const css = readFileSync(new URL('../src/pages/weeklyLaborPlanner.css', import.meta.url), 'utf8')
   assert.match(css, /@page labor-weekly\s*{\s*size: letter landscape/)
   assert.match(css, /display: table-header-group/)
@@ -55,4 +55,12 @@ test('a read-only matrix shows the full week and paid hours without shift contro
   assert.match(html, /12.00 h weekly/)
   assert.doesNotMatch(html, /labor-cell-button/)
   assert.match(html, /Reset Layout/)
+})
+
+test('leave-only staff appear in print and listed totals include leave and full spans', () => {
+  const print = renderToStaticMarkup(React.createElement(Matrix, { ...props, print:true,
+    roster:[...roster,{id:'b',name:'Leave Only'}], leave:[{employeeId:'b',day:0,minutes:480,start:480,end:960}] }))
+  assert.match(print,/Leave Only/)
+  assert.match(print,/Paid Time Off/)
+  assert.match(print,/Weekly total<small>29.50 h.*<td>8.00 h<\/td>/)
 })

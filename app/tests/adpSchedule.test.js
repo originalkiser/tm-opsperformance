@@ -101,7 +101,7 @@ test('preview requires independent site and hours confirmation, applies listed s
   button().props.onClick()
   assert.equal(applied.length, 1)
   assert.deepEqual(applied[0].shifts.map(({day,start,end}) => [day,start,end]), [[0,720,1080]])
-  assert.deepEqual(applied[0].leave, [{ employeeId: '1', day: 1, minutes: 480, sick: true }])
+  assert.deepEqual(applied[0].leave, [{ employeeId: '1', day: 1, start: 420, end: 900, minutes: 480, sick: true }])
   assert.equal(report, null)
 })
 test('hourly interim GM counts once, limit is inclusive, ordinary GM unaffected', () => {

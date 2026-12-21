@@ -71,6 +71,7 @@ test('traffic consolidates splits and omits zero or missing readings', () => {
 test('Manager View allows loading only, not draft saves or cap approval', async () => {
   const route = name => 'https://example.test/rest/v1/rpc/' + name
   assert.equal(await isViewReadRequest(route('weekly_labor_planner'), { method: 'POST' }), true)
+  assert.equal(await isViewReadRequest(route('planner_names'), { method: 'POST' }), true)
   for (const method of ['save_weekly_labor_plan', 'approve_weekly_labor_cap']) {
     assert.equal(await isViewReadRequest(route(method), { method: 'POST' }), false)
   }

@@ -246,6 +246,24 @@ The percentage of budgeted labor hours used equals worked wash hours divided by 
 
 Your finalized GM 1:1 may include selected checklist photos, captions, text and images in the facilitator’s chosen order. Private discussion notes stay private. Open the shared Monday or Friday meeting and scroll to **Site notes** to read updates for each site in your market.
 
+## Plan, copy and print a schedule
+
+**Weekly Labor Planner** opens on the current Sunday–Saturday week in the site's time zone. Select **Week of Sunday** to change weeks.
+
+1. Save your draft, then choose **Entire schedule** or one employee under **Weekly schedule**.
+2. Choose **Copy to next week**. Review the destination before selecting **Paste schedule**. Existing shifts and leave in the selected scope require confirmation before replacement. An individual paste keeps everyone else’s shifts. **Cancel copy** leaves the destination unchanged.
+3. Check leave, coverage, leadership and breaks. The destination keeps its own budget and settings. Choose **Save draft** to share changes.
+
+**Print schedule** prints only the landscape table. The footer shows daily and weekly hours for the whole wash. Printed totals use listed shift lengths plus leave, matching the ADP schedule format. The on-screen paid hours account for breaks and exclude leave.
+
+### Match employees to ADP
+
+Use **Review employee matches** to link a scheduled roster name to the wash’s weekly payroll name. Verify the suggested matches before saving. The list draws from the latest 13 payroll weeks at this wash and excludes oil changes. After **Save draft**, the planner displays the payroll name and remembers the PDF name and position for future imports. Current leadership assignments take priority. Check similar names carefully. A first name alone cannot identify a payroll record.
+
+Use **Add employee** to add a new hire to the site roster immediately. You can save the first schedule with **Awaiting payroll**. Link the employee before saving a later week that includes them. If the name is missing, check the weekly payroll import with your administrator. Existing roster IDs and historical entries stay intact.
+
+[Desktop controls](../shared/planner-desktop.jpg) · [Mobile controls](../shared/planner-mobile.jpg)
+
 ## Import an ADP weekly schedule
 
 In **Operations → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
@@ -256,7 +274,7 @@ The listed hours include **Paid Time Off** and **Sick**. The preview shows each 
 
 If **Review hours** appears, compare each day and the week with the PDF. **Listed** adds the time from each shift’s start to its end plus any leave. **ADP** shows the printed totals. **Difference** is Listed minus ADP. If any shift is missing or incorrect, choose **Cancel** to keep the current draft. If the times are correct, check **I reviewed the hours and want to use the listed shift times.** Confirm the location separately if prompted. Matching totals skip the hours confirmation.
 
-Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, review **Employees** before trying again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
+Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, cancel the preview and check **Employees** or use **Add employee** before importing again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
 TM Ops keeps the listed shift times and calculates paid hours separately. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
 
