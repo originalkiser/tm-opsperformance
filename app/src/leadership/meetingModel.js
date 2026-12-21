@@ -89,8 +89,6 @@ export const sharedFields = {
   ],
 }
 
-export const actionGuidance = 'Define direct actions that improve KPIs rather than just restating KPIs (e.g., set weekly interview targets, zero open RAMP receipts, checklist completion improvements, accurate hourly scorecards posted every hour, reducing negative Google reviews/questionable sales).'
-
 export function leadershipWeek(date) {
   const weekday = new Date(date + 'T00:00:00Z').getUTCDay()
   return shiftDate(date, -(weekday + 6) % 7)

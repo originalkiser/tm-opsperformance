@@ -1,8 +1,9 @@
 {
-  "version": "1.74",
-  "applicationRelease": "Outstanding checklist photos in meetings",
+  "version": "1.75",
+  "applicationRelease": "GM 1:1 action items",
   "applicationCommit": null,
   "whatsNew": [
+    "Use New Action Items for GM 1:1 notes and screenshots. The extra assignment form is gone. Existing assignments and market meeting controls are unchanged.",
     "Monday Market Recap, Friday Weekend Push and GM 1:1 review lists now show only outstanding photo flags. Previously included content stays in place.",
     "Revenue Impact shows rain and cloud coverage separately. Reports reuse saved weather, retry missing readings and check NOAA Aviation for cloud and storm observations. Refresh impact keeps NOAA rainfall for the selected dates.",
     "Enter downtime using the location’s time. Report weeks run Sunday through Saturday. Compare labor budget use with and without salaried hours.",

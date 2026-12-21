@@ -160,7 +160,7 @@ If finalization is interrupted, choose **Save draft** and wait for **Draft saved
 
 1. Choose **New meeting**, then select the location, General Manager, reviewer, meeting date and site-local scheduled time.
 2. Review the performance and checklist snapshot and mark the meeting standards. Complete the form sections in order: Scheduling & Performance, Compliance, Current Challenges & Support, Staffing & Coaching, Ownership Log & Site Goals, Reviews & Cancellations, Damage Claims, and Improper Sales Audit.
-3. Add direct actions with an owner, measurable target and due date. Outstanding scoped actions appear under **Carried-forward actions**. Record the recap and support commitments using the separate GM-visible fields.
+3. Record next steps in **New Action Items**. Earlier assignments remain available under **My commitments**. Record the recap and support commitments using the separate GM-visible fields.
 4. Choose **Save draft** to continue later. After the meeting, select **Finalize & Share** to lock the record and make the shared sections available to eligible managers in Leadership Briefings. The form requires at least one scheduled interview to complete a 1:1. Use **Copy recap email** or select the text manually. Send it through your normal email workflow and record the post-call follow-up. The application does not send the email.
 5. For previous weeks, use **Week containing**, then **Resume draft** or **View record**. The completed record keeps the saved metrics even if the underlying reports change.
 
@@ -376,7 +376,7 @@ Monday recaps, Friday pushes and GM 1:1s list only outstanding flags, including 
 
 ## GM 1:1 · New Action Items
 
-Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. Use **Add action** separately for a tracked assignment with an owner and due date.
+Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. If an older draft contains **Existing assignments**, finish or remove those entries before sharing. **Add action** remains available in market meetings.
 
 **Finalize & Share** makes this section available to the selected GM. Keep private notes in the coaching fields. The copyable email includes text and image references. Images stay in TM Ops.
 
