@@ -81,6 +81,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)
 - [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
+- [Performance Comparison in Reports](admin/reports/performance-comparison.jpg)
+- [Move reports up or down](admin/reports/reorder-reports.jpg)
 - [Expanded Reports menu on a phone](admin/reports/reports-mobile.jpg)
 - [Site performance desktop](admin/reports/site-performance-desktop.jpg)
 - [Official DVT Site Performance desktop](admin/reports/site-performance-dvt-desktop.jpg)
@@ -127,6 +129,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Reviewing another AM’s checklist read-only on a phone](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
+- [Performance Comparison in Reports](store-manager/site-entry/performance-comparison-mobile.jpg)
+- [Move reports up or down](store-manager/site-entry/reorder-reports.jpg)
 - [GM Reports menu on a phone](store-manager/site-entry/report-navigation-mobile.jpg)
 - [Daily deadlines in Checklist Compliance on desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
 - [Daily entry desktop](store-manager/site-entry/daily-entry-desktop.jpg)

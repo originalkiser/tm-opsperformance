@@ -1,4 +1,4 @@
-import { sectionsFor } from '../src/utils/reportNavigation.js'
+import { sectionsFor, orderedReports, moveReport } from '../src/utils/reportNavigation.js'
 const ReportLinks = () => null
 import * as amNavigation from '../src/leadership/amNavigation.js'
 import test from 'node:test'
@@ -149,15 +149,19 @@ test('Reports opens inline, switches from Leadership and expands a compact rail'
 
 test('report links respect role, enabled locations and payroll scope, and close after selection', () => {
   let closed = 0, picked
-  const menu = (role, maintenance, payroll, reports) => locationHelpHarness('components/ReportLinks', {
+  const menu = (role, maintenance, payroll, reports) => {
+    const wrapper = locationHelpHarness('components/ReportLinks', {
     Link, sectionsFor, useLocation: () => ({ pathname: '/insights' }), usePayrollAccess: () => payroll,
     useDisplayAuth: () => ({ profile: { role, location_id: 'site' }, maintenance,
       locations: [{ show_ownership_tools: true, exclude_from_reporting: true }] }),
   }, { reports, close: () => closed++ })
+    return locationHelpHarness('components/ReportLinks', { Link, orderedReports, moveReport },
+      wrapper.find(n => n.props.sections).props, 'ReportMenu')
+  }
   const ids = h => h.all(n => n.type === Link).map(n => n.props.state.report)
   const gm = menu('store', false, true)
-  assert.deepEqual(ids(gm), ['sites', 'customer_reviews', 'weekly_payroll', 'online_cancellations'])
-  assert.deepEqual(ids(menu('store', true, true)), ['sites', 'revenue_impact', 'customer_reviews', 'online_cancellations'])
+  assert.deepEqual(ids(gm), ['sites', 'comparison', 'customer_reviews', 'weekly_payroll', 'online_cancellations'])
+  assert.deepEqual(ids(menu('store', true, true)), ['sites', 'comparison', 'revenue_impact', 'customer_reviews', 'online_cancellations'])
   assert.ok(!ids(menu('admin', false, false)).includes('ownership_scorecard'))
   const link = gm.find(n => n.type === Link)
   assert.equal(link.props.to, '/reports')
@@ -168,4 +172,25 @@ test('report links respect role, enabled locations and payroll scope, and close 
   active.find(n => n.props.children === 'Compliance').props.onClick()
   assert.equal(picked, 'checklist_compliance')
   assert.equal(closed, 2)
+})
+
+test('saved report order is account-specific, reversible and never grants report access', () => {
+  const values = new Map()
+  const localStorage = { getItem: k => values.get(k), setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) }
+  const sections = sectionsFor({ profile:{ role:'store' }, locations:[] })
+  const menu = account => locationHelpHarness('components/ReportLinks', { Link, orderedReports, moveReport, localStorage },
+    { account, sections }, 'ReportMenu')
+  const ids = h => h.all(n => n.type === Link).map(n => n.props.state.report)
+  const h = menu('a')
+  h.find(n => n.props.children === 'Reorder reports').props.onClick()
+  h.find(n => n.props['aria-label'] === 'Move Performance Comparison up').props.onClick()
+  assert.equal(h.find(n => n.props['aria-label'] === 'Move Performance Comparison up').props.disabled, true)
+  assert.deepEqual(ids(menu('a')), ['comparison', 'sites', 'customer_reviews', 'online_cancellations'])
+  assert.equal(ids(menu('b'))[0], 'sites')
+  h.find(n => n.props.children === 'Reset order').props.onClick()
+  assert.equal(ids(menu('a'))[0], 'sites')
+  values.set('tm_report_order:a', '["team","customer_reviews","customer_reviews","unknown"]')
+  assert.deepEqual(ids(menu('a')), ['customer_reviews', 'sites', 'comparison', 'online_cancellations'])
+  values.set('tm_report_order:a', 'bad json')
+  assert.equal(ids(menu('a'))[0], 'sites')
 })
