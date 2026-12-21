@@ -3,7 +3,7 @@ import { fridayReviewSections, briefingBlocks, replaceBriefingSection, sectionBr
 export const sectionNames = {
   previous: 'Previous meeting', performance: 'Performance and labor', photos: 'Flagged checklist photos',
   coaching: 'Private discussion and coaching', recap: 'Recap and commitments', content: 'Text and images',
-  new_actions: 'New action items', actions: 'Assigned actions', email: 'Recap email',
+  new_actions: 'New action items', email: 'Recap email',
 }
 
 export function sectionOrder(order, names = sectionNames) {

@@ -44,7 +44,7 @@ test('private coaching order is independent of shared section order', () => {
   assert.deepEqual(sectionOrder(['7','1','photos']),['photos'])
 })
 
-import { applyPrompts, templateFields } from '../src/leadership/meetingAgendaTools.js'
+import { applyPrompts, marketSections, templateFields } from '../src/leadership/meetingAgendaTools.js'
 
 test('new meetings get independent template copies with private questions and fresh text IDs', () => {
   const template = { revision: 3, settings: { sectionOrder: ['content','coaching'], topicOrder: ['4','1'],
@@ -106,4 +106,13 @@ test('removed Monday updates and site notes stay out of shared records', () => {
   const [shared, data] = publishedMarket(draft, {periods:[{rows:[1]}]})
   assert.deepEqual(shared.body,{briefing_content:'[]'})
   assert.deepEqual(data.periods[0].rows,[1])
+})
+
+test('GM agendas retire assigned actions while preserving existing records and market controls', () => {
+  assert.ok(!sectionOrder().includes('actions'))
+  const settings = {sectionOrder: ['actions', 'new_actions', 'recap']}
+  assert.deepEqual(templateFields({settings}).coaching.sectionOrder, ['new_actions', 'recap'])
+  const actions = [{action: 'Review training'}]
+  assert.deepEqual(sharedDraft({coaching: settings, body: {}, actions}).actions, actions)
+  for (const names of Object.values(marketSections)) assert.ok(sectionOrder(null, names).includes('actions'))
 })

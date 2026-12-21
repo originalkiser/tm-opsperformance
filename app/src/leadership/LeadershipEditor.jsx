@@ -13,7 +13,7 @@ import DeleteDraftButton from './DeleteDraftButton'
 import useMeetingDraft from './useMeetingDraft'
 import MeetingSupport, { PreviousMeeting, supportForQuestion } from './MeetingSupport'
 import MeetingSnapshot, { SnapshotView } from './MeetingSnapshot'
-import { actionGuidance, meetingAgenda, meetingRanges, meetingStandards, meetingTypes, newActionItems, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
+import { meetingAgenda, meetingRanges, meetingStandards, meetingTypes, newActionItems, openActionsForMeeting, recapEmail, sharedFields } from './meetingModel.js'
 
 export const field = 'block min-h-11 w-full rounded-md border border-slate-400 bg-transparent px-2 py-1.5 text-sm'
 export const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-tm-blue px-3 text-sm font-semibold dark:border-tm-teal disabled:opacity-50'
@@ -225,10 +225,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
     </section>
   const assignments = <>
-    <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
+    {(!gmMeeting || draft.actions.length > 0) && <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       <section className={panel + ' space-y-3'}>
-        <h3 className="font-bold">{gmMeeting ? 'Push for Action Before Next Week' : 'Action items'}</h3>
-        {gmMeeting && <p className="text-sm">{actionGuidance}</p>}
+        <h3 className="font-bold">{gmMeeting ? 'Existing assignments' : 'Action items'}</h3>
         {draft.actions.map((action, index) => <fieldset className="grid gap-2 rounded-md border p-3 sm:grid-cols-2" key={action.id || index}>
           <legend className="px-1 text-sm font-semibold">Action {index + 1}</legend>
           <Input label="Action Item / Direct Behavior Expected" required value={action.action} change={value => updateAction(index, 'action', value)} />
@@ -238,9 +237,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           {locked ? <p className="text-sm">{action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}</p> :
             <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
         </fieldset>)}
-        {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
+        {!gmMeeting && !locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
       </section>
-    </fieldset>
+    </fieldset>}
     {!!carry.length && (!gmMeeting || !support) && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>
       <ActionsList actions={carry} people={data.people} today={today} />
     </section>}
@@ -274,11 +273,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       new_actions: (!locked || newActionItems(draft.body).length > 0) &&
       <section className={panel + ' min-w-0 space-y-3'}>
         <h3 className="font-bold">New Action Items</h3>
-        {!locked && <p className="text-sm">Shared with the selected GM when finalized. Type notes or paste screenshots here. Use Add action below for assignments with due dates.</p>}
+        {!locked && <p className="text-sm">Shared with the selected GM when finalized. Type notes or paste screenshots here.</p>}
         {briefingContent('new_actions')}
       </section>,
-      actions: assignments,
-      hasTasks: draft.actions.length > 0,
       email: <section className={panel + ' space-y-2'}>
       <h3 className="font-bold">Post-meeting recap email</h3>
       <label className="block text-sm">Copyable email<textarea className={field} readOnly rows={8} value={recap} /></label>
@@ -420,7 +417,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       </>}
       <Person label={gmMeeting ? 'Reviewer / Regional Leader' : 'Leadership owner'} people={leaders} value={draft.reviewer_id} change={value => set('reviewer_id', value)} />
     </fieldset>
-    {gmMeeting ? agenda : marketAgenda}
+    {gmMeeting ? <>{agenda}{assignments}</> : marketAgenda}
     {!locked && <div className="flex flex-wrap gap-2">
       <button className={button} type="submit" value="draft" formNoValidate disabled={busy || uploadingBriefing || !ready || autosave.status === 'saving'}>Save draft</button>
       <button className={primary} type="submit" value={draft.kind === 'friday' ? 'published' : 'complete'} disabled={order?.length === 0 || busy || uploadingBriefing || !canFinish || !ready || autosave.status === 'saving'}>
