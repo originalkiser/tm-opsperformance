@@ -33,8 +33,6 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Settings desktop](admin/account/settings-desktop.jpg)
 
 ### Administration
-- [Select an active user](admin/administration/impersonate.jpg)
-- [Stop impersonating on mobile](admin/administration/stop-impersonating.jpg)
 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
 - [Area Manager Daily Market Review administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)

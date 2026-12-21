@@ -1,9 +1,8 @@
 {
-  "version": "1.69",
-  "applicationRelease": "Owner-only impersonation",
+  "version": "1.68",
+  "applicationRelease": "Daily checklist deadlines and site-local timestamps",
   "applicationCommit": null,
   "whatsNew": [
-    "One designated account can work as another active user for up to 30 minutes. Changes are live and the operator is logged. Other users need no setup.",
     "Opening is due by 9 AM, Mid-Day by 3 PM and Closing by 9 PM at each site. Late daily submissions count as complete. Home shows local times and Reports uses a dropdown.",
     "Home shows signed Saturday and Sunday market reviews. Weekend reviews remain optional and do not affect weekday compliance.",
     "Full DVT and 7-day DVT now import blank metric cells on reported rows as zero. Check blanks before importing because zero replaces a previous value.",
