@@ -38,7 +38,7 @@ function ReviewCard({ row, mine }) {
       <ul className="divide-y dark:divide-tm-dark-border">
         {row.tasks.map(task => <li key={task.id} className="flex items-start justify-between gap-2 py-2">
           <span className="min-w-0 break-words">{task.label}</span>
-          <span className="shrink-0 font-semibold">{!row.required && task.status !== 'na' ? 'Completed' : timingLabels[task.status]}</span>
+          <span className="shrink-0 font-semibold">{task.status === 'saved' ? 'Saved' : !row.required && task.status !== 'na' ? (row.status === 'weekend' ? 'Optional' : 'Completed') : timingLabels[task.status]}</span>
         </li>)}
       </ul>
     </details>}
@@ -73,7 +73,7 @@ export function AreaPanel({ account, rows, reviewer, onRefresh }) {
       : !visible.length ? <p role="status">No daily reviews were found for your assignments today.</p>
         : <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Only signed reviews count. Reviews are required Monday through Friday and optional on weekends.</p>
+            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Sign by 6:00 PM market local time Monday through Friday. Cards show saved progress. Only signed reviews count toward compliance. Weekends are optional.</p>
             {reviewer && markets.length > 1 && <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">Review market
               <select className="min-h-10 max-w-full rounded border bg-transparent px-2 dark:bg-tm-dark-card"
                 value={market} onChange={event => setChoice(event.target.value)}>
@@ -117,7 +117,7 @@ export default function HomeCompliance({ filteredLocations }) {
       } finally { busy = false }
     }
     load()
-    const stop = watchBudgetReport(load, { schedule: callback => setInterval(callback, 300000) })
+    const stop = watchBudgetReport(load, { schedule: callback => setInterval(callback, 60000) })
     return () => { active = false; stop() }
   }, [scope, revision])
 

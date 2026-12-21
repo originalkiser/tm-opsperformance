@@ -28,13 +28,18 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
     const identity = {
       assignmentId: row.id, accountId: row.account_id, name: row.name, market: row.market, date: row.first_day, required,
     }
-    if (!required && !row.submitted_at) {
+    if (!required && !row.submitted_at && !row.review_id) {
       rows.push({ ...identity, status: 'weekend', completed: 0, expected: 0, tasks: [] })
       continue
     }
     if (!Array.isArray(row.questions) || !row.questions.length || typeof row.pending !== 'boolean') throw new Error(unavailable)
     const tasks = row.questions.map(question => {
-      const status = responsibilityTiming(row, question)
+      // The server only timestamps valid answers, including fully documented issues.
+      const answer = row.answers?.[question.id]
+      const saved = !row.submitted_at && row.review_id && answer?.completed_at
+      const status = saved && answer.status === 'na' ? 'na'
+        : saved && ['complete', 'action_required'].includes(answer.status) ? 'saved'
+        : responsibilityTiming(row, question)
       if (!question.id || !question.text || (row.submitted_at && !['on_time', 'late', 'na'].includes(status))) {
         throw new Error(unavailable)
       }
@@ -43,8 +48,8 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
     // Home shows progress out of the whole day's checklist, including pending
     // items. The formal report's denominator counts only items already due.
     const expected = tasks.filter(task => task.status !== 'na').length
-    const completed = tasks.filter(task => task.status === 'on_time' || task.status === 'late').length
-    rows.push({ ...identity, status: required ? submissionStatus(row, tasks) : 'complete', completed, expected, tasks })
+    const completed = tasks.filter(task => ['saved', 'on_time', 'late'].includes(task.status)).length
+    rows.push({ ...identity, status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks })
   }
   return rows
 }

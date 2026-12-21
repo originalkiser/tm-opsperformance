@@ -74,10 +74,12 @@ export default function AreaComplianceAdministration({ directory, refresh }) {
 }
 
 function TemplateEditor({ current, cadence, busy, save }) {
-  const [questions, setQuestions] = useState(() => current?.questions || [])
+  const eveningDefault = cadence === 'daily' && (!current || current.effective_on <= '2026-12-21')
+  const [questions, setQuestions] = useState(() => (current?.questions || []).map(question =>
+    eveningDefault ? { ...question, schedule: 'period' } : question))
   const [date, setDate] = useState('')
   const [day, setDay] = useState(() => current?.deadline_day || 1)
-  const [time, setTime] = useState(() => current?.deadline_time || '23:59:59')
+  const [time, setTime] = useState(() => eveningDefault ? '18:00:00' : current?.deadline_time || '23:59:59')
   const lastDay = { daily: 1, weekly: 7, monthly: 31 }[cadence]
   const schedules = { period: 'Checklist deadline', ...(cadence === 'daily' ? { morning: 'Before 10 AM at all enabled sites' } : {}),
     ...(cadence === 'weekly' ? { sunday_monday: 'Sunday or Monday', tuesday: 'Tuesday' } : {}) }

@@ -102,7 +102,7 @@ test('Saturday and Sunday show signatures without penalties for late, draft or m
       assert.equal(row.tasks[1].status, 'na')
       assert.equal(JSON.stringify(row).includes('private'), false)
     }
-    for (const source of [daily, { ...signed, submitted_at: null }]) {
+    for (const source of [daily, { ...signed, submitted_at: null, review_id: null }]) {
       const [row] = areaRows([{ ...source, ...period }], owner)
       assert.deepEqual([row.required, row.status, row.completed, row.expected, row.tasks], [false, 'weekend', 0, 0, []])
     }
@@ -117,4 +117,23 @@ test('unauthorized, incomplete, duplicate or failed reads never display false re
   assert.throws(() => areaRows([foreign], { ...owner, reviewer: 'true' }))
   await assert.rejects(loadAreaRows({}, { id: null, reviewer: true }), /could not be verified/)
   await assert.rejects(loadAreaRows({ rpc: () => ({ data: [], error: { message: 'private' } }) }, owner), /could not be verified/)
+})
+
+test('six valid saved answers show progress without signing or exposing notes', () => {
+  const questions = Array.from({length: 7}, (_, i) => ({id: i+1, text: 'Check '+i}))
+  const answers = Object.fromEntries(questions.map(({id}) => [id, {
+    status: id < 6 ? 'complete' : 'action_required', details: 'private',
+    completed_at: id < 7 ? daily.as_of : null,
+  }]))
+  const draft = {...daily, questions, answers, review_id:'draft', timing:{}}
+  const [row] = areaRows([draft], owner)
+  assert.deepEqual([row.status, row.completed, row.expected], ['draft',6,7])
+  assert.equal(row.tasks[5].status, 'saved')
+  assert.equal(JSON.stringify(row).includes('private'), false)
+  assert.equal(areaRows([{...draft,pending:false}], owner)[0].status,'overdue')
+  const [weekend] = areaRows([{...draft,first_day:'2026-12-19',as_of:'2026-12-19T23:00:00Z',pending:false}],owner)
+  assert.deepEqual([weekend.status,weekend.completed],['weekend',6])
+  answers[7] = {status:'na', completed_at:daily.as_of}
+  const [all] = areaRows([draft],owner)
+  assert.deepEqual([all.status,all.completed,all.expected],['draft',6,6])
 })
