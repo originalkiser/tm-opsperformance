@@ -1,9 +1,10 @@
 {
   "version": "1.72",
-  "applicationRelease": "Location time, reporting weeks and labor budgets",
+  "applicationRelease": "Revenue Impact, location time, reporting weeks and labor budgets",
   "applicationCommit": null,
   "whatsNew": [
     "Enter downtime using the location’s time. Report weeks run Sunday through Saturday. Compare labor budget use with and without salaried hours.",
+    "Revenue Impact shows typical washes and retail sales at risk during outages alongside the daily loss. You can check downtime while weather loads.",
     "Performance Comparison opens directly from Reports. Choose Reorder reports to move your most-used reports to the top of the sidebar on this browser.",
     "Expand Reports in the left sidebar to choose a report. Tabs and filters stay above the report.",
     "Opening is due by 9 AM, Mid-Day by 3 PM and Closing by 9 PM at each site. Late daily submissions count as complete. Home shows local times.",
