@@ -1628,7 +1628,7 @@ export default function DailyLogTable({
 
       {/* Downtime Modal */}
       {showDowntimeModal && (downtimeModalMode === 'end' ? modalEvent === activeDowntime?.id : !activeDowntime) && (
-        <DowntimeModal account={profile?.id} site={locationId} date={selectedDate}
+        <DowntimeModal key={[locationId,selectedDate,siteZone].join(':')} siteZone={siteZone} account={profile?.id} site={locationId} date={selectedDate}
           mode={downtimeModalMode}
           reasons={downtimeReasons}
           activeDowntime={activeDowntime}

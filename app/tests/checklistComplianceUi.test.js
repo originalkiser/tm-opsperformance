@@ -1,3 +1,5 @@
+import { sunday } from '../src/utils/laborPlanner.js'
+import { shiftDate } from '../src/utils/budgetRevenue.js'
 import { orderReportRows } from '../src/utils/reportLayoutSort.js'
 import { Fragment } from 'react'
 import test from 'node:test'
@@ -5,8 +7,8 @@ import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { weeklyCycleCutover } from '../src/utils/checklistRules.js'
 import * as compliance from '../src/utils/checklistCompliance.js'
-const site = { id: 'a', site_code: '1001', name: 'Fictional North', market: 'North', timezone: 'America/New_York', local_today: '2026-11-09' }
-const snapshot = () => ({ generated_at: '2026-11-09T15:00:00Z', locations: [site, { ...site, id: 'b', site_code: '1002', name: 'Fictional South', market: 'South' }], submissions: ['opening', 'midday', 'closing'].map(template_key => ({ location_id: 'a', template_key, period_date: '2026-11-09', status: 'submitted', is_pilot: false })) })
+const site = { id: 'a', site_code: '1001', name: 'Fictional North', market: 'North', timezone: 'America/New_York', local_today: '2026-11-08' }
+const snapshot = () => ({ generated_at: '2026-11-08T15:00:00Z', locations: [site, { ...site, id: 'b', site_code: '1002', name: 'Fictional South', market: 'South' }], submissions: ['opening', 'midday', 'closing'].map(template_key => ({ location_id: 'a', template_key, period_date: '2026-11-08', status: 'submitted', is_pilot: false })) })
 function fixture({ payload = null, slow = false, fail = false, profile = { role: 'admin', is_active: true }, user = { id: 'one' } } = {}) {
   let auth = { user, profile, locations: [site] }
   const calls = [], exports = [], pending = []
@@ -18,7 +20,7 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     ReportLayoutColumns: () => null, ReportLayoutHeader: () => null, ReportLayoutReset: () => null,
     useReportTableLayout: (_key, _user, _columns, sort) => ({ sort, width: () => 112 }), orderReportRows,
     ReportInformation: ({ children }) => children, fmtDateRange: (start, end) => `${start} – ${end}`,
-    ...compliance, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-09',
+    ...compliance, sunday, shiftDate, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-08',
     fetchChecklistCompliance: async (_client, range) => { calls.push(range); if (slow) return new Promise((resolve, reject) => pending.push({ resolve, reject })); if (fail) throw new Error('Report unavailable'); return payload || snapshot() },
     downloadComplianceCsv: (...args) => exports.push(args),
     downloadChecklistComplianceWorkbook: options => exports.push(options),
@@ -53,8 +55,8 @@ test('market/location filters and weekly control work without raw data access', 
   change(h, 'Market', 'North'); h.render(); assert.equal(bodyRows(h).length, 1)
   change(h, 'Market', ''); change(h, 'Location', 'b'); h.render(); assert.equal(bodyRows(h).length, 1)
   button(h, 'Weekly').props.onClick(); h.render()
-  change(h, 'Week containing', '2026-11-09'); await h.flush()
-  assert.deepEqual(h.calls.at(-1), { start: '2026-11-09', end: '2026-11-15' })
+  change(h, 'Week containing', '2026-11-08'); await h.flush()
+  assert.deepEqual(h.calls.at(-1), { start: '2026-11-08', end: '2026-11-14' })
   assert.equal(h.find(node => node.props?.['aria-label'] === 'Start date'), undefined)
   assert.ok(h.find(node => node.props?.['aria-label'] === 'Week containing'))
   h.unmount()
@@ -65,10 +67,10 @@ test('loading, repeated refresh and date changes clear scores/export until the l
   assert.equal(bodyRows(h).length, 0)
   assert.equal(button(h, exportLabel).props.disabled, true)
   assert.equal(button(h, 'Loading…').props.disabled, true)
-  change(h, 'End date', '2026-11-10'); await h.flush()
+  change(h, 'End date', '2026-11-09'); await h.flush()
   assert.equal(h.pending.length, 2)
   const later = snapshot()
-  later.locations = later.locations.map(location => ({ ...location, local_today: '2026-11-10' }))
+  later.locations = later.locations.map(location => ({ ...location, local_today: '2026-11-09' }))
   h.pending[1].resolve(later); await h.flush()
   assert.equal(bodyRows(h).length, 2)
   button(h, 'Expand All').props.onClick(); h.render()
@@ -133,7 +135,7 @@ test('new weekly UI preserves separate late, overdue and draft filters and shows
  const record=(location_id,template_key,status,phase)=>({location_id,template_key,period_date:period,status,is_pilot:false,weekly_timing:timing(phase)})
  const payload={generated_at:'2026-11-17T06:00:00Z',locations:[{...site,local_today:'2026-11-17'},{...site,id:'b',site_code:'1002',local_today:'2026-11-17'}],submissions:[record('a','weekly','submitted','submitted_on_time'),record('a','weekly_pm','submitted','completed_late'),record('b','weekly','draft','overdue')],weekly_periods:['a','b'].map(location_id=>({location_id,period_date:period,weekly_timing:timing('overdue'),score:0}))}
  const h=fixture({payload});await h.flush();button(h,'Weekly').props.onClick();h.render()
- change(h, 'Week containing', period);await h.flush()
+ change(h, 'Week containing', '2026-11-16');await h.flush()
  button(h, 'Expand All').props.onClick();h.render()
  assert.equal(bodyRows(h).length,2)
  assert.ok(h.find(n=>n.type==='li'&&text(n).includes('Completed Late')))
@@ -151,15 +153,15 @@ test('Excel uses the selected market and location and only excludes dates from t
   const h = fixture(); await h.flush()
   change(h, 'Market', 'North')
   change(h, 'Location', 'a')
-  change(h, 'Date to exclude', '2026-11-09')
+  change(h, 'Date to exclude', '2026-11-08')
   button(h, 'Exclude date').props.onClick()
   await button(h, 'Export Excel').props.onClick()
   const [options] = h.exports
   assert.deepEqual(options.locations.map(location => location.id), ['a'])
   assert.deepEqual(options.dailyRows.map(row => row.site.id), ['a'])
-  assert.deepEqual(options.excludedDates, ['2026-11-09'])
+  assert.deepEqual(options.excludedDates, ['2026-11-08'])
   assert.equal(text(overall(h)), '100%')
-  h.find(node => node.props['aria-label'] === 'Include 2026-11-09 again').props.onClick()
+  h.find(node => node.props['aria-label'] === 'Include 2026-11-08 again').props.onClick()
   await button(h, 'Export Excel').props.onClick()
   assert.deepEqual(h.exports[1].excludedDates, [])
   h.unmount()

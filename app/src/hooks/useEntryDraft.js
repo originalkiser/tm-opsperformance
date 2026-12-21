@@ -16,6 +16,11 @@ export default function useEntryDraft(kind, account, site, date, base, ready, re
       if (raw) {
         const saved = JSON.parse(raw)
         const fields = JSON.parse(stamp)[1]
+        // A pre-site-clock draft has no explicit date. Keep the existing
+        // conflict prompt so the editor can review the old time before saving.
+        if (['downtime-start','downtime-end'].includes(kind) && saved?.value && !Object.hasOwn(saved.value,'entryDate')) {
+          saved.value.entryDate=''
+        }
         if (!saved?.value || !Object.keys(fields).every(name =>
           Object.hasOwn(saved.value, name) && ['string', 'number'].includes(typeof saved.value[name]))) throw new Error()
         const value = Object.fromEntries(Object.keys(fields).map(name => [name, saved.value[name]]))

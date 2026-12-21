@@ -1,3 +1,5 @@
+import { sunday } from '../src/utils/laborPlanner.js'
+import { shiftDate } from '../src/utils/budgetRevenue.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
@@ -20,7 +22,7 @@ test('maintenance filters sites, carries open jobs, and separates PM, parts and 
       {id:'d',location_id:'b',reason:'Service'}],
     pm:[{location_id:'a',status:'submitted',submitted_at:'2026-12-09',items:[{text:'Sample',answer:'Yes'}]}],
   }
-  const h=locationHelpHarness('pages/Maintenance',{localChecklistDate,weeklyPeriodStart,
+  const h=locationHelpHarness('pages/Maintenance',{localChecklistDate,weeklyPeriodStart,shiftDate,sunday,
     supabase:{rpc:async () => ({data})}}, {}, 'Board')
   await h.flush()
   const articles=()=>h.all(n=>n.type==='article').length

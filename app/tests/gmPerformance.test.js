@@ -11,7 +11,7 @@ const source = '2026-12-15T15:00:00Z'
 const published = {
   takeover: '2020-01-01', cutoff: '2026-12-14', completed_through: '2026-12-14',
   periods: Array.from({ length: 15 }, (_, index) => ({
-    date: shiftDate('2026-11-30', index), grain: 'daily', provisional: false,
+    date: shiftDate('2026-11-29', index), grain: 'daily', provisional: false,
     values: { H: '100', F: '30', G: '70', BF: index < 7 ? '20' : '25', CR: index < 7 ? '2' : '5',
       CO: '1', CP: '1', BU: '10', BV: '10', BW: '30', T: '1000', CX: '900' },
   })),
@@ -21,15 +21,15 @@ const goals = { targetComplete: true, targets: Array(7).fill(900), target: 6300 
 const last = gmKpiPeriod(lastRange, authority, site, goals)
 const prior = gmKpiPeriod(priorRange, authority, site, goals)
 
-test('GM weekly periods keep existing Monday–Sunday and MTD dates across month/year boundaries', () => {
+test('GM weekly periods keep existing Sunday–Saturday and MTD dates across month/year boundaries', () => {
   assert.deepEqual(ranges, [
-    { label: 'Last Week', start: '2026-12-07', end: '2026-12-13' },
+    { label: 'Last Week', start: '2026-12-06', end: '2026-12-12' },
     { label: 'MTD', start: '2026-12-01', end: '2026-12-14' },
-    { label: 'Prior Week', start: '2026-11-30', end: '2026-12-06' },
+    { label: 'Prior Week', start: '2026-11-29', end: '2026-12-05' },
   ])
-  assert.deepEqual(gmKpiReadRange(ranges), { start: '2026-11-30', end: '2026-12-14' })
+  assert.deepEqual(gmKpiReadRange(ranges), { start: '2026-11-29', end: '2026-12-14' })
   const jan = gmKpiRanges(meetingRanges('one_on_one', '2027-01-04', [site], new Date('2027-01-04T18:00:00Z')))
-  assert.deepEqual(jan[2], { label: 'Prior Week', start: '2026-12-21', end: '2026-12-27' })
+  assert.deepEqual(jan[2], { label: 'Prior Week', start: '2026-12-20', end: '2026-12-26' })
   assert.equal(meetingRanges('monday', '2026-12-14', [site]).length, 2)
 })
 
@@ -56,7 +56,7 @@ test('comparison preserves zero, formats currency and percentage point decreases
   assert.deepEqual(gmKpiChange(withValue(last, 'revenue', 7050.25), prior, 'revenue', 'money'), { text: '+$50.25', direction: 1 })
   assert.deepEqual(gmKpiChange(withValue(last, 'target', 6600), prior, 'target', 'money'), { text: '+$300.00', direction: 0 })
   for (const period of [withValue(last, 'ms', null, 'unavailable'), withValue(last, 'ms', 15, 'partial'),
-    { ...last, end: '2026-12-12' }, { ...last, officialSourceAt: 'different' }, { ...last, rows: [] }]) {
+    { ...last, end: '2026-12-11' }, { ...last, officialSourceAt: 'different' }, { ...last, rows: [] }]) {
     assert.deepEqual(gmKpiChange(period, prior, 'ms'), { text: '—', direction: 0 })
   }
   const gapSite = { ...published, periods: published.periods.map(period => period.date === '2026-12-10'
@@ -66,7 +66,7 @@ test('comparison preserves zero, formats currency and percentage point decreases
   assert.equal(gap.rows[0].coverage.ms, 'complete')
   assert.equal(gmKpiChange(gap, prior, 'opportunities').text, '—')
   assert.equal(gmKpiChange(gap, prior, 'ms').text, '+21')
-  const truncated = gmKpiPeriod(lastRange, { ...authority, completed_through: '2026-12-12' }, site, goals)
-  assert.equal(truncated.end, '2026-12-12')
+  const truncated = gmKpiPeriod(lastRange, { ...authority, completed_through: '2026-12-11' }, site, goals)
+  assert.equal(truncated.end, '2026-12-11')
   assert.equal(gmKpiChange(truncated, prior, 'ms').text, '—')
 })

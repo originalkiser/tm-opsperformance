@@ -1,3 +1,4 @@
+import { sunday } from '../utils/laborPlanner'
 import { useNavigate } from 'react-router-dom'
 import { shiftDate } from '../utils/budgetRevenue'
 import { useEffect, useState } from 'react'
@@ -9,7 +10,7 @@ import { localChecklistDate, weeklyPeriodStart } from '../utils/checklistRules'
 const panel = 'rounded-xl border bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-card'
 const field = 'block min-w-0 max-w-full rounded-lg border bg-white px-3 py-2 dark:bg-tm-dark-surface'
 const button = 'rounded-lg border px-3 py-2 font-semibold disabled:opacity-50'
-const stamp = value => new Date(value).toLocaleString()
+
 const tabs = ['To do', 'Parts needed', 'Downtime', 'Weekly PM', 'Completed']
 
 export function Repair({ job, sites, close, refresh }) {
@@ -62,7 +63,7 @@ export default function Maintenance() {
 export function Board() {
   const navigate = useNavigate()
   const [date, setDate] = useState(() => localChecklistDate(Intl.DateTimeFormat().resolvedOptions().timeZone))
-  const week = weeklyPeriodStart(date)
+  const week = sunday(date)
   const [version, refresh] = useState(0)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -82,6 +83,7 @@ export function Board() {
   }, [week, version])
 
   const sites = data?.sites || []
+  const stamp = (value,id) => new Date(value).toLocaleString('en-US',{timeZone:sites.find(s=>s.id===id)?.timezone || 'America/Chicago'})
   const label = id => sites.find(s => s.id === id)?.name || 'Archived location'
   const scoped = rows => (rows || []).filter(row => !site || site === row.location_id)
   const jobs = scoped(data?.jobs)
@@ -128,11 +130,11 @@ export function Board() {
     {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading maintenance…</p> :
       !rows.length ? <p className={panel}>No items in this view.</p> :
       tab === 'Weekly PM' ? <>
-        <h2 className="font-bold">Week of {week} · {pm.filter(s => s.checklist?.status === 'submitted').length} of {pm.length} submitted</h2>
+        <h2 className="font-bold">Week of {week} · PM cycle starting {weeklyPeriodStart(shiftDate(week,1))} · {pm.filter(s => s.checklist?.status === 'submitted').length} of {pm.length} submitted</h2>
         {pm.map(({ id, name, checklist }) => <details key={id} className={panel}>
           <summary className="cursor-pointer font-bold">{name} · {checklist?.status || 'Not started'}</summary>
           {checklist?.submitted_at ? <>
-            <p>{checklist.manager} · {stamp(checklist.submitted_at)}</p>
+            <p>{checklist.manager} · {stamp(checklist.submitted_at,id)}</p>
             {checklist.items?.map((item,i) => <div key={i} className="border-t py-2 text-sm">
               <strong>{item.section} · {item.text}</strong>
               <p>{item.answer} {item.explanation}</p>
@@ -142,16 +144,16 @@ export function Board() {
         </details>)}
       </> : tab === 'Downtime' ? downtime.map(d => <article className={panel} key={d.id}>
         <h2 className="font-bold">{label(d.location_id)} · {d.reason}</h2>
-        <p>{stamp(d.started_at)} – {d.ended_at ? stamp(d.ended_at) : 'Ongoing'}</p>
+        <p>{stamp(d.started_at,d.location_id)} – {d.ended_at ? stamp(d.ended_at,d.location_id) : 'Ongoing'}</p>
         <p>{d.details}</p><p>{d.resolution}</p>
         <button disabled={!!editing} className={button} onClick={() => { window.scrollTo(0,0); edit({ location_id: d.location_id,
-          description: ('Downtime · '+stamp(d.started_at)+' · '+d.reason).slice(0,500), notes: d.details }) }}>Create repair</button>
+          description: ('Downtime · '+stamp(d.started_at,d.location_id)+' · '+d.reason).slice(0,500), notes: d.details }) }}>Create repair</button>
       </article>) : rows.map(job => <article key={job.id} className={panel+' space-y-2 break-words'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-bold">{label(job.location_id)} · {job.status}</h2>
           <button className={button} disabled={!!editing} onClick={() => { edit(job); window.scrollTo(0,0) }}>Edit repair</button>
         </div>
-        <p className="text-xs">{job.submission_id ? 'Weekly PM' : 'Manual'} · {stamp(job.created_at)}</p>
+        <p className="text-xs">{job.submission_id ? 'Weekly PM' : 'Manual'} · {stamp(job.created_at,job.location_id)}</p>
         {job.withdrawn && <p className="font-semibold">Removed on corrected PM. Review before closing.</p>}
         <p className="font-semibold">{job.description}</p>
         <p className="whitespace-pre-wrap">{job.request_note}</p>

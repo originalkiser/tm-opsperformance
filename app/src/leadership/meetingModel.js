@@ -108,8 +108,8 @@ export function meetingRanges(kind, date, locations, now = new Date()) {
     const closed = lastCompletedBusinessDate(location.timezone, now)
     return closed < earliest ? closed : earliest
   }, shiftDate(date, -1))
-  const monday = leadershipWeek(date)
-  const primary = { label: 'Last Week', start: shiftDate(monday, -7), end: [shiftDate(monday, -1), lastComplete].sort()[0] }
+  const start = sunday(date)
+  const primary = { label: 'Last Week', start: shiftDate(start, -7), end: [shiftDate(start, -1), lastComplete].sort()[0] }
   return [primary, { label: 'MTD', start: lastComplete.slice(0, 7) + '-01', end: lastComplete }]
 }
 

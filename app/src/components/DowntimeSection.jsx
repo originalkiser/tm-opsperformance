@@ -1,3 +1,4 @@
+import { siteStamp, siteInstant } from '../utils/siteClock'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import { InteractiveReportTable, ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { viewFetch } from '../utils/managerViewPolicy'
@@ -57,27 +58,20 @@ function saveHiddenCols(set) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function fmtDate(iso) {
+function fmtDate(iso, timeZone) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
 }
-function fmtTime(iso) {
+function fmtTime(iso, timeZone) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
 }
-function fmtDateTime(iso) { return iso ? `${fmtDate(iso)} ${fmtTime(iso)}` : '—' }
+function fmtDateTime(iso, timeZone) { return iso ? `${fmtDate(iso, timeZone)} ${fmtTime(iso, timeZone)}` : '—' }
 function fmtDuration(ms) {
   if (!ms || isNaN(ms)) return '—'
   const m = Math.round(ms / 60000), h = Math.floor(m / 60)
   return h > 0 ? `${h}h ${m % 60}m` : `${m}m`
 }
-function toLocalDatetimeInput(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  const pad = n => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function StatTile({ label, value, sub }) {
@@ -198,6 +192,7 @@ function ColPicker({ hiddenCols, onChange, onClose }) {
 // ── Detail / Edit / Delete Modal ───────────────────────────────────────────────
 
 function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, onSaved, onDeleted }) {
+  const zone=location?.timezone
   const [mode, setMode]               = useState('view')  // 'view' | 'edit' | 'delete'
   const [deleteText, setDeleteText]   = useState('')
   const [deleting, setDeleting]       = useState(false)
@@ -205,8 +200,8 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
   const [error, setError]             = useState('')
 
   const [form, setForm] = useState({
-    started_at:               toLocalDatetimeInput(record.started_at),
-    ended_at:                 toLocalDatetimeInput(record.ended_at),
+    started_at:               siteStamp(record.started_at,zone),
+    ended_at:                 siteStamp(record.ended_at,zone),
     scope:                    record.scope             || '',
     downtime_type:            record.downtime_type     || '',
     reason:                   record.reason            || '',
@@ -224,9 +219,16 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
 
   const handleSave = async () => {
     setSaving(true); setError('')
+    let started, ended
+    try {
+      started=siteInstant(form.started_at,zone,record.started_at)
+      ended=form.ended_at ? siteInstant(form.ended_at,zone,record.ended_at) : null
+      if (record.status==='resolved' && !ended) throw Error('Enter the end time.')
+      if (ended && Date.parse(ended)<=Date.parse(started)) throw Error('End must be after start.')
+    } catch (e) { setError(e.message); setSaving(false); return }
     const { error: err } = await supabase.from('downtime_logs').update({
-      started_at:               form.started_at ? new Date(form.started_at).toISOString() : null,
-      ended_at:                 form.ended_at   ? new Date(form.ended_at).toISOString()   : null,
+      started_at:               started,
+      ended_at:                 ended,
       scope:                    form.scope             || null,
       downtime_type:            form.downtime_type     || null,
       reason:                   form.reason            || null,
@@ -296,7 +298,7 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
         <div className="bg-tm-navy dark:bg-tm-dark-nav text-white px-5 py-3.5 rounded-t-2xl flex items-center justify-between shrink-0">
           <div>
             <div className="font-brand font-bold text-sm">{locMap[record.location_id] || 'Downtime Event'}</div>
-            <div className="text-tm-teal text-xs mt-0.5">{fmtDate(record.started_at)}</div>
+            <div className="text-tm-teal text-xs mt-0.5">{fmtDate(record.started_at, zone)} · Location time · {zone}</div>
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge status={record.status} />
@@ -436,8 +438,8 @@ function DetailModal({ record, locMap, location, globalHours, isAdmin, onClose, 
                 <Detail label="Scope">     <ScopeTag scope={record.scope} /></Detail>
                 <Detail label="Type">      <TypeTag  type={record.downtime_type} /></Detail>
                 <Detail label="Reason">    {record.reason     || '—'}</Detail>
-                <Detail label="Start">     {fmtDateTime(record.started_at)}</Detail>
-                <Detail label="End">       {fmtDateTime(record.ended_at)}</Detail>
+                <Detail label="Start">     {fmtDateTime(record.started_at, zone)}</Detail>
+                <Detail label="End">       {fmtDateTime(record.ended_at, zone)}</Detail>
                 <Detail label="Duration (operating hours)">
                   {dur || '—'}
                   {record.started_at && record.ended_at && (
@@ -531,6 +533,8 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
   const colPickerRef = useRef(null)
 
   const locMap  = useMemo(() => Object.fromEntries(locations.map(l => [l.id, l.name])), [locations])
+  const zoneFor = row => locById[row.location_id]?.timezone || 'America/Chicago'
+  const dayFor = (row,field) => siteStamp(row[field],zoneFor(row)).slice(0,10)
   const locById = useMemo(() => Object.fromEntries(locations.map(l => [l.id, l])), [locations])
   const visibleColKeys = ALL_COLS.map(c => c.key).filter(k => !hiddenCols.has(k))
   const hiddenCount = hiddenCols.size
@@ -584,12 +588,12 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
     filtered.forEach(r => {
       if (r.status === 'cancelled') return
       let key
-      if (groupBy === 'day')      key = r.started_at?.slice(0, 10)
+      if (groupBy === 'day')      key = dayFor(r,'started_at')
       if (groupBy === 'location') key = locMap[r.location_id] || r.location_id
       if (groupBy === 'type')     key = r.downtime_type || 'Unknown'
       if (groupBy === 'scope')    key = r.scope         || 'Unknown'
       if (!key) return
-      if (!map[key]) map[key] = { label: groupBy === 'day' ? new Date(key + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : key, count: 0, durationMs: 0 }
+      if (!map[key]) map[key] = { label: groupBy === 'day' ? new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC', month: 'short', day: 'numeric' }) : key, count: 0, durationMs: 0 }
       map[key].count++
       if (r.status === 'resolved' && r.ended_at && r.started_at) map[key].durationMs += durationMsFor(r)
     })
@@ -607,7 +611,7 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
       if (sortCol === 'location') return locMap[row.location_id] ?? null
       if (sortCol === 'duration') return row.started_at && row.ended_at ? durationMsFor(row) : null
       if (sortCol === 'multi_day') return row.started_at && row.ended_at
-        ? Number(new Date(row.started_at).toDateString() !== new Date(row.ended_at).toDateString()) : null
+        ? Number(dayFor(row,'started_at') !== dayFor(row,'ended_at')) : null
       if (['date', 'started', 'ended'].includes(sortCol)) {
         const timestamp = Date.parse(row[fields[sortCol]])
         return Number.isFinite(timestamp) ? timestamp : null
@@ -629,7 +633,7 @@ export default function DowntimeSection({ logs = [], locations = [], dark, isAdm
 
   const handleResend = async (row) => {
     const site = locMap[row.location_id] || 'this site'
-    if (!window.confirm(`Send the ${fmtDate(row.started_at)} downtime at ${site} to Jotform?
+    if (!window.confirm(`Send the ${fmtDate(row.started_at,zoneFor(row))} downtime at ${site} to Jotform?
 
 If it was already entered there by hand, this will create a duplicate.`)) return
     setResendError(null)
@@ -678,21 +682,21 @@ If it was already entered there by hand, this will create a duplicate.`)) return
     const start = row.started_at ? new Date(row.started_at) : null
     const end   = row.ended_at   ? new Date(row.ended_at)   : null
     switch (key) {
-      case 'date':       return start ? start.toLocaleDateString()     : '—'
+      case 'date':       return start ? fmtDate(row.started_at,zoneFor(row))     : '—'
       case 'location':   return locMap[row.location_id]             || '—'
       case 'scope':      return <ScopeTag scope={row.scope} />
       case 'type':       return <TypeTag  type={row.downtime_type} />
       case 'reason':     return <span className="truncate max-w-[120px] block" title={row.reason}>{row.reason || '—'}</span>
       case 'details':    return <span className="truncate max-w-[140px] block" title={row.details}>{row.details || '—'}</span>
-      case 'started':    return start ? <><time dateTime={row.started_at} className="whitespace-nowrap">{start.toLocaleDateString()} {fmtTime(row.started_at)}</time></> : '—'
-      case 'ended':      return end   ? <><time dateTime={row.ended_at} className="whitespace-nowrap">{end.toLocaleDateString()} {fmtTime(row.ended_at)}</time></>   : '—'
+      case 'started':    return start ? <><time dateTime={row.started_at} className="whitespace-nowrap">{fmtDate(row.started_at,zoneFor(row))} {fmtTime(row.started_at,zoneFor(row))}</time></> : '—'
+      case 'ended':      return end   ? <><time dateTime={row.ended_at} className="whitespace-nowrap">{fmtDate(row.ended_at,zoneFor(row))} {fmtTime(row.ended_at,zoneFor(row))}</time></>   : '—'
       case 'duration':   return row.status === 'active' ? <span className="text-red-500 font-semibold animate-pulse text-[10px]">Active</span> : (start && end ? fmtDuration(durationMsFor(row)) : '—')
       case 'status':     return <StatusBadge status={row.status} />
       case 'jotform':    return <JotformCell row={row} canResend={isAdmin} busy={resendingIds.has(row.id)} onResend={() => handleResend(row)} />
       case 'resolution': return <span className="truncate max-w-[160px] block" title={row.resolution_notes}>{row.resolution_notes || '—'}</span>
       case 'ca_needed':  return row.corrective_action_needed === true ? <span className="text-amber-500 font-bold">✓ Yes</span> : row.corrective_action_needed === false ? <span className="text-gray-400">No</span> : <span className="text-gray-300 dark:text-tm-dark-border text-[10px]">n/a</span>
       case 'ca':         return <span className="truncate max-w-[160px] block" title={row.corrective_action}>{row.corrective_action || '—'}</span>
-      case 'multi_day':  return start && end && start.toDateString() !== end.toDateString() ? 'Yes' : start && end ? 'No' : '—'
+      case 'multi_day':  return start && end && dayFor(row,'started_at') !== dayFor(row,'ended_at') ? 'Yes' : start && end ? 'No' : '—'
       case 'site_email': return <span className="truncate max-w-[140px] block" title={row.site_email}>{row.site_email || '—'}</span>
       default:           return '—'
     }
@@ -874,11 +878,11 @@ If it was already entered there by hand, this will create a duplicate.`)) return
       { key: 'expires', label: 'Expires', type: 'number', value: event => Date.parse(event.expires_at) },
     ]} rows={deletedLogs} renderRow={(r, i) => <tr key={r.id} className={`border-t border-red-100 dark:border-red-900/30 ${i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-red-50/30 dark:bg-red-900/10'}`}>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{locMap[r.location_id] || '—'}</td>
-                      <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{fmtDate(r.started_at)}</td>
+                      <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{fmtDate(r.started_at,zoneFor(r))}</td>
                       <td className="px-3 py-2"><TypeTag type={r.downtime_type} /></td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text">{r.reason || '—'}</td>
-                      <td className="px-3 py-2 text-gray-400 dark:text-tm-dark-muted">{fmtDate(r.deleted_at)}</td>
-                      <td className="px-3 py-2 text-gray-400 dark:text-tm-dark-muted">{fmtDate(r.expires_at)}</td>
+                      <td className="px-3 py-2 text-gray-400 dark:text-tm-dark-muted">{fmtDate(r.deleted_at,zoneFor(r))}</td>
+                      <td className="px-3 py-2 text-gray-400 dark:text-tm-dark-muted">{fmtDate(r.expires_at,zoneFor(r))}</td>
                       <td className="px-3 py-2 text-right">
                         {isAdmin && (
                           <button onClick={() => handleRecover(r)}

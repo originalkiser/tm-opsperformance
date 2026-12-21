@@ -218,9 +218,9 @@ function CaptureLabor({ date, locations, save, market = false }) {
       return
     }
     if (!authority.data && !authority.error) return
-    const { hours, overtime, budget } = result.data[site]
+    const { hours, overtime, budget, hourlyHours, hourlyBudget } = result.data[site]
     const metric = authority.data && sitePerformanceDvtMetrics(authority.data.byId.get(site), range).tw
-    const next = { ...range, hours, overtime, budget, carsPerHour: productivity(metric, hours) }
+    const next = { ...range, hours, overtime, budget, hourlyHours, hourlyBudget, carsPerHour: productivity(metric, hours) }
     save(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
   }, [range, site, result, revision, authority.data, authority.error, save, market])
   return <button type="button" className="rounded border px-3 py-2 text-sm"
@@ -229,15 +229,19 @@ function CaptureLabor({ date, locations, save, market = false }) {
 
 function LaborSummary({ labor }) {
   const used = budgetUsed([labor])
+  const hourly = budgetUsed([labor],true)
   return <section className="rounded-lg border p-3">
     <h4 className="font-bold">Wash labor · {labor.start} through {labor.end}</h4>
     {labor.status ? <p>{labor.status}</p> : <dl className="grid gap-2 sm:grid-cols-3">
       {[['Total labor hours',labor.hours],['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
         .map(([label,value]) => <div key={label}><dt>{label}</dt>
           <dd className="text-xl font-semibold">{value == null ? '—' : value.toFixed(2)}</dd></div>)}
-      {Object.hasOwn(labor, 'budget') && <div><dt>% budgeted labor hours used</dt>
+      {Object.hasOwn(labor, 'budget') && <div><dt>Labor budget used · with salary</dt>
         <dd className="text-xl font-semibold">{used == null ? 'N/A' : (used * 100).toFixed(1) + '%'}</dd>
         {used != null && <dd>of {labor.budget.toFixed(2)} budgeted hours</dd>}</div>}
+      {Object.hasOwn(labor,'hourlyBudget') && <div><dt>Labor budget used · without salary</dt>
+        <dd className="text-xl font-semibold">{hourly==null?'N/A':(hourly*100).toFixed(1)+'%'}</dd>
+        {hourly!=null && <dd>of {labor.hourlyBudget.toFixed(2)} budgeted hours</dd>}</div>}
     </dl>}
   </section>
 }

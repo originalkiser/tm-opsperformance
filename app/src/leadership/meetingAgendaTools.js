@@ -31,7 +31,8 @@ export function writeNote(body, site, text) {
   return { ...body, briefing_content: replaceBriefingSection(body, 'site_notes', next) }
 }
 
-export function budgetUsed(rows) {
+export function budgetUsed(rows, hourly=false) {
+  if (hourly) return budgetUsed(rows.map(r=>({hours:r?.hourlyHours,budget:r?.hourlyBudget})))
   if (!rows.length || rows.some(r => !Number.isFinite(r?.hours) || !Number.isFinite(r.budget) || r.budget <= 0)) return null
   return rows.reduce((n,r) => n + r.hours, 0) / rows.reduce((n,r) => n + r.budget, 0)
 }
@@ -41,8 +42,9 @@ export function withLabor(period, labor, all = false) {
   const sites = period.rows.filter(row => !row.total)
   return { ...period, laborWeek: labor.range, rows: period.rows.map(row => {
     const group = row.total ? sites : [row]
+    const hours=group.map(item => labor.data?.[item.siteId])
     return { ...row, label: all && row.total ? 'All locations' : row.label,
-      values: { ...row.values, laborUsed: budgetUsed(group.map(item => labor.data?.[item.siteId])) } }
+      values: { ...row.values, laborUsed: budgetUsed(hours), hourlyUsed: budgetUsed(hours,true) } }
   }) }
 }
 

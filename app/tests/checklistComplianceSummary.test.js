@@ -7,17 +7,17 @@ const occurrence = (location_id, template_key, period_date, status = 'submitted'
 const timing = phase => ({ due_at: '2026-12-01T06:00:00Z', due_date: '2026-11-30', phase })
 
 test('LW is the previous complete week, including Monday, year and DST boundaries', () => {
-  assert.deepEqual(complianceShortcutRange('lw', '2026-11-30'), { start: '2026-11-23', end: '2026-11-29' })
-  assert.deepEqual(complianceShortcutRange('lw', '2027-01-01'), { start: '2026-12-21', end: '2026-12-27' })
-  assert.deepEqual(complianceShortcutRange('wtd', '2026-03-08'), { start: '2026-03-02', end: '2026-03-08' })
+  assert.deepEqual(complianceShortcutRange('lw', '2026-11-30'), { start: '2026-11-22', end: '2026-11-28' })
+  assert.deepEqual(complianceShortcutRange('lw', '2027-01-01'), { start: '2026-12-20', end: '2026-12-26' })
+  assert.deepEqual(complianceShortcutRange('wtd', '2026-03-08'), { start: '2026-03-08', end: '2026-03-08' })
   assert.deepEqual(complianceShortcutRange('mtd', '2026-11-30'), { start: '2026-11-01', end: '2026-11-30' })
   assert.throws(() => complianceShortcutRange('other', '2026-11-30'))
 })
 
-test('one request covers site-local Sunday/Monday rollover, without adding wrong dates to either site', () => {
-  const sites = [site('1', 'America/New_York', '2026-11-30'), site('2', 'America/Phoenix', '2026-11-29')]
-  const range = complianceShortcutRequest('wtd', sites, new Date('2026-11-30T05:30Z'))
-  assert.deepEqual(range, { start: '2026-11-23', end: '2026-11-30' })
+test('one request covers site-local Saturday/Sunday rollover, without adding wrong dates to either site', () => {
+  const sites = [site('1', 'America/New_York', '2026-11-29'), site('2', 'America/Phoenix', '2026-11-28')]
+  const range = complianceShortcutRequest('wtd', sites, new Date('2026-11-29T05:30Z'))
+  assert.deepEqual(range, { start: '2026-11-22', end: '2026-11-29' })
   const rows = selectedComplianceRows({ locations: sites, submissions: [] }, 'daily', range, 'wtd')
   assert.equal(rows.filter(r => r.site.id === '1').length, 1)
   assert.equal(rows.filter(r => r.site.id === '2').length, 7)

@@ -202,7 +202,7 @@ export function Evidence({ kind, sites, date, viewer }) {
   const site = sites[0]
   const [lastWeek, mtd] = meetingRanges('one_on_one', date, sites)
   const range = kind === 'sales' ? gmTeamSalesRange(site.timezone) : kind === 'membership'
-    ? { start: leadershipWeek(date), end: mtd.end } : lastWeek
+    ? { start: shiftDate(lastWeek.end,1), end: mtd.end } : lastWeek
   let load
   let render
   switch (kind) {

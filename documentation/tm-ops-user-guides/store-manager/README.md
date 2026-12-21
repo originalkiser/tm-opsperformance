@@ -131,7 +131,7 @@ Official DVT uploads are a Super Admin task in the Import Center. Reports contin
 
 ## During a GM 1:1
 
-The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Monday–Sunday dates; MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Wash labor and previously finalized meetings are unchanged. A saved draft is not shared until your AM successfully selects **Finalize & Share**.
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Sunday–Saturday dates. MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Wash labor and previously finalized meetings are unchanged. A saved draft is not shared until your AM successfully selects **Finalize & Share**.
 
 During a GM 1:1, your meeting leader can open the site’s saved Sunday–Saturday schedule and review hourly Day of Week trends for the four complete weeks before the meeting week. The meeting leader’s **Team Member Sales** panel shows the rolling 14 calendar days ending yesterday in the site’s local time. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
 
@@ -202,6 +202,12 @@ Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking 
 
 Open **Menu → Settings → App version** to see the installed build. Select **Check for Updates** and then **Update Now** if available. Finish unsaved work first. If an older page loaded, **Update Now** retries with a fresh request.
 
+## Location time and reporting weeks
+
+Use the wash’s local clock for every entry. In **Start Downtime**, check the start date and enter the time at the wash. In **End Downtime**, select the end date as well, especially after midnight. For a Central site, enter 7 PM even from an Eastern device. The form identifies the time zone. If the clock skips or repeats a minute at a daylight saving change, the form asks for a unique local time. Earlier records keep their original timestamps.
+
+Report weeks run Sunday through Saturday. **Last Week** or **LW** means the previous complete week. **WTD** starts on Sunday and uses each report’s normal cutoff. Checklist Compliance assigns weekly obligations by deadline for LW, WTD and manual weeks. The submission cycle and due date stay the same.
+
 ## Revenue Impact
 
 Open **Reports → Revenue Impact** or choose **Revenue Impact** in Maintenance to start with the selected location and week. This report is for admins, assigned area managers and authorized facilities personnel. Ordinary store accounts do not have access.
@@ -240,11 +246,11 @@ For the weekly ADP termination check, choose **N/A** when there are no terminati
 
 Open Reports → Weekly Payroll and choose the Saturday ending date. Refresh after Monday’s import. You see your assigned wash only. **Without salary** counts regular and overtime hours. **With salary** adds salaried hours. Both exclude PTO, sick time and oil change hours. Each total shows hours worked, budgeted hours and the percentage used (hours worked divided by the matching budget). Budgets follow the month of the week’s Sunday. Full-service sites use the approved combined weekly cap only. N/A means hours or a positive budget are unavailable. Employee details, pay rates, wages and oil change records are excluded.
 
-The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and the percentage of budgeted labor hours used for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and both labor budget percentages for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
 
 ## Meeting sections and labor
 
-The percentage of budgeted labor hours used equals worked wash hours divided by the combined weekly hours budget, including the GM. TM Ops uses the budget for the month containing Sunday. Percentage-based sites use their approved weekly hours cap. The first KPI table in Monday and Friday meetings shows the preceding complete ADP week, with its own dates. Market subtotals divide combined hours by combined budgets. Missing hours or a missing or zero budget show as N/A.
+With salary divides regular, overtime and salary regular hours by the combined hours budget. Without salary divides regular and overtime hours by the hourly budget. A combined cap alone cannot supply the hourly percentage. TM Ops uses the budget for the month containing Sunday. Percentage-based sites use their approved weekly hours cap. The first KPI table in Monday and Friday meetings shows the preceding complete ADP week, with its own dates. Market subtotals sum worked hours and matching budgets before dividing for each percentage. Missing hours or a missing or zero budget show as N/A.
 
 Your finalized GM 1:1 may include selected checklist photos, captions, text and images in the facilitator’s chosen order. Private discussion notes stay private. Open the shared Monday or Friday meeting and scroll to **Site notes** to read updates for each site in your market.
 

@@ -1545,7 +1545,7 @@ function DowntimeAdminTab({ locations }) {
 
   const fmtDt = (iso) => {
     if (!iso) return '—'
-    return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    return new Date(iso).toLocaleString('en-US', { timeZone:locations.find(l=>l.id===selectedLocId)?.timezone || 'America/Chicago',month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })
   }
 
   const fmtDuration = (start, end) => {

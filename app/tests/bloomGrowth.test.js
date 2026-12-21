@@ -17,7 +17,7 @@ test('Monday meeting always starts on previous Sunday, including year boundaries
   assert.deepEqual(range,{start:'2026-12-13',end:'2026-12-19'})
   assert.deepEqual(bloomWeek('2027-01-03'),{start:'2026-12-27',end:'2027-01-02'})
   assert.deepEqual(bloomWeek('2026-12-20'),range)
-  assert.equal(metrics.length,9)
+  assert.equal(metrics.length,10)
 })
 test('Power BI example averages six sites over six days before rounding',()=>{
   const selected = {...range,end:shiftDate(range.start,5)}
@@ -49,12 +49,12 @@ test('market weights rates, payroll and Google stars, and separates impact event
   const days=Array.from({length:7},(_,i)=>({retail:100,complete:true,rain:i===0?1:0,minutes:i===1?60:0,loss:i===0?40:20}))
   const sources={
     goals:new Map(group.map(l=>[l.id,{target:700,targets:Array(7),targetComplete:true}])),
-    labor:{a:{hours:80,budget:100},b:{hours:220,budget:200}},
+    labor:{a:{hours:80,budget:100,hourlyHours:45,hourlyBudget:50},b:{hours:220,budget:200,hourlyHours:135,hourlyBudget:150}},
     google:new Map([['a',{stars:5,reviews:1}],['b',{stars:9,reviews:3}]]),
     impact:new Map(group.map(l=>[l.id,days])),
   }
   const market=bloomValues(group,range,official,sources)
-  assert.deepEqual(market,{sales:1.1,conversion:0.2,daily:1.5,p_mix:0.5,retailMix:0.5,labor:1,rating:3.5,rain:80,down:40})
+  assert.deepEqual(market,{sales:1.1,conversion:0.2,daily:1.5,p_mix:0.5,retailMix:0.5,labor:1,hourlyLabor:.9,rating:3.5,rain:80,down:40})
   assert.equal(bloomValues([group[0]],range,official,sources).daily,2)
   assert.equal(bloomValues(group,range,null,{}).sales,null)
   assert.equal(impactTotal(days.slice(1),true),null)

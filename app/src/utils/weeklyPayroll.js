@@ -5,10 +5,10 @@ const codes = new Map(Object.entries({
 }))
 
 export function payrollWeek(date) {
-  const monday = new Date(date + 'T00:00:00Z')
-  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7)
-  const day = offset => new Date(+monday + offset * 86400000).toISOString().slice(0, 10)
-  return { start: day(-8), end: day(-2) }
+  const sunday = new Date(date + 'T00:00:00Z')
+  sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay())
+  const day = offset => new Date(+sunday + offset * 86400000).toISOString().slice(0, 10)
+  return { start: day(-7), end: day(-1) }
 }
 
 export function fileWeek(name) {

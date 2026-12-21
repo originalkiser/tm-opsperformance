@@ -192,9 +192,9 @@ export function downloadComplianceCsv(rows, cadence, range, generatedAt, entryTe
 // Presets select calendar dates, not elapsed durations. Server local_today anchors
 // displayed ranges; the request spans every site's selection without changing RPC scope.
 export function complianceShortcutRange(shortcut, today) {
-  const monday = mondayOf(today)
-  if (shortcut === 'lw') return { start: addChecklistDays(monday, -7), end: addChecklistDays(monday, -1) }
-  if (shortcut === 'wtd') return { start: monday, end: today }
+  const sunday = addChecklistDays(today,-new Date(today+'T12:00Z').getUTCDay())
+  if (shortcut === 'lw') return { start: addChecklistDays(sunday, -7), end: addChecklistDays(sunday, -1) }
+  if (shortcut === 'wtd') return { start: sunday, end: today }
   if (shortcut === 'mtd') return { start: `${today.slice(0, 7)}-01`, end: today }
   throw Error('Choose LW, WTD or MTD.')
 }
@@ -206,7 +206,13 @@ export function complianceShortcutRequest(shortcut, sites, now = new Date()) {
 }
 
 export function selectedComplianceRows(data, cadence, range, shortcut) {
+  const reportWeek = !shortcut && new Date(range.start+'T12:00Z').getUTCDay()===0 && range.end===addChecklistDays(range.start,6)
   return buildComplianceRows(data, cadence, range).filter(row => {
+    if (cadence==='weekly' && (shortcut==='lw' || shortcut==='wtd' || reportWeek)) {
+      const selected=shortcut ? complianceShortcutRange(shortcut,row.site.local_today) : range
+      const due=row.weeklyTiming?.due_date || row.end
+      return due>=selected.start && due<=selected.end
+    }
     if (!shortcut) return true
     const localRange = complianceShortcutRange(shortcut, row.site.local_today)
     return row.period >= (cadence === 'weekly' ? weeklyPeriodStart(localRange.start, data.weekly_cycle_start ?? null) : localRange.start) && row.period <= localRange.end

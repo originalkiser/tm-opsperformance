@@ -24,7 +24,7 @@ const control = 'rounded-md border border-gray-300 bg-white px-2 py-2 text-sm da
 const button = control + ' font-semibold hover:border-tm-teal disabled:opacity-50'
 const panel = 'rounded-xl border border-gray-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const hoursText = value => (value / 60).toFixed(2) + ' h'
-const elapsed = (used, target) => target == null ? 'No hours target' : target + ' h target · ' + (used / 60 - target).toFixed(2) + ' h variance'
+const elapsed = (used, target) => target == null ? 'No hours target' : target + ' h target · ' + (used / 60 - target).toFixed(2) + ' h variance' + (target>0 ? ' · '+(100*used/60/target).toFixed(1)+'% used' : '')
 const payload = (id, week) => ({ p_location: id, p_week: week })
 
 const readNames = id => read(supabase.rpc('planner_names', { p_location: id }))
