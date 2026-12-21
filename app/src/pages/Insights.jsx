@@ -558,7 +558,7 @@ export default function Insights() {
           reportingLocations.length ? <DashboardRatings locations={performanceLocations} scoringLocations={reportingLocations} />
             : !companyError && <p role="status">No locations available for ratings.</p>
         ) : !home ? (
-          <DashboardPerformance key={period} locations={performanceLocations} daily={period === 'today'} companyRead={companyRead} />
+          <DashboardPerformance key={period} companyOverview={view === 'company'} locations={performanceLocations} daily={period === 'today'} companyRead={companyRead} />
         ) : <div className="space-y-4">
           {!layout.some(s => s.visible && SECTION_CFG[s.id]) && <p>Choose Customize to add sections to your home screen.</p>}
           {layout.filter(s => s.visible).map(s => {

@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Company overview** — Choose **Today** for each location’s current Daily Log reactivations or **Month to Date** for completed dates. Reactivations replaces Google Reviews between Opportunities and P-Mix.
+
 **Monthly Site Assessment** — If a Super Admin publishes a version without a question and its follow-ups, assessments already underway keep their original questions. Completed records and photos stay available under existing permissions.
 
 **Sign in** — The Trademark location map fades behind the sign-in card. On a phone in portrait orientation, the map appears above the form. Enter your usual email and password and select **Sign in**.

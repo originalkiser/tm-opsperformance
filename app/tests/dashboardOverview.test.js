@@ -21,15 +21,16 @@ const entry = (location_id, total_washes, opportunities, memberships_sold, best)
 })
 
 // Exercise the real table's date, aggregate, coverage, and storage-key selection.
-function overviewElement(totals, { locations = sites, tableId = 'dashboard-today', account = 'gm', official, cutoff } = {}) {
+function overviewElement(totals, { locations = sites, tableId = 'dashboard-today', account = 'gm', official, cutoff, companyOverview = false, reactivationRows, controls = false } = {}) {
   const DashboardOverview = () => null
   const table = locationHelpHarness('components/SiteMetricTable', {
     ...kpiTableBindings(), ...helpers, ...colors, ...dvt, pct1, displayMoney, displayCount, fmtNum,
     useAuth: () => ({ user: { id: account } }), DashboardOverview,
     KpiTableControls: () => null, BudgetSourceNote: () => null, ExportMenu: () => null,
     fmtDateRange: (start, end) => start + ' to ' + end,
-  }, { locations, tableId, daily: tableId === 'dashboard-today', dateRange,
+  }, { locations, tableId, companyOverview, reactivationRows, daily: tableId === 'dashboard-today', dateRange,
     source: { totals, notes: [], dvt: official, cutoff } }, 'PerformanceTable')
+  if (controls) return table.find(node => node.props?.columns)?.props.columns.map(c => c.key)
   return table.find(node => node.type === DashboardOverview)
 }
 
@@ -53,6 +54,20 @@ function overview(element, localStorage = memoryStorage()) {
   }
   return { html: () => renderToStaticMarkup(page.render()), labels, cards, button, checkbox, findChartButton }
 }
+
+test('only Company overview replaces reviews and totals reported reactivations independently of imported sales', () => {
+  const company = { companyOverview: true, controls: true }
+  const columns = overviewElement([], company)
+  assert.deepEqual(columns.slice(4, 7), ['opp', 'reactivations', 'p_mix'])
+  assert.ok(!columns.includes('gr'))
+  assert.ok(overviewElement([], { controls: true }).includes('gr'))
+  const totals = [entry('East', 100, 30, 8, 4)]
+  const reactivationRows = [{ location_id: 'East', reactivations: 3 }, { location_id: 'West', reactivations: 0 }]
+  const data = overviewElement(totals, { companyOverview: true, reactivationRows }).props
+  assert.deepEqual(data.rows.map(row => row.reactivations), [3, 0])
+  assert.equal(data.totals.reactivations, 3)
+  assert.equal(overviewElement([], { companyOverview: true }).props.totals.reactivations, null)
+})
 
 test('dashboard cards render weighted conversion and mix, preserving a reported zero and missing locations', () => {
   const summary = overview(overviewElement([entry('East', 100, 80, 8, 6), entry('West', 20, 10, 4, 2)]))
@@ -90,11 +105,14 @@ test('MTD follows the completed date cutoff without DVT, including an empty mont
 
 test('MTD cards use partial DVT coverage, BF opportunities and weighted published values instead of manual rows', () => {
   const site = periods => ({ takeover: dateRange.start, cutoff: dateRange.end, periods })
-  const day = (date, BF, CR) => ({ grain: 'daily', date, values: { BF, CR, F: '999' } })
+  const day = (date, BF, CR) => ({ grain: 'daily', date, values: { BF, CR, CS: '2', F: '999' } })
   const official = { completed_through: dateRange.end, byId: new Map([
     ['East', site([day(dateRange.start, '10', '1'), day(dateRange.end, '90', '9')])],
     ['West', site([day(dateRange.start, '5', '3')])],
   ]) }
+  const company = overviewElement([{ location_id: 'East', reactivations: 95 }], { companyOverview: true, tableId: 'dashboard-mtd', official }).props
+  assert.deepEqual(company.rows.map(row => row.reactivations), [4, 2])
+  assert.equal(company.totals.reactivations, 6)
   const element = overviewElement([entry('West', 700, 600, 200, 30)], { tableId: 'dashboard-mtd', official })
   const storage = memoryStorage()
   storage.setItem(element.props.storageKey, JSON.stringify(['opp', 'conversion', 'ms', 'tw']))
