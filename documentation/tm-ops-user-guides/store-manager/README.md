@@ -238,7 +238,7 @@ After activation, designated facilities users and Super Admins can open **Mainte
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
 
-Authorized leaders can flag submitted checklist photos for meeting review. Your original submission stays locked. No additional submission is required.
+Authorized leaders can flag submitted checklist photos for meeting review. Addressed flags leave the meeting review list. Your original submission stays locked, and previously shared meeting content stays available. No additional submission is required.
 
 In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Tracked assignments remain under **My commitments**.
 

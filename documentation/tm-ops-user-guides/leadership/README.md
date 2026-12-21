@@ -20,7 +20,7 @@ Private discussion, PTO details, coaching, review notes, damage claims and impro
 
 ### Monday and Friday
 
-- For Monday, choose **New meeting**, a market and Monday date. Write **Updates**, then use **Add images** and **Add text** to arrange additional sections. You can attach up to 12 images per meeting. Review checklist compliance and flagged photos. Choose **Include in this meeting** to share a flag summary. Attach any images intended for the market separately. Review Last Week and MTD KPIs, expand **Online cancellations and action items** if needed, then check the **5-Day Forecast**. Completing the meeting saves the Monday–Friday high and low temperatures and weather icons. Earlier recaps retain their original notes.
+- For Monday, choose **New meeting**, a market and Monday date. Write **Updates**, then use **Add images** and **Add text** to arrange additional sections. You can attach up to 12 images per meeting. Review checklist compliance and outstanding photo flags. Choose **Include in this meeting** to share a flag summary. Attach any images intended for the market separately. Review Last Week and MTD KPIs, expand **Online cancellations and action items** if needed, then check the **5-Day Forecast**. Completing the meeting saves the Monday–Friday high and low temperatures and weather icons. Earlier recaps retain their original notes.
 - For Friday, choose **New briefing**, select a market and Friday date, and review WTD and MTD. Enter company and market updates, weekend revenue and membership targets, staffing, sales and equipment readiness, and expectations. **Publish briefing** freezes the briefing and records eligible GM recipients. No live call is required.
 - Under **Accountability**, review completed versus expected GM meetings, market recaps and briefings. Newly shared Monday recaps and published Friday pushes alert active store accounts in the included market. A GM 1:1 alerts only the selected GM. Drafts stay private. In **Accountability → Meeting acknowledgments**, expand a meeting to see pending recipients and acknowledgment times in your local time. Select **Refresh acknowledgments** for the latest status. Earlier meetings do not generate new alerts. Check acknowledgment counts by site and outstanding or overdue actions. **Mark complete** records completion without rewriting the original assignment.
 
@@ -54,6 +54,8 @@ Authorized leadership users can select **Delete Draft** next to **Resume draft**
 ## Flag a checklist photo for meeting review
 
 In **Area Manager Daily Market Review**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
+
+Monday recaps, Friday pushes and GM 1:1s list only outstanding flags, including unresolved items from earlier dates. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
 
 ## GM 1:1 · New Action Items
 

@@ -54,7 +54,7 @@ export function photoFlagSummary(row) {
 }
 
 export default function FridayPhotoReview({ market, range, userId, selected, toggle, locked, openSubmission }) {
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -64,18 +64,23 @@ export default function FridayPhotoReview({ market, range, userId, selected, tog
   const { start, end } = range
   useEffect(() => {
     let active = true
-    setRows([]); setError(''); setPreview('')
+    setRows(null); setError(''); setPreview('')
     if (!market || !start || !end || (locked && !included)) return
     supabase.rpc('friday_photo_flags', {
       p_market: market, p_start: start, p_end: end, p_included: included ? included.split(',') : [],
     }).then(result => {
       if (!active) return
       if (result.error) setError('Flagged checklist photos could not be loaded.')
-      else setRows(locked ? (result.data ?? []).filter(row => included.split(',').includes(row.evidence_id)) : result.data ?? [])
+      else setRows(result.data ?? [])
     }).catch(() => { if (active) setError('Flagged checklist photos could not be loaded.') })
     return () => { active = false; request.current?.abort() }
   }, [market, start, end, included, locked, refresh, userId])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  // Review queues are live. Explicitly included summaries belong to the saved meeting.
+  const chosen = new Set(selected.map(block => block.photoFlag))
+  const visible = (rows ?? []).filter(row => locked ? chosen.has(row.evidence_id) : !row.addressed_at)
+  const retained = locked ? [] : (rows ?? []).filter(row => row.addressed_at && chosen.has(row.evidence_id))
 
   async function show(row) {
     request.current?.abort()
@@ -92,8 +97,17 @@ export default function FridayPhotoReview({ market, range, userId, selected, tog
 
   return <div className="space-y-3">
     {error && <p role="alert">{error}</p>}
-    {!rows.length && !locked && !error && <p className="text-sm">No flagged checklist photos found for this market.</p>}
-    {rows.map(row => <article className="space-y-2 rounded border p-3 text-sm" key={row.evidence_id}>
+    {!locked && !error && !visible.length && <p role="status" className="text-sm">
+      {rows ? 'No outstanding checklist photos for this market.' : 'Loading flags…'}
+    </p>}
+    {retained.length > 0 && <details className="text-sm">
+      <summary className="cursor-pointer">Previously included summaries ({retained.length}) · Still in this draft</summary>
+      {retained.map(row => <div key={row.evidence_id} className="flex flex-wrap items-center gap-2">
+        <span>{row.location_name} · {row.period_date} · {row.question}</span>
+        <button type="button" className={control} onClick={() => toggle(row, false)}>Remove summary</button>
+      </div>)}
+    </details>}
+    {visible.map(row => <article className="space-y-2 rounded border p-3 text-sm" key={row.evidence_id}>
       {locked ? <strong>{row.location_name} · {row.period_date}</strong> :
         <p className="whitespace-pre-wrap">{photoFlagSummary(row).replace(/^## /, '')}</p>}
       <div className="flex flex-wrap gap-2">
@@ -105,9 +119,9 @@ export default function FridayPhotoReview({ market, range, userId, selected, tog
         <button type="button" className={control} onClick={() => openSubmission(row.submission_id, row.location_name)}>Open original submission</button>
         {!locked && <button type="button" className={control} disabled={busy} onClick={async () => {
           setBusy(true)
-          try { await setFlag(row.evidence_id, null, null, !row.addressed_at); setRefresh(value => value + 1) }
+          try { await setFlag(row.evidence_id, null, null, true); setRefresh(value => value + 1) }
           catch (failure) { setError(failure.message) } finally { setBusy(false) }
-        }}>{row.addressed_at ? 'Mark outstanding' : 'Mark addressed'}</button>}
+        }}>Mark addressed</button>}
       </div>
     </article>)}
     {preview && <figure className="space-y-2 rounded border p-3">
