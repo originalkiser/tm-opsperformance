@@ -124,12 +124,30 @@
   }
 
   body:has(.labor-print) .labor-no-print,
-  #root:has(.labor-print) > :not(:has(.labor-print)) {
+  body:has(.labor-print) > :not(#root),
+  #root:has(.labor-print) > :not(:has(.labor-print)),
+  #root :has(.labor-print) > :not(.labor-print):not(:has(.labor-print)) {
     display: none;
+  }
+
+  #root:has(.labor-print), #root :has(.labor-print) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: white !important;
+    page: labor-weekly;
   }
 
   .labor-print {
     page: labor-weekly;
+    margin: 0 !important;
     display: block;
     background: white;
     color: black;
@@ -143,7 +161,7 @@
 
   .labor-print .labor-matrix {
     min-width: 0;
-    margin: 10pt 0;
+    margin: 0;
     border-collapse: collapse;
     font-size: 8pt;
   }
@@ -156,11 +174,11 @@
   .labor-print .labor-matrix th,
   .labor-print .labor-matrix td {
     border: 1px solid #a8a8a8;
-    padding: 3pt;
+    padding: 8pt 3pt;
   }
 
   .labor-print .labor-matrix small {
-    font-size: 7.5pt;
+    font-size: 8pt;
   }
 
   .labor-print .labor-shift {

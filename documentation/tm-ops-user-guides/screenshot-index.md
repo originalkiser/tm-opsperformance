@@ -20,6 +20,9 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Weekly Labor Planner for both roles
 
+- [Payroll matching and schedule copy, desktop](shared/planner-desktop.jpg)
+- [Payroll matching and schedule copy, mobile](shared/planner-mobile.jpg)
+
 - [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
 - [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)
 

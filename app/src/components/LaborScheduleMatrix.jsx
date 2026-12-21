@@ -44,17 +44,21 @@ function ampm(value) {
 
 const hours = value => (value / 60).toFixed(2) + ' h'
 
-export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, print = false, disabled, onEdit }) {
-  const rows = scheduleRows(shifts, roster, print ? [] : roles, assigned)
+export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, site, leave = [], print = false, disabled, onEdit }) {
+  const entriesForWeek = print ? [...shifts, ...leave.map(s => ({ ...s, leave: true, role: '' }))] : shifts
+  const rows = scheduleRows(entriesForWeek, roster, print ? [] : roles, assigned)
+  const totals = days.map((_, i) => entriesForWeek.filter(s => s.day === i).reduce((sum, s) =>
+    sum + (print ? s.leave ? s.minutes : s.end - s.start : shiftPaidMinutes(s)), 0))
   const renderScheduleRow = row => <tr key={row.key}>
-        <th scope="row"><strong>{row.name}</strong><small>{row.interim ? 'Hourly interim GM' : row.trainee ? 'Team lead trainee' : [...row.positions].join(' / ')}</small>
+        <th scope="row"><strong>{row.name}</strong>{!print && <small>{row.interim ? 'Hourly interim GM' : row.trainee ? 'Team lead trainee' : [...row.positions].join(' / ')}</small>}
           {!print && <small className="labor-person-total">{hours(row.total)} weekly</small>}
         </th>
         {days.map((day, index) => {
           const entries = row.entries.filter(entry => entry.shift.day === index).sort((a, b) => a.shift.start - b.shift.start)
           const content = entries.map(({ index: shiftIndex, shift }) =>
             <span className={'labor-shift' + (leaders.includes(shift.role) ? ' labor-shift-leader' : '')} key={shiftIndex}>
-              {ampm(shift.start)}–{ampm(shift.end)}
+              {shift.start != null && shift.end != null && <>{ampm(shift.start)}–{ampm(shift.end)}</>}
+              {shift.leave && <small>{shift.sick ? 'Sick' : 'Paid Time Off'}</small>}
             </span>)
           return <td key={day}>{print || disabled ? content :
             <button type="button" className="labor-cell-button"
@@ -62,8 +66,8 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
               onClick={() => onEdit(row, index, entries)}>{content}</button>}</td>
         })}
       </tr>
-  const totalRow = <tr><th scope="row">Weekly total<small>{hours(combined)}</small></th>
-        {days.map((day, index) => <td key={day}>{hours(shifts.filter(s => s.day === index).reduce((sum, s) => sum + shiftPaidMinutes(s), 0))}</td>)}
+  const totalRow = <tr><th scope="row">Weekly total<small>{hours(print ? totals.reduce((a,b) => a+b, 0) : combined)}</small></th>
+        {days.map((day, index) => <td key={day}>{hours(totals[index])}</td>)}
       </tr>
   if (!print) return <InteractiveReportTable id="weekly-labor-schedule" label="Weekly schedule"
     className="labor-matrix" scrollClass="labor-matrix-scroll" rows={rows} renderRow={renderScheduleRow}
@@ -81,7 +85,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
   return <div className="labor-matrix-print">
     <table className="labor-matrix" aria-label="Printable weekly schedule">
       <thead><tr>
-        <th scope="col">Employee / Position</th>
+        <th scope="col">Employee{site && <small>{site}</small>}</th>
         {days.map((day, index) => <th scope="col" key={day}>{day}<small>{addDays(week, index)}</small></th>)}
       </tr></thead>
       <tbody>{rows.map(renderScheduleRow)}</tbody>

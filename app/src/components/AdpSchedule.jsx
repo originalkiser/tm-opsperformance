@@ -1,5 +1,6 @@
+import { scheduleMatch, positionFor } from '../utils/plannerWeek'
 import { useRef, useState } from 'react'
-import { buildShifts, matchRoster, suggestedPosition, remainingExceptions } from '../utils/adpSchedule.js'
+import { buildShifts, remainingExceptions } from '../utils/adpSchedule.js'
 import { analyzePlan, clock, days, leaders } from '../utils/laborPlanner.js'
 
 const hours = m => (m / 60).toFixed(2) + ' h'
@@ -85,7 +86,7 @@ function HoursReview({ report }) {
   </section>
 }
 
-export function AdpSchedule({ location, week, roster, policy, inputs, shifts, disabled, apply, onOpen }) {
+export function AdpSchedule({ location, week, roster, policy, inputs, shifts, hasLeave, disabled, apply, onOpen }) {
   const input = useRef(null)
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
@@ -97,8 +98,8 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
       const { readAdpSchedule } = await import('../utils/readAdpSchedule.js')
       const result = await readAdpSchedule(file, location, week)
       setReport({ ...result, rows: result.rows.map(row => {
-        const employeeId = matchRoster(row.name, roster)
-        return { ...row, employeeId, role: suggestedPosition(employeeId, policy, shifts) }
+        const employeeId = scheduleMatch(row.name, roster)
+        return { ...row, employeeId, role: positionFor(employeeId, policy, shifts, roster) }
       }) })
     } catch (e) {
       setError(e.message || 'Unable to read this schedule.'); onOpen(false)
@@ -139,7 +140,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
       {report.rows.map(({ name, employeeId, role, slots }, i) => <div key={i} className="grid gap-2 border-t py-2 sm:grid-cols-3">
         <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
         <Employee label={'Match ' + name} roster={roster} id={employeeId} blank="Select employee"
-          change={value => patch(i, { employeeId: value, role: suggestedPosition(value, policy, shifts) })} />
+          change={value => patch(i, { employeeId: value, role: positionFor(value, policy, shifts, roster) })} />
         {slots.every(s => s.pto) ? <strong>{slots.every(s => s.sick) ? 'Sick time only' : 'Leave only'}</strong> : employeeId && policy.interim === employeeId ? <strong>Hourly interim GM</strong> :
           policy.trainees.includes(employeeId) ? <strong>Team lead trainee</strong> :
           <select className={control} aria-label={'Position for ' + name} value={role} onChange={e => patch(i, { role: e.target.value })}>
@@ -160,10 +161,10 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, di
       <div className="flex flex-wrap gap-2">
         <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)
           || (report.totalsMismatch && !report.hoursConfirmed)} onClick={() => {
-          if (shifts.length && !window.confirm('Replace the current draft shifts for this week?')) return
+          if ((shifts.length || hasLeave) && !window.confirm('Replace the current draft shifts and leave for this week?')) return
           apply(proposed, report.rows.flatMap(row => row.slots.filter(s => s.pto).map(s => ({
-            employeeId: row.employeeId, day: s.day, minutes: s.end - s.start, ...(s.sick ? { sick: true } : {}),
-          }))))
+            employeeId: row.employeeId, day: s.day, start: s.start, end: s.end, minutes: s.end - s.start, ...(s.sick ? { sick: true } : {}),
+          }))), report.rows)
           close()
         }}>Apply to draft</button>
         <button className={button} type="button" onClick={close}>Cancel</button>
