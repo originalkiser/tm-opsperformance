@@ -165,14 +165,14 @@ export function FlaggedPhotos({ site, start, end, viewer, include, blocks, busy 
     let alive = true
     setRows(null)
     supabase.rpc('gm_meeting_photos', { p_site: site, p_start: start, p_end: end })
-      .then(({data,error}) => { if (alive) setRows(error ? false : data) })
+      .then(({data,error}) => { if (alive) setRows(error ? false : (data ?? []).filter(row => !row.addressed_at)) })
       .catch(() => { if (alive) setRows(false) })
     return () => { alive = false }
   }, [site, start, end, retry])
   return <div className="space-y-2">
-    <p className="text-sm">Review this site’s flags and earlier outstanding photos. Only images and captions you include below are shared.</p>
+    <p className="text-sm">Review outstanding photos for this site, including earlier flags. Only images and captions you include below are shared.</p>
     <button type="button" className={control} onClick={() => refresh(n => n+1)}>Refresh flags</button>
-    {!rows?.length ? <p role="status">{rows === false ? 'Unable to load photos.' : rows ? 'No flagged photos for this site.' : 'Loading flags…'}</p> :
+    {!rows?.length ? <p role="status">{rows === false ? 'Unable to load photos.' : rows ? 'No outstanding photos for this site.' : 'Loading flags…'}</p> :
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map(row =>
         <Evidence key={row.evidence_id} row={row} viewer={viewer} include={include} busy={busy}
           added={blocks.some(b => b.evidence === row.evidence_id)} />)}</div>}

@@ -1,8 +1,9 @@
 {
-  "version": "1.73",
-  "applicationRelease": "Shared weather history and separate rain and cloud coverage",
+  "version": "1.74",
+  "applicationRelease": "Outstanding checklist photos in meetings",
   "applicationCommit": null,
   "whatsNew": [
+    "Monday Market Recap, Friday Weekend Push and GM 1:1 review lists now show only outstanding photo flags. Previously included content stays in place.",
     "Revenue Impact shows rain and cloud coverage separately. Reports reuse saved weather, retry missing readings and check NOAA Aviation for cloud and storm observations. Refresh impact keeps NOAA rainfall for the selected dates.",
     "Enter downtime using the location’s time. Report weeks run Sunday through Saturday. Compare labor budget use with and without salaried hours.",
     "Revenue Impact shows typical washes and retail sales at risk during outages alongside the daily loss. You can check downtime while weather loads.",
