@@ -18,6 +18,10 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 [Contents](../README.md) · [Detailed controls](control-index.csv) · [Screenshots](../screenshot-index.md)
 
+**Daily deadlines** follow the site clock. Submit Opening by **9:00 AM**, Mid-Day by **3:00 PM** and Closing by **9:00 PM**. On Home, expand **Compliance** to see due times and submission times. An unfinished task becomes **Overdue** after its deadline. **Complete · Submitted late** still earns full daily completion credit. Weekly rules stay the same.
+
+Where available, **Site Health** shows the latest hourly update, the last save for a complete budget entry and the ownership submission in site-local time. In **Reports**, use the **Report** dropdown to switch between reports available to your account.
+
 Closure dates saved in the Import Center exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
 
 [Automatic application updates](../shared/workflows.md#automatic-application-updates) show a countdown on every screen, including Site Entry and Daily Log, once your work is safe. **Update Now** skips the countdown. Save or submit your work before leaving an entry or administration screen.

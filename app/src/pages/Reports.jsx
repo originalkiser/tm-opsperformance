@@ -37,7 +37,7 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// ── Sidebar items ─────────────────────────────────────────────────────────────
+// ── Report items ─────────────────────────────────────────────────────────────
 
 const REPORTS = [
   { id: 'revenue_impact', label: 'Revenue Impact', filterNeeds: { date: 'range' } },
@@ -233,7 +233,6 @@ export default function Reports() {
   const jumpTo = routerLocation.state || null
 
   const [selectedReport, setActiveReport]   = useState(() => jumpTo?.report || localStorage.getItem('tm_reports_active') || 'sites')
-  const [sidebarOpen,  setSidebarOpen]    = useState(true)
   const [logs,          setLogs]          = useState([])
   const [downtimeLogs,  setDowntimeLogs]  = useState([])
   const [loading,       setLoading]       = useState(false)
@@ -395,58 +394,18 @@ export default function Reports() {
       <NavBar />
 
       <div className="tm-reports-layout flex flex-1 overflow-hidden">
-        {/* Sidebar */}
-        <aside
-          className={`tm-reports-sidebar flex-shrink-0 transition-all duration-200 bg-white dark:bg-tm-dark-surface border-r border-gray-200 dark:border-tm-dark-border flex flex-col ${
-            sidebarOpen ? 'w-52' : 'w-14'
-          }`}
-        >
-          {/* Sidebar toggle */}
-          <button
-            aria-label={sidebarOpen ? 'Collapse report navigation' : 'Expand report navigation'}
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(o => !o)}
-            className="tm-reports-sidebar-toggle flex items-center justify-between px-3 py-3 text-gray-400 dark:text-tm-dark-muted hover:text-tm-blue dark:hover:text-tm-teal transition-colors border-b border-gray-100 dark:border-tm-dark-border"
-          >
-            <span className={sidebarOpen ? 'font-brand font-bold' : 'sr-only'}>Reports</span>
-            <svg viewBox="0 0 20 20" fill="currentColor" className={`w-4 h-4 transition-transform ${sidebarOpen ? '' : 'rotate-180'}`}>
-              <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd"/>
-            </svg>
-          </button>
-
-          <nav aria-label="Reports" className="tm-reports-navigation flex-1 py-2 overflow-y-auto">
-            {sections.map(r => (
-              <button
-                key={r.id}
-                data-report-id={r.id}
-                aria-pressed={section.id === r.id}
-                onClick={() => handleReportChange(r.id)}
-                className={`tm-reports-nav-item w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors font-brand text-sm group ${
-                  section.id === r.id
-                    ? 'bg-tm-sky/20 dark:bg-tm-teal/10 text-tm-blue dark:text-tm-teal border-r-2 border-tm-teal'
-                    : 'text-gray-600 dark:text-tm-dark-muted hover:bg-gray-50 dark:hover:bg-tm-dark-card hover:text-tm-blue dark:hover:text-tm-teal'
-                }`}
-                title={!sidebarOpen ? r.label : undefined}
-              >
-                <span className="flex-shrink-0">{r.icon || visibleReports.find(view => view.id === r.id)?.icon}</span>
-                {sidebarOpen && (
-                  <span className="truncate text-xs font-semibold tracking-wide">{r.label}</span>
-                )}
-              </button>
-            ))}
-          </nav>
-        </aside>
-
         {/* Main content */}
         <main className="tm-reports-main flex-1 overflow-y-auto">
           {/* Sticky filter bar */}
           <div className="tm-reports-toolbar report-toolbar sticky top-0 z-20 bg-tm-cream dark:bg-tm-dark-bg border-b border-gray-200 dark:border-tm-dark-border shadow-sm">
             <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="tm-reports-heading flex items-center gap-3">
-                <h2 className="font-brand font-bold text-tm-blue dark:text-tm-teal text-base tracking-wide">
-                  {section.label}
-                </h2>
-              </div>
+              <label className="tm-reports-heading flex min-w-0 max-w-full items-center gap-3 text-sm font-semibold text-white">
+                Report
+                <select aria-label="Report" value={section.id} onChange={event => handleReportChange(event.target.value)}
+                  className="min-h-11 min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-tm-navy dark:border-tm-dark-border dark:bg-tm-dark-card dark:text-tm-dark-text">
+                  {sections.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
               {sectionViews.length > 1 && (
                 <div role="group" aria-label={section.label + ' views'} className="flex flex-wrap gap-2">
                   {sectionViews.map(view => <button key={view.id} type="button" aria-pressed={view.id === activeReport}

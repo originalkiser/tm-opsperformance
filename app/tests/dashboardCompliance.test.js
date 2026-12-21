@@ -73,3 +73,34 @@ test('closed Monday keeps submitted weekly credit without counting the other obl
   assert.deepEqual([row.closed,row.completed,row.expected,other.expected],[true,1,1,5])
   assert.deepEqual(row.tasks.map(task=>task.task),['weekly_pm'])
 })
+
+test('daily deadlines use the site clock and credit late completions at all three cutoffs', () => {
+  for (const [key, hour] of [['opening', 9], ['midday', 15], ['closing', 21]]) {
+    const date = '2026-07-15'
+    const due = Date.UTC(2026, 6, 15, hour + 4)
+    const task = (time, record, location = site) => dashboardComplianceRows([location],
+      sources(record ? [record] : []), new Date(time))[0].tasks.find(item => item.task === key)
+    assert.equal(task(due).status, 'pending')
+    assert.equal(task(due + 1000).status, 'overdue')
+    assert.equal(task(due + 1000, null, west).status, 'pending')
+    const record = { ...submission(key, date), submitted_at: new Date(due).toISOString() }
+    assert.equal(task(due + 1000, record).late, undefined)
+    record.submitted_at = new Date(due + 60000).toISOString()
+    const [row] = dashboardComplianceRows([site], sources([record]), new Date(due + 120000))
+    const late = row.tasks.find(item => item.task === key)
+    assert.equal(row.completed, 1)
+    assert.equal(late.status, 'complete')
+    assert.equal(late.late, true)
+    assert.match(late.stamp, /:01 (AM|PM)$/)
+  }
+})
+
+test('weeklies show the local submission day and drafts do not show a submission time', () => {
+  const [row] = dashboardComplianceRows([site], sources([
+    { ...submission('weekly', '2026-12-08'), submitted_at: '2026-12-13T03:10:00Z' },
+    { ...submission('opening', monday, 'draft'), submitted_at: '2026-12-14T12:00:00Z' },
+  ]), new Date('2026-12-14T15:00:00Z'))
+  assert.equal(row.tasks[0].stamp, undefined)
+  assert.equal(row.tasks[0].status, 'overdue')
+  assert.equal(row.tasks[3].stamp, '12/12 · 10:10 PM')
+})
