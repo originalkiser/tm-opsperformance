@@ -1,8 +1,9 @@
+import { historicalWeather } from '../utils/weatherHistory'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { buildPosPerformance, readPosTargets } from '../utils/posPerformance'
-import { backupStations, impactRows, loadObservations, stations } from '../utils/revenueImpact'
+import { backupStations, impactRows, stations } from '../utils/revenueImpact'
 import { bloomFormat, bloomValues, bloomWeek, metrics } from '../utils/bloomGrowth'
 import { fmtDateRange } from './DateSelector'
 import { InteractiveReportTable } from './ReportTableLayout'
@@ -39,7 +40,9 @@ function useWeeklySources(group, range, revision) {
           now, observations.get(backupStations[stations[s.code]]))]))
         const downtime = results(new Map())
         if (!signal.aborted) setState(old => ({ ...old, impact: downtime, checkingWeather:true }))
-        const weather = await loadObservations(sites, range, signal).catch(() => null)
+        const weather = await historicalWeather(supabase,sites,range,signal,null,observations=>{
+          if (!signal.aborted) setState(old=>({...old,impact:results(observations)}))
+        }).catch(() => null)
         if (!signal.aborted) setState(old => ({ ...old, checkingWeather:false }))
         return weather ? results(weather.observations) : downtime
       },

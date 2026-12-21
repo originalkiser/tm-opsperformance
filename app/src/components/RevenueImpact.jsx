@@ -1,8 +1,9 @@
+import { historicalWeather } from '../utils/weatherHistory'
 import RainSource from './RainSource'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { shiftDate } from '../utils/budgetRevenue'
-import { backupStations, cachedStations, cutoff, impactRows, loadObservations, stations } from '../utils/revenueImpact'
+import { backupStations, cachedStations, cutoff, impactRows, stations } from '../utils/revenueImpact'
 import { InteractiveReportTable } from './ReportTableLayout'
 
 const control = 'rounded-lg border px-3 py-2 text-sm font-semibold bg-white dark:bg-tm-dark-card dark:border-tm-dark-border'
@@ -15,7 +16,7 @@ const format = (value,type) => value==null ? '—' : type==='money' ? money(valu
   type==='percent' ? pct(value) : typeof value==='number' ? value.toLocaleString('en-US',{maximumFractionDigits:2}) : value
 
 const weatherFields = [
-  ['coveragePct','Coverage %','percent'],['coveredHours','Covered hrs'],['expectedHours','Open hrs'],
+  ['rainCoverage','Rain coverage %','percent'],['skyCoverage','Cloud coverage %','percent'],['coveragePct','Both %','percent'],['coveredHours','Covered hrs'],['expectedHours','Open hrs'],
   ['backupHours','Backup hrs'],['backupStation','Backup station','text',138],['missingHours','Missing hours (local)','text',200],
 ]
 const riskFields = [['risk','Retail at risk','money',130],['riskWashes','Washes at risk','number',135]]
@@ -82,6 +83,9 @@ function ImpactResults({data,initialSite,initialTab}) {
   const expected=sum(visible,'expectedHours')
   const covered=sum(visible,'coveredHours')
   const backup=sum(visible,'backupHours')
+  const rainHours=(sum(visible,'noaaHours')||0)+(sum(visible,'stationHours')||0)
+  const skyHours=sum(visible,'skyHours')||0
+  const aviation=sum(visible,'aviationHours')||0
   const overlap=events.filter(r=>r.cause==='Both').length
   const loss=events.length ? sum(events.filter(r=>r.loss!=null),'loss') :
     visible.length && (tab==='Downtime'||!incomplete) ? 0 : null
@@ -134,13 +138,19 @@ function ImpactResults({data,initialSite,initialTab}) {
     </div>
     {tab!=='Weather' && events.some(r=>r.minutes>0) && <p className="text-sm"><strong>Retail at risk</strong> estimates typical sales during downtime, even on strong days. Keep it separate from daily loss. Select a location to see local times. A dash on a downtime day means history is insufficient.</p>}
     {data.loadingWeather ? <p role="status" className="text-sm">Checking weather… Sales and downtime are available now. {data.observations.size>0 && 'Showing previous readings while refreshing.'}</p> :
-      expected>0 && !covered && !data.grid && <p role="status" className="text-sm">No complete station coverage. Weather impact is unknown. Try Use NOAA for rainfall.</p>}
+      expected>0 && !covered && !data.grid && <p role="status" className="text-sm">Rain or cloud readings are missing. Use NOAA to check rainfall.</p>}
     <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays (3 if one had downtime) · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
+    {data.unavailable && <p role="status" className="text-sm">Shared weather history is incomplete. Using available readings.</p>}
+    {expected>0 && (!data.loadingWeather || data.grid || data.observations.size>0) && <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <span><strong>Rainfall coverage {pct(100*rainHours/expected)}</strong> · {rainHours} of {expected} hours</span>
+      <span><strong>Cloud coverage {pct(100*skyHours/expected)}</strong> · {skyHours} of {expected} hours</span>
+      {aviation>0 && <span>NOAA Aviation supplied cloud or storm data for {aviation} {aviation===1?'hour':'hours'}.</span>}
+    </div>}
     {failed.length>0 && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">Weather download failed for {failed.join(', ')}{reasons.length ? ' ('+reasons.join(', ')+')' : ''}. Try Refresh impact later. Estimates use available readings only.</p>}
     {empty.length>0 && <p role="status" className="text-sm">No archive readings returned for {empty.join(', ')}. Select Refresh impact to retry.</p>}
     {retained.length>0 && <p role="status" className="text-sm">Using previously loaded readings for {retained.join(', ')} from this date range.</p>}
-    {!data.loadingWeather && expected>0 && <p className="text-sm"><strong>Weather coverage {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
+    {!data.loadingWeather && expected>0 && <p className="text-sm"><strong>Both rain and cloud readings {pct(100*covered/expected)}</strong> · {covered.toLocaleString()} of {expected.toLocaleString()} operating hours · {backup.toLocaleString()} covered hours used a backup station</p>}
     {data.grid && <p role="status" className="text-sm"><strong>NOAA rainfall · {sum(visible,'noaaHours')||0} of {expected} operating hours</strong> · {sum(visible,'stationHours')||0} hours used station precipitation. Missing readings are unknown.</p>}
     {!data.loadingWeather && incomplete>0 && <details className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <summary className="cursor-pointer font-semibold">Weather gaps · {incomplete} {incomplete===1?'location-day has':'location-days have'} incomplete weather. Estimates may be partial. <span className="underline">View locations and dates</span></summary>
@@ -211,8 +221,11 @@ export default function RevenueImpact({range,initialSite,initialTab='Combined'})
         ? priorWeather.current : cachedStations({start,end})
       const cached=previous?.observations ?? new Map()
       const base={key,sites,start,end,now,through}
-      setResult(withRain({...base,observations:cached,loadingWeather:true},null))
-      const weather=await loadObservations(sites,{start,end},controller.signal,previous)
+      setResult(current=>withRain({...base,observations:cached,loadingWeather:true},current?.start===start && current.end===end ? current.grid : null))
+      const weather=await historicalWeather(supabase,sites,{start,end},controller.signal,previous,observations=>{
+        if (!controller.signal.aborted && observations.size) setResult(current=>current?.key===key ?
+          withRain({...base,observations,loadingWeather:true},current.grid) : current)
+      })
         .catch(()=>({observations:cached,failed:sites.map(s=>stations[s.code]).filter(Boolean)}))
       if (controller.signal.aborted) return
       priorWeather.current={start,end,observations:weather.observations}

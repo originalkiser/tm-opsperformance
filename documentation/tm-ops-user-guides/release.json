@@ -1,8 +1,9 @@
 {
-  "version": "1.72",
-  "applicationRelease": "Revenue Impact, location time, reporting weeks and labor budgets",
+  "version": "1.73",
+  "applicationRelease": "Shared weather history and separate rain and cloud coverage",
   "applicationCommit": null,
   "whatsNew": [
+    "Revenue Impact shows rain and cloud coverage separately. Reports reuse saved weather, retry missing readings and check NOAA Aviation for cloud and storm observations. Refresh impact keeps NOAA rainfall for the selected dates.",
     "Enter downtime using the location’s time. Report weeks run Sunday through Saturday. Compare labor budget use with and without salaried hours.",
     "Revenue Impact shows typical washes and retail sales at risk during outages alongside the daily loss. You can check downtime while weather loads.",
     "Performance Comparison opens directly from Reports. Choose Reorder reports to move your most-used reports to the top of the sidebar on this browser.",

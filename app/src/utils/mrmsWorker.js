@@ -7,7 +7,7 @@ self.onmessage=async ({data:hours})=>{
     let readings=null, absent=false
     try {
       const response=await fetch(gridUrl(start),{credentials:'omit',referrerPolicy:'no-referrer',
-        redirect:'error',signal:AbortSignal.timeout(18000)})
+        redirect:'error',signal:AbortSignal.timeout(35000)})
       if (response.status===429 || response.status===403) break
       absent=response.status===404
       if (response.ok) {
