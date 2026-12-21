@@ -1,3 +1,5 @@
+import { sectionsFor } from '../src/utils/reportNavigation.js'
+const ReportLinks = () => null
 import * as amNavigation from '../src/leadership/amNavigation.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,7 +13,7 @@ function nav({ role = 'admin', id = 'a', pathname = '/insights', search = '', ma
   return locationHelpHarness('components/NavBar', {
     useAuth: () => ({ profile: { role, id, is_active: true }, managerPreview, maintenance: true }),
     useLocation: () => ({ pathname, search }), useChecklistAccess: () => true, useDarkModeCtx: () => [false, () => {}],
-    Link, AmEntryLinks, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage, window,
+    Link, ReportLinks, AmEntryLinks, BriefingBanner, TargetsBell: () => null, tmLogo: '', resourceAccess, localStorage, window,
   })
 }
 const toggle = h => h.find(n => n.props['aria-controls'] === 'tm-dashboard-links')
@@ -44,7 +46,7 @@ test('GM and preview rail retain their existing access with storage disabled', (
     const paths = destinations(h)
     assert.ok(paths.includes('/resources'))
     assert.equal(paths.includes('/maintenance'), !managerPreview)
-    assert.equal(paths.includes('/reports'), !managerPreview)
+    assert.equal(!!h.find(n => n.props['aria-label'] === 'Reports'), !managerPreview)
     assert.equal(paths.includes('/insights?view=ratings'), !managerPreview)
     for (const path of ['/admin', '/am-entry', '/pos-import-center']) assert.ok(!paths.includes(path))
   }
@@ -126,4 +128,44 @@ test('workspace sections round trip, retain the week and restrict the review sho
     h.props({ workspace: { ...workspace, locked: true } })
     assert.equal(h.all(n => n.type === Link).length, 0)
   }
+})
+
+test('Reports opens inline, switches from Leadership and expands a compact rail', () => {
+  const h = nav()
+  const parent = () => h.find(n => n.props['aria-label'] === 'Reports')
+  assert.equal(parent().props['aria-expanded'], false)
+  h.find(n => n.props['aria-label'] === 'Leadership Workspace').props.onClick()
+  parent().props.onClick()
+  assert.equal(parent().props['aria-controls'], 'report-sections')
+  assert.ok(h.find(n => n.type === ReportLinks))
+  assert.ok(!h.find(n => n.type === AmEntryLinks))
+  parent().props.onClick()
+  assert.equal(parent().props['aria-expanded'], false)
+  toggle(h).props.onClick()
+  parent().props.onClick()
+  assert.equal(toggle(h).props['aria-expanded'], true)
+  assert.ok(nav({ pathname: '/reports' }).find(n => n.type === ReportLinks))
+})
+
+test('report links respect role, enabled locations and payroll scope, and close after selection', () => {
+  let closed = 0, picked
+  const menu = (role, maintenance, payroll, reports) => locationHelpHarness('components/ReportLinks', {
+    Link, sectionsFor, useLocation: () => ({ pathname: '/insights' }), usePayrollAccess: () => payroll,
+    useDisplayAuth: () => ({ profile: { role, location_id: 'site' }, maintenance,
+      locations: [{ show_ownership_tools: true, exclude_from_reporting: true }] }),
+  }, { reports, close: () => closed++ })
+  const ids = h => h.all(n => n.type === Link).map(n => n.props.state.report)
+  const gm = menu('store', false, true)
+  assert.deepEqual(ids(gm), ['sites', 'customer_reviews', 'weekly_payroll', 'online_cancellations'])
+  assert.deepEqual(ids(menu('store', true, true)), ['sites', 'revenue_impact', 'customer_reviews', 'online_cancellations'])
+  assert.ok(!ids(menu('admin', false, false)).includes('ownership_scorecard'))
+  const link = gm.find(n => n.type === Link)
+  assert.equal(link.props.to, '/reports')
+  link.props.onClick()
+  const active = menu('admin', false, false, { sections: sectionsFor({ profile: { role: 'admin' }, locations: [] }),
+    selected: 'daily', choose: id => { picked = id } })
+  assert.equal(active.find(n => n.props['aria-current'] === 'page').props.children, 'Performance Trends')
+  active.find(n => n.props.children === 'Compliance').props.onClick()
+  assert.equal(picked, 'checklist_compliance')
+  assert.equal(closed, 2)
 })

@@ -1,3 +1,4 @@
+import { sectionsFor, reportAllowed } from '../src/utils/reportNavigation.js'
 import { needsDailyLogs } from '../src/utils/reportReads.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -8,13 +9,13 @@ const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 
 const noop = () => null
 
 const CustomerReviews = () => null
-const picker = report => report.find(node => node.type === 'select' && node.props['aria-label'] === 'Report')
-const choose = (report, value) => picker(report).props.onChange({ target: { value } })
-const options = report => picker(report).props.children.map(node => node.props)
+const picker = report => report.find(node => node.props.reports)?.props.reports
+const choose = (report, value) => picker(report).choose(value)
+const options = report => picker(report).sections
 function reports(initial, location = {}, role = 'admin', maintenance = false) {
   const report = locationHelpHarness('pages/Reports', {
     supabase: {}, loadCompanyReportingLocations: async () => [], RevenueImpact: noop, useAuth: () => ({ maintenance, profile: { role, is_active: true }, locations: [{ id: 'site', ...location }] }),
-    needsDailyLogs, usePayrollAccess: () => null, useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
+    reportAllowed, sectionsFor, needsDailyLogs, usePayrollAccess: () => null, useComplianceAccess: () => ({ id: 'reviewer', visible: true, reviewer: true }),
     useMemo: callback => callback(), useDarkModeCtx: () => [false],
     useLocation: () => ({ state: { report: initial } }),
     localStorage: { setItem() {} },
@@ -36,8 +37,8 @@ function reports(initial, location = {}, role = 'admin', maintenance = false) {
 
 test('Reports preserves the requested hierarchy and groups legacy views under it', () => {
   const report = reports('network', { show_budget_tracking: true, show_ownership_tools: true })
-  assert.equal(report.find(node => node.type === 'aside'), undefined)
-  assert.deepEqual(options(report).map(option => option.children), [
+  assert.equal(report.find(node => node.type === 'aside' || node.props['aria-label'] === 'Report'), undefined)
+  assert.deepEqual(options(report).map(option => option.label), [
     'Site Performance', 'Team Performance', 'Performance Trends', 'Downtime', 'Revenue Impact', 'Ownership Scorecard', 'Customer Reviews', 'Cancellations', 'Compliance',
   ])
   for (const [section, activeView, views] of [
@@ -50,7 +51,7 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
     const group = report.find(node => node.props.role === 'group')
     assert.deepEqual(group.props.children.map(node => node.props.children), views)
     assert.equal(group.props.children.find(node => node.props['aria-pressed']).props.children, activeView)
-    assert.equal(picker(report).props.value, section)
+    assert.equal(picker(report).selected, section)
   }
   choose(report, 'checklist_compliance')
   assert.ok(report.find(node => node.props.embedded === true))
@@ -65,8 +66,8 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
 
 test('reopening an unavailable legacy view falls back to Site Performance', () => {
   const report = reports('ownership_log')
-  assert.equal(picker(report).props.value, 'sites')
-  assert.equal(options(report).find(option => option.value === 'ownership_scorecard'), undefined)
+  assert.equal(picker(report).selected, 'sites')
+  assert.equal(options(report).find(option => option.id === 'ownership_scorecard'), undefined)
   assert.equal(report.find(node => node.props.role === 'group'), undefined)
   report.unmount()
 })
@@ -107,7 +108,7 @@ test('Admin and Store can open Customer Reviews inside Reports with its own filt
   for (const role of ['admin', 'store']) {
     const report = reports('customer_reviews', {}, role)
     assert.ok(report.find(node => node.type === CustomerReviews && node.props.embedded))
-    assert.equal(picker(report).props.value, 'customer_reviews')
+    assert.equal(picker(report).selected, 'customer_reviews')
     choose(report, 'online_cancellations')
     assert.equal(report.find(node => node.type === CustomerReviews), undefined)
     choose(report, 'customer_reviews')
@@ -119,7 +120,7 @@ test('Admin and Store can open Customer Reviews inside Reports with its own filt
 test('revenue impact is available to admins and facilities, hidden from ordinary store accounts', () => {
   for (const [role, maintenance, visible] of [['admin',false,true],['store',false,false],['store',true,true]]) {
     const report=reports('revenue_impact',{},role,maintenance)
-    assert.equal(picker(report).props.value === 'revenue_impact',visible)
+    assert.equal(picker(report).selected === 'revenue_impact',visible)
     report.unmount()
   }
 })
