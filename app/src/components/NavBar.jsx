@@ -1,3 +1,4 @@
+import ReportLinks from './ReportLinks'
 import AmEntryLinks from './AmEntryLinks'
 import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
@@ -53,7 +54,7 @@ const overview = [
 ]
 const smallScreen = '(max-width: 1023px)'
 
-export default function NavBar({ workspace, amAccess } = {}) {
+export default function NavBar({ workspace, amAccess, reports } = {}) {
   const { profile, signOut, managerPreview, maintenance } = useAuth()
   const { pathname, search } = useLocation()
   const dashboard = pathname === '/insights'
@@ -65,16 +66,22 @@ export default function NavBar({ workspace, amAccess } = {}) {
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(smallScreen).matches)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const inAmEntry = pathname === '/am-entry' || pathname?.startsWith('/am-entry/')
-  const [amOpen, setAmOpen] = useState(inAmEntry)
+  const inReports = pathname === '/reports' || pathname?.startsWith('/reports/')
+    || ['/pos-performance', '/checklist-compliance', '/customer-reviews'].includes(pathname)
+  const [openGroup, setOpenGroup] = useState(inAmEntry ? 'am' : inReports ? 'reports' : null)
+  const amOpen = openGroup === 'am'
+  const reportsOpen = openGroup === 'reports'
+  const reportGroup = useRef(null)
   const amGroup = useRef(null)
   useEffect(() => {
-    if (inAmEntry) setAmOpen(true)
-  }, [inAmEntry, pathname, search])
+    if (inAmEntry || inReports) setOpenGroup(inAmEntry ? 'am' : 'reports')
+  }, [inAmEntry, inReports, pathname, search])
   useEffect(() => {
-    if (amOpen && (!mobile || drawerOpen)) {
-      amGroup.current?.scrollIntoView({ block: 'nearest' })
+    if (openGroup && (!mobile || drawerOpen)) {
+      const group = amOpen ? amGroup : reportGroup
+      group.current?.scrollIntoView({ block: 'nearest' })
     }
-  }, [amOpen, mobile, drawerOpen, compact])
+  }, [openGroup, amOpen, mobile, drawerOpen, compact])
   const drawer = useRef(null)
   const menu = useRef(null)
   const menuTrigger = useRef(null)
@@ -167,24 +174,28 @@ export default function NavBar({ workspace, amAccess } = {}) {
         <h2>{group.label}</h2>
         {group.links.map(({ path, label, children, view }) => {
           const current = view ? dashboard && view === selected : pathname === path
-          if (path === '/am-entry') {
+          if (path === '/am-entry' || path === '/reports') {
+            const isReports = path === '/reports'
+            const groupId = isReports ? 'report-sections' : 'am-entry-sections'
             const iconOnly = compact && !mobile
-            const expanded = amOpen && !iconOnly
-            return <div key={path} ref={amGroup}>
+            const expanded = (isReports ? reportsOpen : amOpen) && !iconOnly
+            return <div key={path} ref={isReports ? reportGroup : amGroup}>
               <button type="button" className="tm-rail-link tm-am-parent" aria-label={label}
                 title={iconOnly ? label : undefined} aria-expanded={expanded}
-                aria-current={inAmEntry ? 'location' : undefined}
-                aria-controls={expanded ? 'am-entry-sections' : undefined}
+                aria-current={(isReports ? inReports : inAmEntry) ? 'location' : undefined}
+                aria-controls={expanded ? groupId : undefined}
                 onClick={() => {
                   if (iconOnly) toggleRail()
-                  setAmOpen(!expanded)
+                  setOpenGroup(expanded ? null : isReports ? 'reports' : 'am')
                 }}>
                 <DashboardIcon path={sectionIcons[path]} /><span>{label}</span>
                 {!iconOnly && <svg className="ml-auto shrink-0" width="16" height="16" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d={expanded ? 'M5 12l5-5 5 5' : 'M5 8l5 5 5-5'} />
                 </svg>}
               </button>
-              {expanded && <AmEntryLinks workspace={workspace} access={amAccess} close={() => drawer.current?.close()} />}
+              {expanded && (isReports
+                ? <ReportLinks reports={reports} close={() => drawer.current?.close()} />
+                : <AmEntryLinks workspace={workspace} access={amAccess} close={() => drawer.current?.close()} />)}
             </div>
           }
           return <Link key={path} to={path} className="tm-rail-link" title={!mobile && compact ? label : undefined}

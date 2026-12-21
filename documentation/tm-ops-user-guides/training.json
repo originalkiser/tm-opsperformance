@@ -37,6 +37,56 @@
     ]
   },
   {
+    "title": "Choose a report from the sidebar",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open the navigation menu on a phone. Under Management, select Reports to expand the list.",
+      "Choose Compliance. The available reports depend on your access.",
+      "Use the tabs and filters above the results. Select Reports again to collapse the list."
+    ],
+    "image": "admin/reports/checklist-compliance-desktop.jpg",
+    "alt": "Expanded Reports menu in the main sidebar with Compliance available.",
+    "notes": [
+      {
+        "x": 7,
+        "y": 48,
+        "label": "Expand or collapse Reports"
+      },
+      {
+        "x": 7,
+        "y": 91,
+        "label": "Compliance"
+      }
+    ]
+  },
+  {
+    "title": "Choose a report from the sidebar",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Open the navigation menu on a phone. Under Management, select Reports to expand the list.",
+      "Choose Site Performance. The available reports depend on your access.",
+      "Use the tabs and filters above the results. Select Reports again to collapse the list."
+    ],
+    "image": "store-manager/site-entry/report-navigation-mobile.jpg",
+    "alt": "Expanded Reports menu in the main sidebar with Site Performance available.",
+    "notes": [
+      {
+        "x": 24,
+        "y": 69,
+        "label": "Expand or collapse Reports"
+      },
+      {
+        "x": 28,
+        "y": 75,
+        "label": "Site Performance"
+      }
+    ]
+  },
+  {
     "title": "Compare dashboard KPIs by location",
     "roles": [
       "admin",
@@ -298,7 +348,7 @@
       "admin"
     ],
     "steps": [
-      "Open Reports and select Site Performance.",
+      "Expand Reports in the left sidebar and select Site Performance.",
       "Open Report Information or Source details before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.",
       "Inspect source and coverage notes before comparing RPC, sales, P-Mix or conversion. Use Columns & filters to customize the display.",
       "Open Export and choose the available output for your review."
@@ -309,7 +359,7 @@
       {
         "x": 9,
         "y": 13,
-        "label": "Choose Site Performance in the Report dropdown"
+        "label": "Site Performance"
       },
       {
         "x": 19,

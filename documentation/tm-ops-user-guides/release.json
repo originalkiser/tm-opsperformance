@@ -1,9 +1,10 @@
 {
-  "version": "1.68",
-  "applicationRelease": "Daily checklist deadlines and site-local timestamps",
+  "version": "1.69",
+  "applicationRelease": "Reports in the main sidebar",
   "applicationCommit": null,
   "whatsNew": [
-    "Opening is due by 9 AM, Mid-Day by 3 PM and Closing by 9 PM at each site. Late daily submissions count as complete. Home shows local times and Reports uses a dropdown.",
+    "Expand Reports in the left sidebar to choose a report. Tabs and filters stay above the report.",
+    "Opening is due by 9 AM, Mid-Day by 3 PM and Closing by 9 PM at each site. Late daily submissions count as complete. Home shows local times.",
     "Home shows signed Saturday and Sunday market reviews. Weekend reviews remain optional and do not affect weekday compliance.",
     "Full DVT and 7-day DVT now import blank metric cells on reported rows as zero. Check blanks before importing because zero replaces a previous value.",
     "DRB sales exports preview automatically. Authorized reviewers confirm the source, locations and dates once. Matching new-to-regular changes are logged automatically. Other corrections still need a reason.",

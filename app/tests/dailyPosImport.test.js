@@ -293,9 +293,10 @@ test('review groups location results by business date even when the same site ap
 test('POS Import Center navigation and shortcuts retain Admin restrictions and existing routes', () => {
   const source = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
   const reports = source('pages/Reports.jsx')
-  const sidebar = reports.slice(reports.indexOf('<aside'), reports.indexOf('</aside>'))
+  const sidebar = source('components/ReportLinks.jsx')
   assert.doesNotMatch(reports, /to="\/(pos-import-center|daily-pos-import|sales-reconciliation)"/)
   assert.match(sidebar, /sections.map/)
+  assert.doesNotMatch(sidebar, /pos-import-center|daily-pos-import|sales-reconciliation/)
   assert.match(source('pages/ImportCenter.jsx'), /to: '\/pos-import-center', label: 'POS Reports'/)
   assert.match(reports, /canReadPos=\{profile\?\.role === 'admin' && profile\.is_active === true && !profile\.deleted_at && !managerPreview\}/)
   assert.match(source('pages/DailyPosImport.jsx'), /to="\/reports".*Back to Site Performance/)

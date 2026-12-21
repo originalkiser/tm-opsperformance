@@ -77,11 +77,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Area Manager Daily Market Review report desktop](leadership/area-manager-compliance-report-desktop.jpg)
 
 - [Budget tracking desktop](admin/reports/budget-tracking-desktop.jpg)
-- [Daily deadlines in Checklist Compliance on desktop](admin/reports/checklist-compliance-desktop.jpg)
+- [Expanded Reports sidebar and Compliance tabs on desktop](admin/reports/checklist-compliance-desktop.jpg)
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)
 - [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
-- [Reports mobile](admin/reports/reports-mobile.jpg)
+- [Expanded Reports menu on a phone](admin/reports/reports-mobile.jpg)
 - [Site performance desktop](admin/reports/site-performance-desktop.jpg)
 - [Official DVT Site Performance desktop](admin/reports/site-performance-dvt-desktop.jpg)
 - [Official DVT Site Performance mobile](admin/reports/site-performance-dvt-mobile.jpg)
@@ -127,6 +127,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Reviewing another AM’s checklist read-only on a phone](leadership/area-manager-compliance-mobile.jpg)
 
 - [Budget tracking desktop](store-manager/site-entry/budget-tracking-desktop.jpg)
+- [GM Reports menu on a phone](store-manager/site-entry/report-navigation-mobile.jpg)
 - [Daily deadlines in Checklist Compliance on desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
 - [Daily entry desktop](store-manager/site-entry/daily-entry-desktop.jpg)
 - [Daily entry mobile](store-manager/site-entry/daily-entry-mobile.jpg)

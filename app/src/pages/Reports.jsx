@@ -1,3 +1,4 @@
+import { reportAllowed, sectionsFor } from '../utils/reportNavigation.js'
 import { PayrollReport, usePayrollAccess } from '../components/WeeklyPayroll'
 import { needsDailyLogs } from '../utils/reportReads.js'
 import RevenueImpact from '../components/RevenueImpact'
@@ -134,7 +135,6 @@ const REPORTS = [
         <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
       </svg>
     ),
-    requiresToggle: 'show_budget_tracking',
     filterNeeds: { date: false, markets: false, shops: false },
   },
   {
@@ -145,7 +145,6 @@ const REPORTS = [
         <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm6 5a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L10 12.586V9z" clipRule="evenodd"/>
       </svg>
     ),
-    requiresToggle: 'show_ownership_tools',
     filterNeeds: { date: false, markets: false, shops: false },
   },
   {
@@ -156,22 +155,8 @@ const REPORTS = [
         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.446a1 1 0 00-.363 1.118l1.287 3.957c.3.922-.755 1.688-1.538 1.118l-3.367-2.446a1 1 0 00-1.176 0l-3.367 2.446c-.783.57-1.838-.196-1.538-1.118l1.287-3.957a1 1 0 00-.363-1.118L2.075 9.385c-.783-.57-.38-1.81.588-1.81h4.163a1 1 0 00.95-.69l1.286-3.958z"/>
       </svg>
     ),
-    requiresToggle: 'show_ownership_tools',
     filterNeeds: { date: false, markets: false, shops: false },
   },
-]
-
-export const reportSections = [
-  { id: 'sites', label: 'Site Performance', views: ['sites', 'budget'] },
-  { id: 'team', label: 'Team Performance', views: ['team', 'monthly'] },
-  { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
-  { id: 'downtime', label: 'Downtime', views: ['downtime'] },
-  { id: 'revenue_impact', label: 'Revenue Impact', icon: '$', views: ['revenue_impact'] },
-  { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
-  { id: 'customer_reviews', label: 'Customer Reviews', views: ['customer_reviews'], icon: '★' },
-  { id: 'weekly_payroll', label: 'Weekly Payroll', icon: '◷', views: ['weekly_payroll'] },
-  { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
-  { id: 'checklist_compliance', label: 'Compliance', views: ['checklist_compliance', 'daily_entry_compliance', 'area_manager_compliance'], icon: '✓' },
 ]
 
 // ── Snapshot data fetcher ─────────────────────────────────────────────────────
@@ -260,13 +245,12 @@ export default function Reports() {
   const [trendLocIds,    setTrendLocIds]    = useState(null)
 
   const payrollScope = usePayrollAccess(managerPreview ? null : profile?.id)
-  const visibleReports = REPORTS.filter(r => r.id === 'weekly_payroll'
-    ? !!payrollScope : !r.requiresToggle || locations.some(l => l[r.requiresToggle]))
+  const access = { profile, managerPreview, maintenance, payrollScope, locations }
+  const visibleReports = REPORTS.filter(view => reportAllowed(view.id, access))
   const compliance = { id: 'checklist_compliance', label: 'Checklist Compliance', filterNeeds: {} }
   const dailyEntry = { id: 'daily_entry_compliance', label: 'Daily Entry', filterNeeds: {} }
   const areaCompliance = { id: 'area_manager_compliance', label: 'Area Manager Daily Market Review', filterNeeds: {} }
-  const availableReports = profile?.role === 'store'
-    ? visibleReports.filter(view => (view.id === 'weekly_payroll' && !managerPreview && !maintenance && profile.location_id) || (view.id === 'revenue_impact' && maintenance && !managerPreview) || ['sites', 'online_cancellations', 'customer_reviews'].includes(view.id))
+  const availableReports = profile?.role !== 'admin' ? visibleReports
     : [...visibleReports, compliance, dailyEntry, ...(complianceAccess.visible ? [areaCompliance] : [])]
   const report = availableReports.find(r => r.id === selectedReport) || availableReports.find(r => r.id === 'sites') || availableReports[0]
   const activeReport = report.id
@@ -285,7 +269,7 @@ export default function Reports() {
     return () => { active = false }
   }, [storePerformance, activeReport, profile?.id, companySitesRetry])
   const performanceSites = companySites?.profileId === profile?.id ? companySites?.sites : null
-  const sections = reportSections.filter(section => availableReports.some(view => view.id === section.id))
+  const sections = sectionsFor(access)
   const section = sections.find(section => section.views.includes(activeReport))
   const sectionViews = section.views.map(id => availableReports.find(view => view.id === id)).filter(Boolean)
   const markets = [...new Set(locations.map(l => l.market).filter(Boolean))].sort()
@@ -391,7 +375,7 @@ export default function Reports() {
 
   return (
     <div data-report={report.id} className="tm-reports-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg transition-colors flex flex-col">
-      <NavBar />
+      <NavBar reports={{ sections, selected: section.id, choose: handleReportChange }} />
 
       <div className="tm-reports-layout flex flex-1 overflow-hidden">
         {/* Main content */}
@@ -399,13 +383,7 @@ export default function Reports() {
           {/* Sticky filter bar */}
           <div className="tm-reports-toolbar report-toolbar sticky top-0 z-20 bg-tm-cream dark:bg-tm-dark-bg border-b border-gray-200 dark:border-tm-dark-border shadow-sm">
             <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="tm-reports-heading flex min-w-0 max-w-full items-center gap-3 text-sm font-semibold text-white">
-                Report
-                <select aria-label="Report" value={section.id} onChange={event => handleReportChange(event.target.value)}
-                  className="min-h-11 min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-tm-navy dark:border-tm-dark-border dark:bg-tm-dark-card dark:text-tm-dark-text">
-                  {sections.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
-              </label>
+              <h1 className="tm-reports-heading text-sm font-semibold text-white">{section.label}</h1>
               {sectionViews.length > 1 && (
                 <div role="group" aria-label={section.label + ' views'} className="flex flex-wrap gap-2">
                   {sectionViews.map(view => <button key={view.id} type="button" aria-pressed={view.id === activeReport}
