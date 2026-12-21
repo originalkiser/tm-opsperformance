@@ -261,3 +261,52 @@ test('weather uses cumulative sky layers, independent rain and storms, and backu
   assert.equal(check(obs('CLR,M,M,M','0','TS')).weather,true)
   assert.equal(check(obs('CLR,M,M,M','0','+FC')).weather,true)
 })
+
+test('strong day keeps zero daily loss while overlapping outages use prorated local retail traffic',()=>{
+  const site=fixture(140)
+  site.events=[['2026-12-07T15:45Z','2026-12-07T16:30Z'],['2026-12-07T16:00Z','2026-12-07T17:00Z']]
+  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{8:[10,5],9:[30,9],10:[40,11]}]))
+  const d=day(site)
+  assert.deepEqual([d.windows,d.minutes,d.loss,d.riskWashes,d.risk],['09:45–11:00',75,0,12,60])
+  delete site.hourly['2026-11-30'][9]
+  assert.equal(day(site).risk,null)
+  site.events.push(['2026-11-30T14:00Z','2026-11-30T15:00Z'])
+  assert.equal(day(site).risk,60)
+  site.sales['2026-11-23'][3]=0
+  assert.equal(day(site).risk,null)
+  assert.equal(day(site).riskWashes,12)
+  site.events.push(['2026-11-23T14:00Z','2026-11-23T15:00Z'])
+  assert.equal(day(site).riskWashes,null)
+})
+
+test('opening hour accepts measured zero and clips closed time',()=>{
+  const site=fixture()
+  site.hours={active:'winter'}
+  site.events=[['2026-12-07T12:00Z','2026-12-07T14:15Z']]
+  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{8:[0,0]}]))
+  assert.equal(day(site).risk,0)
+  assert.equal(day(site).windows,'08:00–08:15')
+  site.hourly['2026-11-30'][8]=[null,null]
+  assert.equal(day(site).risk,null)
+})
+
+test('network failure retries small station groups and preserves public readings across remounts',async t=>{
+  let saved
+  const old=globalThis.sessionStorage
+  globalThis.sessionStorage={getItem:()=>saved,setItem:(_,v)=>{saved=v}}
+  t.after(()=>{if(old===undefined) delete globalThis.sessionStorage; else globalThis.sessionStorage=old})
+  const sites=Object.keys(stations).map(code=>({code}))
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const ids=new URL(url).searchParams.getAll('station')
+    calls.push(ids.length)
+    if(ids.length>4) throw new TypeError()
+    return new Response('station,valid,p01i,skyc1,skyc2,skyc3,wxcodes\n'+ids.map(id=>id+',2026-12-07 14:53,0,CLR,M,M,M').join('\n'))
+  })
+  assert.equal((await loadObservations(sites,range)).observations.size,23)
+  assert.ok(calls.slice(1).every(n=>n<=4))
+  t.mock.restoreAll()
+  t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}))
+  assert.equal((await loadObservations(sites,range)).retained.length,23)
+  assert.equal((await loadObservations(sites,{...range,end:'2026-12-08'})).retained.length,0)
+})

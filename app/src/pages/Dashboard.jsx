@@ -28,9 +28,8 @@ const formatTimeSlot = (ts) => {
   return `${h12}:00 ${ampm}`
 }
 
-function todayStr() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+function todayStr(timeZone) {
+  return new Date().toLocaleDateString('sv-SE',{timeZone:timeZone || 'America/Chicago'})
 }
 
 export default function Dashboard({ embedded = false } = {}) {
@@ -40,25 +39,6 @@ export default function Dashboard({ embedded = false } = {}) {
     () => localStorage.getItem('tm_selected_location') || null
   )
 
-  const [dateRange, setDateRange] = useState(() => {
-    const range = loadSavedDateRange('tm_date_range')
-    const daily = (localStorage.getItem('tm_active_tab') || 'daily') === 'daily'
-    return daily && range.end < todayStr() ? computeDateRange('today') : range
-  })
-
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const saved = localStorage.getItem('tm_selected_date')
-    const today = todayStr()
-    // If the saved date is in the past, always start on today so overnight
-    // browsers don't carry yesterday's selection into the new day.
-    if (saved && saved >= today) return saved
-    return today
-  })
-
-  const [activeTab, setActiveTab] = useState(
-    () => localStorage.getItem('tm_active_tab') || 'daily'
-  )
-  const [liveData, setLiveData] = useState({ scope: null, rows: [] })
   const [selectedMarket, setSelectedMarket] = useState(
     () => localStorage.getItem('tm_market_filter') || ''
   )
@@ -66,6 +46,27 @@ export default function Dashboard({ embedded = false } = {}) {
   const markets = [...new Set(locations.map(l => l.market).filter(Boolean))].sort()
   const filteredLocations = entryLocationOptions(profile, locations, selectedMarket)
   const selectedLocationId = resolveEntryLocation(filteredLocations, managerPreview ? previewSiteId : selectedChoice)
+  const zone=locations.find(l=>l.id===selectedLocationId)?.timezone
+  const [dateRange, setDateRange] = useState(() => {
+    const range = loadSavedDateRange('tm_date_range')
+    const daily = (localStorage.getItem('tm_active_tab') || 'daily') === 'daily'
+    const day=todayStr(zone)
+    return range.preset==='today' || (daily && (range.end<day || range.start>day)) ? {preset:'today',start:day,end:day} : range
+  })
+
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const saved = localStorage.getItem('tm_selected_date')
+    const today = todayStr(zone)
+    // If the saved date is in the past, always start on today so overnight
+    // browsers don't carry yesterday's selection into the new day.
+    if (saved && saved >= today && saved<=dateRange.end && dateRange.preset!=='today') return saved
+    return today
+  })
+
+  const [activeTab, setActiveTab] = useState(
+    () => localStorage.getItem('tm_active_tab') || 'daily'
+  )
+  const [liveData, setLiveData] = useState({ scope: null, rows: [] })
   const entryScope = `${selectedLocationId}:${selectedDate}`
   const liveRows = liveData.scope === entryScope ? liveData.rows : []
 
@@ -74,6 +75,16 @@ export default function Dashboard({ embedded = false } = {}) {
     setSelectedLocationId(null)
     setSelectedMarket('')
   }, [locationSelectionVersion])
+
+  useEffect(()=>{
+    if (dateRange.preset==='today' && zone) {
+      const day=todayStr(zone)
+      if (day!==dateRange.start) {
+        setDateRange({preset:'today',start:day,end:day})
+        setSelectedDate(day)
+      }
+    }
+  },[zone])
 
   // Persist selections
   useEffect(() => {
@@ -105,9 +116,9 @@ export default function Dashboard({ embedded = false } = {}) {
 
   const handleDateRangeChange = (newRange) => {
     if (!canLeaveDailyLog()) return
+    const today = todayStr(zone)
+    if (newRange.preset==='today') newRange={preset:'today',start:today,end:today}
     setDateRange(newRange)
-    // Clamp selectedDate to new range
-    const today = todayStr()
     if (today >= newRange.start && today <= newRange.end) {
       setSelectedDate(today)
     } else if (today > newRange.end) {
@@ -143,12 +154,12 @@ export default function Dashboard({ embedded = false } = {}) {
     ;(async () => {
       if (loc.show_budget_tracking) {
         const { data } = await supabase.from('budget_daily_entries').select('*')
-          .eq('location_id', loc.id).eq('entry_date', todayStr()).maybeSingle()
+          .eq('location_id', loc.id).eq('entry_date', todayStr(loc.timezone)).maybeSingle()
         if (!cancelled) setEntryStatus(current => ({ ...current, budget: isDayComplete(data) }))
       }
       if (loc.show_ownership_tools) {
         const { data } = await supabase.from('ownership_log_entries').select('submitted_at')
-          .eq('location_id', loc.id).eq('log_date', todayStr()).maybeSingle()
+          .eq('location_id', loc.id).eq('log_date', todayStr(loc.timezone)).maybeSingle()
         if (!cancelled) setEntryStatus(current => ({ ...current, ownership: !!data?.submitted_at }))
       }
     })()
@@ -212,7 +223,7 @@ export default function Dashboard({ embedded = false } = {}) {
           )}
 
           {/* Date range selector */}
-          <DateSelector dateRange={dateRange} onChange={handleDateRangeChange} />
+          <DateSelector siteZone={zone} dateRange={dateRange} onChange={handleDateRangeChange} />
 
           {/* Single-day picker — only for Daily Log and Snapshot tabs */}
           {activeTab !== 'monthly' && (

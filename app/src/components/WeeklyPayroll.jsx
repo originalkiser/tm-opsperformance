@@ -86,11 +86,11 @@ export function PayrollImport({ locations }) {
   </fieldset>
 }
 
-function GmLaborSummary({ result }) {
+function GmLaborSummary({ result, title='Total labor hours · My site' }) {
   const rows = gmLaborRows(result)
   const missing = rows.every(row => row.actual == null)
   return <section className="space-y-3">
-    <h3 className="font-semibold">Total labor hours · My site</h3>
+    <h3 className="font-semibold">{title}</h3>
     {missing && <p role="status">No hours available for this week.</p>}
     <div className="grid gap-3 md:grid-cols-2">
       {rows.map(({ label, actual, budget, used }) => <section key={label} className="rounded-xl border p-4">
@@ -131,6 +131,11 @@ export function PayrollReport({ locations, gm }) {
       try {
         const { data, error } = await supabase.rpc('weekly_payroll_report', { p_end: end, p_oil: oil })
         if (error || !data || (gm && data.scope !== 'gm')) throw Error()
+        if (!gm && !oil && ['area','super'].includes(data.scope)) {
+          const ids=[...new Set(data.rows.map(row=>row.site))]
+          const totals=ids.length ? await Promise.resolve(supabase.rpc('meeting_labor_hours',{p_sites:ids,p_end:end})).catch(()=>null) : null
+          data.totals=totals?.data || {}
+        }
         if (active) setResult(gm ? { hours: data.hours, hourlyHours: data.hourlyHours,
           hourlyBudget: data.hourlyBudget, combinedBudget: data.combinedBudget } : data)
       } catch { if (active) setResult({ error: true }) }
@@ -145,6 +150,9 @@ export function PayrollReport({ locations, gm }) {
     return !site || (sites && !sites.includes(site.id)) || (descriptions.length && !descriptions.includes(row.description))
       || !row.employee.toLowerCase().includes(search.trim().toLowerCase()) ? [] : [{ ...row, index, name: site.name }]
   })
+  const selected=available.filter(l=>!sites || sites.includes(l.id)).map(l=>result?.totals?.[l.id])
+  const sum=key=>selected.length && selected.every(r=>Number.isFinite(r?.[key]) && (!['budget','hourlyBudget'].includes(key) || r[key]>0))
+    ? selected.reduce((n,r)=>n+r[key],0) : null
   const showCost = !gm && ['area','super'].includes(result?.scope)
   const columns = Object.entries({ name:'Location', department:'Department', employee:'Employee', description:'Description',
     hours:'Hours', rate:'Hourly rate', ...(showCost ? { dollars:'Reported dollars' } : {}) }).map(([key,label]) => ({
@@ -185,6 +193,11 @@ export function PayrollReport({ locations, gm }) {
             ? [...descriptions,item] : descriptions.filter(value => value !== item))} /> {item}
         </label>)}
       </fieldset>
+      {showCost && !oil && selected.length>0 && <>
+        <GmLaborSummary title="Wash labor · selected locations" result={{hours:sum('hours'),combinedBudget:sum('budget'),
+          hourlyHours:sum('hourlyHours'),hourlyBudget:sum('hourlyBudget')}} />
+        <p className="text-xs">Budget percentages cover the selected locations. Employee and pay code filters apply only to the detail below.</p>
+      </>}
       {showCost && <p>{total(rows,'hours')} paid hours · ${total(rows,'dollars')} reported · Salary costs unavailable</p>}
       <InteractiveReportTable id={showCost ? 'weekly-payroll' : 'gm-weekly-hours'} label="Weekly payroll" columns={columns}
         rows={rows} renderRow={row => <tr key={row.index}>{columns.map(({ key }) =>

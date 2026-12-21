@@ -1,7 +1,7 @@
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { completedDvtRange, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget, sitePerformanceDvtRatios } from '../utils/dvtMetricAuthority.js'
 
-// Keep the meeting's existing Monday–Sunday KPI boundaries, independently of payroll.
+// Compare the previous two Sunday–Saturday weeks.
 export function gmKpiRanges(ranges) {
   const start = ranges[0].start
   return [...ranges, { label: 'Prior Week', start: shiftDate(start, -7), end: shiftDate(start, -1) }]

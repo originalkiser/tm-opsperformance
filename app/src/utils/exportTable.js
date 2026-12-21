@@ -387,11 +387,9 @@ export async function exportTrendsPdf(spec) {
 
 // ── Downtime exports ──────────────────────────────────────────────────────────
 
-function fmtDt(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-    ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+const dtZone = (r,ctx) => ctx.locById?.[r.location_id]?.timezone || 'America/Chicago'
+function fmtDt(iso,timeZone) {
+  return iso ? new Date(iso).toLocaleString('en-US',{timeZone,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}) : ''
 }
 
 function durStr(ms) {
@@ -402,14 +400,14 @@ function durStr(ms) {
 }
 
 const DT_COL_DEFS = [
-  { key: 'date',       label: 'Date',                get: r => new Date(r.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) },
+  { key: 'date',       label: 'Date',                get: (r,ctx) => new Date(r.started_at).toLocaleDateString('en-US', { timeZone:dtZone(r,ctx),month: 'short', day: 'numeric', year: 'numeric' }) },
   { key: 'location',   label: 'Location',            get: (r, ctx) => ctx.locMap[r.location_id] || '' },
   { key: 'scope',      label: 'Scope',               get: r => r.scope || '' },
   { key: 'type',       label: 'Type',                get: r => r.downtime_type || '' },
   { key: 'reason',     label: 'Reason',              get: r => r.reason || '' },
   { key: 'details',    label: 'Details',             get: r => r.details || '' },
-  { key: 'started',    label: 'Start Time',          get: r => fmtDt(r.started_at) },
-  { key: 'ended',      label: 'End Time',            get: r => fmtDt(r.ended_at) },
+  { key: 'started',    label: 'Start Time',          get: (r,ctx) => fmtDt(r.started_at,dtZone(r,ctx)) },
+  { key: 'ended',      label: 'End Time',            get: (r,ctx) => fmtDt(r.ended_at,dtZone(r,ctx)) },
   { key: 'duration',   label: 'Duration (op. hrs)',  get: (r, ctx) => r.started_at && r.ended_at
       ? durStr(operatingDowntimeMinutes(r, ctx.locById?.[r.location_id], ctx.globalHours) * 60000)
       : '' },
@@ -417,7 +415,7 @@ const DT_COL_DEFS = [
   { key: 'resolution', label: 'Resolution',          get: r => r.resolution_notes || '' },
   { key: 'ca_needed',  label: 'Corrective Action?',  get: r => r.corrective_action_needed === true ? 'Yes' : r.corrective_action_needed === false ? 'No' : '' },
   { key: 'ca',         label: 'Corrective Action',   get: r => r.corrective_action || '' },
-  { key: 'multi_day',  label: 'Multi-Day?',          get: r => { const s = r.started_at && new Date(r.started_at), e = r.ended_at && new Date(r.ended_at); return s && e && s.toDateString() !== e.toDateString() ? 'Yes' : 'No' } },
+  { key: 'multi_day',  label: 'Multi-Day?',          get: (r,ctx) => { const s = r.started_at && new Date(r.started_at), e = r.ended_at && new Date(r.ended_at); return s && e && s.toLocaleDateString('sv-SE',{timeZone:dtZone(r,ctx)}) !== e.toLocaleDateString('sv-SE',{timeZone:dtZone(r,ctx)}) ? 'Yes' : 'No' } },
   { key: 'site_email', label: 'Site Email',          get: r => r.site_email || '' },
 ]
 

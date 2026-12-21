@@ -1,3 +1,4 @@
+import { siteInRange } from '../utils/siteClock'
 import { useLocation } from 'react-router-dom'
 import DashboardRatings from '../components/DashboardRatings'
 import { dashboardView, dashboardHeading, dashboardScope } from '../utils/dashboardViews.js'
@@ -232,8 +233,8 @@ async function fetchDowntime(client, ids, range, signal) {
   if (!ids.length) return []
   const { data, error } = await client.from('downtime_logs').select('*')
     .in('location_id', ids)
-    .gte('started_at', range.start + 'T00:00:00')
-    .lte('started_at', range.end + 'T23:59:59')
+    .gte('started_at', range.start + 'T00:00:00+14:00')
+    .lte('started_at', range.end + 'T23:59:59.999999-12:00')
     .order('started_at', { ascending: false })
     .abortSignal(signal)
   if (error) throw error
@@ -381,7 +382,7 @@ export default function Insights() {
   // employee mappings and deleted downtime events in the child reports.
   const visibleIds = useMemo(() => new Set(visibleLocations.map(l => l.id)), [visibleLocations])
   const logs = useMemo(() => (history.rows ?? []).filter(r => visibleIds.has(r.location_id)), [history.rows, visibleIds])
-  const downtimeLogs = useMemo(() => (downtime.rows ?? []).filter(r => visibleIds.has(r.location_id)), [downtime.rows, visibleIds])
+  const downtimeLogs = useMemo(() => (downtime.rows ?? []).filter(r => visibleIds.has(r.location_id) && siteInRange(r,locations,dateRange)), [downtime.rows, visibleIds,locations,dateRange])
   const trendLogs = useMemo(() => trendLocIds === null ? logs : logs.filter(r => trendLocIds.includes(r.location_id)), [logs, trendLocIds])
 
   const filterMarkets = view === 'ratings' ? ratingMarkets : selectedMarkets
@@ -543,7 +544,7 @@ export default function Insights() {
               <ShopMultiSelect locations={reportingMarketLocations} selected={filterSites} onChange={home ? setSelectedShops : setRatingSites} />
             )}
             {home && <>
-              <DateSelector dateRange={dateRange} onChange={handleDateRangeChange} />
+              <DateSelector siteZone={visibleLocations.length===1 ? visibleLocations[0].timezone : undefined} dateRange={dateRange} onChange={handleDateRangeChange} />
               <p className="text-xs text-[var(--tm-muted)]">Dates apply to Team Sales, trends and downtime.</p>
             </>}
           </div>}

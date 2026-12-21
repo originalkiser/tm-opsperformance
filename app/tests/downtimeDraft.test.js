@@ -1,3 +1,4 @@
+import { siteStamp,siteInstant } from '../src/utils/siteClock.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
@@ -10,8 +11,8 @@ test('downtime notes recover without resolving the incident and survive a failed
   t.after(() => { delete globalThis.sessionStorage })
   const calls = []
   const open = id => {
-    const h = locationHelpHarness('components/DowntimeModal', {}, {
-      mode: 'end', account: 'one', site: 'a', activeDowntime: { id, started_at: '2026-12-12T10:00:00Z' },
+    const h = locationHelpHarness('components/DowntimeModal', {siteStamp,siteInstant}, {siteZone:'America/Chicago',
+      mode: 'end', account: 'one', site: 'a', activeDowntime: { id, started_at: '2020-12-12T10:00:00Z' },
       onEnd: async values => { calls.push(values); return calls.length > 1 },
     })
     h.render()

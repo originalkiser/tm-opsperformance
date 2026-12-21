@@ -48,6 +48,18 @@ export function parseObservations(csv) {
   return byStation
 }
 
+// One public weather range per tab. Never persist sales, site records or outages.
+const weatherKey='tmops.stationWeather.v1'
+export function cachedStations(range) {
+  try {
+    const {start,end,saved,entries}=JSON.parse(sessionStorage.getItem(weatherKey))
+    if (range.start===start && range.end===end && Date.now()-saved<6*3600000) {
+      return {start,end,observations:new Map(entries)}
+    }
+  } catch { /* Optional browser storage. */ }
+  return null
+}
+
 export async function loadObservations(sites, range, signal, previous) {
   const primary = [...new Set(sites.map(s => stations[s.code]).filter(Boolean))]
   const backup = [...new Set(primary.map(id => backupStations[id]).filter(Boolean))]
@@ -60,7 +72,7 @@ export async function loadObservations(sites, range, signal, previous) {
     if (!pending.length || stopped) return
     signal?.throwIfAborted()
     try {
-      const timeout = AbortSignal.timeout(45000)
+      const timeout = AbortSignal.timeout(15000)
       const batch = await fetchStations(pending,range,signal ? AbortSignal.any([signal,timeout]) : timeout)
       for (const id of pending) {
         errors.delete(id)
@@ -71,17 +83,33 @@ export async function loadObservations(sites, range, signal, previous) {
       const reason = error.status ? 'HTTP '+error.status : error.name==='TimeoutError' ? 'timeout' :
         error instanceof TypeError ? 'network error' : 'unexpected archive response'
       for (const id of pending) errors.set(id,reason)
-      stopped = [401,403,429].includes(error.status) || error.retryAfter
+      stopped ||= [401,403,429].includes(error.status) || error.retryAfter
     }
   }
   // One archive request normally covers both sources. Only retry missing IDs.
   await collect(all)
-  await collect(primary)
-  await collect(backup)
+  // After a transport failure, isolate slow stations in smaller requests.
+  // Limit concurrent archive traffic and stop scheduling on rate limits.
+  if (all.length>6 && [...errors.values()].some(e=>['timeout','network error'].includes(e))) {
+    for (let i=0;i<all.length && !stopped;i+=8) {
+      await Promise.all([collect(all.slice(i,i+4)),collect(all.slice(i+4,i+8))])
+    }
+  } else {
+    await collect(primary)
+    await collect(backup)
+  }
   const missing = all.filter(id=>!observations.has(id))
   const failed = missing.filter(id=>errors.has(id))
   const empty = missing.filter(id=>!errors.has(id))
   const retained = []
+  const cache=cachedStations(range)
+  if (observations.size) {
+    try {
+      sessionStorage.setItem(weatherKey,JSON.stringify({start:range.start,end:range.end,
+        saved:Date.now(),entries:[...observations]}))
+    } catch { /* Blocked storage or a large range. */ }
+  }
+  previous ??= cache
   if (previous?.start===range.start && previous.end===range.end) {
     for (const id of missing) {
       if (!previous.observations.has(id)) continue
@@ -138,8 +166,13 @@ function calendar(site, observations, now, backup, grid) {
       .map(([a,b]) => [a.slice(0,10)<date ? open : Math.max(open,minute(a.slice(11))),
         b.slice(0,10)>date ? close : Math.min(close,minute(b.slice(11)))])
       .sort((a,b)=>a[0]-b[0])
+    const windowsList=[]
     let minutes = 0, cursor = open
     for (const [a,b] of intervals) {
+      if (b>Math.max(cursor,a)) {
+        if (windowsList.length && a<=cursor) windowsList.at(-1)[1]=b
+        else windowsList.push([a,b])
+      }
       minutes += Math.max(0,b-Math.max(cursor,a))
       cursor = Math.max(b,cursor)
     }
@@ -190,11 +223,41 @@ function calendar(site, observations, now, backup, grid) {
     const cloudPct = skyMinutes>0 && skyMinutes===close-open ? weightedCover/skyMinutes : null
     const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
+    return { date, minutes, open, close, windowsList, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
       backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
   }}
+}
+
+// As in the weekday chart, the 14:00 bucket is 14:00–15:00 local time.
+// Use only adjacent cumulative checkpoints. Never attribute an earlier gap to a busy hour.
+function windowRisk(day,baseline,hourly) {
+  if (!day.minutes) return {}
+  const clock = t => [Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const result = { windows:day.windowsList.map(([a,b])=>clock(a)+'–'+clock(b)).join(', '),
+    risk:null, riskWashes:null }
+  if (!baseline) return result
+  let dollars=0, volume=0, priced=true
+  for (const d of baseline) {
+    const counts=hourly?.[d.date]
+    let washes=0
+    for (const [start,end] of day.windowsList) {
+      for (let h=Math.floor(start/60);h*60<end;h++) {
+        const from=Math.max(day.open,h*60), to=Math.min(day.close,h*60+60)
+        const current=counts?.[h], prior=from===day.open ? [0,0] : counts?.[h-1]
+        if (![current,prior].every(pair=>pair?.length===2 && pair.every(n=>Number.isInteger(n)&&n>=0)
+          && pair[0]>=pair[1])) return result
+        const total=current[0]-prior[0], members=current[1]-prior[1]
+        if (members<0 || members>total) return result
+        washes+=(total-members)*(Math.min(to,end)-Math.max(from,start))/(to-from)
+      }
+    }
+    volume+=washes
+    if (d.washes>0 && d.retail>=0) dollars+=washes*d.retail/d.washes
+    else priced=false
+  }
+  return {...result,riskWashes:round(volume/baseline.length),risk:priced?round(dollars/baseline.length):null}
 }
 
 export function impactRows(site,range,observations=[],now=Date.now(),backup=[],grid=null) {
@@ -223,7 +286,7 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[],g
       return drop==null || day[key]==null || avg==null || (!event && day.weather==null) ? null :
         qualifies ? round(Math.max(0,avg-day[key])) : 0
     }
-    rows.push({ ...day, id:site.id, name:site.name, market:site.market, station:stations[site.code],
+    rows.push({ ...day, ...windowRisk(day,usable ? baseline : null,site.hourly), id:site.id, name:site.name, market:site.market, station:stations[site.code],
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
       event, qualifies, expected, drop, sample:baseline.length, basis,
       status:day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :

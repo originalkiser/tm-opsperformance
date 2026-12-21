@@ -7,15 +7,7 @@ function toDateStr(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function getMonday(date) {
-  const d = new Date(date)
-  const day = d.getDay() // 0 = Sunday
-  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day))
-  return d
-}
-
-export function computeDateRange(preset) {
-  const today    = new Date()
+export function computeDateRange(preset, today = new Date()) {
   const todayStr = toDateStr(today)
 
   if (preset === 'today') {
@@ -35,20 +27,13 @@ export function computeDateRange(preset) {
     if (preset === 'pos_last_week') sunday.setDate(sunday.getDate() - 7)
     return { preset, start: toDateStr(sunday), end: toDateStr(end) }
   }
-  if (preset === 'current_week') {
-    const mon = getMonday(today)
-    const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-    return { preset, start: toDateStr(mon), end: toDateStr(sun) }
-  }
-  if (preset === 'last_week') {
-    const mon = getMonday(today); mon.setDate(mon.getDate() - 7)
-    const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-    return { preset, start: toDateStr(mon), end: toDateStr(sun) }
-  }
-  if (preset === 'two_weeks_ago') {
-    const mon = getMonday(today); mon.setDate(mon.getDate() - 14)
-    const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-    return { preset, start: toDateStr(mon), end: toDateStr(sun) }
+  const weeks = ['current_week','last_week','two_weeks_ago'].indexOf(preset)
+  if (weeks>=0) {
+    const sunday=new Date(today)
+    sunday.setDate(today.getDate()-today.getDay()-7*weeks)
+    const saturday=new Date(sunday)
+    saturday.setDate(sunday.getDate()+6)
+    return { preset, start:toDateStr(sunday), end:toDateStr(saturday) }
   }
   if (preset === 'month_to_date') {
     const start = new Date(today.getFullYear(), today.getMonth(), 1)
@@ -80,7 +65,7 @@ export function loadSavedDateRange(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key))
     if (saved?.preset && saved?.start && saved?.end) {
-      if (typeof window !== 'undefined' && loadedUpdate(window.location.href, BUILD_ID)) return saved
+      if (typeof window !== 'undefined' && loadedUpdate(window.location.href, BUILD_ID)) return saved.preset==='custom' ? saved : computeDateRange(saved.preset) || saved
       const age = Date.now() - (saved.savedAt || 0)
       if (age <= ONE_HOUR) {
         // Recompute preset ranges so "current week" etc. stay current
@@ -112,7 +97,7 @@ const POS_WEEK_PRESETS = [
   { key: 'pos_last_week', label: 'Last Week (Sun–Sat)' },
 ]
 
-export default function DateSelector({ dateRange, onChange, includeYesterday = false, includePosWeeks = false }) {
+export default function DateSelector({ dateRange, onChange, includeYesterday = false, includePosWeeks = false, siteZone }) {
   const [open, setOpen]               = useState(false)
   const [dropdownAlign, setDropdownAlign] = useState('right')
   const [customStart, setCustomStart] = useState(dateRange?.start || '')
@@ -152,10 +137,10 @@ export default function DateSelector({ dateRange, onChange, includeYesterday = f
     PRESETS[0],
     ...(includeYesterday ? [{ key: 'yesterday', label: 'Yesterday' }] : []),
     ...(includePosWeeks ? POS_WEEK_PRESETS : []),
-    ...PRESETS.slice(1),
+    ...PRESETS.slice(1).filter(p=>!includePosWeeks || p.key!=='last_week'),
   ]
   const currentPresetLabel =
-    (dateRange?.preset === 'yesterday' ? 'Yesterday' : [...presets, ...POS_WEEK_PRESETS].find(p => p.key === dateRange?.preset)?.label) ||
+    (dateRange?.preset === 'yesterday' ? 'Yesterday' : [...presets, ...POS_WEEK_PRESETS,...PRESETS].find(p => p.key === dateRange?.preset)?.label) ||
     (dateRange?.preset === 'custom' ? 'Custom' : 'Select Range')
 
   // For 'today' preset, hide the date range suffix in the trigger (it's redundant)
@@ -185,7 +170,8 @@ export default function DateSelector({ dateRange, onChange, includeYesterday = f
 
           {/* Preset options */}
           {presets.map(p => {
-            const range  = computeDateRange(p.key)
+            const day = siteZone ? new Date(new Date().toLocaleDateString('sv-SE',{timeZone:siteZone})+'T12:00:00') : new Date()
+            const range = computeDateRange(p.key,day)
             const active = dateRange?.preset === p.key
             return (
               <button

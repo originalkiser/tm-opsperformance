@@ -13,7 +13,7 @@ test('rejects ambiguous rows and unknown earnings', () => {
   for (const part of ['REGULAR','1521-2','360']) assert.throws(() => parsePayroll(header + '\n' + line.replace(part,'?')))
 })
 test('uses the same Sunday through Saturday for each meeting day', () => {
-  for (const day of [14,15,16,17,18,19,20]) {
+  for (const day of [13,14,15,16,17,18,19]) {
     assert.deepEqual(payrollWeek('2026-12-' + day), { start:'2026-12-06', end:'2026-12-12' })
   }
   assert.equal(fileWeek('Payroll - 12.06-12.2026 .csv'),'2026-12-12')

@@ -1,19 +1,9 @@
+import { siteInstant, siteStamp } from '../utils/siteClock'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
 import { useState } from 'react'
 
 const DOWNTIME_TYPES = ['Planned', 'Unplanned', 'Weather', 'Utility', 'IT', 'Other']
-
-function fmtTimeStr(isoOrDate) {
-  const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
-function localIso(dateStr) {
-  const today = new Date()
-  const [h, m] = dateStr.split(':').map(Number)
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m, 0).toISOString()
-}
 
 function Field({ label, hint, children, required }) {
   return (
@@ -34,17 +24,18 @@ function inputCls(accent = 'teal') {
 
 const SCOPE_OPTIONS = ['Site', 'Lane', 'Vacuum']
 
-export default function DowntimeModal({ account, site, date, mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
-  const [opened] = useState(() => fmtTimeStr(new Date()))
+export default function DowntimeModal({ account, site, date, siteZone, mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
+  const [opened] = useState(() => siteStamp(new Date(),siteZone))
   const recovery = useEntryDraft('downtime-' + mode, account, site, activeDowntime?.id || date, {
-    startTime: '', endTime: '', scope: '', downtimeType: '', reason: '', details: '',
+    entryDate: '', startTime: '', endTime: '', scope: '', downtimeType: '', reason: '', details: '',
     resolutionNotes: '', correctiveActionNeeded: '', correctiveAction: '',
   }, true)
   const { scope, downtimeType, reason, details, resolutionNotes, correctiveAction } = recovery.value
-  const startTime = recovery.value.startTime || opened
-  const endTime = recovery.value.endTime || opened
+  const startTime = recovery.value.startTime || opened.slice(11)
+  const endTime = recovery.value.endTime || opened.slice(11)
+  const entryDate = recovery.value.entryDate || (mode==='start' ? date : opened.slice(0,10))
   const correctiveActionNeeded = recovery.value.correctiveActionNeeded === '' ? null : recovery.value.correctiveActionNeeded === 'true'
-  const change = (key, value) => recovery.change({ ...recovery.value, startTime, endTime, [key]: value })
+  const change = (key, value) => recovery.change({ ...recovery.value, entryDate, startTime, endTime, [key]: value })
   async function commit(operation) {
     try {
       if (await operation() === false) throw new Error()
@@ -63,9 +54,12 @@ export default function DowntimeModal({ account, site, date, mode, reasons = [],
     if (!scope)        { setError('Please select what is down (Site, Lane, or Vacuum).'); return }
     if (!downtimeType) { setError('Please select a type of downtime.'); return }
     if (!reason)       { setError('Please select a reason.'); return }
+    let started
+    try { started=siteInstant(entryDate+'T'+startTime,siteZone) }
+    catch (e) { setError(e.message); return }
     setSaving(true); setError('')
     await commit(() => onStart({
-      started_at:    localIso(startTime),
+      started_at:    started,
       scope,
       downtime_type: downtimeType,
       reason,
@@ -74,9 +68,15 @@ export default function DowntimeModal({ account, site, date, mode, reasons = [],
   }
 
   const handleEnd = async () => {
+    let ended
+    try { ended=siteInstant(entryDate+'T'+endTime,siteZone) }
+    catch (e) { setError(e.message); return }
+    if (Date.parse(ended)<=Date.parse(activeDowntime.started_at)) {
+      setError('End must be after start. For overnight downtime, check the end date.'); return
+    }
     setSaving(true); setError('')
     await commit(() => onEnd({
-      ended_at:                  localIso(endTime),
+      ended_at:                  ended,
       resolution_notes:          resolutionNotes          || null,
       corrective_action_needed:  correctiveActionNeeded   ?? null,
       corrective_action:         correctiveActionNeeded ? (correctiveAction || null) : null,
@@ -89,7 +89,7 @@ export default function DowntimeModal({ account, site, date, mode, reasons = [],
   }
 
   const activeStart = activeDowntime
-    ? new Date(activeDowntime.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    ? new Date(activeDowntime.started_at).toLocaleString('en-US', { timeZone:siteZone,month:'short',day:'numeric',hour: 'numeric', minute: '2-digit' })
     : null
 
   return (
@@ -121,7 +121,10 @@ export default function DowntimeModal({ account, site, date, mode, reasons = [],
           {mode === 'start' ? (
             <>
               {/* 1. Start Time */}
-              <Field label="Downtime Start Time" required>
+              <Field label="Downtime Start Date" required>
+                <input type="date" aria-label="Downtime Start Date" value={entryDate} onChange={e=>change('entryDate',e.target.value)} className={inputCls()} />
+              </Field>
+              <Field label="Downtime Start Time" required hint={'Location time · '+siteZone}>
                 <input type="time" value={startTime} onChange={e => change('startTime', e.target.value)} className={inputCls('red')} />
               </Field>
 
@@ -217,7 +220,10 @@ export default function DowntimeModal({ account, site, date, mode, reasons = [],
               )}
 
               {/* 5. End Time */}
-              <Field label="Downtime End Time" required>
+              <Field label="Downtime End Date" required>
+                <input type="date" aria-label="Downtime End Date" value={entryDate} onChange={e=>change('entryDate',e.target.value)} className={inputCls()} />
+              </Field>
+              <Field label="Downtime End Time" required hint={'Location time · '+siteZone}>
                 <input type="time" value={endTime} onChange={e => change('endTime', e.target.value)} className={inputCls()} />
               </Field>
 

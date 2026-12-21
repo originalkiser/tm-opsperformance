@@ -34,10 +34,14 @@ function useWeeklySources(group, range, revision) {
       impact: async () => {
         const permitted = await rpc('revenue_impact', { p_start: range.start, p_end: range.end })
         const sites = permitted.filter(s => params.p_sites.includes(s.id))
-        const { observations } = await loadObservations(sites, range, signal)
         const now = Date.now()
-        return new Map(sites.map(s => [s.id, impactRows(s, range, observations.get(stations[s.code]),
+        const results = observations => new Map(sites.map(s => [s.id, impactRows(s, range, observations.get(stations[s.code]),
           now, observations.get(backupStations[stations[s.code]]))]))
+        const downtime = results(new Map())
+        if (!signal.aborted) setState(old => ({ ...old, impact: downtime, checkingWeather:true }))
+        const weather = await loadObservations(sites, range, signal).catch(() => null)
+        if (!signal.aborted) setState(old => ({ ...old, checkingWeather:false }))
+        return weather ? results(weather.observations) : downtime
       },
     }
     setState({ key })
@@ -120,6 +124,7 @@ export default function BloomGrowth({ profileId, locations, initialMarket, today
       <span>{group.length} {group.length === 1 ? 'site' : 'sites'}</span>
     </div>
     {!!failures.length && <p role="alert">Could not load {failures.join(', ')}. Select Refresh to retry.</p>}
+    {sources.checkingWeather && <p role="status">Checking rain history…</p>}
     <BloomNumbers values={bloomValues(group,range,dvt.data,sources)} loading={loading}
       detail={selected && bloomValues([selected],range,dvt.data,sources)} siteName={selected?.name} />
     <p className="text-xs">— means pending or unavailable. Google ratings use retained Google reviews. Labor uses actual hours ÷ budgeted hours.</p>

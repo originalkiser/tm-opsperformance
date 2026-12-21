@@ -1,3 +1,4 @@
+import { siteInRange } from '../utils/siteClock'
 import { reportAllowed, sectionsFor } from '../utils/reportNavigation.js'
 import { PayrollReport, usePayrollAccess } from '../components/WeeklyPayroll'
 import { needsDailyLogs } from '../utils/reportReads.js'
@@ -344,10 +345,10 @@ export default function Reports() {
       .from('downtime_logs')
       .select('*')
       .in('location_id', locIds)
-      .gte('started_at', dateRange.start + 'T00:00:00')
-      .lte('started_at', dateRange.end   + 'T23:59:59')
+      .gte('started_at', dateRange.start + 'T00:00:00+14:00')
+      .lte('started_at', dateRange.end   + 'T23:59:59.999999-12:00')
       .order('started_at', { ascending: false })
-    setDowntimeLogs(data || [])
+    setDowntimeLogs((data || []).filter(row=>siteInRange(row,locations,dateRange)))
     setLoading(false)
   }
 
@@ -443,6 +444,7 @@ export default function Reports() {
                 </label>}
                 {activeReport !== 'comparison' && activeReport !== 'weekly_payroll' && !section.views.includes('checklist_compliance') && <DateSelector
                   dateRange={dateRange}
+                  siteZone={visibleLocations.length===1 ? visibleLocations[0].timezone : undefined}
                   includeYesterday
                   includePosWeeks={report.id === 'sites'}
                   onChange={handleDateRangeChange}

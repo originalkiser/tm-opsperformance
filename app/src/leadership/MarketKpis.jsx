@@ -18,8 +18,10 @@ const baseColumns = [
     width: ['penetration', 'conversion'].includes(key) ? 98 : format === 'money' ? 88 : 76, value: row => row[key],
   })),
 ]
-const laborColumns = [...baseColumns, { key: 'laborUsed', label: '% budgeted labor hours used',
-  heading: 'Labor budget used', format: 'percent', type: 'percent', ratio: true, width: 118, value: row => row.laborUsed }]
+const laborColumns = [...baseColumns, { key: 'laborUsed', label: 'Labor % with salary',
+  heading: 'Labor % with salary', format: 'percent', type: 'percent', ratio: true, width: 118, value: row => row.laborUsed },
+  { key:'hourlyUsed',label:'Labor % without salary',heading:'Labor % without salary',
+    format:'percent',type:'percent',ratio:true,width:128,value:row=>row.hourlyUsed }]
 const bands = ['Red', 'Orange', 'Yellow', 'Light green', 'Green']
 const button = 'rounded-md border px-2 py-1.5 font-semibold disabled:opacity-40 dark:border-tm-dark-border'
 
@@ -43,7 +45,7 @@ function TargetKey() {
 }
 
 export default function MarketKpis({ period, legacy, display }) {
-  const columns = period.laborWeek ? laborColumns : baseColumns
+  const columns = period.laborWeek ? (period.rows.some(r=>Object.hasOwn(r.values,'hourlyUsed')) ? laborColumns : laborColumns.slice(0,-1)) : baseColumns
   const { user, profile } = useDisplayAuth()
   const layout = useReportTableLayout('meeting-kpis-' + period.label, user?.id ?? profile?.id, columns, { col: 'name', dir: 'asc' })
   const { config, update } = layout
