@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Checklist signatures** — Enter your full name under **Checklist completed by:** and draw and save your signature at the end. Weekly PM requires one signature from the employee completing the checklist. Answer the arch bolt and booster pump filter questions as usual. No separate auditor signature is needed for Weekly PM.
+
 **Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and break and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.
 
 **Clear schedule** — Check the site, dates and counts before confirming. This removes all shifts and leave for the selected week from the local draft. The roster, payroll matches, staffing settings and budget stay in place. Use **Undo clear** or **Undo move** before your next edit or save. Select **Save draft** to share changes.

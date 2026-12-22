@@ -1,8 +1,9 @@
 {
-  "version": "1.80",
-  "applicationRelease": "Clear schedules and move individual shifts",
+  "version": "1.81",
+  "applicationRelease": "Weekly PM employee signature",
   "applicationCommit": null,
   "whatsNew": [
+    "Weekly PM now requires only one employee signature at the end. Enter your full name under Checklist completed by: on daily and weekly checklists.",
     "Drag or tap to move an individual shift in Weekly Labor Planner. Clear schedule removes the selected week’s shifts and leave after confirmation. Undo is available before the next edit or save.",
     "Enter 8–9 AM sales at 9 AM local time. Hourly charts, labor planning and downtime risk now use hour-ending readings for past and current dates.",
     "Yesterday and MTD wash override fields now show only the instructions saved in Budget Tracker Labels. Existing wording applies automatically.",

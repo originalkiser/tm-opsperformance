@@ -44,7 +44,7 @@ export function checklistExplanationRequired(item, value, items, auditor = false
     && child.condition?.item_id === item.id && child.condition.value === value)) return false
   return item.failure_values.includes(value) || !!item.explanation_required
 }
-export function validateChecklist(items, answers, evidence = [], name = '', auditor = false) {
+export function validateChecklist(items, answers, evidence = [], name = '', auditor = false, templateKey = '') {
   const errors = {}
   for (const item of items) {
     if (!isChecklistItemActive(item, answers)) continue
@@ -52,12 +52,12 @@ export function validateChecklist(items, answers, evidence = [], name = '', audi
     const optionalBlank = item.type === 'text' && item.required === false && (auditor || !item.condition) && (answer.value === undefined || (typeof answer.value === 'string' && answer.value.length <= 4000 && !answer.value.trim()))
     if (!optionalBlank && !(item.type === 'text' ? typeof answer.value === 'string' && !!answer.value.trim() && answer.value.length <= 4000 : item.options.includes(answer.value) || (item.na_allowed && answer.value === 'N/A'))) errors[item.id] = 'Choose a response.'
     else if (checklistExplanationRequired(item, answer.value, items, auditor) && !answer.explanation?.trim()) errors[item.id] = 'A brief explanation is required.'
-    if (item.signature_required && !evidence.some(file => file.kind === 'signature' && file.item_id === item.id)) errors[item.id] = `${errors[item.id] || ''} Required signature missing.`.trim()
+    if (templateKey !== 'weekly_pm' && item.signature_required && !evidence.some(file => file.kind === 'signature' && file.item_id === item.id)) errors[item.id] = `${errors[item.id] || ''} Required signature missing.`.trim()
     const count = requiredChecklistPhotos(item, answer)
     const valid = new Set(evidence.filter(file => file.item_id === item.id && file.kind === 'photo').map(file => file.id || file.object_path || file)).size
     if (valid < count) errors[item.id] = `${errors[item.id] || ''} ${count === 1 ? 'Required photo missing.' : `Required photos missing: ${valid}/${count}.`}`.trim()
   }
-  if (!name.trim()) errors._name = auditor ? 'Enter your full auditor name.' : 'Enter your full manager name.'
+  if (!name.trim()) errors._name = auditor ? 'Enter your full auditor name.' : 'Enter your full name.'
   if (!evidence.some(file => file.kind === 'signature' && file.item_id == null)) errors._signature = 'Draw and save your signature.'
   return errors
 }

@@ -23,7 +23,7 @@ figcaption, .meta { font-size: 9pt; } footer { margin-top: 12pt; font-size: 9pt;
 export default function ChecklistPrintDocument({ record, images, locationLabel, locationName }) {
   const { row, evidence } = record, snapshot = row.template_snapshot
   const score = managementAuditScoreText(row)
-  const issues = validateChecklist(snapshot.definition, row.answers, evidence, row.manager_name || '', row.template_key.includes('audit') || row.template_key === 'monthly_site_assessment')
+  const issues = validateChecklist(snapshot.definition, row.answers, evidence, row.manager_name || '', row.template_key.includes('audit') || row.template_key === 'monthly_site_assessment', row.template_key)
   const photos = files => files.map(file => <figure key={file.id} className={file.kind === 'signature' ? 'signature' : ''}>
     <img src={images.get(file.id)} alt={file.kind === 'signature' ? 'Recorded handwritten signature' : `Inspection photo for ${snapshot.definition.find(i => i.id === file.item_id)?.text || 'checklist'}`} />
     <figcaption>{file.kind === 'signature' ? 'Recorded signature' : 'Inspection photo'} · {printTimestamp(file.created_at, snapshot.timezone)}{file.item_id && ` · ${snapshot.definition.find(i => i.id === file.item_id)?.section || ''}: ${snapshot.definition.find(i => i.id === file.item_id)?.text || ''}`}</figcaption>
@@ -34,7 +34,7 @@ export default function ChecklistPrintDocument({ record, images, locationLabel, 
       {score && <p><strong>{score}</strong></p>}
       <p>Reporting period: {checklistPrintPeriod(row)}</p>
       <p>Completed: {printTimestamp(row.submitted_at, snapshot.timezone)}</p>
-      <p>Recorded employee / auditor: {row.manager_name || 'Not recorded'}</p>
+      <p>{['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key) ? 'Recorded auditor:' : 'Checklist completed by:'} {row.manager_name || 'Not recorded'}</p>
       <p className="meta">Official submitted revision {row.revision} · Saved template version {snapshot.version ?? 'Not recorded'} · Times: {snapshot.timezone || 'UTC'}</p>
       {row.updated_at && row.updated_at !== row.submitted_at && <p className="meta">Official revision recorded: {printTimestamp(row.updated_at, snapshot.timezone)}</p>}
       {row.actor_kind === 'guest' && <p className="meta">Store QR submission; recorded name is self-reported.</p>}
