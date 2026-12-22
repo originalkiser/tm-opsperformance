@@ -1,5 +1,9 @@
 # Store Manager inventory
 
+**Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and break and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.
+
+**Clear schedule** — Check the site, dates and counts before confirming. This removes all shifts and leave for the selected week from the local draft. The roster, payroll matches, staffing settings and budget stay in place. Use **Undo clear** or **Undo move** before your next edit or save. Select **Save draft** to share changes.
+
 **Daily Log · Time ending** — Enter the location’s running totals through the selected local time. If you open at 8 AM, leave 8 AM blank and enter the first hour at 9 AM. At 10 AM, enter the total since opening. An 8:30 handoff and the 9 AM entry both contribute to 8–9 AM. At a 7 AM opening, the first hour ends at 8 AM.
 
 Hourly charts and Weekly Labor Planner use this rule for past dates too. Reopening a draft refreshes traffic estimates and preserves shifts. Revenue Impact uses these intervals for retail and washes at risk. Daily loss and recorded downtime stay unchanged.

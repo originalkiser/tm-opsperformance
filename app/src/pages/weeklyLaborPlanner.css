@@ -205,3 +205,40 @@
     border-color: #b0b0b0;
   }
 }
+
+.labor-movable {
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  user-select: none;
+}
+
+.labor-movable .labor-cell-button {
+  cursor: grab;
+  min-width: 0;
+}
+
+.labor-movable .labor-shift {
+  white-space: normal;
+}
+
+.labor-grip {
+  flex: 0 0 1.75rem;
+  min-height: 2.5rem;
+  font-size: 1.25rem;
+  cursor: grab;
+  border-radius: 0.25rem;
+}
+
+.labor-grip:hover,
+.labor-destination:hover,
+.labor-target {
+  background: rgb(20 184 166 / 18%);
+  outline: 2px solid #0d9488;
+  outline-offset: -2px;
+}
+
+.labor-destination {
+  border: 1px dashed #0d9488;
+  text-align: center;
+}

@@ -1,6 +1,6 @@
 import { PlannerTeam, CopySchedule } from '../components/PlannerTeam'
 import { addRosterEmployee } from '../utils/employeeRoster'
-import { copyWeek, pasteWeek, importedNames, rosterWithNames } from '../utils/plannerWeek'
+import { clearSchedule, moveShift, copyWeek, pasteWeek, importedNames, rosterWithNames } from '../utils/plannerWeek'
 import { AdpSchedule, LeadershipSettings } from '../components/AdpSchedule'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
@@ -124,6 +124,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const [cap, setCap] = useState('')
   const [coverageDay, setCoverageDay] = useState(0)
   const [importing, setImporting] = useState(false)
+  const [undo, setUndo] = useState(null)
   const [editor, setEditor] = useState(null)
   const [loadVersion, setLoadVersion] = useState(0)
   useEffect(() => {
@@ -160,6 +161,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   function edit(change) {
     if (recovery.conflict) return
     dirty.current = true
+    setUndo(null)
     setMessage('')
     recovery.change({ schedule: JSON.stringify(change(plan)) })
   }
@@ -175,6 +177,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     if (dirty.current && !window.confirm('Reload and discard unsaved changes?')) return
     dirty.current = false
     recovery.clear()
+    setUndo(null)
     setImporting(false)
     setSource(null); setPlan(null); setError(''); setMessage('')
     setLoadVersion(version => version + 1)
@@ -200,6 +203,26 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const canGenerate = budget.combined != null && (budget.method === 'percentage' || budget.hourly != null)
   const cwaCount = Math.max(1, roster.length - leaders.length + policy.vacant.length)
   const roles = [...new Set([...leaders, ...Array.from({ length: cwaCount }, (_, i) => 'CWA ' + (i + 1)), ...shifts.map(s => s.role)])]
+  const locked = preview || busy || importing || !!recovery.conflict || !!editor
+  function changeSchedule(next, action) {
+    if (locked || next === plan) return
+    edit(() => next)
+    setUndo({ shifts: plan.shifts, pto: plan.pto, action })
+    setError('')
+    setMessage(action === 'clear' ? 'Schedule cleared locally. Save draft to keep this change.' : 'Shift moved locally. Review coverage and save the draft.')
+  }
+  function clearWeek() {
+    if (locked || !window.confirm(`Clear ${shifts.length} shifts and ${pto.length} leave entries for ${location.name}, ${week} through ${addDays(week, 6)}? This only changes the local draft until you save.`)) return
+    changeSchedule(clearSchedule(plan), 'clear')
+  }
+  function move(index, row, day) {
+    try {
+      changeSchedule(moveShift(plan, index, row, day, roster, policy), 'move')
+    } catch (e) {
+      setMessage('')
+      setError(e.message)
+    }
+  }
   const changeSetting = (key, value) => edit(previous => ({ ...previous, inputs: { ...previous.inputs, settings: { ...previous.inputs.settings, [key]: value } } }))
   const save = () => perform(async () => {
     const required = roster.filter(e => !e.link.payroll && e.link.first < week &&
@@ -214,6 +237,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     const saved = await read(supabase.rpc('save_weekly_labor_plan', { ...payload(location.id, week), p_revision: revision, p_plan: plan }))
     recovery.clear()
     const { nameChanges, ...clean } = plan
+    setUndo(null)
     setPlan(clean)
     setRevision(saved)
     dirty.current = false
@@ -242,7 +266,11 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   return <>
     <div data-update-safe-view={!clip && !importing && !editor && !busy && !error && !recovery.info &&
       String(cap) === String(source.inputs.budget.combined ?? '') || undefined} className="labor-no-print space-y-4">
-      {recovery.info && <EntryDraftNotice info={recovery.info} saving={busy} />}
+      {recovery.info && <EntryDraftNotice info={{ ...recovery.info, discard: () => {
+        setUndo(null)
+        setMessage('')
+        recovery.clear()
+      } }} saving={busy} />}
       <section className={panel + ' space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Labor and operating hours</h2>
         <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft settings · refreshed traffic' : ''}</p>
@@ -306,7 +334,17 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         {message && <p role="status">{message}</p>}
       </section>
       <section className={panel + ' min-w-0 space-y-3'}>
-        <h2 className="font-brand text-lg font-bold">Weekly schedule</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-brand text-lg font-bold">Weekly schedule</h2>
+          {!preview && <>
+            <button type="button" className={button + ' text-red-700 dark:text-red-300'} disabled={locked || (!shifts.length && !pto.length)} onClick={clearWeek}>Clear schedule</button>
+            {undo && recovery.info && <button type="button" className={button} disabled={locked} onClick={() => {
+              edit(previous => ({ ...previous, shifts: undo.shifts, pto: undo.pto }))
+              setError('')
+              setMessage('Schedule restored locally.')
+            }}>Undo {undo.action}</button>}
+          </>}
+        </div>
         {!preview && <CopySchedule {...{ roster, plan, button, control, clip, cancel }} next={addDays(week, 7)}
           disabled={busy || importing || !!recovery.conflict}
           copy={id => transfer(copyWeek(plan, id, location.id, week, account))}
@@ -323,7 +361,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
             } catch (e) { setError(e.message) }
           }} />}
         <LaborScheduleMatrix assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={roster} roles={roles} week={week}
-          combined={analysis.combined} disabled={preview || busy || importing}
+          combined={analysis.combined} disabled={locked} onMove={preview ? undefined : move} version={JSON.stringify(plan.shifts)}
           onEdit={(row, day, entries) => setEditor({ row, day, entries })} />
       </section>
       {editor && <LaborShiftEditor {...editor} policy={policy} roster={roster} roles={roles} control={control} button={button}

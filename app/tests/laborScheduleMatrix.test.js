@@ -10,8 +10,8 @@ import * as planner from '../src/utils/laborPlanner.js'
 const source = readFileSync(new URL('../src/components/LaborScheduleMatrix.jsx', import.meta.url), 'utf8')
   .replace(/^import .*\n/gm, '')
 const module = { exports: {} }
-new Function('module', 'exports', 'React', 'InteractiveReportTable', ...Object.keys(planner),
-  transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(module, module.exports, React, InteractiveReportTable, ...Object.values(planner))
+new Function('module', 'exports', 'React', 'useState', 'useRef', 'InteractiveReportTable', ...Object.keys(planner),
+  transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(module, module.exports, React, React.useState, React.useRef, InteractiveReportTable, ...Object.values(planner))
 const { default: Matrix, scheduleRows } = module.exports
 const roster = [{ id: 'a', name: 'Fixture Employee' }]
 const shifts = [
@@ -63,4 +63,15 @@ test('leave-only staff appear in print and listed totals include leave and full 
   assert.match(print,/Leave Only/)
   assert.match(print,/Paid Time Off/)
   assert.match(print,/Weekly total<small>29.50 h.*<td>8.00 h<\/td>/)
+})
+
+test('each shift has a move handle only in an editable schedule and unscheduled staff are available', () => {
+  const options = { ...props, onMove: () => {}, roster:[...roster, {id:'b', name:'Available'}] }
+  const html = renderToStaticMarkup(React.createElement(Matrix, options))
+  assert.equal(html.match(/draggable="true"/g).length, shifts.length)
+  assert.equal(html.match(/aria-label="Move shift /g).length, shifts.length)
+  assert.match(html, /Available, CWA 1, Sunday, add shift/)
+  for (const flag of ['print', 'disabled']) {
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(Matrix, { ...options, [flag]:true })), /draggable="true"|Move shift/)
+  }
 })
