@@ -39,6 +39,7 @@
 "Back","Resources"
 "Back to Manager Checklists","Operations / Manager Checklists"
 "Back to today","Site Entry / Daily Entry"
+"Budget Tracking","Site Entry · Follow the saved instructions for Yesterday and MTD overrides at Detailed sites"
 "budgetFieldWording('current_rating', labels).label","Site Entry / Daily Entry"
 "budgetFieldWording('current_reviews', labels).label","Site Entry / Daily Entry"
 "budgetFieldWording('mtd_membership_actual', labels).label","Site Entry / Daily Entry"

@@ -150,11 +150,12 @@ test('comparison reads the next-morning row only and preserves the manager’s z
   assert.equal(row.manager.cash, 3800)
 })
 
-test('Budget Tracking retains customized labels and shows approved override guidance', () => {
+test('Budget Tracking uses the exact saved override label and instructions', () => {
   const fields = budgetCountFields(YESTERDAY_FIELDS, { opportunities_formula: 'detailed' })
   const field = budgetDisplayFields(fields, { 'yesterday-wash-overrides': { label: 'Custom', helper: 'Custom helper' } }).find(value => value.optional)
   assert.equal(field.label, 'Custom')
-  assert.match(field.hint, /Basic, Good, Better and Best Rewash.*zBest Wash.*Custom helper/)
+  assert.equal(field.hint, 'Custom helper')
+  assert.equal(budgetDisplayFields(fields, {}).find(value => value.optional).hint, 'Blank counts as zero')
 })
 
 test('wash fallback trusts explicit count first and fails closed on missing or malformed required subtotals', () => {

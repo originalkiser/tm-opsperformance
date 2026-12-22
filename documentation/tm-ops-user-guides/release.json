@@ -1,8 +1,9 @@
 {
-  "version": "1.77",
-  "applicationRelease": "Company overview reactivations",
+  "version": "1.78",
+  "applicationRelease": "Budget Tracker saved instructions",
   "applicationCommit": null,
   "whatsNew": [
+    "Yesterday and MTD wash override fields now show only the instructions saved in Budget Tracker Labels. Existing wording applies automatically.",
     "Company overview shows Reactivations in place of Google Reviews for Today and Month to Date.",
     "Area managers can monitor the day before signing by 6 PM market time. Home shows saved checklist progress before sign-off.",
     "Use New Action Items for GM 1:1 notes and screenshots. The extra assignment form is gone. Existing assignments and market meeting controls are unchanged.",
