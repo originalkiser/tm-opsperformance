@@ -605,3 +605,16 @@ test('Weekly PM review retains archived item signatures without asking for new o
  assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,0)
  h.unmount()
 })
+
+test('Weekly PM review keeps one signature and offers a reason for returning a repair',async()=>{
+ const prompt={id:'repair-test',completion_id:'test',section:'Verify completed repairs',text:'Pump?',type:'yesno',options:['Confirm and close','Still needs repair'],failure_values:['Still needs repair']}
+ const h=form({templateData:{...pm,definition:[prompt],open_repairs:[{items:['motor'],status:'Open',sources:'Motor'}]}})
+ await h.flush()
+ assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,1)
+ assert.equal(h.all(n=>n.type==='input'&&n.props.type==='checkbox').length,0)
+ assert.ok(h.find(n=>n.type==='input'&&n.props.value==='Confirm and close'))
+ h.find(n=>n.type==='input'&&n.props.value==='Still needs repair').props.onChange()
+ h.render()
+ assert.ok(h.find(n=>n.type==='textarea'))
+ h.unmount()
+})

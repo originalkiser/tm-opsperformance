@@ -1,3 +1,4 @@
+import ComplianceNetwork from '../components/ComplianceNetwork'
 import { sunday } from '../utils/laborPlanner'
 import { shiftDate } from '../utils/budgetRevenue'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from '../components/ReportTableLayout'
@@ -34,6 +35,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
   try { initialDate = localChecklistDate(locations[0]?.timezone) } catch { /* A chosen report date is required if location metadata is unavailable. */ }
   const entrySites = dailyEntry ? dailyEntrySites(locations, profile, managerPreview, previewSiteId) : []
   const reportName = dailyEntry ? 'Daily Entry' : 'Checklist Compliance'
+  const [both, setBoth] = useState(true)
   const [cadence, setCadence] = useState('daily')
   const [shortcut, setShortcut] = useState('wtd'), [serverNow, setServerNow] = useState(null)
   const [expanded, setExpanded] = useState({})
@@ -102,6 +104,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
   const summary = summarizeCompliance(locationRows)
   const groups = groupComplianceLocations(locationRows, rows)
   const pending = locationRows.filter(row => compliancePeriodLabel(row) === 'Pending').length
+  const PeriodDetails = dailyEntry ? 'div' : 'details'
   const Content = embedded ? 'div' : 'main'
   const units = cadence === 'daily' ? 'site-days' : 'site-weeks'
   if (!authorized) return <div>{!embedded && <NavBar />}<p role="alert" className="p-4">An active reporting account is required to view completion reporting.</p></div>
@@ -116,7 +119,8 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
       <section aria-label="Report filters" className="report-toolbar space-y-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-tm-dark-border dark:bg-tm-dark-card">
         <div className="flex flex-wrap justify-between gap-3">
           {!dailyEntry && <div className="flex gap-2" role="group" aria-label="Reporting period">
-            {['daily', 'weekly'].map(value => <button key={value} aria-pressed={cadence === value} onClick={() => setCadence(value)} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${cadence === value ? 'bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'border border-slate-300 dark:border-tm-dark-border'}`}>{value === 'daily' ? 'Daily' : 'Weekly'}</button>)}
+            <button aria-pressed={both} className={both ? 'rounded-md px-3 bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'rounded-md border px-3'} onClick={()=>{setBoth(true);setCadence('daily')}}>Both</button>
+            {['daily', 'weekly'].map(value => <button key={value} aria-pressed={!both && cadence === value} onClick={() => {setBoth(false);setCadence(value)}} className={`min-h-11 rounded-md px-3 text-sm font-semibold ${!both && cadence === value ? 'bg-tm-navy text-white dark:bg-tm-teal dark:text-tm-navy' : 'border border-slate-300 dark:border-tm-dark-border'}`}>{value === 'daily' ? 'Daily' : 'Weekly'}</button>)}
           </div>}
           <div className="flex gap-2" role="group" aria-label="Date shortcuts">
             {[['lw', 'LW', 'Last week'], ['wtd', 'WTD', 'Week to date'], ['mtd', 'MTD', 'Month to date']].map(([value, label, title]) => <button key={value} title={title} aria-label={`${label} · ${title}`} aria-pressed={shortcut === value} onClick={() => setShortcut(value)} className={`min-h-11 rounded-md border px-3 text-sm font-bold ${shortcut === value ? 'border-tm-blue bg-tm-blue text-white dark:border-tm-teal dark:bg-tm-teal dark:text-tm-navy' : 'border-slate-300 dark:border-tm-dark-border'}`}>{label}</button>)}
@@ -138,7 +142,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
         <ReportInformation>
         {dailyEntry ? <p className="text-xs">A site-day is compliant when all enabled morning entries are complete. Budget Tracker uses the saved daily entry completion rules. Ownership Log requires a submitted post. Today is pending until 10 a.m. site-local or until all enabled entries are complete. Future days and pending days are excluded from scores. Status filters detail and CSV; market, location and Excel date exclusions apply to the workbook.</p> : <>
         <p className="text-xs text-slate-600 dark:text-tm-dark-muted">{cadence === 'daily' ? 'Opening is due by 9:00 AM, Mid-Day by 3:00 PM and Closing by 9:00 PM site-local. All three submissions are required for 100%. Late daily submissions count.' : 'New-policy weeks require all applicable weekly checklists on time; missing or Completed Late is 0%. Earlier weeks retain completion-only scoring.'} {range ? `Selected dates: ${range.start} through ${range.end}. ` : ''}{cadence === 'weekly' ? 'Weekly LW, WTD and manual weeks show checklist cycles ending in the range. MTD includes intersecting cycles. ' : ''}{shortcut ? 'Shortcuts use each site’s local date; exact site ranges appear below. ' : ''}Dates follow each site’s time zone. Report weeks run Sunday through Saturday. Checklist cycles run Tuesday through Monday beginning December 8, 2026. Earlier reporting periods keep their original dates. Incomplete work is overdue only after its applicable deadline; in-progress and Completed Late remain separately visible.</p>
-        <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The filter applies to expanded details and CSV. Future periods are excluded. Recorded closures exclude daily checklists. When the weekly deadline falls on a closed day, on-time submissions keep credit and outstanding checklists are excused. A fully excused week is N/A.</p>
+        <p className="mt-2 text-xs text-slate-500 dark:text-tm-dark-muted">Site percentages cover all selected eligible periods, regardless of the status filter. The status filter applies to period details and CSV. Daily exclusions apply to the network summary and workbook. Future periods are excluded. Recorded closures exclude daily checklists. When the weekly deadline falls on a closed day, on-time submissions keep credit and outstanding checklists are excused. A fully excused week is N/A.</p>
         </>}
         </ReportInformation>
         <div className="flex flex-wrap items-center gap-3">
@@ -148,7 +152,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
           {data && <span className="text-xs text-slate-500 dark:text-tm-dark-muted">Snapshot: {new Date(data.generated_at).toISOString().replace('T', ' ').slice(0, 19)} UTC</span>}
         </div>
         {data && eligibleDates.length > 0 && <details className="rounded-md border border-slate-200 p-3 dark:border-tm-dark-border">
-          <summary className="cursor-pointer text-sm font-semibold">Exclude dates from daily Excel compliance{exclusions.length ? ` (${exclusions.length})` : ''}</summary>
+          <summary className="cursor-pointer text-sm font-semibold">{dailyEntry ? 'Exclude dates from daily Excel compliance' : 'Exclude dates from daily summary and Excel'}{exclusions.length ? ` (${exclusions.length})` : ''}</summary>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="text-sm">Business date<select className={control} aria-label="Date to exclude" value={exclusion} onChange={event => setExclusion(event.target.value)}>
               <option value="">Choose a date</option>
@@ -164,6 +168,10 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
       {error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
       {loading && <p role="status">Loading {dailyEntry ? 'daily entry' : 'checklist'} completion…</p>}
       {data && <>
+        {!dailyEntry && (both || cadence==='daily') && <ComplianceNetwork cadence="daily" locations={exportLocations} rows={dailyExportRows} {...{market,range,exclusions}} />}
+        {!dailyEntry && (both || cadence==='weekly') && <ComplianceNetwork cadence="weekly" locations={exportLocations} rows={exportRows('weekly')} {...{market,range}} />}
+        <PeriodDetails open={!dailyEntry && status!=='all' || undefined} className="space-y-2">
+        {!dailyEntry && <summary className="cursor-pointer font-semibold py-2">{cadence==='daily' ? 'Daily' : 'Weekly'} period details · includes excluded dates</summary>}
         <section aria-label="Completion summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-tm-dark-border dark:bg-tm-dark-card">
           <p><strong className="text-xl">{summary.percent === null ? 'N/A' : `${summary.percent}%`}</strong> <span className="text-sm">overall · {summary.complete} / {summary.total} compliant {units}</span></p>
           <p className="text-sm text-slate-600 dark:text-tm-dark-muted">{groups.length} locations · {pending} pending periods{summary.completedLate ? ` · ${summary.completedLate} ${cadence === 'daily' ? 'submitted late' : 'checklists Completed Late'}` : ''}</p>
@@ -206,6 +214,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
             </Fragment>)}</tbody>
           </table>
         </div>}
+        </PeriodDetails>
       </>}
     </Content>
   </div>

@@ -33,7 +33,7 @@ const titles = {
   schedule: 'Weekly Schedule', dayOfWeek: 'Day of Week', sales: 'Team Member Sales', entries: 'Daily Entry Compliance',
   shifts: 'Shift Checklist Compliance', weekly: 'Administrative and PM Checklist Compliance',
   assessments: 'Site Assessments', scorecards: 'Site Manager Scorecard', staffing: 'Staffing and interview notes',
-  goals: 'Budget Tracking and goals', ownership: 'Ownership Log',
+  goals: 'Current site goals & Budget Tracking', ownership: 'Ownership Log',
   membership: 'Membership performance', reviews: 'Negative reviews', salesAudit: 'Membership audit context',
 }
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
@@ -207,7 +207,17 @@ export function Evidence({ kind, sites, date, viewer }) {
   let render
   switch (kind) {
     case 'goals':
-      return <Budget sites={sites} end={mtd.end} />
+      return <>
+        <h4 className="font-bold">Current site goals · {site.name} · Ownership Log</h4>
+        <ReadPanel key={site.id} load={() => read(supabase.from('ownership_wash_goals')
+          .select('goal_1,goal_2,goal_3').eq('location_id', site.id).maybeSingle())}>
+          {row => [row?.goal_1,row?.goal_2,row?.goal_3].some(goal => goal?.trim())
+            ? <ol className="space-y-2">{[row.goal_1,row.goal_2,row.goal_3].map((goal,i) => goal?.trim() &&
+              <li key={i} className="whitespace-pre-wrap break-words"><strong>Goal {i+1} · </strong>{goal}</li>)}</ol>
+            : <p>No site goals saved in Ownership Log.</p>}
+        </ReadPanel>
+        <Budget sites={sites} end={mtd.end} />
+      </>
     case 'reviews':
       return <MeetingNegativeReviews site={site} end={gmMeetingWeeks(date).trends.end} />
     case 'membership':

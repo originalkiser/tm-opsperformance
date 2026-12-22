@@ -340,6 +340,12 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {Object.keys(errors).length > 0 && <p role="alert">Complete the highlighted responses and evidence before submitting.</p>}
+    {row.template_key === 'weekly_pm' && row.template_snapshot.open_repairs?.length > 0 &&
+      <aside className="rounded border border-amber-500 p-3">
+        <h3 className="font-bold">Outstanding repairs when this checklist started</h3>
+        <p>Check the equipment as usual. Existing requests stay with Maintenance. Request service again only for a separate issue.</p>
+        {row.template_snapshot.open_repairs.map((job,index)=><div key={index} className="mt-2 whitespace-pre-line break-words"><strong>{job.status}</strong> · {job.sources}</div>)}
+      </aside>}
     {items.map((item, index) => isChecklistItemActive(item, answers) && <div key={item.id} ref={node => { invalidTargets.current[item.id] = node }} tabIndex={-1} className="scroll-mb-48">
       {(index === 0 || items[index - 1].section !== item.section) && <div className="mt-4 border-b pb-2 space-y-2">
         <h3 className="text-lg font-bold">{item.section}</h3>
@@ -348,9 +354,11 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           {evidenceGroup(`section:${index}`, evidence.filter(file => file.item_id === sectionPhoto.id), canFlagPhoto)}
         </>}
       </div>}
-      <fieldset disabled={readonly || busy} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
+      <fieldset disabled={readonly || busy || (correcting && !!item.completion_id)} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
         <legend className="pt-2 font-semibold text-sm sm:text-base leading-snug">{item.number ?? index - items.findIndex(previous => previous.section === item.section) + 1}. {item.text}{item.required === false ? ' (optional)' : ''} {item.critical && <span className="text-red-600 dark:text-red-300"> · Critical question</span>}</legend>
-        {item.instruction && item !== sectionPhoto && <p className="text-xs sm:text-sm">{item.instruction}</p>}
+        {item.completion_id && <p className="text-sm">{correcting ? 'Repair decisions are locked after submission.' : 'Submit this checklist to confirm the fix or return it to Maintenance with an explanation.'}</p>}
+        {row.template_snapshot.open_repairs?.filter(job=>job.items.includes(item.id)).map((job,i)=><p key={i} className="font-semibold text-amber-800 dark:text-amber-300">Maintenance · {job.status} when started</p>)}
+        {item.instruction && item !== sectionPhoto && <p className="whitespace-pre-line break-words text-xs sm:text-sm">{item.instruction}</p>}
         {item.condition && <p className="text-xs sm:text-sm">Follow-up to Question {items.find(parent => parent.id === item.condition.item_id)?.number} when answered {item.condition.value}.</p>}
         {item.type === 'text' ? <label className="block">Written response
           <textarea aria-label={`Written response ${item.id}`} className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.value || ''} onChange={event => change(item.id, 'value', event.target.value)} />
@@ -358,7 +366,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           <input type="radio" name={item.id} value={option} checked={answers[item.id]?.value === option} onChange={() => change(item.id, 'value', option)} className="w-5 h-5 shrink-0" />{option}</label>)}</div>}
         {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
           <textarea className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.explanation || ''} onChange={event => change(item.id, 'explanation', event.target.value)} /></label>}
-        {row.template_key === 'weekly_pm' && (serviceEnabled || answers[item.id]?.service) &&
+        {row.template_key === 'weekly_pm' && !item.completion_id && (serviceEnabled || answers[item.id]?.service) &&
           <div className="rounded-lg bg-sky-50 px-3 text-sm text-slate-900 dark:bg-slate-800 dark:text-white">
             <label className="flex min-h-11 items-center gap-2 font-semibold">
               <input type="checkbox" className="h-5 w-5" checked={answers[item.id]?.service === true}
