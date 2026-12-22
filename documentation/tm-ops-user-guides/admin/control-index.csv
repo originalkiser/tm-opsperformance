@@ -88,7 +88,7 @@
 "Budget import approved replacement checkbox","Import Center / Monthly Budget & Goals"
 "Budget import site opening members","Import Center / Monthly Budget & Goals"
 "Budget Tracker label field","Administration"
-"Budget Tracker Labels","Administration"
+"Budget Tracker Labels","Administration · Edit label and helper separately for each field in Site Entry and Admin corrections"
 "budgetFieldWording('current_rating', labels).label","Reports · Site Entry / Daily Entry"
 "budgetFieldWording('current_reviews', labels).label","Reports · Site Entry / Daily Entry"
 "budgetFieldWording('mtd_membership_actual', labels).label","Reports · Site Entry / Daily Entry"

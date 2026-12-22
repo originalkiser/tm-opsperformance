@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Budget Tracker Labels** — Edit Yesterday and MTD separately. Select **Save wording** for each field. Site Entry and Admin corrections show the helper exactly as previewed. Clear the helper to hide the instructions.
+
 **Company overview** — Choose **Today** for each location’s current Daily Log reactivations or **Month to Date** for completed dates. Reactivations replaces Google Reviews between Opportunities and P-Mix.
 
 **Monthly Site Assessment** — In the template editor, select **Remove Question** on the parent and review the follow-ups listed in the confirmation. Cancel to keep them all. To apply the change, enter a revision note, save the draft, preview and publish. Only newly started assessments use the new version. Required signatures stay protected.

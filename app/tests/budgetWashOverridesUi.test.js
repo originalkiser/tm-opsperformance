@@ -8,16 +8,31 @@ import * as metrics from '../src/utils/budgetMath.js'
 import * as fields from '../src/utils/budgetDailyFields.js'
 import * as wording from '../src/utils/budgetLabels.js'
 const Null=()=>null
-function render(name,component,location, { blank = false, attemptedSave = false } = {}){
+function render(name,component,location, { blank = false, attemptedSave = false, labels = {} } = {}){
  const row={...Object.fromEntries(Object.keys(fields.emptyDailyForm()).map(k=>[k,0])),yesterday_washes:100,yesterday_redemptions:60,yesterday_wash_overrides:10,yesterday_best:6,mtd_washes:1000,mtd_redemptions:600,mtd_wash_overrides:100,mtd_best:60}
  if (blank) for (const key of Object.keys(row)) row[key] = ''
- const bindings={React,useState:React.useState,useEffect:React.useEffect,...metrics,...fields,...wording,useBudgetLabels:()=>({labels:{},error:''}),
+ const bindings={React,useState:React.useState,useEffect:React.useEffect,...metrics,...fields,...wording,useBudgetLabels:()=>({labels,error:''}),
  useAuth:()=>({profile:{role:'admin'}}),useBudgetDailyEntry:(id,date,onSaved,site)=>{assert.equal(id,location.id);assert.equal(site,location);return {form:row,entry:row,target:null,dailyGoals:[],set:()=>{},handleSave:()=>{},missing:0,attemptedSave,mtdRevenue:{},historicalRevenue:null}},
  reportedRevenuePace:()=>({pct:null,onTrack:null,reported:{}}),displayCount:x=>String(x??''),BudgetRevenueSummary:Null,BudgetRevenueFields:Null,CashReconciliationSection:Null,TmLoader:Null}
  const source=readFileSync(new URL(`../src/components/${name}.jsx`,import.meta.url),'utf8').replace(/^import[\s\S]*?from ['"][^'"]+['"]\s*;?\n/gm,'')+`\nexport { ${component} };`
  const module={exports:{}};new Function('module','exports',...Object.keys(bindings),transformSync(source,{loader:'jsx',format:'cjs'}).code)(module,module.exports,...Object.values(bindings))
  return renderToStaticMarkup(React.createElement(module.exports[component],{location,locations:[location],profile:{location_id:location.id,role:'admin'}}))
 }
+for (const [file, component] of [['BudgetTrackingSection', 'DailyEntryTab'], ['BudgetTrackingReport', 'DailyEntryPane']]) {
+  test(`${file}: saved override wording replaces instructions even when cleared`, () => {
+    const site = { id: 'fictional', name: 'Fictional', opportunities_formula: 'detailed' }
+    const labels = {
+      'yesterday-wash-overrides': { label: 'Yesterday Wash Discounts', helper: '' },
+      'mtd-wash-overrides': { label: 'MTD Discounts', helper: 'All washes of value in Wash Discounts + Wash Overrides' },
+    }
+    const html = render(file, component, site, { labels })
+    assert.match(html, /aria-label="Yesterday Wash Discounts"/)
+    assert.match(html, /aria-label="MTD Discounts"/)
+    assert.equal(html.split(labels['mtd-wash-overrides'].helper).length, 2)
+    assert.doesNotMatch(html, /zBest Wash|Count Basic|Blank counts as zero/)
+  })
+}
+
 for(const [file,component] of [['BudgetTrackingSection','DailyEntryTab'],['BudgetTrackingReport','DailyEntryPane']])test(`${file}: both override inputs follow Redemptions only at Detailed sites`,()=>{
  const detailed=render(file,component,{id:'fictional',name:'Fictional',opportunities_formula:'detailed'})
  const names=Array.from(detailed.matchAll(/aria-label="([^"]+)"/g),m=>m[1])
