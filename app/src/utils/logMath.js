@@ -72,6 +72,8 @@ export function hourlyDeltasByDay(allDayRows) {
     const delta = (f) => Math.max(0, toInt(row[f]) - (prev ? toInt(prev[f]) : 0))
     return {
       time_slot:     row.time_slot,
+      // A handoff at 08:15 and the 09:00 closing reading both belong to 08:00–09:00.
+      hourEnding: Number(row.time_slot.slice(0, 2)) + (Number(row.time_slot.slice(3, 5)) ? 1 : 0),
       total_washes:  delta('total_washes'),
       member_washes: delta('member_washes'),
       basic:         delta('basic'),

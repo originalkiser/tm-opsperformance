@@ -252,8 +252,10 @@ export default function DailyLogTable({
     return typeof window !== 'undefined' && window.innerWidth < 768 ? 'card' : 'table'
   })
   const [cardHour, setCardHour] = useState(() => {
-    const h = new Date().getHours()
-    const target = `${String(Math.max(8, h - 1)).padStart(2, '0')}:00:00`
+    const h = Number(new Intl.DateTimeFormat('en-US', {
+      timeZone: siteZone || 'America/Chicago', hour: '2-digit', hourCycle: 'h23',
+    }).format(new Date()))
+    const target = `${String(Math.min(20, Math.max(8, h))).padStart(2, '0')}:00:00`
     return TIME_SLOTS.find(s => s.value === target)?.value ?? TIME_SLOTS[0].value
   })
   const [reorderMode, setReorderMode] = useState(false)
@@ -763,7 +765,7 @@ export default function DailyLogTable({
 
     const imgCols = [
       { key: 'employee_name', label: 'Name',              align: 'left'   },
-      { key: '_time',         label: 'Time',              align: 'center' },
+      { key: '_time',         label: 'Time ending',       align: 'center' },
       ...orderedCols.map(c => ({ key: c.key, label: c.label, align: 'center' })),
       { key: '_ms',   label: 'Memberships\nSold', align: 'center', accent: 'teal'   },
       { key: '_opp',  label: 'Opportunities',     align: 'center', accent: 'teal'   },
@@ -948,7 +950,7 @@ export default function DailyLogTable({
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       } catch {
         // Fallback: TSV text
-        const headerRow = ['Name', 'Time', ...orderedCols.map(c => c.label.replace('\n', ' ')), 'Memberships Sold', 'Opportunities', 'P-Mix', 'Conversion']
+        const headerRow = ['Name', 'Time ending', ...orderedCols.map(c => c.label.replace('\n', ' ')), 'Memberships Sold', 'Opportunities', 'P-Mix', 'Conversion']
         const dataRows = displayRows.map(({ row }, i) => {
           const { memberships_sold, opportunities, p_mix, conversion } = compute(reportCounts.get(row) ?? row, opportunitiesFormula)
           const slotLabel = timeLabel(row.time_slot)
@@ -977,7 +979,7 @@ export default function DailyLogTable({
 
     // Normalize headers: strip quotes, collapse whitespace
     const headers = parsed[0].map(h => h.replace(/[\n\r\s]+/g, ' ').trim().toLowerCase())
-    const timeIdx = headers.findIndex(h => h === 'time')
+    const timeIdx = headers.findIndex(h => h === 'time' || h === 'time ending')
     if (timeIdx < 0) return { error: 'No "Time" column found. Make sure the header row is included.' }
 
     const FIELD_MAP = {
@@ -1314,7 +1316,7 @@ export default function DailyLogTable({
         interval={checkpointChanges(reportRows.filter(r => partner == null || r !== rows[sharing])).get(endRow)}
         existing={partner == null ? null : checkpointChanges(reportRows).get(endRow).change} formula={opportunitiesFormula}
         onApply={applyShared} onClose={() => setSharing(null)} />}
-      {hourlyEditable && <p className="mb-2 text-xs">Use the time menu for 15-minute handoffs. For two sellers, enter one employee and the closing totals, then choose Shared Hour.</p>}
+      {hourlyEditable && <p className="mb-2 text-xs">Enter running totals through the selected local time. If you open at 8 AM, leave 8 AM blank and enter the first hour at 9 AM. Use the time menu for 15-minute handoffs. For two sellers, enter one employee and the closing totals, then choose Shared Hour.</p>}
       {flagged.length > 0 && <p role="alert" className="mb-2 rounded-lg bg-amber-100 p-2 text-sm text-amber-950">
         Sales without opportunities · {flagged.map(r => (r.employee_name || 'Unassigned') + ' at ' + timeLabel(r.time_slot)).join(', ')}. Check running totals and seller names. Affected sellers are unranked in Team Sales until corrected.
       </p>}
@@ -1345,7 +1347,7 @@ export default function DailyLogTable({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-brand font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">
-                  Hour
+                  Time ending
                 </label>
                 <select
                   className="border border-gray-300 dark:border-tm-dark-border rounded-lg px-2 py-2 text-sm font-brand bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 focus:ring-tm-teal w-full"
@@ -1458,7 +1460,7 @@ export default function DailyLogTable({
                   Name
                 </th>
                 <th className="px-2 py-2 border border-tm-navy dark:border-tm-dark-border font-brand font-semibold text-center">
-                  Time
+                  Time ending
                 </th>
                 {orderedCols.map((col, colIdx) => (
                   <th

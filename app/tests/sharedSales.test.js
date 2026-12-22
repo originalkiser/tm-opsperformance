@@ -28,8 +28,8 @@ for (const formula of ['simple', 'detailed']) test(formula + ' shared checkpoint
   const next = { ...end, time_slot: '09:00:00', split_index: 0, employee_name: 'Lee', total_washes: 60 }
   assert.equal(employeeDeltasByDay([...rows, next]).Lee.total_washes, 10)
   const traffic = summarizeTraffic([...rows, next], '2026-12-15')
-  assert.equal(traffic['1:480'].average, 50)
-  assert.equal(traffic['1:540'].average, 10)
+  assert.equal(traffic['1:420'].average, 20)
+  assert.equal(traffic['1:480'].average, 40)
 })
 test('odd totals stay whole, each confirmed sale has an opportunity and bad allocations are rejected', () => {
   assert.equal(share(end, 'detailed', { better: 2 }, true).secondOpp, 13)

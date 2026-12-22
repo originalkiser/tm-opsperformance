@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 
+import { hourlyDeltasByDay, employeeDeltasByDay } from '../src/utils/logMath.js'
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 test('market tables score the full per-site average once and preserve historical units', () => {
@@ -50,13 +51,21 @@ test('the meeting Day of Week view renders all seven existing hourly chart cards
     useMemo: compute => compute(),
     fmtDateRange: () => '',
     BudgetSourceNote: () => null,
-    TIME_SLOTS: [{ value: '0800', label: '8 AM' }],
+    hourlyDeltasByDay, employeeDeltasByDay,
+    TIME_SLOTS: ['08','09','10','12','20'].map(hour => ({ value: hour + ':00:00' })),
   }
   const props = { logs: [], locations: [{ id: 'site-a' }], dateRange: { start: '2026-11-08', end: '2026-12-05' } }
   const meeting = locationHelpHarness('components/DayOfWeekSection', globals, { ...props, showAllHourlyDays: true })
   const cards = meeting.all(node => node.type === HourlyStackedChart)
   assert.deepEqual(cards.map(card => card.props.title), weekdays.map(day => day + ' — Avg'))
   assert.ok(cards.every(card => card.props.data.every(row => row.tw === 0)))
+  const logs = [['08:15', 4], ['09:00', 12], ['09:30', 16], ['10:00', 22], ['20:00', 24]]
+    .map(([time, total_washes]) => ({ location_id: 'site-a', log_date: '2026-11-09', time_slot: time + ':00', total_washes }))
+  const history = locationHelpHarness('components/DayOfWeekSection', globals, { ...props, logs, showAllHourlyDays: true })
+  const monday = history.all(node => node.type === HourlyStackedChart)[0]
+  assert.deepEqual(monday.props.data.map(r => [r.label, r.tw]), [
+    ['7 AM–8 AM', 0], ['8 AM–9 AM', 12], ['9 AM–10 AM', 10], ['11 AM–12 PM', 0], ['7 PM–8 PM', 2],
+  ])
   const report = locationHelpHarness('components/DayOfWeekSection', globals, props)
   assert.equal(report.all(node => node.type === HourlyStackedChart).length, 0)
 })

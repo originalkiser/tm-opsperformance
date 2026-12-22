@@ -115,7 +115,7 @@ for (const [role, view] of [['admin', 'table'], ['store', 'card']]) {
   const h = log(view, 'simple', clock)
   h.render()
   await h.flush()
-  if (view === 'card') h.find(n => n.type === 'select').props.onChange({target:{value:'08:00:00'}})
+  if (view === 'card') h.find(n => n.type === 'select').props.onChange({target:{value:'09:00:00'}})
   const edits = () => h.all(n => n.props?.id?.startsWith('daily-log-') && n.type === 'input' && !n.props.disabled)
   const active = { id: 'down', scope: 'Site', status: 'active', started_at: '2025-01-15T14:10Z' }
   clock.downtime = { events: [active], active }

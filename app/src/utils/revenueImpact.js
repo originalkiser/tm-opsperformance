@@ -179,7 +179,7 @@ function calendar(site, observations, now, backup, grid) {
   }}
 }
 
-// As in the weekday chart, the 14:00 bucket is 14:00–15:00 local time.
+// For 14:00–15:00 local time, subtract the 14:00 reading from the 15:00 reading.
 // Use only adjacent cumulative checkpoints. Never attribute an earlier gap to a busy hour.
 function windowRisk(day,baseline,hourly) {
   if (!day.minutes) return {}
@@ -194,7 +194,7 @@ function windowRisk(day,baseline,hourly) {
     for (const [start,end] of day.windowsList) {
       for (let h=Math.floor(start/60);h*60<end;h++) {
         const from=Math.max(day.open,h*60), to=Math.min(day.close,h*60+60)
-        const current=counts?.[h], prior=from===day.open ? [0,0] : counts?.[h-1]
+        const current=counts?.[h+1], prior=counts?.[h] ?? (from===day.open ? [0,0] : null)
         if (![current,prior].every(pair=>pair?.length===2 && pair.every(n=>Number.isInteger(n)&&n>=0)
           && pair[0]>=pair[1])) return result
         const total=current[0]-prior[0], members=current[1]-prior[1]

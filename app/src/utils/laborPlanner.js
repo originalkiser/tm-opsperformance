@@ -1,5 +1,5 @@
 import { positiveCount } from './dailyLogCounts.js'
-import { chronoCompare, hourlyDeltasByDay } from './logMath.js'
+import { chronoCompare } from './logMath.js'
 
 export const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const leaders = ['GM', 'AGM', 'TL 1', 'TL 2']
@@ -14,7 +14,7 @@ export function siteToday(timezone) {
   return [values.year, values.month, values.day].join('-')
 }
 
-export function summarizeTraffic(rows, endExclusive) {
+export function summarizeTraffic(rows, endExclusive, hours) {
   const grouped = new Map()
   const startDate = addDays(endExclusive, -28)
   for (const row of rows) {
@@ -25,21 +25,21 @@ export function summarizeTraffic(rows, endExclusive) {
   const traffic = {}
   for (const [date, readings] of grouped) {
     const day = new Date(date + 'T00:00:00Z').getUTCDay()
-    const sorted = readings.sort(chronoCompare)
-    const deltas = hourlyDeltasByDay(sorted)
-    for (let index = 0; index < sorted.length;) {
-      const start = index
-      const slot = sorted[index].time_slot.slice(0, 2)
-      let total = 0
-      while (sorted[index]?.time_slot.slice(0, 2) === slot) total += deltas[index++].total_washes
-      const hour = Number(slot) * 60
-      // A skipped baseline would fold multiple hours into one. A first populated
-      // reading after 8 AM has no reliable prior checkpoint.
-      if (start ? hour - Number(sorted[start - 1].time_slot.slice(0, 2)) * 60 !== 60 : hour !== 480) continue
-      if (start && Number(sorted[index - 1].total_washes) < Number(sorted[start - 1].total_washes)) continue
+    // Only full-hour endpoints define complete samples. The final split owns the
+    // cumulative value. Quarter-hour handoffs are already included in it.
+    const closes = new Map()
+    for (const row of readings.sort(chronoCompare)) {
+      const end = minutes(row.time_slot)
+      if (end % 60 === 0) closes.set(end, Number(row.total_washes))
+    }
+    const opening = minutes(hours?.[day === 0 ? 'sun' : 'monSat']?.open) ?? 480
+    for (const [end, count] of closes) {
+      const hour = end - 60
+      const before = closes.get(hour) ?? (hour === opening || hour === 420 ? 0 : null)
+      if (before == null || before > count) continue
       const key = day + ':' + hour
       traffic[key] ??= { total: 0, samples: 0 }
-      traffic[key].total += total
+      traffic[key].total += count - before
       traffic[key].samples++
     }
   }

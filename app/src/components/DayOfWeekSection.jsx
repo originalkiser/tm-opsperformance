@@ -16,6 +16,12 @@ import ExportMenu from './ExportMenu'
 import HourlyStackedChart, { REDEMPTIONS_COLOR, SALES_COLOR, OPP_COLOR } from './HourlyStackedChart'
 import { TIME_SLOTS } from './DailyLogTable'
 
+function hourRange(slot) {
+  const end = Number(slot.value.slice(0, 2))
+  const clock = hour => (hour % 12 || 12) + (hour < 12 ? ' AM' : ' PM')
+  return clock(end - 1) + '–' + clock(end)
+}
+
 const DOW_FULL  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0] // Mon–Sun display order
@@ -173,7 +179,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
           ? Math.max(0, h.total_washes - h.member_washes)
           : Math.max(0, h.total_washes - h.member_washes + ms)
 
-        const hourSlot = h.time_slot.slice(0, 2) + ':00:00'
+        const hourSlot = String(h.hourEnding).padStart(2, '0') + ':00:00'
         const dowKey = `${dow}::${hourSlot}`
         if (!hourlyDowRaw[dowKey]) hourlyDowRaw[dowKey] = { tw: 0, mw: 0, ms: 0, opp: 0 }
         hourlyDowRaw[dowKey].tw += h.total_washes; hourlyDowRaw[dowKey].mw += h.member_washes
@@ -229,7 +235,9 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
 
   const prefix = showTotals ? 'Total' : 'Avg'
 
-  // Hourly breakdown: stacked bar chart data, one array of 13 time slots per
+  // Include any saved handoffs after the last standard checkpoint.
+  const slots = hourlyAllRaw['21:00:00'] ? [...TIME_SLOTS, { value: '21:00:00' }] : TIME_SLOTS
+  // Hourly breakdown: stacked bar chart data, one array of time slots per
   // day of week plus one "all days combined" rollup — divided by the same
   // date counts used for the Averages toggle above.
   const hourlyRowFor = (raw, n = 1) => {
@@ -242,15 +250,15 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
     }
   }
 
-  const hourlyAllChartData = TIME_SLOTS.map(slot => ({
-    label: slot.label,
+  const hourlyAllChartData = slots.map(slot => ({
+    label: hourRange(slot),
     ...hourlyRowFor(hourlyAllRaw[slot.value], totalDates),
   }))
 
   const hourlyDowChartData = {}
   DOW_ORDER.forEach(dow => {
-    hourlyDowChartData[dow] = TIME_SLOTS.map(slot => ({
-      label: slot.label,
+    hourlyDowChartData[dow] = slots.map(slot => ({
+      label: hourRange(slot),
       ...hourlyRowFor(hourlyDowRaw[`${dow}::${slot.value}`], dowDates[dow]?.size),
     }))
   })
@@ -328,7 +336,7 @@ export default function DayOfWeekSection({ logs, locations, dark, dateRange, sho
     <div>
       {dvt ? <p className="text-xs mb-2">Official DVT · {new Date(dvt.source_at).toLocaleString()} · Incomplete coverage can suppress averages. Hourly and employee results retain their existing sources.</p>
         : <BudgetSourceNote source={source} daily />}
-      <p className="text-xs text-gray-700 dark:text-gray-200 mb-2">Employee and hourly breakdowns use Daily Logs.</p>
+      <p className="text-xs text-gray-700 dark:text-gray-200 mb-2">Daily Log times mark the end of each interval. The 9 AM reading includes sales from 8–9 AM local time.</p>
       {/* Avg / Total toggle + export */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm">

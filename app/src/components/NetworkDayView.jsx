@@ -95,7 +95,7 @@ function HourlyTable({ rows, thresholds, formula, locationId }) {
   }
 
   const COLS = [
-    { key: 'time_slot',     label: 'Time'           },
+    { key: 'time_slot',     label: 'Time ending'           },
     { key: 'employee_name', label: 'Employee'        },
     { key: 'total_washes',  label: 'Total\nWashes'   },
     { key: 'member_washes', label: 'Member\nWashes'  },
