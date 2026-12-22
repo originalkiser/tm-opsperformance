@@ -265,10 +265,10 @@ test('weather uses cumulative sky layers, independent rain and storms, and backu
 test('strong day keeps zero daily loss while overlapping outages use prorated local retail traffic',()=>{
   const site=fixture(140)
   site.events=[['2026-12-07T15:45Z','2026-12-07T16:30Z'],['2026-12-07T16:00Z','2026-12-07T17:00Z']]
-  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{8:[10,5],9:[30,9],10:[40,11]}]))
+  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{8:[2,1],9:[10,5],10:[30,9],11:[40,11]}]))
   const d=day(site)
   assert.deepEqual([d.windows,d.minutes,d.loss,d.riskWashes,d.risk],['09:45–11:00',75,0,12,60])
-  delete site.hourly['2026-11-30'][9]
+  delete site.hourly['2026-11-30'][11]
   assert.equal(day(site).risk,null)
   site.events.push(['2026-11-30T14:00Z','2026-11-30T15:00Z'])
   assert.equal(day(site).risk,60)
@@ -283,10 +283,13 @@ test('opening hour accepts measured zero and clips closed time',()=>{
   const site=fixture()
   site.hours={active:'winter'}
   site.events=[['2026-12-07T12:00Z','2026-12-07T14:15Z']]
-  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{8:[0,0]}]))
+  site.hourly=Object.fromEntries(Object.keys(site.sales).map(date=>[date,{9:[0,0]}]))
   assert.equal(day(site).risk,0)
   assert.equal(day(site).windows,'08:00–08:15')
-  site.hourly['2026-11-30'][8]=[null,null]
+  for (const counts of Object.values(site.hourly)) counts[9]=[20,8]
+  assert.equal(day(site).riskWashes,3)
+  assert.equal(day(site).risk,15)
+  site.hourly['2026-11-30'][9]=[null,null]
   assert.equal(day(site).risk,null)
 })
 

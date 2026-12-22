@@ -3,7 +3,7 @@ import { DEFAULT_TIMEZONE } from './operatingHours.js'
 export const entireSite = event => !!event && (!event.scope || event.scope === 'Site')
 export const activeSite = event => entireSite(event) && event.status === 'active' && !event.ended_at
 
-// Use the displayed hour as the start, as in the labor planner. A handoff divides the interval, and two
+// Each checkpoint closes the interval since the preceding checkpoint. A handoff divides the interval, and two
 // sellers sharing a checkpoint share its downtime indicator.
 export function downtimeBySlot(events, day, zone, slots, now = Date.now()) {
   const labels = new Map()
@@ -38,10 +38,11 @@ export function downtimeBySlot(events, day, zone, slots, now = Date.now()) {
   }
   const ordered = [...new Set(slots)].sort()
   ordered.forEach((slot, index) => {
-    const start = day + ' ' + slot + '.000'
-    const next = ordered[index + 1]
-    const close = day + ' ' + (next && next.slice(0, 2) === slot.slice(0, 2)
-      ? next : String(Number(slot.slice(0, 2)) + 1).padStart(2, '0') + ':00:00') + '.000'
+    const hour = Number(slot.slice(0, 2))
+    const floor = String(hour - (slot.slice(3, 5) === '00' ? 1 : 0)).padStart(2, '0') + ':00:00'
+    const previous = ordered[index - 1]
+    const start = day + ' ' + (previous > floor ? previous : floor) + '.000'
+    const close = day + ' ' + slot + '.000'
     const hits = ranges.filter(r => r.from < close && r.to > start)
     if (hits.length) labels.set(slot, hits.map(r => r.text).join(', '))
   })

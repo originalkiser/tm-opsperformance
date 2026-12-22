@@ -43,10 +43,11 @@ async function loadPlanner(location, week) {
       .order('log_date').order('time_slot').order('split_index').order('id')),
   ])
   const target = laborBudget(data.target)
+  const hours = getEffectiveSchedule(data.network, data.location)
   const inputs = {
     timezone,
     season: data.network?.active === 'winter' ? 'winter' : 'standard',
-    hours: getEffectiveSchedule(data.network, data.location),
+    hours,
     budget: {
       method: target.method,
       hourly: target.hours == null ? null : Number(target.hours),
@@ -54,7 +55,7 @@ async function loadPlanner(location, week) {
       percentage: target.percentage,
     },
     settings: defaults,
-    traffic: summarizeTraffic(trafficRows, trafficEnd),
+    traffic: summarizeTraffic(trafficRows, trafficEnd, hours),
     trafficEnd,
   }
   return { leadership, roster, names, inputs, draft: data.draft }
@@ -139,13 +140,18 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const recovery = useEntryDraft('schedule', account, location.id, week,
     { schedule: JSON.stringify(base) }, !!base, revision)
   const plan = useMemo(() => {
-    if (!base || !recovery.info) return base
-    try {
-      const copy = JSON.parse(recovery.value.schedule)
-      if (Array.isArray(copy?.shifts) && copy.inputs?.settings && copy.inputs?.budget) return copy
-    } catch { /* Fall back to the loaded schedule. */ }
-    return base
-  }, [base, recovery.value.schedule])
+    if (!base || !source) return base
+    let loaded = base
+    if (recovery.info) {
+      try {
+        const copy = JSON.parse(recovery.value.schedule)
+        if (Array.isArray(copy?.shifts) && copy.inputs?.settings && copy.inputs?.budget) loaded = copy
+      } catch { /* Fall back to the loaded schedule. */ }
+    }
+    // Recalculate coverage for saved and recovered drafts without regenerating shifts.
+    const { traffic, trafficEnd } = source.inputs
+    return { ...loaded, inputs: { ...loaded.inputs, traffic, trafficEnd } }
+  }, [base, source, recovery.info, recovery.value.schedule])
   useEffect(() => {
     dirty.current = !!recovery.info && recovery.info.status !== 'unavailable'
   }, [recovery.info?.status, dirty])
@@ -239,7 +245,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
       {recovery.info && <EntryDraftNotice info={recovery.info} saving={busy} />}
       <section className={panel + ' space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Labor and operating hours</h2>
-        <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft inputs' : ''}</p>
+        <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft settings · refreshed traffic' : ''}</p>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div><dt>{policy.interim ? 'Hourly interim GM scheduled' : 'GM scheduled'}</dt><dd className="text-xl font-bold">{hoursText(policy.interim ? analysis.interimSpan : analysis.gmMinutes)}</dd>
             {policy.interim && <dd>45 h limit · {hoursText(analysis.interimPaid)} paid · {hoursText(Math.max(0, analysis.interimPaid - 2400))} over 40 paid</dd>}</div>
@@ -352,7 +358,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
           { key: 'recommended', label: 'Suggested', type: 'number', value: row => row.recommended },
           { key: 'average', label: 'Avg. washes (samples)', type: 'number', value: row => row.traffic?.average },
         ]} rows={analysis.coverage.filter(row => row.day === coverageDay)} renderRow={row => <tr key={row.hour} className="border-t border-gray-200 dark:border-tm-dark-border">
-            <th scope="row" className="p-2">{clock(row.hour)}</th><td className="p-2">{row.minimum}{row.gap ? ' · Gap' : ''}</td><td className="p-2">{row.required}</td><td className="p-2">{row.recommended}</td><td className="p-2">{row.traffic ? row.traffic.average.toFixed(1) + ' (' + row.traffic.samples + ')' : '— (0)'}</td>
+            <th scope="row" className="p-2">{clock(row.hour)}–{clock(row.hour + 60)}</th><td className="p-2">{row.minimum}{row.gap ? ' · Gap' : ''}</td><td className="p-2">{row.required}</td><td className="p-2">{row.recommended}</td><td className="p-2">{row.traffic ? row.traffic.average.toFixed(1) + ' (' + row.traffic.samples + ')' : '— (0)'}</td>
           </tr>} />
       </section>
       <Warnings analysis={analysis} middayValid={settings.middayStart < settings.middayEnd} />
