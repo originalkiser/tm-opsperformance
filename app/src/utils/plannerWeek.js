@@ -1,4 +1,4 @@
-import { addDays, applyLeadership } from './laborPlanner.js'
+import { addDays, applyLeadership, leaders } from './laborPlanner.js'
 import { suggestedPosition } from './adpSchedule.js'
 
 export function fullName(raw) {
@@ -45,4 +45,42 @@ export function pasteWeek(plan, clip, site, week, account, roster, policy) {
   const keep = s => clip.employeeId && s.employeeId !== clip.employeeId
   return { ...plan, shifts: [...plan.shifts.filter(keep), ...clip.shifts.map(s => applyLeadership(s, policy))],
     pto: [...(plan.pto || []).filter(keep), ...clip.pto.map(s => ({ ...s }))] }
+}
+
+export function clearSchedule(plan) {
+  return { ...plan, shifts: [], pto: [] }
+}
+
+export function moveShift(plan, index, row, day, roster, policy) {
+  const original = plan.shifts[index]
+  if (!original || !Number.isInteger(day) || day < 0 || day > 6) throw Error('Select a shift and a day in this week.')
+  const source = applyLeadership(original, policy)
+  const employeeId = row.employeeId
+  if (employeeId && !roster.some(e => e.id === employeeId)) throw Error('Choose an active employee.')
+  const role = row.positions.has(source.role) ? source.role : row.positions.size === 1 ? [...row.positions][0] : null
+  if (!role) throw Error('This employee has several positions. Use the shift editor to select one.')
+  if (employeeId === source.employeeId && day === source.day && role === source.role) return plan
+  const next = applyLeadership({ ...original, employeeId, day, role }, policy)
+  if (policy.vacant?.includes(next.role) || (next.trainee && leaders.includes(next.role)) ||
+      (next.role === 'GM' && policy.interim && !next.interim)) {
+    throw Error('This move conflicts with the leadership assignments.')
+  }
+  if ((source.role === 'GM') !== (next.role === 'GM') || source.interim !== next.interim) {
+    throw Error('Use the shift editor to change GM status and review break and admin time.')
+  }
+  if (employeeId && plan.pto?.some(p => p.employeeId === employeeId && p.day === day)) {
+    throw Error('This employee has leave that day. Review the leave before assigning a shift.')
+  }
+  if (plan.shifts.some((other, i) => i !== index && other.day === day &&
+    (applyLeadership(other, policy).role === next.role || (employeeId && other.employeeId === employeeId)) &&
+    next.start < other.end && other.start < next.end)) {
+    throw Error('That employee or position already has an overlapping shift.')
+  }
+  if (next.day !== source.day && next.role === 'GM') {
+    next.adminStart = day === 1 ? next.start : null
+    if (day === 1 && (next.start + 210 > next.end || (next.interim && next.breakStart < next.start + 210))) {
+      throw Error('Use the shift editor to fit Monday admin time around this shift and break.')
+    }
+  }
+  return { ...plan, shifts: plan.shifts.map((shift, i) => i === index ? next : shift) }
 }

@@ -1,8 +1,9 @@
 {
-  "version": "1.79",
-  "applicationRelease": "Daily Log hour-ending times",
+  "version": "1.80",
+  "applicationRelease": "Clear schedules and move individual shifts",
   "applicationCommit": null,
   "whatsNew": [
+    "Drag or tap to move an individual shift in Weekly Labor Planner. Clear schedule removes the selected week’s shifts and leave after confirmation. Undo is available before the next edit or save.",
     "Enter 8–9 AM sales at 9 AM local time. Hourly charts, labor planning and downtime risk now use hour-ending readings for past and current dates.",
     "Yesterday and MTD wash override fields now show only the instructions saved in Budget Tracker Labels. Existing wording applies automatically.",
     "Company overview shows Reactivations in place of Google Reviews for Today and Month to Date.",
