@@ -108,7 +108,7 @@ export default function ChecklistAdmin({ templates, reload }) {
           {operational && !item.condition && item.options.length > 0 && <button className={control}
             aria-label={`Add written follow-up to Question ${index + 1}`} onClick={() => addFollowup(item, index)}>Add written follow-up to Question {index + 1}</button>}
           {removalReason && <p id={`removal-${item.id}`} className="text-sm text-slate-600 dark:text-tm-dark-muted">{removalReason}</p>}
-          <p className="text-sm">{item.type === 'text' ? 'Written response' : item.options.join(' / ')}{item.na_allowed && ' / N/A'}{item.signature_required && ' · Required signature'}{item.photo_on_failure && ' · At least one photo on failure (preserved)'}</p>
+          <p className="text-sm">{item.type === 'text' ? 'Written response' : item.options.join(' / ')}{item.na_allowed && ' / N/A'}{key !== 'weekly_pm' && item.signature_required && ' · Required signature'}{item.photo_on_failure && ' · At least one photo on failure (preserved)'}</p>
           </div>
           {items[index + 1]?.section !== item.section && <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-100 p-3 dark:bg-tm-dark-surface">
             <label className="grid gap-1 text-sm font-semibold">Question type
@@ -144,7 +144,7 @@ export default function ChecklistAdmin({ templates, reload }) {
         </div>
         {dirty && <p role="status">Unsaved template changes. Save before previewing or publishing.</p>}
       </fieldset>
-      {preview && <ChecklistTemplatePreview name={preview.name} definition={preview.definition} />}
+      {preview && <ChecklistTemplatePreview templateKey={key} name={preview.name} definition={preview.definition} />}
       <details><summary className="cursor-pointer font-semibold">Published versions</summary><ul>{state.versions.map(version => <li key={version.version} className="border-b py-2 space-x-2">v{version.version} · {version.published_at} · {version.note}
         <button disabled={busy} className={control} onClick={() => run(async current => { const value = await templateEditorAction(supabase, 'version', key, null, { p_restore_version: version.version }); if (current()) setOldVersion(value) })}>Review version {version.version}</button>
         <button disabled={busy} className={control} onClick={() => {

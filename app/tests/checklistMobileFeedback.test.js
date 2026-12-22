@@ -42,13 +42,13 @@ for (const scenario of ['question', 'photo', 'item signature', 'final signature'
   const item = { ...question, photo_required: scenario === 'photo', signature_required: scenario === 'item signature' }
   const row = { ...base, template_snapshot: { ...template, definition: [item] }, answers: { one: { value: scenario === 'question' ? '' : 'Yes', explanation: 'Keep this entered text' } }, manager_name: scenario === 'name' ? '' : base.manager_name }
   const h = form({ row, evidence: scenario === 'final signature' ? [] : [finalSignature] }); await h.flush()
-  const node = scenario === 'photo' ? h.find(n => n.props?.['aria-label'] === 'Photo evidence one') : scenario === 'item signature' ? h.find(n => n.props?.['aria-label'] === 'Required signature one') : scenario === 'final signature' ? h.find(n => n.props?.['aria-label'] === 'Final auditor signature') : scenario === 'name' ? h.find(n => n.type === 'label' && typeof n.ref === 'function') : h.find(n => n.type === 'div' && n.key?.endsWith('$one'))
+  const node = scenario === 'photo' ? h.find(n => n.props?.['aria-label'] === 'Photo evidence one') : scenario === 'item signature' ? h.find(n => n.props?.['aria-label'] === 'Required signature one') : scenario === 'final signature' ? h.find(n => n.props?.['aria-label'] === 'Final employee signature') : scenario === 'name' ? h.find(n => n.type === 'label' && typeof n.ref === 'function') : h.find(n => n.type === 'div' && n.key?.endsWith('$one'))
   const moved = attachTarget(node)
   button(h, 'Submit').props.onClick(); await h.flush()
   assert.deepEqual(moved.map(c => c[0]), ['focus', 'scroll'])
   assert.equal(h.calls.filter(c => c.action === 'save').length, 0)
   assert.equal(h.find(n => n.type === 'textarea').props.value, 'Keep this entered text')
-  assert.match(text(footer(h)), scenario === 'question' ? /Is the area ready\?.*Choose a response/ : scenario === 'photo' ? /Is the area ready\?.*Required photo missing/ : scenario === 'item signature' ? /Required signature missing/ : scenario === 'final signature' ? /Draw and save your signature/ : /Enter your full manager name/)
+  assert.match(text(footer(h)), scenario === 'question' ? /Is the area ready\?.*Choose a response/ : scenario === 'photo' ? /Is the area ready\?.*Required photo missing/ : scenario === 'item signature' ? /Required signature missing/ : scenario === 'final signature' ? /Draw and save your signature/ : /Enter your full name/)
   h.unmount()
 })
 test('signature drawing explains the disabled Submit beside the drawing and footer; clear/save state unblocks it', async () => {
@@ -56,14 +56,14 @@ test('signature drawing explains the disabled Submit beside the drawing and foot
   const signature = h.find(n => n.props?.onDirty)
   signature.props.onDirty(true); await h.flush()
   assert.equal(button(h, 'Submit').props.disabled, true)
-  assert.match(text(h.find(n => n.props?.['aria-label'] === 'Final auditor signature')), /Save this drawn signature before submitting/)
+  assert.match(text(h.find(n => n.props?.['aria-label'] === 'Final employee signature')), /Save this drawn signature before submitting/)
   assert.match(text(footer(h)), /Save your drawn signature before submitting/)
   signature.props.onDirty(false); await h.flush()
   assert.equal(button(h, 'Submit').props.disabled, false); h.unmount()
 })
 for (const guest of [true, false]) test(`${guest ? 'QR' : 'account'} conflict retains local recovery, requires explicit reload consent, then uses latest revision`, async () => {
   const h = form({ guest }); await h.flush()
-  h.find(n => n.type === 'input' && n.props['aria-label'] === 'Manager full name').props.onChange({ target: { value: 'Unsaved local name' } }); await h.flush()
+  h.find(n => n.type === 'input' && n.props['aria-label'] === 'Checklist completed by:').props.onChange({ target: { value: 'Unsaved local name' } }); await h.flush()
   h.failSave(Object.assign(new Error('Checklist changed elsewhere. Reload before saving.'), { status: 409 }))
   await button(h, 'Save Draft').props.onClick(); await h.flush()
   assert.match(text(footer(h)), /A newer saved version exists/)
@@ -72,7 +72,7 @@ for (const guest of [true, false]) test(`${guest ? 'QR' : 'account'} conflict re
   assert.equal(button(h, 'Save Draft').props.disabled, true)
   h.state({ row: { ...base, revision: 8, manager_name: 'Latest saved name' }, evidence: [finalSignature], capabilities: caps })
   await h.events.get('focus')(); await h.flush()
-  assert.equal(h.find(n => n.props?.['aria-label'] === 'Manager full name').props.value, 'Unsaved local name')
+  assert.equal(h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.value, 'Unsaved local name')
   h.confirm(false); const reads = h.calls.filter(c => c.action === 'read').length
   await button(h, 'Reload Latest Saved Version').props.onClick(); await h.flush()
   assert.equal(h.calls.filter(c => c.action === 'read').length, reads)
@@ -80,7 +80,7 @@ for (const guest of [true, false]) test(`${guest ? 'QR' : 'account'} conflict re
   assert.match(h.cache.get(h.key), /Unsaved local name/)
   h.confirm(true); h.failSave(null)
   await button(h, 'Reload Latest Saved Version').props.onClick(); await h.flush()
-  assert.equal(h.find(n => n.props?.['aria-label'] === 'Manager full name').props.value, 'Latest saved name')
+  assert.equal(h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.value, 'Latest saved name')
   assert.equal(h.cache.has(h.key), false); assert.equal(button(h, 'Reload Latest Saved Version'), undefined)
   assert.equal(h.calls.filter(c => c.action === 'save').length, 1)
   await button(h, 'Save Draft').props.onClick(); await h.flush()
@@ -88,7 +88,7 @@ for (const guest of [true, false]) test(`${guest ? 'QR' : 'account'} conflict re
 })
 test('failed confirmed reload keeps local recovery and honors revoked access', async () => {
   const h = form(); await h.flush()
-  h.find(n => n.props?.['aria-label'] === 'Manager full name').props.onChange({ target: { value: 'Keep me' } }); await h.flush()
+  h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.onChange({ target: { value: 'Keep me' } }); await h.flush()
   h.failSave(Object.assign(new Error('Checklist changed elsewhere'), { status: 409 }))
   await button(h, 'Save Draft').props.onClick(); await h.flush()
   h.failRead(Object.assign(new Error('Access revoked'), { status: 403 }))
@@ -99,7 +99,7 @@ test('failed confirmed reload keeps local recovery and honors revoked access', a
 test('tab draft recovery remains explicit after reopening; no save is triggered by restoration', async () => {
   const cached = { revision: 1, answers: { one: { value: 'No', explanation: 'Recovered local response' } }, name: 'Recovered local name' }
   const h = form({ cached }); await h.flush()
-  assert.equal(h.find(n => n.props?.['aria-label'] === 'Manager full name').props.value, base.manager_name)
+  assert.equal(h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.value, base.manager_name)
   assert.deepEqual(JSON.parse(h.cache.get(h.key)), cached)
   button(h, 'Restore unsaved answers').props.onClick(); await h.flush()
   assert.equal(h.find(n => n.type === 'textarea').props.value, 'Recovered local response')
@@ -113,7 +113,7 @@ test('ordinary save and submission failures are actionable at the bottom without
     await button(h, action).props.onClick(); await h.flush()
     assert.match(text(footer(h)), /Connection interrupted.*Nothing was retried automatically.*Refresh/)
     assert.equal(h.calls.filter(c => c.action === 'save').length, 1); assert.equal(h.saved.length, 0)
-    assert.equal(h.find(n => n.props?.['aria-label'] === 'Manager full name').props.value, base.manager_name); h.unmount()
+    assert.equal(h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.value, base.manager_name); h.unmount()
   }
 })
 const occurrence = { templateKey: 'opening', periodDate: base.period_date, locationId: base.location_id }
@@ -182,12 +182,12 @@ for (const guest of [true, false]) test(`${guest ? 'QR' : 'account'} duplicate w
 test('a conflicted correction cannot be silently replaced by a focus read of the official version', async () => {
   const row = { ...base, status: 'submitted', working_copy_id: 'fictional-correction', base_revision: 3, revision: 2 }
   const h = form({ row }); await h.flush()
-  h.find(n => n.props?.['aria-label'] === 'Manager full name').props.onChange({ target: { value: 'Local correction' } }); await h.flush()
+  h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.onChange({ target: { value: 'Local correction' } }); await h.flush()
   h.failSave(Object.assign(new Error('Checklist changed elsewhere'), { status: 409 }))
   await button(h, 'Save Draft').props.onClick(); await h.flush()
   h.state({ row: { ...base, status: 'submitted', revision: 4 }, evidence: [finalSignature], capabilities: { ...caps, can_edit: false } })
   await h.events.get('focus')(); await h.flush()
-  assert.equal(h.find(n => n.props?.['aria-label'] === 'Manager full name').props.value, 'Local correction')
+  assert.equal(h.find(n => n.props?.['aria-label'] === 'Checklist completed by:').props.value, 'Local correction')
   assert.match(h.cache.get(h.key), /Local correction/)
   assert.ok(button(h, 'Reload Latest Saved Version')); assert.equal(h.saved.length, 0); h.unmount()
 })

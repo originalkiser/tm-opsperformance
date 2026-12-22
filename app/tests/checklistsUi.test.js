@@ -390,11 +390,13 @@ test('checklist configuration links to Administration for Admin only, with the s
 
 const pmClean = () => Object.fromEntries(pm.definition.filter(i=>!i.condition).map(i=>[i.id,{value:i.options.find(v=>!i.failure_values.includes(v))}]))
 const textContent = node => typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textContent).join('') : node?.props ? textContent(node.props.children) : ''
-test('PM mobile form shows 62 main items and three original signature controls',async()=>{
+test('PM mobile form shows 62 main items and one employee signature',async()=>{
  const h=form({templateData:pm});await h.flush()
  assert.equal(h.all(n=>n.type==='input'&&n.props.type==='checkbox').length,62)
  assert.equal(h.all(n=>n.type==='fieldset').length,62)
- assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,3)
+ assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,1)
+ assert.ok(h.find(n=>n.props?.['aria-label']==='Checklist completed by:'))
+ assert.ok(h.find(n=>n.props?.['aria-label']==='Final employee signature'))
  assert.equal(h.all(n=>n.type==='input'&&n.props.type==='file').length,0)
  assert.equal(h.all(n=>n.type==='h3').length,8)
  const legends=h.all(n=>n.type==='legend').map(textContent)
@@ -421,27 +423,27 @@ test('PM UI displays each conditional question only for the original trigger; in
  assert.equal(Object.keys(h.saved[0].answers).length,36)
  h.unmount()
 })
-test('PM signature saves bind the two item IDs and final signature separately; all dirty pads protect Submit',async()=>{
+test('PM legacy snapshot has only one signature pad and unsaved drawing protects Submit',async()=>{
  const h=form({templateData:pm});await h.flush()
- let pads=h.all(n=>typeof n.props?.onDirty==='function')
- pads[0].props.onDirty(true);pads[1].props.onDirty(true);h.render()
- pads=h.all(n=>typeof n.props?.onDirty==='function');pads[1].props.onDirty(false);h.render()
+ const pads=h.all(n=>typeof n.props?.onDirty==='function')
+ assert.equal(pads.length,1)
+ pads[0].props.onDirty(true);h.render()
  assert.equal(button(h,'Submit').props.disabled,true)
  pads[0].props.onDirty(false);h.render();assert.equal(button(h,'Submit').props.disabled,false)
  for(const pad of h.all(n=>typeof n.props?.onDirty==='function')) await pad.props.onSave(new Blob(['fictional-signature'],{type:'image/png'}))
  await h.flush()
- assert.deepEqual(h.calls.filter(c=>c.name==='attach_checklist_evidence').map(c=>[c.args.p_kind,c.args.p_item]),[['signature','weekly-pm-tunnel-27'],['signature','weekly-pm-booster-1'],['signature',null]])
+ assert.deepEqual(h.calls.filter(c=>c.name==='attach_checklist_evidence').map(c=>[c.args.p_kind,c.args.p_item]),[['signature',null]])
  h.unmount()
 })
-test('PM restored draft can submit with inactive branches unanswered and three signatures; immutable review shows them',async()=>{
- const files=[...pm.definition.filter(i=>i.photo_required).map(i=>({id:i.id,kind:'photo',item_id:i.id})),{id:'a',kind:'signature',item_id:'weekly-pm-tunnel-27'},{id:'b',kind:'signature',item_id:'weekly-pm-booster-1'},{id:'c',kind:'signature',item_id:null}]
+test('PM restored draft can submit with inactive branches unanswered and only the final signature',async()=>{
+ const files=[...pm.definition.filter(i=>i.photo_required).map(i=>({id:i.id,kind:'photo',item_id:i.id})),{id:'c',kind:'signature',item_id:null}]
  const h=form({templateData:pm,cached:{answers:pmClean(),name:'Fictional Manager'},evidenceFiles:files});await h.flush()
  button(h,'Restore unsaved answers').props.onClick();h.render()
  await button(h,'Submit').props.onClick();await h.flush()
  assert.equal(h.calls.find(c=>c.name==='save_checklist').args.p_submit,true)
  assert.equal(button(h,'Save Draft'),undefined);assert.equal(button(h,'Discard Draft'),undefined)
  const links=h.all(n=>Array.isArray(n.props?.files)&&n.props.files.some(f=>f.kind==='signature'))
- assert.deepEqual(links.flatMap(n=>n.props.files.map(f=>f.id)),['a','b','c'])
+ assert.deepEqual(links.flatMap(n=>n.props.files.map(f=>f.id)),['c'])
  assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,0)
  const containsSignatureLink = node => Array.isArray(node) ? node.some(containsSignatureLink) : !!node?.props && (node.props.files?.some(f=>f.kind==='signature') || containsSignatureLink(node.props.children))
  assert.ok(h.all(n=>n.type==='fieldset').every(n=>!containsSignatureLink(n)))
@@ -594,4 +596,12 @@ test('review opens one preview at the selected question or weekly section, never
     assert.equal(h.revoked.length, ids.length)
     h.unmount()
   }
+})
+
+test('Weekly PM review retains archived item signatures without asking for new ones',async()=>{
+ const evidenceFiles=['weekly-pm-tunnel-27','weekly-pm-booster-1',null].map((item_id,i)=>({id:String(i),kind:'signature',item_id}))
+ const h=form({templateData:pm,submitted:true,evidenceFiles});await h.flush()
+ assert.deepEqual(h.all(n=>Array.isArray(n.props?.files)).flatMap(n=>n.props.files.map(f=>f.id)),['0','1','2'])
+ assert.equal(h.all(n=>typeof n.props?.onDirty==='function').length,0)
+ h.unmount()
 })

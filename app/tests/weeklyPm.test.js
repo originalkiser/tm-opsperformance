@@ -7,7 +7,8 @@ const main = items.filter(i => !i.condition)
 const followups = items.filter(i => i.condition)
 const id = (section, number) => `weekly-pm-${section}-${number}`
 const cleanAnswers = () => Object.fromEntries(main.map(i => [i.id, { value: i.options.find(v => !i.failure_values.includes(v)) }]))
-const signatures = () => [...items.filter(i => i.signature_required).map(i => ({ kind: 'signature', item_id: i.id })), { kind: 'signature', item_id: null }]
+const signatures = () => [{ kind: 'signature', item_id: null }]
+const validatePm = (items, answers, evidence, name) => validateChecklist(items, answers, evidence, name, false, pm.key)
 
 test('PM source inventory: 62 main, 18 conditional, 36 critical; eight section labels include Trench/Pit', () => {
  assert.equal(main.length, 62); assert.equal(followups.length, 18); assert.equal(items.length, 80)
@@ -38,37 +39,37 @@ test('all 18 conditional triggers require only their active follow-up; stale ina
  const expected = {tunnel:{2:'Yes',7:'Yes',10:'Yes',16:'No',17:'No',18:'No',19:'No',20:'No',21:'No',22:'No',23:'No',24:'No',26:'No'},air:{1:'No',4:'Yes',5:'No'},vacuums:{3:'No',5:'No'}}
  assert.deepEqual(followups.map(i=>i.condition),Object.entries(expected).flatMap(([section,nums])=>Object.entries(nums).map(([n,value])=>({item_id:id(section,n),value}))))
  const answers=cleanAnswers()
- assert.deepEqual(validateChecklist(items,answers,signatures(),'Fictional Manager'),{})
+ assert.deepEqual(validatePm(items,answers,signatures(),'Fictional Manager'),{})
  for (const follow of followups) {
   const parent=items.find(i=>i.id===follow.condition.item_id)
   const a={...answers,[parent.id]:{value:follow.condition.value,explanation:'Fictional issue documented.'}}
   assert.ok(isChecklistItemActive(follow,a))
-  assert.ok(validateChecklist(items,a,signatures(),'Fictional Manager')[follow.id])
+  assert.ok(validatePm(items,a,signatures(),'Fictional Manager')[follow.id])
   a[follow.id]={value:follow.type==='text'?'Issue details.':'Completed'}
-  assert.deepEqual(validateChecklist(items,a,signatures(),'Fictional Manager'),{})
+  assert.deepEqual(validatePm(items,a,signatures(),'Fictional Manager'),{})
   if (follow.type==='text') {
-   a[follow.id]={value:'   '};assert.ok(validateChecklist(items,a,signatures(),'Fictional Manager')[follow.id])
-   a[follow.id]={value:'x'.repeat(4001)};assert.ok(validateChecklist(items,a,signatures(),'Fictional Manager')[follow.id])
+   a[follow.id]={value:'   '};assert.ok(validatePm(items,a,signatures(),'Fictional Manager')[follow.id])
+   a[follow.id]={value:'x'.repeat(4001)};assert.ok(validatePm(items,a,signatures(),'Fictional Manager')[follow.id])
   }
   a[parent.id]=answers[parent.id]
   assert.equal(isChecklistItemActive(follow,a),false)
-  assert.deepEqual(validateChecklist(items,a,signatures(),'Fictional Manager'),{})
+  assert.deepEqual(validatePm(items,a,signatures(),'Fictional Manager'),{})
  }
 })
-test('three separately scoped signatures, name and documented failures; no score or critical failure block', () => {
+test('one final signature, name and documented failures; no score or critical failure block', () => {
  const a=cleanAnswers(), evidence=signatures()
- assert.deepEqual(items.filter(i=>i.signature_required).map(i=>i.id),[id('tunnel',27),id('booster',1)])
+ assert.equal(evidence.length,1)
  for (const missing of evidence) {
-  const errors=validateChecklist(items,a,evidence.filter(e=>e!==missing),'Fictional Manager')
+  const errors=validatePm(items,a,evidence.filter(e=>e!==missing),'Fictional Manager')
   assert.ok(errors[missing.item_id || '_signature'])
  }
- assert.ok(validateChecklist(items,a,evidence,'')._name)
+ assert.ok(validatePm(items,a,evidence,'')._name)
  a[id('conveyer',7)]={value:'Failed'}
- assert.match(validateChecklist(items,a,evidence,'Fictional Manager')[id('conveyer',7)],/explanation/)
+ assert.match(validatePm(items,a,evidence,'Fictional Manager')[id('conveyer',7)],/explanation/)
  a[id('conveyer',7)].explanation='Issue documented for repair.'
- assert.deepEqual(validateChecklist(items,a,evidence,'Fictional Manager'),{})
+ assert.deepEqual(validatePm(items,a,evidence,'Fictional Manager'),{})
  a[id('prep',6)]={value:'Not Completed',explanation:'Deferred pending clarification.'}
- assert.deepEqual(validateChecklist(items,a,evidence,'Fictional Manager'),{})
+ assert.deepEqual(validatePm(items,a,evidence,'Fictional Manager'),{})
 })
 test('weekly PM is one Monday-keyed occurrence across the week without a deadline or overdue status', () => {
  for (let n=2;n<=8;n++) assert.equal(checklistPeriod(pm,`2026-11-0${n}`),'2026-11-02')

@@ -50,7 +50,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const operationalChecklist = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm'].includes(row.template_key)
   const weeklyTiming = capabilities?.weekly_timing || row.weekly_timing
   const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key)
-  const auditorSignature = managementAudit || row.template_key === 'weekly_pm'
+  const signerLabel = managementAudit ? 'Auditor full name' : 'Checklist completed by:'
   const items = row.template_snapshot.definition
   useEffect(() => {
     alive.current = true
@@ -286,7 +286,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     return <div className="min-w-0 space-y-2">
       <EvidenceLinks files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
       {selected && <figure aria-label="Private checklist evidence" className="min-w-0 rounded border p-3 space-y-2">
-        <img onLoad={event => event.currentTarget.scrollIntoView({ block: 'nearest' })} src={evidencePreview.url} alt="Saved checklist photo or manager signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
+        <img onLoad={event => event.currentTarget.scrollIntoView({ block: 'nearest' })} src={evidencePreview.url} alt="Saved checklist photo or signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
         {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
           const panel = evidencePreview.flagPanel
           panel.open = true
@@ -300,10 +300,10 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
 
   function signatureControl(item = null) {
     const signatureKey = item?.id || '_final'
-    return <div ref={node => { invalidTargets.current[item ? `signature:${item.id}` : '_signature'] = node }} tabIndex={-1} className="space-y-2 scroll-mb-48" aria-label={item ? `Required signature ${item.id}` : 'Final auditor signature'}>
-      <p className="font-semibold">{item ? 'Signature is required' : auditorSignature ? 'Auditor Signature' : 'Manager signature'}</p>
+    return <div ref={node => { invalidTargets.current[item ? `signature:${item.id}` : '_signature'] = node }} tabIndex={-1} className="space-y-2 scroll-mb-48" aria-label={item ? `Required signature ${item.id}` : managementAudit ? 'Final auditor signature' : 'Final employee signature'}>
+      <p className="font-semibold">{item ? (readonly && row.status === 'submitted' ? 'Recorded signature' : 'Signature is required') : managementAudit ? 'Auditor Signature' : 'Employee signature'}</p>
       {evidenceGroup(`signature:${signatureKey}`, evidence.filter(file => file.kind === 'signature' && (file.item_id || null) === (item?.id || null)).slice(-1))}
-      {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && <ChecklistSignature key={`${signatureKey}:${signatureReset}`} label={item ? `${item.section} Question ${item.number} handwritten signature` : auditorSignature ? 'Auditor handwritten signature' : 'Manager handwritten signature'} disabled={busy || staleVersion.current || previewReadOnly} onDirty={value => { activity.current++; setDirtySignatures(previous => ({ ...previous, [signatureKey]: value })) }} onSave={blob => upload(blob, item?.id || null, 'signature')} />}
+      {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && <ChecklistSignature key={`${signatureKey}:${signatureReset}`} label={item ? `${item.section} Question ${item.number} handwritten signature` : managementAudit ? 'Auditor handwritten signature' : 'Employee handwritten signature'} disabled={busy || staleVersion.current || previewReadOnly} onDirty={value => { activity.current++; setDirtySignatures(previous => ({ ...previous, [signatureKey]: value })) }} onSave={blob => upload(blob, item?.id || null, 'signature')} />}
       {dirtySignatures[signatureKey] && <p role="status" className="text-amber-800 dark:text-amber-200">Save this drawn signature before submitting. Use Save signature above; drawing alone does not save it.</p>}
     </div>
   }
@@ -374,10 +374,10 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
-      {item.signature_required && signatureControl(item)}
+      {item.signature_required && (row.template_key !== 'weekly_pm' || (readonly && row.status === 'submitted' && evidence.some(file => file.kind === 'signature' && file.item_id === item.id))) && signatureControl(item)}
       {item !== sectionPhoto && evidenceGroup(`photo:${item.id}`, evidence.filter(file => file.item_id === item.id && file.kind === 'photo'), canFlagPhoto)}
     </div>)}
-    <label ref={node => { invalidTargets.current._name = node }} tabIndex={-1} className="block font-semibold scroll-mb-48">{managementAudit ? 'Auditor full name' : 'Manager full name'}<input aria-label={managementAudit ? 'Auditor full name' : 'Manager full name'} disabled={readonly || busy} value={name} maxLength={200} onChange={event => { activity.current++; setName(event.target.value) }} className="block w-full border rounded p-3 bg-transparent" /></label>
+    <label ref={node => { invalidTargets.current._name = node }} tabIndex={-1} className="block font-semibold scroll-mb-48">{signerLabel}<input aria-label={signerLabel} disabled={readonly || busy} value={name} maxLength={200} onChange={event => { activity.current++; setName(event.target.value) }} className="block w-full border rounded p-3 bg-transparent" /></label>
     {errors._name && <p role="alert">{errors._name}</p>}
     {signatureControl()}
     {errors._signature && <p role="alert">{errors._signature}</p>}
@@ -402,7 +402,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       <div className={backToChecklists ? 'flex flex-wrap gap-2' : 'grid grid-cols-[1fr_1fr_auto] gap-2'}>
       {(!readonly || (previewReadOnly && row.status === 'draft')) && <><button disabled={busy || staleVersion.current || previewReadOnly} className="min-h-11 px-2 sm:px-4 border rounded" onClick={() => action(() => save())}>Save Draft</button>
         <button disabled={busy || staleVersion.current || signatureDirty || !evidenceReady || previewReadOnly} className="min-h-11 px-2 sm:px-4 rounded bg-tm-teal text-tm-navy font-bold" onClick={() => {
-          const problems = validateChecklist(items, answers, evidence, name, managementAudit); setErrors(problems)
+          const problems = validateChecklist(items, answers, evidence, name, managementAudit, row.template_key); setErrors(problems)
           if (!Object.keys(problems).length && window.confirm(managementAudit ? 'Submit this management audit? Corrections close at the end of the assigned site-local month or quarter. Earlier submissions and evidence are preserved.' : weeklyTiming ? 'Submit for this original reporting week? Submissions after the Monday 11:59 p.m. site-local deadline are permanently Completed Late and cannot earn on-time compliance. Corrections close at that deadline. Earlier versions and evidence are preserved.' : transport ? 'Submit this checklist? Daily corrections close at the end of the assigned site-local day; weekly corrections close at midnight Monday after the assigned week. Earlier submissions and evidence are preserved. MonitorQA remains official.' : 'Submit this pilot checklist? Answers, photos and signature will be locked. MonitorQA remains official.')) action(() => save(true))
         }}>Submit</button></>}
       {backToChecklists ? backButton : <button disabled={busy} className="min-h-11 px-2 sm:px-4 border rounded" onClick={close}>Close</button>}
