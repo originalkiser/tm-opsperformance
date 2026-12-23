@@ -2,6 +2,13 @@
 
 [Contents](../README.md)
 
+## Completed by on daily entries
+
+1. In **Site Entry**, confirm the site and date. Complete **Budget Tracking → Daily Entry** or the **Ownership Log** post.
+2. Type the person’s full name in **Completed by:** above **Save Entry** or **Submit Post**. Each new record requires a name, including a new record for a past date. A shared account does not fill it in automatically.
+3. Reopen the record to review the name. You can correct a misspelling. A recorded name cannot be erased. An older entry with no name may remain blank.
+4. The Budget Tracking report uses only the name saved for that morning. Ownership Log shows the name for the displayed post. A dash means no name is available. Names do not change the historical completion rules, cash reconciliation or performance scores.
+
 ## Comments on submitted checklists
 
 1. In **Manager Checklists**, select a location and date. A badge shows the total messages and how many still need your acknowledgment.

@@ -1,3 +1,4 @@
+import { missingDailyName } from '../utils/dailyCompletedBy'
 import useEntryDraft from './useEntryDraft'
 import { washOverridesError } from '../utils/budgetConversion.js'
 import { fetchDailyRevenueGoals } from '../utils/dailyRevenueGoals.js'
@@ -85,13 +86,14 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
     ...entries.filter(row => row.entry_date !== entryDate),
     { ...form, location_id: locationId, entry_date: entryDate },
   ], locationId, entryDate, startingBalance), [entries, form, locationId, entryDate, startingBalance])
+  const missingName = missingDailyName(entry, form)
   const missing = countMissing(form)
   const historicalRevenue = useMemo(() => latestHistoricalRevenue([...entries.filter(row => row.entry_date !== entryDate), { location_id: locationId, entry_date: entryDate, mtd_revenue_actual: form.mtd_revenue_actual }], locationId, entryDate, mtdRevenue.startingBalance), [entries, form.mtd_revenue_actual, locationId, entryDate, mtdRevenue.startingBalance])
   const revenueError = validateRevenue(form) || cashCountError(form.yesterday_cash_counted) || washOverridesError(form, location)
 
   const handleSave = async () => {
     setAttemptedSave(true)
-    if (recovery.conflict || savingRef.current || isLoading || error || missing || revenueError) return
+    if (recovery.conflict || savingRef.current || isLoading || error || missing || missingName || revenueError) return
     savingRef.current = true
     setSaving(true)
     setSaved(false)
@@ -116,5 +118,5 @@ export default function useBudgetDailyEntry(locationId, entryDate, onSaved, loca
       setSaving(false)
     }
   }
-  return { draftInfo: recovery.info, conflict: recovery.conflict, dailyGoals, goalError, form, entry, target, loading: isLoading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, startingBalance, updateStartingBalance: setStartingBalance }
+  return { draftInfo: recovery.info, conflict: recovery.conflict, dailyGoals, goalError, form, entry, target, loading: isLoading, saving, attemptedSave, error, saved, set, missing, missingName, revenueError, mtdRevenue, historicalRevenue, handleSave, startingBalance, updateStartingBalance: setStartingBalance }
 }

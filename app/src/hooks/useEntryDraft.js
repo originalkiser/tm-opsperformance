@@ -16,6 +16,15 @@ export default function useEntryDraft(kind, account, site, date, base, ready, re
       if (raw) {
         const saved = JSON.parse(raw)
         const fields = JSON.parse(stamp)[1]
+        // Restore older daily drafts without attributing them to the current account.
+        if (['budget', 'ownership'].includes(kind) && saved?.value) {
+          if (!Object.hasOwn(saved.value, 'completed_by_name')) {
+            const { completed_by_name, ...previousFields } = fields
+            saved.value.completed_by_name = completed_by_name ?? ''
+            if (!completed_by_name && saved.stamp === JSON.stringify([revision ?? null, previousFields])) saved.stamp = stamp
+          }
+          if (typeof saved.value.completed_by_name !== 'string' || saved.value.completed_by_name.length > 120) throw new Error()
+        }
         // A pre-site-clock draft has no explicit date. Keep the existing
         // conflict prompt so the editor can review the old time before saving.
         if (['downtime-start','downtime-end'].includes(kind) && saved?.value && !Object.hasOwn(saved.value,'entryDate')) {

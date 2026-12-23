@@ -247,6 +247,7 @@ export default function AreaManagerOverview({ locations }) {
                   {r.budget && (
                     <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5">
                       <span className="text-gray-400 dark:text-tm-dark-muted">Budget entry
+                        {r.budget.saved && r.budget.entry.completed_by_name && <span className="block break-words">Completed by: {r.budget.entry.completed_by_name}</span>}
                         {r.budget.saved && <span className="block text-gray-600 dark:text-tm-dark-text">Saved {r.budget.saved}</span>}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -263,7 +264,8 @@ export default function AreaManagerOverview({ locations }) {
                   {/* Ownership Log */}
                   {r.ownership && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400 dark:text-tm-dark-muted">Ownership post
+                      <span className="min-w-0 text-gray-400 dark:text-tm-dark-muted">Ownership post
+                        {r.ownership.submitted && r.ownership.entry.completed_by_name && <span className="block break-words">Completed by: {r.ownership.entry.completed_by_name}</span>}
                         {r.ownership.submitted && <span className="block text-gray-600 dark:text-tm-dark-text">Submitted {r.ownership.submitted}</span>}
                       </span>
                       <StatusBadge status={r.ownership.status} onClick={() => goToReport('ownership_log', r.loc.id)} />

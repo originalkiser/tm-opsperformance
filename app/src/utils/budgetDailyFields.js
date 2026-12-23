@@ -59,7 +59,7 @@ export const PERFORMANCE_DAILY_FIELDS = [...YESTERDAY_FIELDS, ...MTD_FIELDS, ...
 export const ALL_DAILY_FIELDS = [...PERFORMANCE_DAILY_FIELDS, { key: 'yesterday_cash_counted', label: CASH_COUNT_LABEL }]
 
 export function emptyDailyForm() {
-  return { ...Object.fromEntries(ALL_DAILY_FIELDS.map(f => [f.key, ''])), ...Object.fromEntries(WASH_OVERRIDE_KEYS.map(key => [key, ''])), yesterday_cash_counted: '', mtd_revenue_actual: '' }
+  return { ...Object.fromEntries(ALL_DAILY_FIELDS.map(f => [f.key, ''])), ...Object.fromEntries(WASH_OVERRIDE_KEYS.map(key => [key, ''])), yesterday_cash_counted: '', mtd_revenue_actual: '', completed_by_name: '' }
 }
 
 export const isFieldMissing = (form, key) => form[key] === '' || form[key] == null

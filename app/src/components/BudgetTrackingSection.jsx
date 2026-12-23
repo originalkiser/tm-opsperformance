@@ -1,3 +1,4 @@
+import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
 import { notifyTargetsSaved } from '../utils/targetsNotifications'
@@ -53,7 +54,7 @@ function DailyEntryTab({ locations, profile, onSaved }) {
   const [selectedLocId, setSelectedLocId] = useState(() => locations.find(site => site.id === profile?.location_id)?.id || locations[0]?.id || '')
   const [entryDate, setEntryDate] = useState(todayStr)
   const location = locations.find(site => site.id === selectedLocId)
-  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(selectedLocId, entryDate, onSaved, location, profile?.id)
+  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, missingName, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(selectedLocId, entryDate, onSaved, location, profile?.id)
 
   const yst = yesterdayMetrics(form, location)
   const mtd = mtdMetrics(form, location)
@@ -175,9 +176,10 @@ function DailyEntryTab({ locations, profile, onSaved }) {
               </div>
             </div>
 
-</fieldset>
+            <DailyCompletedBy entry={entry} value={form.completed_by_name} onChange={name => set('completed_by_name', name)} />
+          </fieldset>
             <div className="mt-4 flex items-center gap-3">
-              <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError} className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
+              <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError || missingName} className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
                 {saving ? 'Saving…' : entry ? 'Update Entry' : 'Save Entry'}
               </button>
               {attemptedSave && missing > 0 && (
