@@ -5,6 +5,11 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Daily entry names
+
+- [Daily Budget Tracker name on mobile](shared/budget-completed-by.jpg)
+- [Ownership Log name on mobile](shared/ownership-completed-by.jpg)
+
 ## Submitted checklist comments
 
 - [Comment on a photo on mobile](admin/site-entry/checklist-comment.jpg)

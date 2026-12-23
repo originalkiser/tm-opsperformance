@@ -148,8 +148,10 @@ export function dailyPayload(form, locationId, entryDate, location) {
   if (usesReportedMtd(entryDate) && form.mtd_revenue_actual !== '' && form.mtd_revenue_actual != null && revenueCents(form.mtd_revenue_actual) == null) throw new Error('Invalid reported MTD revenue.')
   const error = revenueError(form) || washOverridesError(form, location)
   if (error) throw new Error(error)
+  const { completed_by_name, ...amounts } = form
   return {
-    ...Object.fromEntries(Object.entries(form)
+    completed_by_name: String(completed_by_name ?? '').trim() || null,
+    ...Object.fromEntries(Object.entries(amounts)
       .filter(([key, value]) => (!WASH_OVERRIDE_KEYS.includes(key) || isDetailedBudget(location)) && (key !== 'mtd_revenue_actual' || (usesReportedMtd(entryDate) && value !== '' && value != null)))
       .map(([key, value]) => [key, value === '' || value == null ? null : Number(value)])),
     location_id: locationId,

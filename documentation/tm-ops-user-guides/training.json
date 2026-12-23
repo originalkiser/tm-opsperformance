@@ -1,5 +1,47 @@
 [
   {
+    "title": "Record who completed the daily Budget Tracker",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Check the location and date.",
+      "Type the name of the person who completed this entry.",
+      "Select Save Entry."
+    ],
+    "image": "shared/budget-completed-by.jpg",
+    "alt": "Budget Tracker with a sample name above the save button.",
+    "notes": [
+      {
+        "x": 46,
+        "y": 57,
+        "label": "Completed by:"
+      }
+    ]
+  },
+  {
+    "title": "Record who completed the Ownership Log post",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Check the location and date.",
+      "Type the name of the person who completed this entry.",
+      "Select Submit Post."
+    ],
+    "image": "shared/ownership-completed-by.jpg",
+    "alt": "Ownership Log with a sample name above the save button.",
+    "notes": [
+      {
+        "x": 46,
+        "y": 57,
+        "label": "Completed by:"
+      }
+    ]
+  },
+  {
     "title": "Comment on a submitted photo",
     "roles": [
       "admin"

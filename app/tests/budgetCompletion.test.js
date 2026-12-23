@@ -22,3 +22,12 @@ test('Budget MTD scoring is authoritative: partial hourly logs cannot replace or
   const withPartialLogs=scoreBudgetLocations({...input,dailyLogs:[{location_id:'a',log_date:'2026-10-02',total_washes:999999},{location_id:'a',log_date:'2026-10-02',total_washes:999999}]},'2026-10-03')
   assert.deepEqual(withPartialLogs,before);assert.equal(before.rows.find(r=>r.id==='a').washes,100)
 })
+
+test('Budget report never attributes a missing morning submission to a prior-day employee', async () => {
+  const { buildBudgetReportRows } = await import('../src/utils/budgetReportRows.js')
+  const data = { locations: [{ id: 'a', name: 'Demo', show_budget_tracking: true }],
+    entries: [{ location_id: 'a', entry_date: '2026-12-15', completed_by_name: 'Avery Chen' }],
+    targets: [], balances: [], dailyGoals: [] }
+  assert.equal(buildBudgetReportRows(data, '2026-12-15')[0].completedBy, 'Avery Chen')
+  assert.equal(buildBudgetReportRows(data, '2026-12-16')[0].completedBy, null)
+})

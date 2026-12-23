@@ -107,6 +107,8 @@ export function buildBudgetReportRows({ locations, targets, entries: dailyEntrie
       formatting.yesterdayConversion = reportThresholdStatus(yst.conversion, 'conv_yellow', loc.metric_thresholds, day.dvt.conversion.status === 'complete')
     }
     const cash = reportCash(entry, reportingDate)
-    return { loc, target, entry, official: official?.dvt, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }
+    // Other metrics can fall back to an older entry. Attribution belongs to this morning only.
+    const completedBy = entry?.entry_date === reportingDate ? entry.completed_by_name : null
+    return { loc, target, entry, completedBy, official: official?.dvt, yst, mtd, rev, mem, memPace, score: scoringResult.score, rank: scoringResult.rank, scoringResult, revenue, historicalRevenue, plan, formatting, cash }
   })
 }

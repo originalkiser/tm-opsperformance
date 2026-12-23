@@ -1,3 +1,5 @@
+import { missingDailyName } from '../utils/dailyCompletedBy'
+import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
 import { InteractiveReportTable } from './ReportTableLayout'
@@ -49,7 +51,7 @@ export function PercentInput({ value, onChange, className }) {
   )
 }
 
-const EMPTY_DRAFT = { yesterday_conversion_pct: '', biggest_challenge: '', what_you_did: '', plan_for_today: '', goal_action_today: '' }
+const EMPTY_DRAFT = { completed_by_name: '', yesterday_conversion_pct: '', biggest_challenge: '', what_you_did: '', plan_for_today: '', goal_action_today: '' }
 
 export default function OwnershipLogSection({ locations, profile, onSaved }) {
   const [selectedChoice, setSelectedLocId] = useState(() => profile?.location_id || locations[0]?.id || '')
@@ -101,6 +103,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
   const isEditingToday = editingDate === businessDate
 
   const base = editingEntry ? {
+      completed_by_name: editingEntry.completed_by_name ?? '',
       yesterday_conversion_pct: editingEntry.yesterday_conversion_pct ?? '',
       biggest_challenge: editingEntry.biggest_challenge || '',
       what_you_did:      editingEntry.what_you_did      || '',
@@ -117,12 +120,14 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
     [todayEntry, location?.timezone, now],
   )
 
+  const missingName = missingDailyName(editingEntry, draft)
   const handleSave = async () => {
-    if (loading || saving || loadFailed || recovery.conflict) return
+    if (loading || saving || loadFailed || recovery.conflict || missingName) return
     setSaving(true)
     const payload = {
       location_id: selectedLocId,
       log_date:    editingDate,
+      completed_by_name: draft.completed_by_name.trim() || null,
       yesterday_conversion_pct: draft.yesterday_conversion_pct === '' ? null : parseFloat(draft.yesterday_conversion_pct),
       biggest_challenge: draft.biggest_challenge || null,
       what_you_did:      draft.what_you_did      || null,
@@ -210,12 +215,13 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
             <textarea aria-label="WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS" rows={2} value={draft.goal_action_today} onChange={e => setDraft(d => ({ ...d, goal_action_today: e.target.value }))} className={inputCls + ' resize-none'} />
           </div>
         </div>
+        <DailyCompletedBy entry={editingEntry} value={draft.completed_by_name} onChange={name => setDraft(d => ({ ...d, completed_by_name: name }))} />
         </fieldset>
         {saveError && <p role="alert" className="text-red-700 dark:text-red-300">{saveError}</p>}
         <div className="mt-4 flex items-center gap-3">
           <button
             onClick={handleSave}
-            disabled={saving || loading || loadFailed || recovery.conflict}
+            disabled={saving || loading || loadFailed || recovery.conflict || missingName}
             className="px-5 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50"
           >
             {saving ? 'Saving…' : editingEntry ? 'Update Post' : 'Submit Post'}
@@ -235,9 +241,10 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
           <div className="flex justify-center py-8"><TmLoader size={56} /></div>
         ) : (
           <InteractiveReportTable id="ownership-post-history" label="Recent Ownership Posts" className="text-left text-sm" actionColumn defaultSort={{ col: 'date', dir: 'desc' }} headerClass="bg-tm-blue dark:bg-tm-navy text-white"
-            footer={!priorPosts.length && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400 dark:text-tm-dark-muted">No prior posts yet.</td></tr>}
+            footer={!priorPosts.length && <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400 dark:text-tm-dark-muted">No prior posts yet.</td></tr>}
       columns={[
       { key: 'date', label: 'Date', type: 'number', value: entry => Date.parse(entry.log_date) },
+      { key: 'completedBy', label: 'Completed by', type: 'text', width: 168, value: entry => entry.completed_by_name },
       { key: 'conversion', label: 'Yesterday Conv %', type: 'number', value: entry => entry.yesterday_conversion_pct },
       { key: 'challenge', label: 'Biggest Challenge', type: 'text', value: entry => entry.biggest_challenge },
       { key: 'actions-taken', label: 'What You Did', type: 'text', value: entry => entry.what_you_did },
@@ -247,6 +254,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
       const editable = daysAgo(e.log_date, businessDate) <= EDIT_WINDOW_DAYS
       return <tr key={e.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                       <td className="px-3 py-2 text-gray-700 dark:text-tm-dark-text whitespace-nowrap">{fmtDate(e.log_date)}</td>
+                      <td className="px-3 py-2 break-words">{e.completed_by_name || '—'}</td>
                       <td className="px-3 py-2 text-center text-gray-700 dark:text-tm-dark-text">{e.yesterday_conversion_pct != null ? `${e.yesterday_conversion_pct}%` : '—'}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[200px] truncate" title={e.biggest_challenge}>{e.biggest_challenge || '—'}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[200px] truncate" title={e.what_you_did}>{e.what_you_did || '—'}</td>

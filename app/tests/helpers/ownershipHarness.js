@@ -1,3 +1,4 @@
+import { missingDailyName } from '../../src/utils/dailyCompletedBy.js'
 import { entryDraftBindings } from './entryDraftBindings.js'
 import { InteractiveReportTable } from './reportTableLayoutBindings.js'
 import { readFileSync } from 'node:fs'
@@ -27,7 +28,7 @@ export function ownershipHarness(file, props, globals = {}, exportName = 'defaul
     .replace(/^import .*\n/gm, '')
     + (exportName === 'EditModal' ? '\nexport { EditModal }' : '')
   const mod = { exports: {} }
-  const bindings = { ...entryDraftBindings(useRef, useState, useEffect), InteractiveReportTable, React, useState, useEffect, useMemo: fn => fn(), ...globals }
+  const bindings = { DailyCompletedBy: function DailyCompletedBy() {}, missingDailyName, ...entryDraftBindings(useRef, useState, useEffect), InteractiveReportTable, React, useState, useEffect, useMemo: fn => fn(), ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   const render = () => {
     do { dirty = false; cursor = 0; pending = []; tree = mod.exports[exportName](props); pending.forEach(fn => fn()) } while (dirty)
