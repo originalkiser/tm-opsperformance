@@ -16,9 +16,10 @@ test('Weekly PM choice changes preserve fault triggers and protected fields', ()
   assert.equal(changePmAnswer(items,1,'passfail'),items)
 })
 
-test('Super Admin publishes PM choices and only active submitted failures create repairs', {skip:!process.env.PGLITE_MODULE}, async t=>{
-  const {setup,api,actor,admin,store,uuid,start,ready,saveNew,allAnswers,root}=await import('./helpers/checklistPhotoFixture.mjs')
-  const {db,today}=await setup()
+async function setupMaintenance(t) {
+  const fixture=await import('./helpers/checklistPhotoFixture.mjs')
+  const {admin,uuid}=fixture
+  const {db,today}=await fixture.setup()
   t.after(()=>db.close())
   await db.exec(`reset role;
     alter table public.locations add column name text, add column market text;
@@ -30,11 +31,52 @@ test('Super Admin publishes PM choices and only active submitted failures create
     '20261130202452_operational_checklist_validation_followups','20261213020000_maintenance',
     '20261216220000_monthly_assessment_removal','20261222210000_weekly_pm_single_signature',
     '20261222233000_pm_repair_followup','20261223140000_weekly_pm_answer_types',
+    '20261223210000_admin_maintenance_access',
   ]
   for(const name of migrations) await db.exec(await readFile(new URL('../../app/supabase/migrations/'+name+'.sql',import.meta.url),'utf8'))
   await db.query('insert into configuration_private.super_admins(user_id) values($1)',[admin])
   const ordinary=uuid(70)
   await db.query("insert into public.user_profiles(id,role,is_active) values($1,'admin',true)",[ordinary])
+  return {...fixture,db,today,ordinary}
+}
+
+test('Maintenance covers active admins and designated facilities stores only', {skip:!process.env.PGLITE_MODULE}, async t=>{
+  const {db,admin,ordinary,actor,store,other,site,away,root,uuid}=await setupMaintenance(t)
+  const capabilities=async ()=>(await db.query('select public.configuration_capabilities() as caps')).rows[0].caps
+  const board=async ()=>(await db.query('select public.maintenance_board(current_date) as board')).rows[0].board
+  const create=async ()=>(await db.query(
+    "select public.maintenance_save(null,null,$1,'Pump','Open','','') as id",[site])).rows[0].id
+  await actor(db,ordinary)
+  assert.deepEqual(await capabilities(),{maintenance:true,can_edit_templates:false})
+  assert.ok((await board()).sites.some(s=>s.id===away))
+  const primary=await create(), duplicate=await create()
+  const group=()=>db.query('select public.maintenance_group($1,1,$2,1)',[primary,duplicate])
+  await group()
+  assert.equal((await board()).jobs.find(j=>j.id===primary).duplicates[0].id,duplicate)
+  await actor(db,admin)
+  assert.deepEqual(await capabilities(),{maintenance:true,can_edit_templates:true})
+  await root(db,'insert into facilities_private.managers(user_id) values($1)',[store])
+  await actor(db,store)
+  assert.deepEqual(await capabilities(),{maintenance:true,can_edit_templates:false})
+  assert.equal((await board()).jobs.length,1)
+  const denied=async id=>{
+    await actor(db,id)
+    assert.equal((await capabilities()).maintenance,false)
+    for(const run of [board,create,group]) await assert.rejects(run(),{code:'42501'})
+  }
+  await denied(other)
+  await denied((await root(db,"select id from public.user_profiles where role='area_manager'"))[0].id)
+  await denied(uuid(99))
+  for(const change of ['is_active=false','is_active=true, deleted_at=now()', "deleted_at=null, role='store'"]){
+    await root(db,'update public.user_profiles set '+change+' where id=$1',[ordinary])
+    await denied(ordinary)
+  }
+  await actor(db,null,'anon')
+  await assert.rejects(board(),{code:'42501'})
+})
+
+test('Super Admin publishes PM choices and only active submitted failures create repairs', {skip:!process.env.PGLITE_MODULE}, async t=>{
+  const {db,today,api,actor,admin,store,ordinary,start,ready,saveNew,allAnswers,root}=await setupMaintenance(t)
   const editor=async(action,state,items,key='weekly_pm',restore=null)=>(await db.query(
     'select public.checklist_template_editor($1,$2,$3,$4,$5::jsonb,$6,$7) result',
     [action,key,state?.draft?.revision??0,state?.published.version??null,items?JSON.stringify(items):null,'Test PM',restore])).rows[0].result
