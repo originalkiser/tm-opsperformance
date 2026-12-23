@@ -29,6 +29,6 @@ verify_jwt = false
 [functions.weather-history]
 verify_jwt = false
 
-# Verify the separate Crew project session with getUser, never a TM Ops session.
+# The handler verifies the bearer via getUser, then checks role and live session.
 [functions.crew-access]
 verify_jwt = false

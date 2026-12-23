@@ -14,21 +14,33 @@ export function BriefingProvider({ children }) {
   const scope = !managerPreview && profile?.role === 'store' && profile.is_active && !profile.deleted_at &&
     profile.location_id && user?.id === profile.id ? profile.id + ':' + profile.location_id : null
   const [state, setState] = useState({})
+  const [feedback, setFeedback] = useState({})
   const [revision, refresh] = useState(0)
   useEffect(() => {
     setState(old => old.scope === scope ? old : {})
+    setFeedback(old => old.scope === scope ? old : {})
     if (!scope) return
     let active = true, loading = false
     async function load() {
       if (document.hidden || loading) return
       loading = true
+      const comments = loadComments()
       try {
         const { data, error } = await supabase.rpc('leadership_inbox')
         if (error) throw error
         if (active) setState({ scope, items: data })
       } catch {
         if (active) setState({ scope, failed: true })
-      } finally { loading = false }
+      } finally { await comments; loading = false }
+    }
+    async function loadComments() {
+      try {
+        const { data, error } = await supabase.rpc('checklist_review_comments', { p_action: 'inbox' })
+        if (error) throw error
+        if (active) setFeedback({ scope, items: data })
+      } catch {
+        if (active) setFeedback({ scope, failed: true })
+      }
     }
     load()
     const stop = watchBudgetReport(load)
@@ -43,6 +55,8 @@ export function BriefingProvider({ children }) {
     } catch { /* Keep the unread indicator when offline. */ }
   }
   const value = scope ? { items, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
+    comments: feedback.scope === scope ? feedback.items : null,
+    commentsFailed: feedback.scope === scope && feedback.failed,
     failed: state.scope === scope && state.failed, reload: () => refresh(n => n + 1) } : null
   return <Inbox.Provider value={value}>{children}</Inbox.Provider>
 }
@@ -75,18 +89,27 @@ export function BriefingBell() {
   }, [open])
   if (!inbox) return null
   const count = inbox.pending.length
-  const unread = inbox.pending.filter(item => !item.opened_at).length
+  const comments = inbox.comments || []
+  const unread = comments.length + inbox.pending.filter(item => !item.opened_at).length
   return <div className="relative" ref={ref} onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); ref.current.querySelector('button').focus() }
   }}>
-    <button aria-label={`Leadership Briefings, ${unread} unread, ${count} awaiting acknowledgment`} aria-expanded={open}
+    <button aria-label={`Checklist comments and Leadership Briefings, ${unread} unread, ${count} awaiting acknowledgment`} aria-expanded={open}
       className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/10" onClick={() => setOpen(!open)}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 4 2 6 2 7H3c0-1 2-3 2-7ZM10 20q2 3 4 0" />
       </svg>
-      {(count > 0 || inbox.failed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{inbox.failed ? '!' : unread || '•'}</span>}
+      {(count > 0 || unread || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
+      <p className="p-3 font-bold">Checklist comments</p>
+      {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :
+        comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}`} onClick={() => setOpen(false)}
+          className="block break-words px-4 py-3 text-sm hover:underline">
+          <strong>{c.title} · {c.period_date}</strong>
+          <span className="block line-clamp-2">{c.photo_id ? 'Photo' : 'Question'} · {c.question}</span>
+          <span className="line-clamp-3">{c.author_name} · {c.body}</span>
+        </Link>) : <p className="p-3 text-sm">{inbox.comments ? 'No unread comments.' : 'Loading…'}</p>}
       <p className="p-3 font-bold">Leadership Briefings</p>
       {inbox.failed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load. Retry</button> :
         count ? inbox.pending.map(item => <AlertLink item={item} key={item.id} close={() => setOpen(false)} />) :

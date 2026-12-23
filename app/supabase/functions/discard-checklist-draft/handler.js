@@ -7,7 +7,7 @@ export async function discardDraft(req, userClient, storageClient) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
   const { data, error } = await userClient.auth.getUser()
-  if (error || !data?.user) return json({ error: 'Sign in again before discarding.' }, 401)
+  if (error || !data?.user || data.user.role === 'crew_employee') return json({ error: 'Sign in again before discarding.' }, 401)
   let frozen = false
   try {
     const body = await req.json(), id = body?.id

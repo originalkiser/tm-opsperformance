@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   })
   const { data: { user }, error: authError } = await userClient.auth.getUser()
-  if (authError || !user) return json({ ok: false, error: 'Unauthorized' }, 401)
+  if (authError || !user || user.role === 'crew_employee') return json({ ok: false, error: 'Unauthorized' }, 401)
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
 
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 
         const tempPassword = generatePassword()
         const { error } = await admin.auth.admin.createUser({
-          email, password: tempPassword, email_confirm: true, user_metadata: { name },
+          email, password: tempPassword, email_confirm: true, app_metadata: { tm_ops_managed: true }, user_metadata: { name },
         })
         if (error) return json({ ok: false, error: error.message })
         return json({ ok: true, temp_password: tempPassword })

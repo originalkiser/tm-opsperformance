@@ -59,7 +59,7 @@ export async function checklistAccess(req, userClient, serverClient, cryptoImpl 
       tokenHash = await digest(body.token, cryptoImpl)
     } else {
       const auth = await userClient.auth.getUser()
-      if (auth.error || !auth.data?.user?.id) throw new RequestError('Sign in again to continue', 401)
+      if (auth.error || !auth.data?.user?.id || auth.data.user.role === 'crew_employee') throw new RequestError('Sign in again to continue', 401)
       actor = auth.data.user.id
       if (delegated) {
         const result = await userClient.rpc('impersonated_checklist_actor', { ticket: body.ticket, action: body.action })

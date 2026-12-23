@@ -24,7 +24,7 @@ serve(async (req) => {
     )
 
     const { data: { user }, error: authError } = await userClient.auth.getUser()
-    if (authError || !user) throw new Error('Unauthorized')
+    if (authError || !user || user.role === 'crew_employee') throw new Error('Unauthorized')
 
     const { data: prof } = await userClient
       .from('user_profiles')

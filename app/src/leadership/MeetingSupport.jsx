@@ -126,7 +126,7 @@ function AssessmentRecords({ rows, site, viewer }) {
 function AssessmentRecord({ id, site, viewer, close }) {
   return <ReadPanel load={() => read(supabase.from('checklist_submissions').select('*')
     .eq('id', id).eq('location_id', site.id).eq('status', 'submitted').single())}>
-    {record => <ChecklistForm initial={record} user={viewer} previewReadOnly locationLabel={site.name} onClose={close} />}
+    {record => <ChecklistForm initial={record} user={viewer} previewReadOnly reviewComments locationLabel={site.name} onClose={close} />}
   </ReadPanel>
 }
 

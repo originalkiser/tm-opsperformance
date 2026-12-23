@@ -8,7 +8,7 @@ import {describe,span} from './schedule'
 import './crew.css'
 
 const {VITE_CREW_AUTH_URL:url,VITE_CREW_AUTH_PUBLISHABLE_KEY:key,VITE_CREW_GATEWAY:gateway}=import.meta.env
-const client=url&&key&&gateway?createClient(url,key,{auth:{detectSessionInUrl:false,storageKey:'tm-crew'}}):null
+const client=url&&key&&gateway?createClient(url,key,{auth:{detectSessionInUrl:false,storageKey:'tm-crew-shared-v1'}}):null
 
 function Login(){
  const [email,set]=useState(''), [sent,send]=useState(false), [status,msg]=useState(''),[busy,wait]=useState(false)
@@ -17,9 +17,20 @@ function Login(){
    const token=e.currentTarget.elements.code?.value.trim()
    wait(true)
    try{
-     const result=sent?await client.auth.verifyOtp({email,token,type:'email'}):await client.auth.signInWithOtp({email})
+     if(!sent){
+       const response=await fetch(gateway,{method:'POST',headers:{'Content-Type':'application/json'},
+         credentials:'omit',redirect:'error',body:JSON.stringify({action:'code',email}),signal:AbortSignal.timeout(15000)})
+       if(!response.ok)throw Error()
+       send(true);msg('If your manager enabled this email, check your inbox for a one-time code.')
+       return
+     }
+     const result=await client.auth.verifyOtp({email,token,type:'email'})
      if(result.error)throw result.error
-     send(true);msg('Check your email for a one-time code.')
+     if(result.data.user?.role!=='crew_employee'){
+       await client.auth.signOut({scope:'local'})
+       throw Error()
+     }
+
    }catch{msg('Unable to sign in. Check your email or code and try again.')}
    finally{wait(false)}
  }
@@ -119,7 +130,7 @@ function Session({session}){
      if(!res.ok)throw Error()
      const result=await res.json()
      set(result);if(!quiet||action==='read'&&!b)msg(action==='read'?'':'Saved')
-   }catch{msg('Could not update. Check your connection, existing requests and shift dates. Refresh before retrying.')}
+   }catch{set(null);msg('Could not update. Check your connection, existing requests and shift dates. Refresh before retrying.')}
    finally{guard.current=false;wait(false)}
  }
  useEffect(()=>{
@@ -133,7 +144,7 @@ function Session({session}){
 }
 function App(){
  const [session,set]=useState(null)
- useEffect(()=>{if(client){const sub=client.auth.onAuthStateChange((_,s)=>set(s));return ()=>sub.data.subscription.unsubscribe()}},[])
+ useEffect(()=>{if(client){const sub=client.auth.onAuthStateChange((_,s)=>set(s?.user?.role==='crew_employee'?s:null));return ()=>sub.data.subscription.unsubscribe()}},[])
  return <><header><strong>TM <span>Crew</span></strong>{session&&<button onClick={()=>client.auth.signOut({scope:'local'})}>Sign out</button>}</header>
  <main>{!client?'Crew sign-in has not been configured.':session?<Session key={session.user.id} session={session}/>:<Login/>}</main></>
 }
