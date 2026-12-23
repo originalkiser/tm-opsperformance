@@ -559,16 +559,17 @@ test('Open record and photos passes review permission only to active leaders out
   }
 })
 
-test('Save photo flag sends the selected attachment and coaching only', async () => {
+for (const templateKey of ['opening','midday','closing','weekly']) test('Save photo flag confirms the review destination for ' + templateKey, async () => {
   const calls = []
   const h = locationHelpHarness('leadership/FridayPhotoReview', {
     withViewWrite: fn => fn(), supabase: {rpc: async (name,args) => { calls.push([name,args]); return {error:null} }},
-  }, {file:{id:'selected-photo'}}, 'FlagChecklistPhoto')
+  }, {file:{id:'selected-photo'},templateKey}, 'FlagChecklistPhoto')
   h.find(n=>n.type==='select').props.onChange({target:{value:'quality'}})
   h.find(n=>n.type==='textarea').props.onChange({target:{value:'Retake in daylight'}})
   await button(h,'Save photo flag').props.onClick()
   assert.deepEqual(calls,[['set_friday_photo_flag',{p_attachment:'selected-photo',p_reason:'quality',p_notes:'Retake in daylight',p_addressed:null}]])
-  assert.match(h.find(n=>n.props?.role==='status').props.children,/Flag saved/)
+  assert.equal(h.find(n=>n.props?.role==='status').props.children,templateKey === 'weekly'
+    ? 'Flag saved for market and GM meeting review.' : 'Flag saved for the next Market meeting only.')
   h.unmount()
 })
 
