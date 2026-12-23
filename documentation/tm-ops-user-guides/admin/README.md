@@ -1,6 +1,8 @@
 # Administrator inventory
 
-**Weekly PM repairs** — Select **Request Service/Repair** on the equipment question and submit the checklist. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
+**Weekly PM answer types** — As a Super Admin, open **Administration → Checklists & Audits → Checklist and audit templates → Weekly Preventive Maintenance Checklist**. Under a choice question, set **Answer type** to **Yes / No**, **Pass / Fail** or **Complete / Incomplete**. For Yes / No, choose which answer indicates a problem. Check the question wording and each follow-up trigger. For example, if Yes means a pump leaks, its follow-up moves to Fail. Written responses and repair verification prompts keep their formats. Save the unpublished draft, preview it, enter a revision note and publish. Only newly started checklists use the new choices.
+
+**Weekly PM repairs** — Submitting **Fail** or **Failed** automatically creates a Maintenance ticket. For other answers, select **Request Service/Repair** when needed. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
 **Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.
 
@@ -378,7 +380,7 @@ During local operating hours, more than 0.01 inch of precipitation in an hour, a
 
 ## Maintenance and Weekly PM
 
-When service routing is enabled, complete the normal Weekly PM answer and check **Request Service/Repair** beside any item that needs attention. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per selected, visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
+On a Pass/Fail question, choose **Fail** for an equipment problem. Explain the problem or answer the written follow-up. The signed submission sends the failed item to Maintenance automatically, even on older checklists labeled **Failed**. For other answers, including **No** and **Incomplete**, select **Request Service/Repair** when available if you need service. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per failed or manually requested visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
 
 After activation, designated facilities users and Super Admins can open **Maintenance** across locations. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
 

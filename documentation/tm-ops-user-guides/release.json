@@ -1,8 +1,9 @@
 {
-  "version": "1.83",
-  "applicationRelease": "Daily checklist photo routing",
+  "version": "1.84",
+  "applicationRelease": "Weekly PM answer types and automatic repairs",
   "applicationCommit": null,
   "whatsNew": [
+    "Super Admins can change Weekly PM answer choices. Submitting Fail or Failed automatically creates one Maintenance request per failed item. Other answers keep the manual service option.",
     "Opening, Mid-Day and Closing photo flags go only to the next Market meeting. GM 1:1s still show outstanding weekly checklist and audit photos.",
     "In GM 1:1, expand Current site goals & Budget Tracking to see the site’s ongoing Ownership Log goals.",
     "Checklist Compliance shows daily and weekly workbook summaries together. Select a location for details.",

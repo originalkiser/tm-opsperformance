@@ -6,9 +6,9 @@ export const questionPresets = {
   passfail: { options: ['Passed', 'Failed'], failure_values: ['Failed'] },
   text: { options: [], failure_values: [] },
 }
-export function newChecklistQuestion(type, section, makeId = () => crypto.randomUUID()) {
-  if (!questionPresets[type]) throw new Error('Choose an approved question type.')
-  return { id: `q-${makeId()}`, section, text: 'New question', instruction: '', type, ...structuredClone(questionPresets[type]), critical: false, photo_required: false, photo_min_count: 0, na_allowed: false, required: true }
+export function newChecklistQuestion(type, section, makeId = () => crypto.randomUUID(), presets = questionPresets) {
+  if (!presets[type]) throw new Error('Choose an approved question type.')
+  return { id: `q-${makeId()}`, section, text: 'New question', instruction: '', type, ...structuredClone(presets[type]), critical: false, photo_required: false, photo_min_count: 0, na_allowed: false, required: true }
 }
 export function photoBudget(items) {
   try { return 1 + items.reduce((sum, item) => sum + Math.max(requiredChecklistPhotos(item), item.photo_on_failure ? 1 : 0) + (item.signature_required ? 1 : 0), 0) }
@@ -76,4 +76,25 @@ export async function templateEditorAction(client, action, key, state = null, ex
   if (result.error) throw result.error
   if (!result.data) throw new Error('Incomplete editor response. Reload before making changes.')
   return result.data
+}
+
+// A "Yes" can describe a fault (e.g. a leak). Carry the meaning of each
+// follow-up across label changes rather than assuming option order.
+export const pmChoices = {
+  yesno: { type: 'yesno', ...questionPresets.yesno },
+  yesProblem: { type: 'yesno', options: ['Yes', 'No'], failure_values: ['Yes'] },
+  passfail: { type: 'passfail', options: ['Pass', 'Fail'], failure_values: ['Fail'] },
+  completion: { type: 'completion', options: ['Complete', 'Incomplete'], failure_values: ['Incomplete'] },
+}
+
+export function changePmAnswer(items, index, choice) {
+  const current = items[index], next = pmChoices[choice]
+  if (!next || current.type === 'text' || current.completion_id) return items
+  return items.map(item => {
+    if (item === current) return { ...item, ...structuredClone(next) }
+    if (item.condition?.item_id !== current.id) return item
+    const failure = current.failure_values.includes(item.condition.value)
+    const value = next.options.find(option => next.failure_values.includes(option) === failure)
+    return { ...item, condition: { ...item.condition, value } }
+  })
 }

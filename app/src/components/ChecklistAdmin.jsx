@@ -1,7 +1,7 @@
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
+import { changePmAnswer, pmChoices, allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
 import ChecklistTemplatePreview from './ChecklistTemplatePreview'
 
 const control = 'border rounded p-2 bg-white dark:bg-tm-dark-surface dark:border-tm-dark-border disabled:opacity-50 min-h-11'
@@ -15,6 +15,8 @@ export default function ChecklistAdmin({ templates, reload }) {
   const active = useRef(true), flight = useRef(false), generation = useRef(0)
   useEffect(() => { active.current = true; return () => { active.current = false; generation.current++ } }, [])
   const operational = allowsOperationalFollowups(key)
+  const pm = key === 'weekly_pm'
+  const presets = pm ? { ...questionPresets, passfail: pmChoices.passfail, completion: pmChoices.completion } : questionPresets
   const saved = state?.draft?.editing ? state.draft.definition : state?.published.definition
   const dirty = !!state && JSON.stringify(items) !== JSON.stringify(saved)
   const sections = [...new Set(items.map(i => i.section))]
@@ -41,7 +43,7 @@ export default function ChecklistAdmin({ templates, reload }) {
     setPreview(null); setItems(old => moveChecklistQuestion(old, index, direction))
   }
   function addQuestion(section, questionType, index) {
-    const question = newChecklistQuestion(questionType, section)
+    const question = newChecklistQuestion(questionType, section, undefined, presets)
     focusQuestion.current = question.id
     setPreview(null)
     setItems(old => [...old.slice(0, index), question, ...old.slice(index)])
@@ -91,6 +93,23 @@ export default function ChecklistAdmin({ templates, reload }) {
             }
           }} maxLength={2000} className={`${control} block w-full`} value={item.text} onChange={e => change(index, { text: e.target.value })} /></label>
           <label className="block">Instructions<textarea aria-label={`Instructions ${index + 1}`} maxLength={2000} className={`${control} block w-full`} value={item.instruction || ''} onChange={e => change(index, { instruction: e.target.value })} /></label>
+          {pm && item.type !== 'text' && !item.completion_id && <div className="space-y-1">
+            <label className="block font-semibold">Answer type
+              <select aria-label={`Answer type for Question ${index + 1}`} className={`${control} block max-w-full font-normal`}
+                value={Object.keys(pmChoices).find(k => pmChoices[k].type === item.type && pmChoices[k].failure_values[0] === item.failure_values[0]) ?? 'original'}
+                onChange={event => {
+                  const choice = event.target.value
+                  setPreview(null)
+                  setItems(previous => changePmAnswer(previous, index, choice))
+                }}>
+                <option disabled hidden value="original">{item.options.join(' / ')}</option>
+                {Object.entries(pmChoices).map(([id, preset]) => <option key={id} value={id}>
+                  {preset.options.join(' / ')}{preset.type === 'yesno' && ` (${preset.failure_values[0]} is a problem)`}
+                </option>)}
+              </select>
+            </label>
+            {item.type === 'passfail' && <p className="text-sm">Selecting {item.failure_values[0]} sends a repair request to Maintenance on submission.</p>}
+          </div>}
           <div className="flex flex-wrap items-center gap-3">
             <label><input aria-label={`Critical ${index + 1}`} type="checkbox" checked={item.critical} onChange={e => change(index, { critical: e.target.checked })} /> Critical</label>
             {item.type !== 'text' && <label><input aria-label={`Allow N/A ${index + 1}`} type="checkbox" checked={item.na_allowed === true} onChange={e => change(index, { na_allowed: e.target.checked })} /> Allow N/A</label>}
@@ -115,7 +134,7 @@ export default function ChecklistAdmin({ templates, reload }) {
               <select className={control} aria-label={`Question type for ${item.section}`}
                 value={sectionTypes.get(item.section) || 'completion'}
                 onChange={e => setSectionTypes(new Map(sectionTypes).set(item.section, e.target.value))}>
-                {Object.entries(questionPresets).map(([key, preset]) =>
+                {Object.entries(presets).map(([key, preset]) =>
                   <option key={key} value={key}>{preset.options.join(' / ') || 'Written response'}</option>)}
               </select>
             </label>
@@ -126,7 +145,7 @@ export default function ChecklistAdmin({ templates, reload }) {
             </button>
           </div>}
         </div>})}
-        <div className="flex flex-wrap gap-2"><label>New question type <select aria-label="New question type" className={control} value={type} onChange={e => setType(e.target.value)}>{Object.keys(questionPresets).map(t => <option key={t}>{t}</option>)}</select></label><label>Add to section <select aria-label="Add to section" className={control} value={sections.includes(newSection) ? newSection : sections.at(-1) || ''} onChange={e => setNewSection(e.target.value)}>{sections.map(s => <option key={s}>{s}</option>)}</select></label><button className={control} onClick={() => {
+        <div className="flex flex-wrap gap-2"><label>New question type <select aria-label="New question type" className={control} value={type} onChange={e => setType(e.target.value)}>{Object.keys(presets).map(t => <option key={t} value={t}>{pm ? presets[t].options.join(' / ') || 'Written response' : t}</option>)}</select></label><label>Add to section <select aria-label="Add to section" className={control} value={sections.includes(newSection) ? newSection : sections.at(-1) || ''} onChange={e => setNewSection(e.target.value)}>{sections.map(s => <option key={s}>{s}</option>)}</select></label><button className={control} onClick={() => {
           const section = sections.includes(newSection) ? newSection : items.at(-1)?.section || 'New section'
           addQuestion(section, type, items.findLastIndex(item => item.section === section) + 1)
         }}>Add question</button></div>
