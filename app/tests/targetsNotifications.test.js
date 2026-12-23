@@ -55,6 +55,7 @@ test('banner and bell share the timing and keep the open target form after a sav
   const scope = 'admin'
   const Modal = () => null
   const args = {
+    useBriefings: () => null,
     useMissingTargets: () => ({ missing, scope, refetch() {}, loading: false }),
     SetTargetsModal: Modal,
     document: { hidden: false, addEventListener() {}, removeEventListener() {} },

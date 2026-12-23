@@ -11,8 +11,9 @@ export const useBriefings = () => useContext(Inbox)
 
 export function BriefingProvider({ children }) {
   const { user, profile, managerPreview } = useAuth()
-  const scope = !managerPreview && profile?.role === 'store' && profile.is_active && !profile.deleted_at &&
-    profile.location_id && user?.id === profile.id ? profile.id + ':' + profile.location_id : null
+  const admin = profile?.role === 'admin'
+  const scope = !managerPreview && profile?.is_active && !profile.deleted_at && user?.id === profile.id &&
+    (admin || (profile.role === 'store' && profile.location_id)) ? [profile.id, profile.role, profile.location_id].join(':') : null
   const [state, setState] = useState({})
   const [feedback, setFeedback] = useState({})
   const [revision, refresh] = useState(0)
@@ -26,6 +27,7 @@ export function BriefingProvider({ children }) {
       loading = true
       const comments = loadComments()
       try {
+        if (admin) return
         const { data, error } = await supabase.rpc('leadership_inbox')
         if (error) throw error
         if (active) setState({ scope, items: data })
@@ -45,7 +47,7 @@ export function BriefingProvider({ children }) {
     load()
     const stop = watchBudgetReport(load)
     return () => { active = false; stop() }
-  }, [scope, revision])
+  }, [scope, revision, admin])
   const items = state.scope === scope ? state.items : null
   async function opened(id) {
     if (!items?.some(item => item.id === id && !item.opened_at && !item.acknowledged_at)) return
@@ -54,7 +56,7 @@ export function BriefingProvider({ children }) {
       if (!error) refresh(n => n + 1)
     } catch { /* Keep the unread indicator when offline. */ }
   }
-  const value = scope ? { items, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
+  const value = scope ? { admin, items, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
     comments: feedback.scope === scope ? feedback.items : null,
     commentsFailed: feedback.scope === scope && feedback.failed,
     failed: state.scope === scope && state.failed, reload: () => refresh(n => n + 1) } : null
@@ -94,7 +96,7 @@ export function BriefingBell() {
   return <div className="relative" ref={ref} onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); ref.current.querySelector('button').focus() }
   }}>
-    <button aria-label={`Checklist comments and Leadership Briefings, ${unread} unread, ${count} awaiting acknowledgment`} aria-expanded={open}
+    <button aria-label={`Checklist comments and Leadership Briefings, ${comments.length} pending, ${unread - comments.length} unread briefings, ${count} briefings awaiting acknowledgment`} aria-expanded={open}
       className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/10" onClick={() => setOpen(!open)}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 4 2 6 2 7H3c0-1 2-3 2-7ZM10 20q2 3 4 0" />
@@ -104,12 +106,12 @@ export function BriefingBell() {
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
       <p className="p-3 font-bold">Checklist comments</p>
       {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :
-        comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}`} onClick={() => setOpen(false)}
+        comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => setOpen(false)}
           className="block break-words px-4 py-3 text-sm hover:underline">
           <strong>{c.title} · {c.period_date}</strong>
           <span className="block line-clamp-2">{c.photo_id ? 'Photo' : 'Question'} · {c.question}</span>
           <span className="line-clamp-3">{c.author_name} · {c.body}</span>
-        </Link>) : <p className="p-3 text-sm">{inbox.comments ? 'No unread comments.' : 'Loading…'}</p>}
+        </Link>) : <p className="p-3 text-sm">{inbox.comments ? 'No comments awaiting acknowledgment.' : 'Loading…'}</p>}
       <p className="p-3 font-bold">Leadership Briefings</p>
       {inbox.failed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load. Retry</button> :
         count ? inbox.pending.map(item => <AlertLink item={item} key={item.id} close={() => setOpen(false)} />) :

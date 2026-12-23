@@ -20,27 +20,80 @@
     ]
   },
   {
-    "title": "Read checklist comments",
+    "title": "Acknowledge a checklist comment",
     "roles": [
       "store"
     ],
     "steps": [
-      "Open a checklist alert in the notification bell.",
-      "Use Go to photo or Go to question to see the item.",
-      "Choose Mark comments as read after reviewing the messages."
+      "Open the comment in your bell.",
+      "Check the selected message and review the referenced item.",
+      "Select Acknowledge comment."
     ],
     "image": "store-manager/site-entry/checklist-comments.jpg",
-    "alt": "Submitted checklist with two unread comments.",
+    "alt": "Pending comment on a saved checklist photo.",
     "notes": [
       {
-        "x": 61,
-        "y": 31,
-        "label": "New comments"
-      },
+        "x": 34,
+        "y": 53,
+        "label": "Acknowledge comment"
+      }
+    ]
+  },
+  {
+    "title": "Reply to the reviewer",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "After acknowledging the comment, choose Reply to the named reviewer.",
+      "Write your reply and choose Send reply."
+    ],
+    "image": "store-manager/site-entry/checklist-reply.jpg",
+    "alt": "Manager responding to a photo comment.",
+    "notes": [
       {
-        "x": 32,
-        "y": 72,
-        "label": "Mark comments as read"
+        "x": 26,
+        "y": 47,
+        "label": "Send reply"
+      }
+    ]
+  },
+  {
+    "title": "Acknowledge a manager reply",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Select the reply in the bell.",
+      "Review the original comment and select Acknowledge reply."
+    ],
+    "image": "admin/site-entry/acknowledge-reply.jpg",
+    "alt": "Manager reply under the original photo comment.",
+    "notes": [
+      {
+        "x": 33,
+        "y": 73,
+        "label": "Acknowledge reply"
+      }
+    ]
+  },
+  {
+    "title": "Track message acknowledgments",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Choose Recent checklist messages from the bell.",
+      "Choose a status or select Sent by me.",
+      "Check the status next to each recipient and use Open submission for context."
+    ],
+    "image": "admin/site-entry/checklist-messages.jpg",
+    "alt": "Recent checklist messages with a pending manager reply.",
+    "notes": [
+      {
+        "x": 70,
+        "y": 61,
+        "label": "Recipient status"
       }
     ]
   },

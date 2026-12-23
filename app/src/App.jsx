@@ -1,3 +1,4 @@
+import ChecklistMessages from './pages/ChecklistMessages'
 import ChecklistNotification from './pages/ChecklistNotification'
 import { BriefingProvider } from './leadership/BriefingAlerts'
 import { UpdateContext } from './contexts/UpdateContext'
@@ -121,6 +122,7 @@ function AccountApp() {
               <Route path="/" element={<Dashboard embedded />} />
               <Route path="/employees" element={<Employees embedded />} />
               <Route path="/weekly-labor-planner" element={<WeeklyLaborPlanner embedded />} />
+              <Route path="/checklists/messages" element={<ChecklistMessages />} />
               <Route path="/checklists/review/:id" element={<ChecklistNotification />} />
               <Route path="/checklists" element={<ManagerChecklists embedded />} />
             </Route>

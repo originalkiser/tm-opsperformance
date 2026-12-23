@@ -185,6 +185,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         </aside>}
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
+      {admin && !managerPreview && !form && !audit && <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/checklists/messages">Recent checklist messages</Link>}
       {comments.failed && <p role="alert">Comment counts unavailable. Open a submission to check for comments.</p>}
       {form ? <ChecklistAccessForm backToChecklists previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={closeChecklist} /> : <>
         <div className="tm-checklists-filters flex flex-wrap gap-4">
