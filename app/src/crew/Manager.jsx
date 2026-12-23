@@ -20,13 +20,25 @@ function ShareCrew(){
 export default function Manager({site,week,revision,unsaved,locked,roster,plan,edit,warnings,button}){
  const [board,set]=useState(null), [error,fail]=useState(''), [busy,wait]=useState(false)
  const [tab,view]=useState('Schedule'), seq=useRef(0)
+ async function provision(employee){
+   wait(true);fail('')
+   try{
+     const res=await supabase.functions.invoke('crew-access',{body:{action:'provision',site,employee}})
+     if(res.error||!res.data?.ready)throw Error()
+     fail('Sign-in ready. Share the Crew link with this employee.')
+   }catch{fail('Sign-in is still unavailable. Check Crew setup and try again.')}
+   finally{wait(false)}
+ }
  async function run(action='read',data={}){
    const id=++seq.current
    wait(true);fail('')
    try{
      const result=await supabase.rpc('crew_manage',{p_site:site,p_week:week,p_action:action,p_data:{...data,revision}})
      if(result.error)throw result.error
-     if(seq.current===id)set(result.data)
+     if(seq.current===id){
+       set(result.data)
+       if(action==='invite')await provision(data.employee)
+     }
    }catch(e){if(id===seq.current)fail(e.code==='23505'?'That email or employee is already linked.':e.message)}
    finally{if(id===seq.current)wait(false)}
  }
@@ -73,9 +85,10 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
     const member=board.members.find(m=>m.id===e.id)
     const away=board.partnerShifts?.filter(s=>s.employeeId===e.id)||[]
     const total=[...away,...plan.shifts.filter(s=>s.employeeId===e.id)].reduce((n,s)=>n+shiftPaidMinutes(s),0)
-    return <div className="crew-line" key={e.id}><div><b>{e.name}</b> · {member?.active?'Connected':member?'Awaiting sign-in':'Not linked'} {member?.ack&&' · Acknowledged'}
+    return <div className="crew-line" key={e.id}><div><b>{e.name}</b> · {member?.active?'Connected':member?'Linked · not signed in':'Not linked'} {member?.ack&&' · Acknowledged'}
     {away.length>0&&<p>Published at partner site · {away.map(s=>days[s.day]+' '+span([s.start,s.end])).join(', ')} · {(total/60).toFixed(2)} h including this draft</p>}
     <p>{member?.availability?.map((h,d)=>days[d].slice(0,3)+' '+(h?span(h):'Off')).join(' · ')}</p></div>
+    {member&&!member.active&&!e.home&&<button className={button} disabled={busy||locked} onClick={()=>provision(e.id)}>Check sign-in</button>}
     {e.home?<small>Managed at {e.home}</small>:member?<button disabled={locked||busy} className={button} onClick={()=>window.confirm('Revoke '+e.name+'’s Crew access and cancel pending requests?')&&run('revoke',{employee:e.id})}>Revoke</button>:
     <form onSubmit={ev=>{ev.preventDefault();const email=ev.currentTarget.elements.address.value.trim()
       if(window.confirm('Allow '+email+' to see the published team schedule as '+e.name+'?'))run('invite',{employee:e.id,email})}}>

@@ -213,7 +213,8 @@
     "steps": [
       "Select Fail and describe the issue in the explanation or follow-up.",
       "Add parts or repair details if needed.",
-      "Sign and submit to send one ticket for this item. Saving a draft does not send it."
+      "Sign and submit to send one ticket for this item. Saving a draft does not send it.",
+      "Admins in Admin View and designated facilities users can review the ticket under Operations → Maintenance → To do."
     ],
     "image": "shared/weekly-pm-fail.jpg",
     "alt": "A failed pump inspection with optional repair details and a written follow-up.",

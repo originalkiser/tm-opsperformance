@@ -29,6 +29,8 @@
 
 ## Weekly PM failures
 
+In Admin View, open **Operations → Maintenance → To do** to review repairs across locations. All active Admins have access. Designated facilities users can also manage repairs. Other store users can send requests from Weekly PM.
+
 **Fail** and **Failed** send a repair request when you submit. Saving a draft sends nothing. If you correct a failed answer, clear any separate manual request that no longer applies. Maintenance retains the repair history and can review withdrawn requests.
 
 ## Reviewing checklist photos

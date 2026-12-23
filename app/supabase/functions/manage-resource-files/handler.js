@@ -7,7 +7,7 @@ export async function cleanupResourceFiles(req, userClient, storageClient) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
   const auth = await userClient.auth.getUser()
-  if (auth.error || !auth.data?.user) return json({ error: 'Sign in again.' }, 401)
+  if (auth.error || !auth.data?.user || auth.data.user.role === 'crew_employee') return json({ error: 'Sign in again.' }, 401)
   try {
     const { id, revision } = await req.json()
     if (!uuid.test(id) || !Number.isSafeInteger(revision) || revision < 1) return json({ error: 'Resource ID and revision required' }, 400)

@@ -30,21 +30,79 @@ insert into payroll_private.lines values
  ('${a}','2026-12-12','Lane, Pat','1519-0'), ('${a}','2026-12-12','Oil, Test','1519-1'),
  ('${b}','2026-12-12','Other, Site','1518-0');`)
 await db.exec('alter table employees add show_hourly boolean default true')
-for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql'])
+await db.exec(`
+ alter table user_profiles add primary key(id), add name text, add email text;
+ create table auth.users(id uuid primary key,email text unique,role text,raw_app_meta_data jsonb default '{}',
+   raw_user_meta_data jsonb,email_confirmed_at timestamptz,invited_at timestamptz,
+   is_anonymous boolean default false,deleted_at timestamptz,banned_until timestamptz);
+ create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default clock_timestamp(),not_after timestamptz);
+ create function public.handle_new_user() returns trigger language plpgsql as $$
+ begin insert into public.user_profiles(id,role) values(new.id,'store'); return new; end $$;
+ create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+`)
+for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql','20261223193000_crew_shared_auth.sql'])
  await db.exec(fs.readFileSync(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
 const query=(s,args=[])=>db.query(s,args).then(r=>r.rows[0]?.v)
 const w=await query("select (date_trunc('week',now())::date+13)::text v")
 const manage=(action='read',data={},site=a)=>query('select public.crew_manage($1,$2,$3,$4) v',[site,w,action,data])
-const crew=(id,action='read',data={},identity=id)=>query('select public.crew_access($1,$2,$3,$4,$5) v',[id+'@example.org',identity,w,action,data])
+const subject=id=>'1'+id.slice(1)
+const crew=(id,action='read',data={},identity=id)=>query('select public.crew_session($1,$2,$3,$4,$5) v',[subject(identity),id,w,action,data])
+const provision=(site,employee)=>query('select public.crew_provision_target($1,$2) v',[site,employee])
+const account=(id,email,role,meta)=>query('insert into auth.users(id,email,role,raw_app_meta_data) values ($1,$2,$3,$4)',[id,email,role,meta])
+await assert.rejects(account(a,'stranger@example.org','authenticated',{}))
+const onboard=async(id,email,role,meta)=>{
+ await db.exec('begin')
+ try {
+   await account(id,email,'',{})
+   assert.equal(await query('select count(*)::int v from user_profiles where id=$1',[id]),0)
+   await query('update auth.users set role=$1 where id=$2',[role,id])
+   await query('update auth.users set raw_app_meta_data=$1 where id=$2',[meta,id])
+   await db.exec('commit')
+ }catch(e){await db.exec('rollback');throw e}
+}
+await onboard('22222222-2222-4222-8222-222222222222','manager@example.org','authenticated',{tm_ops_managed:true})
+assert.equal(await query("select role v from user_profiles where email='manager@example.org'"),'store')
+assert.equal(await query("select count(*)::int v from user_profiles"),2)
+await assert.rejects(account(subject(a),'new@example.org','crew_employee',{crew_employee_id:a}))
+assert.equal(await query("select to_regprocedure('public.crew_access(text,uuid,date,text,jsonb)') is null v"),true)
+await db.exec('set role anon')
+await assert.rejects(crew(a),/permission denied/)
+await assert.rejects(provision(a,a),/permission denied/)
+const route=()=>query('select public.crew_code_route($1) v',[a+'@example.org'])
+await assert.rejects(route(),/permission denied/)
 const plan={inputs,shifts:[{...shifts[0],private:'test'},{...shifts[0],employeeId:b,role:'CWA 2',start:780,end:1140,breakStart:900}]}
 const save=revision=>query('select public.save_weekly_labor_plan($1,$2,$3,$4) v',[a,w,revision,plan])
 await db.exec('set role authenticated')
 await assert.rejects(manage('read',{},b),/permission denied|insufficient_privilege/)
 await assert.rejects(crew(a),/permission denied/)
 await assert.rejects(query('select * from crew_private.members'),/permission denied/)
+await assert.rejects(manage('invite',{employee:a,email:'manager@example.org'}),/assigned/)
 for(const id of [a,b])await manage('invite',{employee:id,email:id+'@example.org'})
 await save(0)
+await assert.rejects(provision(b,a))
+assert.equal((await provision(a,a)).ready,false)
+await db.exec('reset role')
+await assert.rejects(account(subject(a),a+'@example.org','authenticated',{tm_ops_managed:true}))
+for(const id of [a,b]){
+ await onboard(subject(id),id+'@example.org','crew_employee',{crew_employee_id:id})
+ await query('insert into auth.sessions(id,user_id) values ($1,$2)',[id,subject(id)])
+}
+assert.equal(await query("select count(*)::int v from user_profiles"),2)
+await assert.rejects(query('insert into user_profiles(id) values ($1)',[subject(a)]))
+await assert.rejects(query("update auth.users set role='authenticated' where id=$1",[subject(a)]))
+await assert.rejects(query("update auth.users set email='other@example.org' where id=$1",[subject(a)]))
+await assert.rejects(crew(a))
+assert.equal(await route(),'confirm')
+await db.exec("update auth.users set email_confirmed_at=now();set role authenticated")
+assert.equal((await provision(a,a)).ready,true)
+await assert.rejects(route(),/permission denied/)
+await db.exec("set role service_role")
+await assert.rejects(query('select * from crew_private.identities'),/permission denied/)
+await db.exec("reset role; update auth.sessions set not_after=now()-interval '1 minute'")
+await assert.rejects(crew(a))
+await db.exec("update auth.sessions set not_after=null")
 await db.exec('set role service_role')
+assert.equal(await route(),'otp')
 assert.deepEqual((await crew(a)).shifts,[])
 await assert.rejects(crew(a,'read',{},b))
 await db.exec('set role authenticated')
@@ -116,7 +174,12 @@ await db.exec('set role service_role')
 assert.equal((await crew(a,'read',{site:b})).requests[0].status,'Cancelled')
 await db.exec("set role service_role")
 await assert.rejects(crew(b))
+await db.exec('set role authenticated')
+await manage('invite',{employee:b,email:b+'@example.org'})
+await db.exec('set role service_role')
+await assert.rejects(crew(b)) // old session predates the new invitation
 await db.exec("reset role;update public.employees set is_active=false;update public.employees set is_active=true;set role service_role")
 await assert.rejects(crew(a))
+assert.equal(await route(),null)
 console.log('Crew membership, isolation, publishing, acknowledgment and swap checks passed')
 } finally {await db.close()}

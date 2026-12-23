@@ -21,7 +21,7 @@ Deno.serve(async req=>{
   const Authorization=req.headers.get('Authorization')||''
   const caller=createClient(url,publishableKey,{global:{headers:{Authorization}}})
   const {data:{user},error}=await caller.auth.getUser()
-  if(error||!user||user.is_anonymous) return reply({},401)
+  if(error||user?.role==='crew_employee'||!user||user.is_anonymous) return reply({},401)
   const {data:allowed}=await caller.rpc('can_read_weather_history')
   if(allowed!==true) return reply({},403)
   const {source,start}=await req.json().catch(()=>null)??{}
