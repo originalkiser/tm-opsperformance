@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+body{background:#f3f7fa;color:#13304d;font:16px/1.45 system-ui,sans-serif}
+header,.line,.between,nav{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap}
+header{background:#102b46;color:white;padding:14px 5%;font-size:23px}
+header span{color:#63decc}
+main{width:min(94%,680px);margin:auto;padding:16px 0 100px}
+h1,h2,p{margin:.4em 0}
+h1{font-size:1.55rem}h2{font-size:1.12rem}
+p,small{font-size:.89rem}
+fieldset{padding:0;border:0;min-width:0;margin:0}
+button,select,input{border-radius:.65rem;background:white;border:1px solid #cedce7;color:#153450;padding:.56rem;font:inherit}
+button{cursor:pointer;font-weight:650;font-size:.88rem}
+button:disabled{opacity:.65;cursor:default}
+button:hover{outline:2px solid #65cfc1}
+select,input:not([type=checkbox]){width:100%;display:block;min-width:0}
+label{display:block;margin:.7rem 0;font-size:.92rem}
+.line input[type=time]{width:34%;font-size:.86rem;padding:.3rem}
+nav{background:white;border-radius:14px;margin:1rem 0;padding:4px}
+nav button{flex:1;border:0;padding:.6rem .25rem}
+nav [aria-pressed=true],.hero button{background:#cbf6ef;color:#075b54}
+.primary{background:#00766d;color:white;padding:.7rem 1rem}
+.hero,.card{background:white;border:1px solid #dae5ec;padding:clamp(12px,4vw,22px);margin:1rem 0;border-radius:18px;overflow-wrap:anywhere}
+.hero{color:white;background:linear-gradient(115deg,#102b46,#08636b)}
+.login{max-width:410px;margin:8vh auto}
+article{border-top:1px solid #dae4ec;padding:12px 0}
+.line{margin-top:6px}
+.wx-hours{max-width:78vw}
+[role=status]:not(:empty){padding:12px;background:#dcedff;border-radius:8px}
+@media(max-width:520px){nav{position:fixed;bottom:0;left:0;width:100%;margin:0;z-index:3;padding-bottom:max(10px,env(safe-area-inset-bottom));border-radius:0;box-shadow:0 -2px 10px #102b4614}nav button{font-size:13px}.week button{padding:7px}.week{font-size:14px;margin-top:15px}}
+.hero{position:relative;overflow:hidden}
+.hero .scene{width:34%;position:absolute;bottom:0;right:0;pointer-events:none}
+.hero h1,.hero p,.hero button{position:relative}
+.hero p{max-width:68%;margin-bottom:15px}
+@media(max-width:460px){.hero .scene{width:28%}.hero h1{font-size:1.4rem}.hero p{max-width:82%}.hero button{font-size:13px}.week{gap:4px}}

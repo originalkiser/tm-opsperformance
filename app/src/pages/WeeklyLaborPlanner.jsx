@@ -18,6 +18,8 @@ import {
   addDays, analyzePlan, applyLeadership, clock, days, defaults, leaders, minutes,
   recommendPlan, siteToday, summarizeTraffic, sunday,
 } from '../utils/laborPlanner'
+import Manager from '../crew/Manager'
+import {useForecast,WeatherDay,ForecastInfo} from '../crew/Forecast'
 import './weeklyLaborPlanner.css'
 
 const control = 'rounded-md border border-gray-300 bg-white px-2 py-2 text-sm dark:border-tm-dark-border dark:bg-tm-dark-card'
@@ -93,7 +95,7 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
     <main className="mx-auto max-w-screen-2xl space-y-4 p-4 sm:p-6">
       <header className="labor-no-print">
         <h1 className="font-brand text-2xl font-bold">Weekly Labor Planner</h1>
-        <p className="mt-1 text-sm">Plan coverage, assign your team, and print a weekly draft.</p>
+        <p className="mt-1 text-sm">Plan shifts around the forecast. Save a manager draft, then publish the week to TM Crew.</p>
       </header>
       {allowed && location ? <>
         <div className={panel + ' labor-no-print flex flex-wrap gap-4'}>
@@ -105,6 +107,11 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
           <label className="grid gap-1 text-sm font-medium">Week of Sunday
             <input type="date" className={control} value={week} onChange={e => { if (e.target.value) select(location.id, sunday(e.target.value)) }} />
           </label>
+          <div className="flex flex-wrap items-end gap-2">
+            <button className={button} onClick={()=>select(location.id,addDays(week,-7))}>Previous week</button>
+            <button className={button} onClick={()=>select(location.id,sunday(siteToday(location.timezone||DEFAULT_TIMEZONE)))}>This week</button>
+            <button className={button} onClick={()=>select(location.id,addDays(week,7))}>Next week</button>
+          </div>
         </div>
         <PlannerWeek clip={clipboard?.site === location.id && clipboard.week === week && clipboard.account === profile.id ? clipboard : null}
           cancel={() => setClipboard(null)} transfer={data => select(location.id, data.week, data)} key={location.id + ':' + week} location={location} week={week} dirty={dirty} pending={pending}
@@ -125,6 +132,8 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const [coverageDay, setCoverageDay] = useState(0)
   const [importing, setImporting] = useState(false)
   const [undo, setUndo] = useState(null)
+  const [weatherDay, showWeather] = useState(null)
+  const forecast=useForecast(location.site_code||location.name, source?.inputs.timezone,source?.inputs.hours,week)
   const [editor, setEditor] = useState(null)
   const [loadVersion, setLoadVersion] = useState(0)
   useEffect(() => {
@@ -274,7 +283,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
       <section className={panel + ' space-y-3'}>
         <h2 className="font-brand text-lg font-bold">Labor and operating hours</h2>
         <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft settings · refreshed traffic' : ''}</p>
-        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+        <dl className="crew-kpis grid gap-3 text-sm sm:grid-cols-3">
           <div><dt>{policy.interim ? 'Hourly interim GM scheduled' : 'GM scheduled'}</dt><dd className="text-xl font-bold">{hoursText(policy.interim ? analysis.interimSpan : analysis.gmMinutes)}</dd>
             {policy.interim && <dd>45 h limit · {hoursText(analysis.interimPaid)} paid · {hoursText(Math.max(0, analysis.interimPaid - 2400))} over 40 paid</dd>}</div>
           <div><dt>{policy.interim ? 'Hourly paid, including interim GM' : 'Hourly paid, excluding GM'}</dt><dd className="text-xl font-bold">{hoursText(analysis.hourly)}</dd><dd>{elapsed(analysis.hourly, budget.hourly)}</dd></div>
@@ -360,7 +369,10 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
               setMessage('Pasted into this draft. Review leave, leadership and coverage before saving.')
             } catch (e) { setError(e.message) }
           }} />}
-        <LaborScheduleMatrix assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={roster} roles={roles} week={week}
+        {!preview && <Manager site={location.id} unsaved={!!recovery.info} warnings={analysis.warnings}
+          {...{week,revision,locked,roster,plan,edit,button}} />}
+        <ForecastInfo choose={showWeather} coverage={analysis.coverage} forecast={forecast} selected={weatherDay} close={()=>showWeather(null)} shifts={shifts}/>
+        <LaborScheduleMatrix weather={index=><WeatherDay data={forecast.days?.[index]} onClick={()=>showWeather(index===weatherDay?null:index)}/>} assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={roster} roles={roles} week={week}
           combined={analysis.combined} disabled={locked} onMove={preview ? undefined : move} version={JSON.stringify(plan.shifts)}
           onEdit={(row, day, entries) => setEditor({ row, day, entries })} />
       </section>

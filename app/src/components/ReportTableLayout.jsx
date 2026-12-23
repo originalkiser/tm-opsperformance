@@ -41,6 +41,7 @@ export function ReportLayoutHeader({ column, layout, className, ...attributes })
         {active ? layout.sort.dir === 'asc' ? '↑' : '↓' : '↕'}
       </span>
     </button>}
+    {column.supplement}
     <ColumnResizeHandle column={column} width={layout.width(column)} preview={layout.preview} save={layout.resize} />
   </th>
 }

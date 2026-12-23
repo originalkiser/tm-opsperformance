@@ -58,7 +58,7 @@ function ampm(value) {
 
 const hours = value => (value / 60).toFixed(2) + ' h'
 
-export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, site, leave = [], print = false, disabled, onEdit, onMove, version = shifts }) {
+export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, site, leave = [], print = false, disabled, onEdit, onMove, weather, version = shifts }) {
   const drag = useRef(null)
   const [picked, setPicked] = useState(null)
   const movable = !print && !disabled && !!onMove
@@ -98,7 +98,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
         {days.map((day, index) => {
           const entries = row.entries.filter(entry => entry.shift.day === index).sort((a, b) => a.shift.start - b.shift.start)
           const content = entries.map(({ index: shiftIndex, shift }) =>
-            <span className={'labor-shift' + (leaders.includes(shift.role) ? ' labor-shift-leader' : '')} key={shiftIndex}>
+            <span className={'labor-shift' + (leaders.includes(shift.role) ? ' labor-shift-leader' : '') + (!print && shift.start>=720?' labor-late':'')} key={shiftIndex}>
               {shift.start != null && shift.end != null && <>{ampm(shift.start)}–{ampm(shift.end)}</>}
               {shift.leave && <small>{shift.sick ? 'Sick' : 'Paid Time Off'}</small>}
             </span>)
@@ -145,7 +145,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
     columns={[
       { key: 'employee', label: 'Employee / Position', type: 'text', width: 176, value: row => row.name },
       ...days.map((day, index) => ({
-        key: day, label: day, width: 164, heading: <>{day}<small>{addDays(week, index)}</small></>,
+        key: day, label: day, width: 164, supplement: weather?.(index), heading: <>{day}<small>{addDays(week, index)}</small></>,
         type: 'number', value: row => {
           const entries = row.entries.filter(entry => entry.shift.day === index)
           return entries.length ? Math.min(...entries.map(entry => entry.shift.start)) : null

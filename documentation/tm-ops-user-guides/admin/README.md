@@ -1,5 +1,12 @@
 # Administrator inventory
 
+**Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
+
+1. Open **Team** and use **Link email** after confirming the employee and personal email. Give them the Crew address directly. Use **Revoke** to remove access. Check the employee's recurring availability before assigning shifts.
+2. Use **Save draft** for manager edits. **Publish to TM Crew** releases the entire saved week. In Crew, employees sign in with an emailed code, view the team schedule and acknowledge the published week.
+3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime, breaks and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
+4. Use **Refresh Crew** to see recent acknowledgments or requests. Manager View remains read-only.
+
 **Weekly PM repairs** — Select **Request Service/Repair** on the equipment question and submit the checklist. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
 **Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.

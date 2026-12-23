@@ -28,3 +28,7 @@ verify_jwt = false
 # Validate with auth.getUser and the caller's reporting permission before cache access.
 [functions.weather-history]
 verify_jwt = false
+
+# Verify the separate Crew project session with getUser, never a TM Ops session.
+[functions.crew-access]
+verify_jwt = false
