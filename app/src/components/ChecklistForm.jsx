@@ -12,7 +12,7 @@ import ChecklistCamera from './ChecklistCamera'
 import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
-export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, reviewComments = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
+export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, reviewComments = false, focusMessage, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
   const recoveryKey = record => transport ? `tm_checklist_draft_${transport.guest ? transport.recoveryKey : user?.id}_${record.id}_${rowRecoveryId(record)}` : `tm_checklist_draft_${user.id}_${record.id}`
   const cached = record => { try { return JSON.parse(sessionStorage.getItem(recoveryKey(record)) || 'null') } catch { return null } }
   const recovery = useRef(cached(initial))
@@ -328,7 +328,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     <h2 className="text-lg sm:text-xl font-bold">{row.template_snapshot.name} · {row.period_date}</h2>
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>
     {managementAudit && row.status === 'submitted' && !correcting && <p className="font-semibold">{managementAuditScoreText(row)}</p>}
-    {review && <ReviewNotes review={review} />}
+    {review && <ReviewNotes review={review} focusMessage={focusMessage} />}
     <ChecklistPrintButton row={row} transport={transport} locationLabel={locationLabel} locationName={locationName} disabled={busy || !evidenceReady || unavailable.current} />
     <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} />
     <ChecklistWeeklyDue timing={weeklyTiming} timezone={row.template_snapshot.timezone} />

@@ -47,69 +47,86 @@ export function useReviewComments(row, viewer, canSend) {
   return { row, canSend, reload, inbox, ...(scope === state.scope ? state : {}) }
 }
 
-export function ReviewNotes({ review }) {
+export function ReviewNotes({ review, focusMessage }) {
   const [status, setStatus] = useState('')
   const { items, row, failed, reload, inbox } = review
   if (failed) return <button type="button" className="underline" onClick={reload}>Could not load checklist comments. Retry</button>
   if (!items?.length) return null
+  const selected = items.find(c => c.id === focusMessage)
+  const threadId = selected?.parent_id || selected?.id
+  const threads = items.filter(c => !c.parent_id).sort((a, b) => Number(b.id === threadId) - Number(a.id === threadId))
   const unread = items.filter(i => i.unread)
-  async function markRead() {
+  async function acknowledge(id) {
     setStatus('saving')
     try {
-      await withViewWrite(() => request('read', { p_submission: row.id, p_ids: unread.map(i => i.id) }))
+      await withViewWrite(() => request('acknowledge', { p_submission: row.id, p_comment: id }))
       setStatus('')
       reload()
       inbox?.reload()
-    } catch { setStatus('Could not mark comments as read. Try again.') }
+    } catch { setStatus('Could not acknowledge this message. Try again.') }
+  }
+  function message(c) {
+    return <div key={c.id} className={c.parent_id ? 'mt-3 border-l-4 border-teal-500 pl-3' : ''}>
+      {c.id === focusMessage && <span className="inline-block rounded bg-teal-100 px-2 py-1 text-xs font-bold text-teal-950">Selected message</span>}
+      <p className="font-semibold">{c.parent_id ? 'Reply' : c.photo_id ? 'Photo' : 'Question'} · {c.parent_id ? c.author_name : c.question}</p>
+      <p className="my-1 whitespace-pre-wrap">{c.body}</p>
+      <p className="text-xs">{!c.parent_id && c.author_name + ' · '}{checklistTimestamp(c.sent_at, row.template_snapshot.timezone)} · Version {c.revision}</p>
+      {c.unread && <button type="button" disabled={status === 'saving'} className="mt-2 min-h-11 rounded bg-tm-navy px-3 font-semibold text-white"
+        onClick={() => acknowledge(c.id)}>Acknowledge {c.parent_id ? 'reply' : 'comment'}</button>}
+      {c.unread && !c.parent_id && <p className="mt-1 text-xs">Acknowledge this comment to reply.</p>}
+      {c.acknowledged_at && <p className="mt-1 text-xs font-semibold">Acknowledged · {checklistTimestamp(c.acknowledged_at, row.template_snapshot.timezone)}</p>}
+    </div>
   }
   return <aside className="space-y-2 rounded-lg border border-teal-500 p-3 text-sm" aria-label="Checklist comments">
     <h3 className="font-bold">Checklist comments <CommentBadge count={{ total: items.length, unread: unread.length }} /></h3>
-    {items.map(c => <article key={c.id} className="break-words border-t pt-2">
-      <p className="font-semibold">{c.unread && 'New · '}{c.photo_id ? 'Photo' : 'Question'} · {c.question}</p>
-      <p className="my-1 whitespace-pre-wrap">{c.body}</p>
-      <p className="text-xs">{c.author_name} · {checklistTimestamp(c.sent_at, row.template_snapshot.timezone)} · Version {c.revision}</p>
+    {threads.map(c => <article key={c.id} className="break-words border-t pt-2">
+      {message(c)}
       {!row.working_copy_id && c.revision === row.revision && <button type="button" className="min-h-11 underline" onClick={() =>
         document.getElementById('review-' + (c.photo_id || c.item_id))?.focus()}>Go to {c.photo_id ? 'photo' : 'question'}</button>}
+      {items.filter(reply => reply.parent_id === c.id).reverse().map(message)}
+      {c.can_reply && <CommentTarget review={review} parent={c} />}
     </article>)}
-    {!!unread.length && <button type="button" disabled={status === 'saving'} className="min-h-11 rounded border px-3 font-semibold" onClick={markRead}>Mark comments as read</button>}
     {status && status !== 'saving' && <p role="alert">{status}</p>}
   </aside>
 }
 
-export function CommentTarget({ review, item, photo = null, label }) {
+export function CommentTarget({ review, item, photo = null, label, parent }) {
   const [draft, setDraft] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const nonce = useRef(null)
   const { row, items, canSend, reload } = review
-  const notes = items?.filter(c => c.item_id === item && c.photo_id === photo && c.revision === row.revision) || []
+  const action = parent ? 'Reply to ' + parent.author_name : 'Comment on ' + label
+  const notes = parent ? [] : items?.filter(c => c.item_id === item && c.photo_id === photo && c.revision === row.revision) || []
   async function send() {
     setBusy(true)
     setMessage('')
     try {
       nonce.current ||= crypto.randomUUID()
-      await withViewWrite(() => request('send', { p_submission: row.id, p_revision: row.revision, p_item: item,
+      await withViewWrite(() => request(parent ? 'reply' : 'send', parent ? {
+        p_submission: row.id, p_parent: parent.id, p_comment: nonce.current, p_body: draft.trim(),
+      } : { p_submission: row.id, p_revision: row.revision, p_item: item,
         p_photo: photo, p_body: draft.trim(), p_comment: nonce.current }))
       nonce.current = null
       setDraft(null)
-      setMessage('Sent to the store manager notification bell.')
+      setMessage(parent ? 'Reply sent to ' + parent.author_name + '.' : 'Sent to the store manager notification bell.')
       reload()
     } catch (error) { setMessage(error.message || 'Unable to send. Try again.') }
     finally { setBusy(false) }
   }
-  if (!canSend && !notes.length) return null
-  return <div id={'review-' + (photo || item)} tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-1 text-sm">
-    {notes.map(c => <p key={c.id} className="whitespace-pre-wrap break-words border-l-4 border-teal-500 pl-2"><strong>{c.unread && 'New · '}{c.author_name}</strong> · {c.body}</p>)}
-    {canSend && (draft === null ?
+  if (!parent && !canSend && !notes.length) return null
+  return <div id={parent ? undefined : 'review-' + (photo || item)} tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-1 text-sm">
+    {notes.map(c => <p key={c.id} className="whitespace-pre-wrap break-words border-l-4 border-teal-500 pl-2"><strong>{c.unread && 'Pending · '}{c.author_name}</strong> · {c.body}</p>)}
+    {(parent || canSend) && (draft === null ?
       <button type="button" className="min-h-11 font-semibold text-teal-800 underline dark:text-teal-200"
-        onClick={() => { setMessage(''); setDraft('') }}>Comment on {label}</button> :
+        onClick={() => { setMessage(''); setDraft('') }}>{action}</button> :
       <div data-update-block="true" className="space-y-2 rounded-lg border border-teal-500 p-3">
-        <label className="block font-semibold">Comment on {label}
+        <label className="block font-semibold">{action}
           <textarea autoFocus className="mt-1 block w-full rounded border bg-transparent p-2 font-normal" rows={3} maxLength={1000}
             disabled={busy} value={draft} onChange={e => { nonce.current = null; setMessage(''); setDraft(e.target.value) }} />
         </label>
-        <p>All active store managers with access to this submission will be notified.</p>
-        <button type="button" className="min-h-11 rounded bg-tm-navy px-3 font-semibold text-white disabled:opacity-50" disabled={busy || !draft.trim()} onClick={send}>{busy ? 'Sending…' : 'Send comment'}</button>
+        <p>{parent ? 'Only the original reviewer will be notified. Admins can see the message history.' : 'All active store managers with access to this submission will be notified.'}</p>
+        <button type="button" className="min-h-11 rounded bg-tm-navy px-3 font-semibold text-white disabled:opacity-50" disabled={busy || !draft.trim()} onClick={send}>{busy ? 'Sending…' : parent ? 'Send reply' : 'Send comment'}</button>
         <button type="button" className="min-h-11 px-3 underline" disabled={busy} onClick={() => { nonce.current = null; setDraft(null); setMessage('') }}>Cancel</button>
       </div>)}
     {message && <p role="status">{message}</p>}

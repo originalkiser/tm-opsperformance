@@ -1,3 +1,4 @@
+import { missingDailyName } from '../src/utils/dailyCompletedBy.js'
 import { entryDraftBindings } from './helpers/entryDraftBindings.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -33,7 +34,7 @@ function harness(file, name, props, globals = {}) {
     .replace(/^import[\s\S]*?from ['"][^'"]+['"];?\n/gm, '')
   if (name !== 'default') source += `\nexport { ${name} }`
   const mod = { exports: {} }
-  const bindings = { ...entryDraftBindings(useRef, useState, useEffect), React, useState, useEffect, useRef, useMemo: fn => fn(), ...globals }
+  const bindings = { missingDailyName, ...entryDraftBindings(useRef, useState, useEffect), React, useState, useEffect, useRef, useMemo: fn => fn(), ...globals }
   new Function('module', 'exports', ...Object.keys(bindings), transformSync(source, { loader: 'jsx', format: 'cjs' }).code)(mod, mod.exports, ...Object.values(bindings))
   function render(commit = true) {
     do { dirty = false; cursor = 0; effects = []; value = mod.exports[name](...(Array.isArray(props) ? props : [props])); if (commit) effects.forEach(fn => fn()) } while (commit && dirty)
@@ -49,7 +50,7 @@ function harness(file, name, props, globals = {}) {
 }
 const sites = ['Greenville', 'Cleveland', 'Batesville'].map(name => ({ id: name, name, show_budget_tracking: true, show_ownership_tools: true }))
 const date = '2026-10-22'
-const fullRow = id => ({ ...Object.fromEntries(Object.keys(fields.emptyDailyForm()).map(k => [k, 0])), location_id: id, entry_date: date, mtd_membership_actual: sites.findIndex(s => s.id === id) + 100 })
+const fullRow = id => ({ ...Object.fromEntries(Object.keys(fields.emptyDailyForm()).map(k => [k, 0])), location_id: id, entry_date: date, completed_by_name: id + ' Manager', mtd_membership_actual: sites.findIndex(s => s.id === id) + 100 })
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
 function api() {
   const requests = [], writes = []
@@ -292,4 +293,29 @@ test('Budget protects pending and failed drafts, detects a changed server entry,
   assert.equal(client.writes[0].mtd_membership_actual, 123)
   assert.equal(entries.size, 0)
   changed.unmount()
+})
+
+test('Budget entry needs a typed name, trims it and keeps it scoped to the morning entry', async () => {
+  const client = api(), h = hook(client, 'Greenville')
+  h.render()
+  client.requests[0].resolve([])
+  await h.flush()
+  assert.equal(h.render().form.completed_by_name, '')
+  for (const field of fields.ALL_DAILY_FIELDS) h.render().set(field.key, '0')
+  h.render().set('completed_by_name', '  ')
+  assert.equal(h.render().missing, 0)
+  await h.render().handleSave()
+  assert.equal(client.writes.length, 0)
+  h.render().set('completed_by_name', '  Avery Chen  ')
+  await h.render().handleSave()
+  assert.equal(client.writes[0].completed_by_name, 'Avery Chen')
+  assert.equal(h.render().form.completed_by_name, 'Avery Chen')
+  h.render().set('completed_by_name', '')
+  await h.render().handleSave()
+  assert.equal(client.writes.length, 1)
+  h.props(['Greenville', '2026-10-23'])
+  client.requests.at(-1).resolve(client.writes)
+  await h.flush()
+  assert.equal(h.render().form.completed_by_name, '')
+  h.unmount()
 })

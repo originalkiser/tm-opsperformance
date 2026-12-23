@@ -1,3 +1,5 @@
+import { missingDailyName } from '../utils/dailyCompletedBy'
+import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
 import { useDisplayAuth } from '../contexts/AuthContext'
@@ -39,7 +41,7 @@ function StatusBadge({ status }) {
   return <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${cls}`}>{STATUS_LABEL[status]}</span>
 }
 
-const emptyForm = () => ({ yesterday_conversion_pct: '', biggest_challenge: '', what_you_did: '', plan_for_today: '', goal_action_today: '' })
+const emptyForm = () => ({ completed_by_name: '', yesterday_conversion_pct: '', biggest_challenge: '', what_you_did: '', plan_for_today: '', goal_action_today: '' })
 
 // Admin/AM override modal — unlike the self-service form, any date can be edited.
 function EditModal({ account, location, onClose, onSaved }) {
@@ -60,6 +62,7 @@ function EditModal({ account, location, onClose, onSaved }) {
         if (error) { setError('Unable to load post. Reload before submitting.'); setLoading(false); return }
         setExisting(data || null)
         setBase(data ? {
+          completed_by_name: data.completed_by_name ?? '',
           yesterday_conversion_pct: data.yesterday_conversion_pct ?? '',
           biggest_challenge: data.biggest_challenge || '',
           what_you_did: data.what_you_did || '',
@@ -75,12 +78,14 @@ function EditModal({ account, location, onClose, onSaved }) {
 
   const recovery = useEntryDraft('ownership', account, location.id, date, base, !loading && !error.startsWith('Unable to load'), existing?.updated_at)
   const { value: form, change: setForm } = recovery
+  const missingName = missingDailyName(existing, form)
   const handleSave = async () => {
-    if (!date || recovery.conflict) return
+    if (!date || recovery.conflict || missingName) return
     setSaving(true)
     const { error: saveError } = await supabase.from('ownership_log_entries').upsert({
       location_id: location.id,
       log_date: date,
+      completed_by_name: form.completed_by_name.trim() || null,
       yesterday_conversion_pct: form.yesterday_conversion_pct === '' ? null : parseFloat(form.yesterday_conversion_pct),
       biggest_challenge: form.biggest_challenge || null,
       what_you_did:      form.what_you_did      || null,
@@ -133,13 +138,14 @@ function EditModal({ account, location, onClose, onSaved }) {
                 <label className="block text-xs font-semibold text-gray-500 dark:text-tm-dark-muted uppercase tracking-wide mb-1">WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS</label>
                 <textarea aria-label="WHAT WILL WE DO TODAY TO HELP ACHIEVE OUR GOALS" rows={2} value={form.goal_action_today} onChange={e => setForm(f => ({ ...f, goal_action_today: e.target.value }))} className={inputCls + ' resize-none'} />
               </div>
+              <DailyCompletedBy entry={existing} value={form.completed_by_name} onChange={name => setForm(f => ({ ...f, completed_by_name: name }))} />
             </fieldset>
           )}
           {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
         </div>
         {error && <p role="alert" className="px-5 text-red-700 dark:text-red-300">{error}</p>}
         <div className="px-5 pb-5 pt-3 border-t border-gray-100 dark:border-tm-dark-border flex gap-2 shrink-0">
-          <button onClick={handleSave} disabled={!date || recovery.conflict || saving || loading || error.startsWith('Unable to load')}
+          <button onClick={handleSave} disabled={!date || recovery.conflict || missingName || saving || loading || error.startsWith('Unable to load')}
             className="flex-1 py-2.5 rounded-xl bg-tm-teal text-tm-navy font-bold text-sm hover:brightness-110 transition-colors disabled:opacity-50">
             {saving ? 'Saving…' : existing ? 'Update Post' : 'Submit Post'}
           </button>
@@ -156,6 +162,7 @@ const ownershipColumns = [
   { key: 'name', label: 'Site', type: 'text', width: 164, value: row => row.loc.name },
   { key: 'status', label: "Today's Status", type: 'text', value: row => STATUS_LABEL[row.status] },
   { key: 'date', label: 'Last Post', type: 'text', value: row => row.entry?.log_date },
+  { key: 'completedBy', label: 'Completed by', type: 'text', width: 168, value: row => row.entry?.completed_by_name },
   { key: 'conversion', label: 'Yesterday Conv %', type: 'number', value: row => row.entry?.yesterday_conversion_pct },
   { key: 'challenge', label: 'Biggest Challenge', type: 'text', width: 240, value: row => row.entry?.biggest_challenge },
 ]
@@ -208,6 +215,7 @@ export default function OwnershipLogReport({ locations }) {
                   <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>
                   <td className="px-3 py-2 text-center"><StatusBadge status={status} /></td>
                   <td className="px-3 py-2 text-center text-gray-600 dark:text-tm-dark-text">{fmtDate(entry?.log_date)}</td>
+                  <td className="px-3 py-2 break-words">{entry?.completed_by_name || '—'}</td>
                   <td className="px-3 py-2 report-number text-gray-600 dark:text-tm-dark-text">{entry?.yesterday_conversion_pct != null ? `${entry.yesterday_conversion_pct}%` : '—'}</td>
                   <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[240px] truncate" title={entry?.biggest_challenge}>{entry?.biggest_challenge || '—'}</td>
                   <td className="px-2 py-2 text-center">

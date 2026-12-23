@@ -1,9 +1,11 @@
 {
-  "version": "1.87",
+  "version": "1.89",
   "applicationRelease": "TM Crew employee sign-in",
   "applicationCommit": null,
   "whatsNew": [
     "Weekly Labor Planner now separates employee sign-in from TM Ops management. Link a personal address at the home site and use Check sign-in before sharing the Crew link.",
+    "Type a name in Completed by: on each new daily Budget Tracker entry and Ownership Log post. Saved names appear in reports and Ownership Log history.",
+    "Managers can acknowledge and reply to submitted checklist comments. Reviewers receive reply alerts and must acknowledge them. Admins can track each recipient in Recent checklist messages.",
     "Admins can comment on submitted questions and photos. Store managers can open feedback from the notification bell and see comment counts on submitted checklists.",
     "Cape and Jackson share rosters, as do Dunedin and Largo. Choose visiting employees in Weekly Labor Planner or the hourly Daily Log.",
     "Weekly Labor Planner now shows site forecasts above each day. Select a forecast to compare precipitation risk with staffing.",

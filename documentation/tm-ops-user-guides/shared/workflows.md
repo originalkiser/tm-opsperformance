@@ -2,13 +2,23 @@
 
 [Contents](../README.md)
 
+## Completed by on daily entries
+
+1. In **Site Entry**, confirm the site and date. Complete **Budget Tracking → Daily Entry** or the **Ownership Log** post.
+2. Type the person’s full name in **Completed by:** above **Save Entry** or **Submit Post**. Each new record requires a name, including a new record for a past date. A shared account does not fill it in automatically.
+3. Reopen the record to review the name. You can correct a misspelling. A recorded name cannot be erased. An older entry with no name may remain blank.
+4. The Budget Tracking report uses only the name saved for that morning. Ownership Log shows the name for the displayed post. A dash means no name is available. Names do not change the historical completion rules, cash reconciliation or performance scores.
+
 ## Comments on submitted checklists
 
-1. In **Manager Checklists**, select a location and date. A badge shows how many comments a submitted checklist has and how many are new to you.
+1. In **Manager Checklists**, select a location and date. A badge shows the total messages and how many still need your acknowledgment.
 2. In Admin View, review the submitted answer or use **View saved photo** to check the picture number. Choose **Comment on question** or **Comment on photo**, enter up to 1,000 characters and select **Send comment**. Comments leave answers, meeting flags and Maintenance requests unchanged.
 3. Active Store Manager accounts at the site that can open the submission receive a bell alert. This includes shared operational checklists submitted by QR. Restricted audits keep their existing access rules. QR visitors cannot read or send comments.
 4. Open **Checklist comments** in the bell and select the alert. Review the feedback and version at the top of the submission. Links jump to current items. Feedback on an earlier version stays labeled with that version after a correction.
-5. Select **Mark comments as read** after reviewing the messages. The total stays on the checklist. Other managers keep their own unread counts.
+5. Select **Acknowledge comment** after reviewing each message. Opening it leaves the alert pending. Each recipient must acknowledge separately, even for a comment previously marked as read.
+6. Choose **Reply to** followed by the reviewer’s name, write up to 1,000 characters and select **Send reply**. Replies stay with the original question or photo. If the reviewer is unavailable, the app keeps your unsent text open.
+7. Only the original reviewer receives the reply alert. That reviewer opens the bell, selects the reply and chooses **Acknowledge reply**. Other admins can view the conversation.
+8. In Admin View, open **Recent checklist messages** from the bell or **Manager Checklists**. The latest 100 comments and replies show the sender, site, checklist and individual acknowledgment times in your device’s time zone. **Awaiting acknowledgment** includes messages with any pending recipients. **Fully acknowledged** requires everyone. Use **Sent by me** to narrow this list or **Open submission** to see the selected message in context. Pending alerts stay in your bell even after a message leaves the latest 100.
 
 ## Weekly PM failures
 

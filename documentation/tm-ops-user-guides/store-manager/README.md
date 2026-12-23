@@ -1,6 +1,8 @@
 # Store Manager inventory
 
-**Checklist feedback** — Open the bell and select a message under **Checklist comments**. Choose **Go to question** or **Go to photo** to see the item. Select **Mark comments as read** to clear your alerts for the displayed comments. You can reopen the submission in **Operations → Manager Checklists** to read them again.
+**Daily entry names** — Type your full name in **Completed by:** before saving a new daily Budget Tracker entry or submitting an Ownership Log post. Enter it separately on each form, even when you use the same site login. Recent Posts shows the name for each saved Ownership post.
+
+**Checklist feedback** — Open the bell and select a message under **Checklist comments**. Choose **Go to question** or **Go to photo** to review the item. Select **Acknowledge comment** for each message. To respond, choose **Reply to** followed by the reviewer’s name, enter your response and select **Send reply**. Only the original reviewer receives the alert. Admins can see the message history.
 
 **Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
 

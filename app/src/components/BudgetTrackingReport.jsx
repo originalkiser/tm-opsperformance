@@ -1,3 +1,4 @@
+import DailyCompletedBy from './DailyCompletedBy'
 import EntryDraftNotice from './EntryDraftNotice'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
 import { orderReportRows } from '../utils/reportLayoutSort.js'
@@ -43,7 +44,7 @@ function DailyEntryPane({ location }) {
   const { labels, error: wordingError } = useBudgetLabels()
   const { profile } = useAuth()
   const [entryDate, setEntryDate] = useState(todayStr)
-  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(location.id, entryDate, undefined, location, profile?.id)
+  const { dailyGoals, goalError, form, entry, target, loading, saving, attemptedSave, error, saved, set, missing, missingName, revenueError, mtdRevenue, historicalRevenue, handleSave, draftInfo, conflict } = useBudgetDailyEntry(location.id, entryDate, undefined, location, profile?.id)
   const rev = error ? { pct: null, onTrack: null, reported: {} } : reportedRevenuePace(mtdRevenue, historicalRevenue, target?.revenue_goal, entryDate, dailyGoals, location.id)
 
   const baseInputCls = 'min-w-0 w-full border-2 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-tm-dark-surface text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 font-brand'
@@ -110,9 +111,10 @@ function DailyEntryPane({ location }) {
                 {budgetFieldWording('current_rating', labels).helper && <p className="mt-1 whitespace-pre-line break-words text-xs">{budgetFieldWording('current_rating', labels).helper}</p>}
         </div>
       </div>
-</fieldset>
+        <DailyCompletedBy entry={entry} value={form.completed_by_name} onChange={name => set('completed_by_name', name)} />
+      </fieldset>
       <div className="flex items-center gap-3">
-        <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError} className="px-4 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-xs hover:brightness-110 transition-colors disabled:opacity-50">
+        <button onClick={handleSave} disabled={conflict || saving || loading || !!error || !!revenueError || missingName} className="px-4 py-2 rounded-lg bg-tm-teal text-tm-navy font-bold text-xs hover:brightness-110 transition-colors disabled:opacity-50">
           {saving ? 'Saving…' : entry ? 'Update Entry' : 'Save Entry'}
         </button>
         {attemptedSave && missing > 0 && (
@@ -163,6 +165,7 @@ const budgetColumns = [
   { key: 'notes', label: 'Notes', type: 'text', width: 167, sortable: false },
   { key: 'rating', label: 'Rating', type: 'number', value: row => row.entry?.current_rating },
   { key: 'score', label: 'Score', type: 'number', value: row => row.score },
+  { key: 'completedBy', label: 'Completed by', type: 'text', width: 168, value: row => row.completedBy },
 ]
 
 export default function BudgetTrackingReport({ locations, dateRange }) {
@@ -214,6 +217,7 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
                 <td className="report-detail"><BudgetRevenueNotes reportingDate={reportingDate} revenue={r.revenue} historical={r.historicalRevenue} monthlyGoal={r.target?.revenue_goal} /></td>
                 <td className="px-3 py-2 report-number text-gray-700 dark:text-tm-dark-text">{r.entry?.current_rating ?? '—'}</td>
                 <td className="px-3 py-2 report-number"><BudgetScoreDetails compact result={r.scoringResult} /></td>
+                <td className="px-3 py-2 break-words">{r.completedBy || '—'}</td>
                 <td className="text-center">
                   <button onClick={() => setEditingLoc(r.loc)} title="Edit this site's data"
                     className="text-gray-400 hover:text-tm-teal dark:hover:text-tm-teal transition-colors">

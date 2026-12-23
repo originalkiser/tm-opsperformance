@@ -5,10 +5,18 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Daily entry names
+
+- [Daily Budget Tracker name on mobile](shared/budget-completed-by.jpg)
+- [Ownership Log name on mobile](shared/ownership-completed-by.jpg)
+
 ## Submitted checklist comments
 
 - [Comment on a photo on mobile](admin/site-entry/checklist-comment.jpg)
-- [Read checklist feedback on mobile](store-manager/site-entry/checklist-comments.jpg)
+- [Acknowledge a checklist comment on mobile](store-manager/site-entry/checklist-comments.jpg)
+- [Reply to the reviewer on mobile](store-manager/site-entry/checklist-reply.jpg)
+- [Acknowledge a reply on mobile](admin/site-entry/acknowledge-reply.jpg)
+- [Track acknowledgment status on mobile](admin/site-entry/checklist-messages.jpg)
 
 ## Weekly PM answer types and repairs
 
