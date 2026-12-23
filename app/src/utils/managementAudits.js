@@ -1,4 +1,4 @@
-import { isChecklistItemActive } from './checklistRules.js'
+import { checklistTimestamp, isChecklistItemActive } from './checklistRules.js'
 
 export const managementAudits = [
   { key: 'monthly_site_assessment', name: 'Monthly Site Assessment', cadence: 'monthly', path: '/management-audits/monthly-site-assessment' },
@@ -31,5 +31,8 @@ export function managementAuditScore(record) {
 export function managementAuditScoreText(record) {
   const score = managementAuditScore(record)
   if (!score) return null
-  return `Audit score: ${score.percentage === null ? 'N/A' : `${score.percentage}%`} · Passed: ${score.passed} · Failed: ${score.failed} · N/A: ${score.na}`
+  const approval = record.audit_approval
+  const status = approval?.status === 'pending' ? 'Pending approval · '
+    : approval?.status === 'approved' ? `Approved by ${approval.name} · ${checklistTimestamp(approval.approved_at, record.template_snapshot.timezone)} · ` : ''
+  return `${status}Audit score: ${score.percentage === null ? 'N/A' : `${score.percentage}%`} · Passed: ${score.passed} · Failed: ${score.failed} · N/A: ${score.na}`
 }

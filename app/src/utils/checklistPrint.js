@@ -33,7 +33,7 @@ export async function loadOfficialChecklist(transport, id, signal) {
   return { row, evidence }
 }
 export function officialChecklistFingerprint({ row, evidence }) {
-  return JSON.stringify([row.id, row.revision, row.answers, row.manager_name, row.template_snapshot, row.submitted_at, evidence.map(f => f.id).sort()])
+  return JSON.stringify([row.id, row.revision, row.answers, row.manager_name, row.template_snapshot, row.submitted_at, row.audit_approval, evidence.map(f => f.id).sort()])
 }
 export function checklistPrintPeriod(row) {
   const start = row.period_date, date = new Date(`${start}T12:00:00Z`)

@@ -1,3 +1,4 @@
+import { AuditApprovalQueue } from '../components/AuditApproval'
 import { CommentBadge } from '../components/CommentBadge'
 import { useCommentCounts } from '../components/ChecklistComments'
 import ChecklistDailyDue from '../components/ChecklistDailyDue'
@@ -186,6 +187,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
       {admin && !managerPreview && !form && !audit && <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/checklists/messages">Recent checklist messages</Link>}
+      {admin && !managerPreview && !form && !audit && <AuditApprovalQueue key={user.id} disabled={busy} onOpen={record => open(null, record)} />}
       {comments.failed && <p role="alert">Comment counts unavailable. Open a submission to check for comments.</p>}
       {form ? <ChecklistAccessForm backToChecklists previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={closeChecklist} /> : <>
         <div className="tm-checklists-filters flex flex-wrap gap-4">
@@ -205,24 +207,27 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         {scope.length === 0 && !admin && <p>No assigned checklist locations are available.</p>}
         {today && date && (audit ? ['management'] : ['daily', 'weekly', 'management']).filter(cadence => cadence !== 'management' || selected?.exclude_from_reporting !== true).map(cadence => <div role="group" key={cadence} className="tm-checklist-group" data-cadence={cadence} aria-label={cadence === 'daily' ? 'Daily checklists' : cadence === 'weekly' ? 'Weekly checklists' : 'Management Audits'}>
           <div className="tm-checklist-group-heading font-brand font-bold">{cadence === 'daily' ? 'Daily checklists' : cadence === 'weekly' ? 'Weekly checklists' : 'Management Audits'}</div>
-          {cadence === 'management' && !audit && <p className="px-4 pt-3 text-sm">A GM or AM completes one official audit per site and period.</p>}
+          {cadence === 'management' && !audit && <p className="px-4 pt-3 text-sm">A GM or AM submits one audit per site and period for Market Admin approval.</p>}
           <div className="tm-checklist-group-body">{templates.filter(template => cadence === 'management' ? auditKeys.includes(template.key) : template.cadence === cadence).flatMap(template => (cadence === 'weekly' ? weeklyPeriods.filter(period => period.recent !== false) : [{ period_date: checklistPeriod(template,date) }]).map(option => {
           const period = option.period_date
           const records = rows.filter(row => row.location_id === site)
           const record = records.find(row => row.template_key === template.key && row.period_date === period)
-          const confirmedStatus = sharedStatus && siteStatus?.key === statusKey
-            ? siteStatus.occurrences.find(row => row.template_key === template.key && row.period_date === period)?.status
+          const occurrence = sharedStatus && siteStatus?.key === statusKey
+            ? siteStatus.occurrences.find(row => row.template_key === template.key && row.period_date === period)
             : undefined
           const management = auditKeys.includes(template.key)
           const statusUnavailable = sharedStatus && (siteStatus?.key !== statusKey || (management && !siteStatus?.managementAudits))
-          const displayStatus = confirmedStatus || record?.status
+          const displayStatus = occurrence?.status || record?.status
+          const approval = occurrence?.approval_status || record?.audit_approval?.status
           const statusText = statusUnavailable ? (busy ? 'Checking status…' : 'Status unavailable')
+            : displayStatus === 'submitted' && approval === 'pending' ? 'Pending approval'
+            : displayStatus === 'submitted' && approval === 'approved' ? 'Approved'
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
             : displayStatus === 'draft' ? 'Draft' : 'Available'
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
             <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p><ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
             {sharedStatus && displayStatus && !record ? <p className="text-sm">
-              {displayStatus === 'submitted' ? 'Completed for this location' : management ? 'An audit is already in progress. Continue from the original account or coordinate with your AM.' : 'Continue from the original account or store QR.'}
+              {displayStatus === 'submitted' ? (approval === 'pending' ? 'Submitted for review. No duplicate audit is needed.' : 'Completed for this location') : management ? 'An audit is already in progress. Continue from the original account or coordinate with your AM.' : 'Continue from the original account or store QR.'}
             </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : management ? 'Start audit' : 'Start checklist'}</button>}
           </section>
         }))}</div></div>)}

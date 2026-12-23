@@ -2,6 +2,13 @@
 
 [Contents](../README.md)
 
+## Monthly and quarterly audit approval
+
+1. Submit the signed **Monthly Site Assessment** or **Quarterly Safety Audit**. **Pending approval** confirms that the audit was submitted. The assigned Market Admin must approve it, even if they submitted it themselves.
+2. Check **Operations → Manager Checklists → Management Audits** for **Approved**. If you have access to the submitted record, open it to see the reviewer and approval time alongside the score. Printed copies also show the status.
+3. A correction draft leaves the submitted version unchanged. Submitting the correction returns the audit to **Pending approval**. Existing correction deadlines still apply.
+4. Audits submitted before approval was introduced keep their original status until a correction is submitted. Daily and weekly checklists are unchanged.
+
 ## Completed by on daily entries
 
 1. In **Site Entry**, confirm the site and date. Complete **Budget Tracking → Daily Entry** or the **Ownership Log** post.

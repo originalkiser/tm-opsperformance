@@ -33,7 +33,7 @@ export default function ChecklistPrintDocument({ record, images, locationLabel, 
     <header><h1>{snapshot.name}</h1><p><strong>Store: {locationLabel || 'Not recorded'}{locationName && locationName !== locationLabel ? ` · ${locationName}` : ''}</strong></p>
       {score && <p><strong>{score}</strong></p>}
       <p>Reporting period: {checklistPrintPeriod(row)}</p>
-      <p>Completed: {printTimestamp(row.submitted_at, snapshot.timezone)}</p>
+      <p>{row.audit_approval ? 'Submitted' : 'Completed'}: {printTimestamp(row.submitted_at, snapshot.timezone)}</p>
       <p>{['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key) ? 'Recorded auditor:' : 'Checklist completed by:'} {row.manager_name || 'Not recorded'}</p>
       <p className="meta">Official submitted revision {row.revision} · Saved template version {snapshot.version ?? 'Not recorded'} · Times: {snapshot.timezone || 'UTC'}</p>
       {row.updated_at && row.updated_at !== row.submitted_at && <p className="meta">Official revision recorded: {printTimestamp(row.updated_at, snapshot.timezone)}</p>}
@@ -60,6 +60,6 @@ export default function ChecklistPrintDocument({ record, images, locationLabel, 
     <section><h2>Final signature</h2>{issues._name && <p className="issue">INCOMPLETE: Recorded name missing.</p>}{issues._signature && <p className="issue">INCOMPLETE: Final signature missing.</p>}
       {photos(evidence.filter(f => f.item_id == null))}
     </section>
-    <footer>Completed checklist copy for authorized internal review. Printed answers and evidence are from the official saved submission.</footer>
+    <footer>Submitted checklist copy for authorized internal review. Printed answers and evidence are from the official saved submission.</footer>
   </main>
 }
