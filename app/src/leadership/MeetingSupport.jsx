@@ -113,6 +113,7 @@ function AssessmentRecords({ rows, site, viewer }) {
     <ul>{rows.map(row => <li key={row.id}>
       <button type="button" className="min-h-11 text-left underline" onClick={() => setSelection(row.id)}>
         {row.template_key === 'monthly_site_assessment' ? 'Monthly Site Assessment' : 'Quarterly Safety Audit'} · {row.period_date}
+        {row.audit_approval?.status === 'pending' ? ' · Pending approval' : row.audit_approval?.status === 'approved' ? ' · Approved' : ''}
       </button>
     </li>)}</ul>
     {selection && createPortal(<dialog ref={dialog} onClose={() => setSelection(null)}
@@ -247,7 +248,7 @@ export function Evidence({ kind, sites, date, viewer }) {
         kind === 'weekly' ? 'weekly' : 'daily', range)} />
       break
     case 'assessments':
-      load = () => read(supabase.from('checklist_submissions').select('id,template_key,period_date,submitted_at')
+      load = () => read(supabase.from('checklist_submissions').select('id,template_key,period_date,submitted_at,audit_approval')
         .eq('location_id', site.id).in('template_key', ['monthly_site_assessment', 'quarterly_safety_audit'])
         .lte('period_date', mtd.end).not('submitted_at', 'is', null).order('period_date', { ascending: false }).limit(4))
       render = rows => <AssessmentRecords rows={rows} site={site} viewer={viewer} />

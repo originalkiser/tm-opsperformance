@@ -52,6 +52,27 @@ test('GM and AM share one official audit occurrence, preserving private ownershi
   await actor(db,'','anon');await assert.rejects(db.query('select public.checklist_occurrence_status($1,$2)',[site,today]),/permission denied/)
   await configure(db);await assert.rejects(guest(db,'start',{template_key:quarter,period_date:periods.q}),/Authenticated checklist/)
   await assert.rejects(guest(db,'read',{id:row.id}),/denied|access/i)
+  await db.exec('reset role')
+  const historical=await start(admin,quarter,periods.q,away)
+  await ready(db,historical,admin)
+  const historicalSaved=(await saveNew(db,historical,true,admin)).submission
+  await db.exec('reset role')
+  const supervisor=uuid(78)
+  await db.exec(`
+    create schema am_compliance_private;
+    create table am_compliance_private.assignments(account_id uuid,market text,timezone text,starts_on date,ends_before date);
+    update public.locations set market=case when id='${site}' then 'North' else 'South' end;
+    insert into public.user_profiles(id,name,role,is_active) values('${supervisor}','Supervisor','admin',true);
+    insert into configuration_private.super_admins(user_id) values('${supervisor}');
+    insert into am_compliance_private.assignments values ('${admin}','North','UTC',current_date,null), ('${admin}','South','UTC',current_date,null);
+  `)
+  await db.exec(file('20261223220000_market_audit_approval.sql'))
+  const queue=async who=>{await actor(db,who);return (await db.query('select public.pending_market_audits() j')).rows[0].j}
+  const approve=async(who,r)=>{await actor(db,who);return (await db.query('select public.approve_market_audit($1,$2) j',[r.id,r.revision])).rows[0].j}
+  assert.deepEqual(await queue(admin),[])
+  await assert.rejects(approve(admin,row),{code:'42501'})
+  assert.equal((await api(db,'read',{id:historical.id},admin)).submission.audit_approval,null)
+  await assert.rejects(approve(admin,historicalSaved),/current revision/)
   for(const record of [row,q]){
    const own=(await api(db,'read',{id:record.id},store));assert.equal(own.capabilities.can_edit,true)
    await assert.rejects(saveNew(db,own.submission,true,store),/signature|required|invalid/i)
@@ -60,10 +81,48 @@ test('GM and AM share one official audit occurrence, preserving private ownershi
    const review=await api(db,'read',{id:record.id},admin);assert.equal(review.submission.status,'submitted');assert.equal(review.capabilities.can_edit,false)
    await assert.rejects(api(db,'read',{id:record.id},other),/denied|access/i)
   }
+  assert.equal((await queue(admin)).length,2)
+  for(const who of [store,other,outsider,supervisor,uuid(5),uuid(6)]){
+    assert.deepEqual(await queue(who),[])
+    await assert.rejects(approve(who,row),{code:'42501'})
+  }
+  await actor(db,'','anon')
+  await assert.rejects(db.query('select public.pending_market_audits()'),{code:'42501'})
+  const submitted=(await api(db,'read',{id:row.id},store)).submission
+  assert.equal(submitted.audit_approval.status,'pending')
+  assert.equal((await status(other)).occurrences.find(x=>x.template_key===month).approval_status,'pending')
+  await root(db,"update am_compliance_private.assignments set ends_before=current_date where market='North'")
+  assert.deepEqual(await queue(admin),[])
+  await assert.rejects(approve(admin,submitted),{code:'42501'})
+  await root(db,"update am_compliance_private.assignments set ends_before=null")
+  await assert.rejects(approve(admin,row),/current revision/)
+  assert.equal((await approve(admin,submitted)).name,'Test Admin')
+  await assert.rejects(approve(admin,submitted),/current revision/)
+  await assert.rejects(db.query('update public.checklist_submissions set audit_approval=null'),{code:'42501'})
+  const approved=(await api(db,'read',{id:row.id},store)).submission
+  assert.equal(approved.audit_approval.status,'approved')
+  assert.deepEqual({...approved,audit_approval:null},{...submitted,audit_approval:null})
+  const work=(await api(db,'begin_edit',{id:row.id,revision:approved.revision},store)).submission
+  await ready(db,work,store)
+  assert.equal((await queue(admin)).length,1)
+  const revised=(await saveNew(db,work,true,store)).submission
+  assert.equal(revised.audit_approval.status,'pending')
+  await assert.rejects(approve(admin,submitted),/current revision/)
+  assert.equal((await approve(admin,revised)).status,'approved')
+  assert.equal((await root(db,"select * from public.edit_audit_log where summary='Management audit approved'")).length,2)
   current=await status(other)
   assert.equal(current.occurrences.filter(x=>[month,quarter].includes(x.template_key)&&x.status==='submitted').length,2)
   assert.equal((await status(outsider,away)).occurrences.find(x=>x.template_key===month)?.status,'draft')
   assert.equal((await api(db,'read',{id:awayRow.id},admin)).submission.status,'draft')
+  await ready(db,awayRow,admin)
+  const self=(await saveNew(db,awayRow,true,admin)).submission
+  await assert.rejects(approve(supervisor,self),{code:'42501'})
+  assert.deepEqual(await queue(supervisor),[])
+  assert.ok((await queue(admin)).some(item=>item.id===self.id))
+  assert.equal((await approve(admin,self)).status,'approved')
+  const quarterly=(await api(db,'read',{id:q.id},admin)).submission
+  assert.equal((await approve(admin,quarterly)).status,'approved')
+  assert.deepEqual(await queue(admin),[])
   assert.equal((await api(db,'read',{id:prior.id},admin)).submission.status,'draft')
  }finally{await db.close()}
 })

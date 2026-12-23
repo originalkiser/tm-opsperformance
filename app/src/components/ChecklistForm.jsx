@@ -1,3 +1,4 @@
+import { AuditApproval } from './AuditApproval'
 import { useReviewComments, ReviewNotes, CommentTarget } from './ChecklistComments'
 import ChecklistDailyDue from '../components/ChecklistDailyDue'
 import { FlagChecklistPhoto } from '../leadership/FridayPhotoReview'
@@ -180,7 +181,10 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       const result = await transport.save(row, { answers, name, submit })
       const data = acceptResult(result)
       if (!alive.current) return data
-      setNotice(submit ? 'Checklist submitted. The original submission and earlier versions are preserved.' : correcting ? 'Correction draft saved. The last submitted version remains official.' : 'Draft saved to TM Ops.')
+      if (submit) setNotice(data.audit_approval?.status === 'pending'
+        ? 'Audit submitted for Market Admin approval.'
+        : 'Checklist submitted. The original submission and earlier versions are preserved.')
+      else setNotice(correcting ? 'Correction draft saved. The last submitted version remains official.' : 'Draft saved to TM Ops.')
       try { sessionStorage.removeItem(key) } catch { /* Server copy remains authoritative. */ }
       onSaved(data)
       return data
@@ -397,6 +401,15 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     {errors._name && <p role="alert">{errors._name}</p>}
     {signatureControl()}
     {errors._signature && <p role="alert">{errors._signature}</p>}
+    {managementAudit && row.audit_approval?.status === 'pending' && admin && !previewReadOnly && !correcting &&
+      transport && !transport.guest && evidenceReady && <AuditApproval key={row.id + ':' + row.revision} row={row} disabled={busy}
+        onApproved={approval => {
+          activity.current++
+          const approved = { ...row, audit_approval: approval }
+          setRow(approved)
+          setNotice('Audit approved.')
+          onSaved?.(approved)
+        }} />}
     {transport && row.status === 'submitted' && <div className="space-y-2">
       <button disabled={busy} className="min-h-11 px-3 underline" onClick={() => action(async () => { const result = await transport.history(row); setVersions(result.versions || []) })}>View submission history</button>
       {versions && <div className="border rounded p-3 space-y-3" aria-label="Submission history">{versions.length ? versions.map((version, index) => <details key={version.id || index}>
@@ -419,7 +432,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       {(!readonly || (previewReadOnly && row.status === 'draft')) && <><button disabled={busy || staleVersion.current || previewReadOnly} className="min-h-11 px-2 sm:px-4 border rounded" onClick={() => action(() => save())}>Save Draft</button>
         <button disabled={busy || staleVersion.current || signatureDirty || !evidenceReady || previewReadOnly} className="min-h-11 px-2 sm:px-4 rounded bg-tm-teal text-tm-navy font-bold" onClick={() => {
           const problems = validateChecklist(items, answers, evidence, name, managementAudit, row.template_key); setErrors(problems)
-          if (!Object.keys(problems).length && window.confirm(managementAudit ? 'Submit this management audit? Corrections close at the end of the assigned site-local month or quarter. Earlier submissions and evidence are preserved.' : weeklyTiming ? 'Submit for this original reporting week? Submissions after the Monday 11:59 p.m. site-local deadline are permanently Completed Late and cannot earn on-time compliance. Corrections close at that deadline. Earlier versions and evidence are preserved.' : transport ? 'Submit this checklist? Daily corrections close at the end of the assigned site-local day; weekly corrections close at midnight Monday after the assigned week. Earlier submissions and evidence are preserved. MonitorQA remains official.' : 'Submit this pilot checklist? Answers, photos and signature will be locked. MonitorQA remains official.')) action(() => save(true))
+          if (!Object.keys(problems).length && window.confirm(managementAudit ? 'Submit this audit for Market Admin approval? Corrections close at the end of the assigned site-local month or quarter. Earlier submissions and evidence are preserved.' : weeklyTiming ? 'Submit for this original reporting week? Submissions after the Monday 11:59 p.m. site-local deadline are permanently Completed Late and cannot earn on-time compliance. Corrections close at that deadline. Earlier versions and evidence are preserved.' : transport ? 'Submit this checklist? Daily corrections close at the end of the assigned site-local day; weekly corrections close at midnight Monday after the assigned week. Earlier submissions and evidence are preserved. MonitorQA remains official.' : 'Submit this pilot checklist? Answers, photos and signature will be locked. MonitorQA remains official.')) action(() => save(true))
         }}>Submit</button></>}
       {backToChecklists ? backButton : <button disabled={busy} className="min-h-11 px-2 sm:px-4 border rounded" onClick={close}>Close</button>}
       </div>

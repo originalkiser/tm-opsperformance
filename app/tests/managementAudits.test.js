@@ -207,3 +207,37 @@ test('without verified audit status GM cannot start a duplicate; operational sta
  for(const a of audits){const c=card(h,a.key);assert.equal(c.props['data-status'],'unknown');assert.equal(button(c).props.disabled,true)}
  assert.ok(h.find(n=>n.type==='button'&&n.props.children==='Start checklist'&&!n.props.disabled));h.unmount()
 })
+
+test('approval follows the submitted revision and leaves the audit score intact',()=>{
+ const row={status:'submitted',template_key:'quarterly_safety_audit',template_snapshot:{timezone:'UTC',definition:[]},answers:{}}
+ assert.equal(managementAuditScoreText({...row,audit_approval:{status:'pending'}}),'Pending approval · '+managementAuditScoreText(row))
+ const approved={...row,audit_approval:{status:'approved',name:'Sam Reviewer',approved_at:'2026-12-21T12:00:00Z'}}
+ assert.match(managementAuditScoreText(approved),/^Approved by Sam Reviewer .*2026.*Audit score:/)
+ assert.equal(managementAuditScoreText({...approved,working_copy_id:'draft'}),null)
+})
+
+test('only an eligible reviewer of the displayed revision can confirm approval',async t=>{
+ const previous=globalThis.window
+ t.after(()=>{globalThis.window=previous})
+ let confirm=false, result
+ globalThis.window={addEventListener(){},removeEventListener(){},confirm:()=>confirm}
+ const row={id:'one',revision:4}, calls=[]
+ const supabase={rpc:async (name,args)=>{
+  if(name==='pending_market_audits')return {data:[row]}
+  calls.push([name,args])
+  return {data:{status:'approved'}}
+ }}
+ const props={row:{...row,revision:3},onApproved:data=>{result=data}}
+ const h=locationHelpHarness('components/AuditApproval',{supabase,withViewWrite:fn=>fn()},props,'AuditApproval')
+ const approve=()=>h.find(n=>n.type==='button'&&n.props.children==='Approve audit')
+ await h.flush()
+ assert.equal(approve(),undefined)
+ h.props({...props,row})
+ await approve().props.onClick()
+ assert.deepEqual(calls,[])
+ confirm=true
+ await approve().props.onClick()
+ assert.deepEqual(calls,[['approve_market_audit',{p_id:'one',p_revision:4}]])
+ assert.equal(result.status,'approved')
+ h.unmount()
+})

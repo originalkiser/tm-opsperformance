@@ -278,6 +278,10 @@ In **Operations → Site Entry → Daily Log**, open a time menu in Table View o
 
 ## Reviewing Manager Checklists
 
+**Market Admin approval** — Open **Operations → Manager Checklists** in Admin View. **Audits awaiting your approval** lists pending Monthly Site Assessments and Quarterly Safety Audits across your assigned markets, including earlier periods. Choose **Review audit**. Check the answers, evidence and signature, then choose **Approve audit** below the signature and confirm. You can approve your own submission. For questions, leave a checklist comment and keep the audit pending.
+
+Approval requires an active Admin account assigned to the site’s market through **Area Manager Daily Market Review**. Super Admin privileges alone do not grant approval. If no reviewer is assigned, a Super Admin can use **Administration → Checklists & Audits → Area Manager Daily Market Review → Assign market**.
+
 Under **Operations → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.

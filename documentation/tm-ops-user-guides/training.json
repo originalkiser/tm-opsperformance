@@ -499,6 +499,51 @@
     ]
   },
   {
+    "title": "Approve a management audit",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "In Manager Checklists, choose Review audit under Audits awaiting your approval.",
+      "Review the responses, evidence and signature. Choose Approve audit and confirm.",
+      "Check the approval name and time. A signed correction requires new approval."
+    ],
+    "image": "admin/site-entry/audit-approve.jpg",
+    "alt": "A Market Admin reviews the signature and approval action on a submitted safety audit.",
+    "notes": [
+      {
+        "x": 24,
+        "y": 66,
+        "label": "Saved signature"
+      },
+      {
+        "x": 23,
+        "y": 78,
+        "label": "Approve audit"
+      }
+    ]
+  },
+  {
+    "title": "Check management audit approval",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Submit the signed audit once.",
+      "Check Pending approval on the audit card. Open your submission to review the score.",
+      "After approval, check the name and time. Resubmitting a correction resets approval."
+    ],
+    "image": "store-manager/site-entry/audit-pending.jpg",
+    "alt": "A submitted Quarterly Safety Audit awaiting Market Admin approval.",
+    "notes": [
+      {
+        "x": 22,
+        "y": 21,
+        "label": "Pending approval"
+      }
+    ]
+  },
+  {
     "title": "Prepare a weekly labor schedule",
     "roles": [
       "admin",
