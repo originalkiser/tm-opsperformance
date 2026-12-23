@@ -1,8 +1,9 @@
 {
-  "version": "1.88",
-  "applicationRelease": "Daily Budget Tracker and Ownership Log names",
+  "version": "1.89",
+  "applicationRelease": "Edit and remove sent checklist comments",
   "applicationCommit": null,
   "whatsNew": [
+    "Admins can edit or remove their own submitted checklist comments. Managers must acknowledge edits again. Removing a comment clears its alert and keeps existing replies.",
     "Type a name in Completed by: on each new daily Budget Tracker entry and Ownership Log post. Saved names appear in reports and Ownership Log history.",
     "Managers can acknowledge and reply to submitted checklist comments. Reviewers receive reply alerts and must acknowledge them. Admins can track each recipient in Recent checklist messages.",
     "Admins can comment on submitted questions and photos. Store managers can open feedback from the notification bell and see comment counts on submitted checklists.",

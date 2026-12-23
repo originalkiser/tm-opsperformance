@@ -12,6 +12,9 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Submitted checklist comments
 
+- [Find sent comments on mobile](admin/site-entry/sent-comments.jpg)
+- [Edit a comment on mobile](admin/site-entry/edit-comment.jpg)
+
 - [Comment on a photo on mobile](admin/site-entry/checklist-comment.jpg)
 - [Acknowledge a checklist comment on mobile](store-manager/site-entry/checklist-comments.jpg)
 - [Reply to the reviewer on mobile](store-manager/site-entry/checklist-reply.jpg)

@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Change a sent comment** — Open the bell → **Recent checklist messages** → **Sent by me**, or open the submitted checklist. Choose **Edit comment** and **Save changes** to request a fresh acknowledgment. Choose **Remove comment** and **Confirm removal** to clear the comment and alerts. Replies stay visible. You can change only your own original comments.
+
 **Daily entry names** — Budget Tracking and Ownership Log show **Completed by** in the reports. Type the name of the person who completed the entry when creating a record, including a backfill. When correcting figures, keep the original name unless the name itself is wrong.
 
 **Checklist replies** — Open the bell and select a manager reply. Review the highlighted message and choose **Acknowledge reply**. Open **Recent checklist messages** from the bell or **Manager Checklists** to see each recipient’s status and acknowledgment time. Filter by **Status** or **Sent by me**.

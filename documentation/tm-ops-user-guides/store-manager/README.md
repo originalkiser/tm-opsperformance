@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Updated checklist comments** — An edited message returns to your bell. Read the revised text and choose **Acknowledge comment** again. If the reviewer removes a comment, the alert clears. Your existing replies remain on the submitted checklist.
+
 **Daily entry names** — Type your full name in **Completed by:** before saving a new daily Budget Tracker entry or submitting an Ownership Log post. Enter it separately on each form, even when you use the same site login. Recent Posts shows the name for each saved Ownership post.
 
 **Checklist feedback** — Open the bell and select a message under **Checklist comments**. Choose **Go to question** or **Go to photo** to review the item. Select **Acknowledge comment** for each message. To respond, choose **Reply to** followed by the reviewer’s name, enter your response and select **Send reply**. Only the original reviewer receives the alert. Admins can see the message history.

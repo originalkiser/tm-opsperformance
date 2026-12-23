@@ -1,5 +1,50 @@
 [
   {
+    "title": "Find and remove a sent checklist comment",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Recent checklist messages and select Sent by me.",
+      "Choose Remove comment and review the confirmation.",
+      "Select Confirm removal to withdraw the comment, or Cancel to keep it."
+    ],
+    "image": "admin/site-entry/sent-comments.jpg",
+    "alt": "Recent checklist messages filtered to a comment sent by the reviewer.",
+    "notes": [
+      {
+        "x": 10,
+        "y": 32,
+        "label": "Sent by me"
+      },
+      {
+        "x": 50,
+        "y": 64,
+        "label": "Remove comment"
+      }
+    ]
+  },
+  {
+    "title": "Correct a sent checklist comment",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open your comment on the submission and choose Edit comment.",
+      "Update the wording and select Save changes.",
+      "Recipients must acknowledge the updated message."
+    ],
+    "image": "admin/site-entry/edit-comment.jpg",
+    "alt": "Original photo comment and editable revised question.",
+    "notes": [
+      {
+        "x": 30,
+        "y": 67,
+        "label": "Save changes"
+      }
+    ]
+  },
+  {
     "title": "Record who completed the daily Budget Tracker",
     "roles": [
       "admin",

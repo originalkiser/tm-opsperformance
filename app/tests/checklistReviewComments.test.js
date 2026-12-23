@@ -37,13 +37,13 @@ test('acknowledgment targets one message and old versions have no jump links', a
   const reload = () => reloads++
   const review = { row, reload, inbox: { reload }, items: [
     { id: 'previous', revision: 2, unread: false, photo_id: 'old' },
-    { id: 'new', revision: 3, unread: true },
+    { id: 'new', message_version: 2, revision: 3, unread: true },
   ] }
   const h = render('ReviewNotes', { review }, async (_, params) => { sent = params; return { data: true } })
   assert.equal(button(h, 'Go to photo'), undefined)
   assert.ok(button(h, 'Go to question'))
   await button(h, 'Acknowledge comment').props.onClick()
-  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'new' })
+  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'new', p_message_version: 2 })
   assert.equal(reloads, 2)
 })
 
@@ -55,14 +55,14 @@ test('read comments retain the submission indicator', () => {
 
 test('manager responds to the parent ID without choosing a recipient or changing the evidence', async () => {
   let sent
-  const parent = { id: 'original', author_name: 'Reviewer' }
+  const parent = { id: 'original', message_version: 2, author_name: 'Reviewer' }
   const review = { row, canSend: false, reload() {} }
   const h = render('CommentTarget', { review, parent }, async (_, params) => { sent = params; return { data: true } })
   button(h, 'Reply to Reviewer').props.onClick()
   assert.equal(button(h, 'Send reply').props.disabled, true)
   h.find(n => n.type === 'textarea').props.onChange({ target: { value: ' Checked again ' } })
   await button(h, 'Send reply').props.onClick()
-  assert.deepEqual(sent, { p_action: 'reply', p_submission: row.id, p_parent: 'original', p_body: 'Checked again', p_comment: sent.p_comment })
+  assert.deepEqual(sent, { p_action: 'reply', p_submission: row.id, p_parent: 'original', p_message_version: 2, p_body: 'Checked again', p_comment: sent.p_comment })
   assert.ok(sent.p_comment)
   assert.match(text(h.render()), /Reply sent to Reviewer/)
 })
@@ -71,13 +71,13 @@ test('reviewer sees the selected reply with its parent and confirms only that re
   let sent
   const review = { row, reload() {}, items: [
     { id: 'other', revision: 3, body: 'Another discussion' },
-    { id: 'reply', parent_id: 'first', revision: 3, unread: true, body: 'Checked again' },
+    { id: 'reply', message_version: 1, parent_id: 'first', revision: 3, unread: true, body: 'Checked again' },
     { id: 'first', revision: 3, body: 'Check fitting' },
   ] }
   const h = render('ReviewNotes', { review, focusMessage: 'reply' }, async (_, params) => { sent = params; return { data: true } })
   assert.match(text(h.render()), /Check fitting.*Selected message.*Checked again.*Another discussion/)
   await button(h, 'Acknowledge reply').props.onClick()
-  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'reply' })
+  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'reply', p_message_version: 1 })
 })
 
 test('recent messages require Admin View and a partial acknowledgment remains pending', async () => {
@@ -86,7 +86,7 @@ test('recent messages require Admin View and a partial acknowledgment remains pe
   const done = { name: 'Reviewer', acknowledged_at: '2026-12-23T12:00:00Z' }
   const h = locationHelpHarness('pages/ChecklistMessages', {
     useAuth: () => ({ profile: { id: 'a', role: 'admin', is_active: true }, user: { id: 'a' }, managerPreview: preview }),
-    Link: () => null, watchBudgetReport: () => () => {},
+    SentCommentActions: () => null, Link: () => null, watchBudgetReport: () => () => {},
     supabase: { rpc: async (_, params) => {
       calls++
       assert.equal(params.p_action, 'recent')
@@ -107,4 +107,52 @@ test('recent messages require Admin View and a partial acknowledgment remains pe
   assert.equal(articles().length, 1)
   h.find(n => n.type === 'input').props.onChange({ target: { checked: true } })
   assert.equal(articles().length, 0)
+})
+
+function sentActions(item, rpc, reload = () => {}) {
+  return locationHelpHarness('components/SentCommentActions', {
+    supabase: { rpc }, withViewWrite: fn => fn(),
+  }, { item, reload })
+}
+const sent = { id: 'original', submission_id: row.id, mine: true, message_version: 3, body: 'Check the seal.' }
+
+test('only owned original comments expose edit and removal, and removal needs confirmation', async () => {
+  for (const item of [{ ...sent, mine: false }, { ...sent, parent_id: 'parent' }]) {
+    assert.equal(sentActions(item).render(), null)
+  }
+  const calls = []
+  const h = sentActions(sent, async (_, args) => { calls.push(args); return { data: true } })
+  button(h, 'Remove comment').props.onClick()
+  button(h, 'Cancel').props.onClick()
+  assert.equal(calls.length, 0)
+  button(h, 'Remove comment').props.onClick()
+  await button(h, 'Confirm removal').props.onClick()
+  assert.deepEqual(calls, [{ p_action: 'remove', p_submission: row.id, p_comment: sent.id, p_message_version: 3 }])
+})
+
+test('edits start with the sent text, reject blanks and retain unsaved wording on error', async () => {
+  let payload, refreshes = 0
+  const h = sentActions(sent, async (_, args) => {
+    payload = args
+    return { error: { message: 'Refresh before continuing.' } }
+  }, () => refreshes++)
+  button(h, 'Edit comment').props.onClick()
+  const field = () => h.find(n => n.type === 'textarea')
+  assert.equal(field().props.value, sent.body)
+  assert.equal(button(h, 'Save changes').props.disabled, true)
+  field().props.onChange({ target: { value: '  ' } })
+  assert.equal(button(h, 'Save changes').props.disabled, true)
+  field().props.onChange({ target: { value: ' Check both seals. ' } })
+  await button(h, 'Save changes').props.onClick()
+  assert.deepEqual(payload, { p_action: 'edit', p_submission: row.id, p_comment: sent.id, p_message_version: 3, p_body: 'Check both seals.' })
+  assert.equal(field().props.value, ' Check both seals. ')
+  assert.match(text(h.render()), /Refresh before continuing/)
+  assert.equal(refreshes, 0)
+})
+
+test('removing a comment leaves its pending reply visible and actionable', () => {
+  const review = { row, items: [{ id: 'reply', parent_id: 'removed', body: 'All clear', unread: true, revision: 3 }] }
+  const h = render('ReviewNotes', { review })
+  assert.match(text(h.render()), /Original comment removed.*All clear/)
+  assert.ok(button(h, 'Acknowledge reply'))
 })
