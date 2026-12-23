@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Checklist replies** — Open the bell and select a manager reply. Review the highlighted message and choose **Acknowledge reply**. Open **Recent checklist messages** from the bell or **Manager Checklists** to see each recipient’s status and acknowledgment time. Filter by **Status** or **Sent by me**.
+
 **Checklist feedback** — In **Operations → Manager Checklists**, open a submitted record. Choose **Comment on question** or **Comment on photo** under the numbered picture. Select **Send comment** to notify eligible managers at that site. If nobody has access, the message stays unsent.
 
 **Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.

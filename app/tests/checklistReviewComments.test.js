@@ -32,7 +32,7 @@ test('photo comments preserve the target, draft and request ID after a lost resp
   assert.match(text(h.render()), /Sent to/)
 })
 
-test('read receipts apply only to displayed unread IDs and old versions have no jump links', async () => {
+test('acknowledgment targets one message and old versions have no jump links', async () => {
   let sent, reloads = 0
   const reload = () => reloads++
   const review = { row, reload, inbox: { reload }, items: [
@@ -42,13 +42,69 @@ test('read receipts apply only to displayed unread IDs and old versions have no 
   const h = render('ReviewNotes', { review }, async (_, params) => { sent = params; return { data: true } })
   assert.equal(button(h, 'Go to photo'), undefined)
   assert.ok(button(h, 'Go to question'))
-  await button(h, 'Mark comments as read').props.onClick()
-  assert.deepEqual(sent, { p_action: 'read', p_submission: row.id, p_ids: ['new'] })
+  await button(h, 'Acknowledge comment').props.onClick()
+  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'new' })
   assert.equal(reloads, 2)
 })
 
 test('read comments retain the submission indicator', () => {
   const h = locationHelpHarness('components/CommentBadge', {}, { count: { total: 2, unread: 1 } }, 'CommentBadge')
-  assert.equal(text(h.render()), '2 comments · 1 new')
-  assert.equal(text(h.props({ count: { total: 2, unread: 0 } })), '2 comments')
+  assert.equal(text(h.render()), '2 messages · 1 pending')
+  assert.equal(text(h.props({ count: { total: 2, unread: 0 } })), '2 messages')
+})
+
+test('manager responds to the parent ID without choosing a recipient or changing the evidence', async () => {
+  let sent
+  const parent = { id: 'original', author_name: 'Reviewer' }
+  const review = { row, canSend: false, reload() {} }
+  const h = render('CommentTarget', { review, parent }, async (_, params) => { sent = params; return { data: true } })
+  button(h, 'Reply to Reviewer').props.onClick()
+  assert.equal(button(h, 'Send reply').props.disabled, true)
+  h.find(n => n.type === 'textarea').props.onChange({ target: { value: ' Checked again ' } })
+  await button(h, 'Send reply').props.onClick()
+  assert.deepEqual(sent, { p_action: 'reply', p_submission: row.id, p_parent: 'original', p_body: 'Checked again', p_comment: sent.p_comment })
+  assert.ok(sent.p_comment)
+  assert.match(text(h.render()), /Reply sent to Reviewer/)
+})
+
+test('reviewer sees the selected reply with its parent and confirms only that reply', async () => {
+  let sent
+  const review = { row, reload() {}, items: [
+    { id: 'other', revision: 3, body: 'Another discussion' },
+    { id: 'reply', parent_id: 'first', revision: 3, unread: true, body: 'Checked again' },
+    { id: 'first', revision: 3, body: 'Check fitting' },
+  ] }
+  const h = render('ReviewNotes', { review, focusMessage: 'reply' }, async (_, params) => { sent = params; return { data: true } })
+  assert.match(text(h.render()), /Check fitting.*Selected message.*Checked again.*Another discussion/)
+  await button(h, 'Acknowledge reply').props.onClick()
+  assert.deepEqual(sent, { p_action: 'acknowledge', p_submission: row.id, p_comment: 'reply' })
+})
+
+test('recent messages require Admin View and a partial acknowledgment remains pending', async () => {
+  let preview = true, calls = 0
+  const pending = { name: 'Manager', acknowledged_at: null }
+  const done = { name: 'Reviewer', acknowledged_at: '2026-12-23T12:00:00Z' }
+  const h = locationHelpHarness('pages/ChecklistMessages', {
+    useAuth: () => ({ profile: { id: 'a', role: 'admin', is_active: true }, user: { id: 'a' }, managerPreview: preview }),
+    Link: () => null, watchBudgetReport: () => () => {},
+    supabase: { rpc: async (_, params) => {
+      calls++
+      assert.equal(params.p_action, 'recent')
+      return { data: [{ id: 'a', mine: true, recipients: [pending, done] }, { id: 'b', recipients: [done] }] }
+    } },
+  })
+  await h.flush()
+  assert.equal(calls, 0)
+  preview = false
+  await h.flush()
+  const articles = () => h.all(n => n.type === 'article')
+  assert.equal(articles().length, 2)
+  const filter = value => h.find(n => n.type === 'select').props.onChange({ target: { value } })
+  filter('pending')
+  assert.equal(articles().length, 1)
+  assert.match(text(articles()[0]), /Awaiting acknowledgment/)
+  filter('done')
+  assert.equal(articles().length, 1)
+  h.find(n => n.type === 'input').props.onChange({ target: { checked: true } })
+  assert.equal(articles().length, 0)
 })

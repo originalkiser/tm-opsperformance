@@ -8,7 +8,10 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 ## Submitted checklist comments
 
 - [Comment on a photo on mobile](admin/site-entry/checklist-comment.jpg)
-- [Read checklist feedback on mobile](store-manager/site-entry/checklist-comments.jpg)
+- [Acknowledge a checklist comment on mobile](store-manager/site-entry/checklist-comments.jpg)
+- [Reply to the reviewer on mobile](store-manager/site-entry/checklist-reply.jpg)
+- [Acknowledge a reply on mobile](admin/site-entry/acknowledge-reply.jpg)
+- [Track acknowledgment status on mobile](admin/site-entry/checklist-messages.jpg)
 
 ## Weekly PM answer types and repairs
 
