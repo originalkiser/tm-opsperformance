@@ -1,8 +1,11 @@
 {
-  "version": "1.84",
-  "applicationRelease": "Weekly PM answer types and automatic repairs",
+  "version": "1.85",
+  "applicationRelease": "Crew scheduling and live forecasts",
   "applicationCommit": null,
   "whatsNew": [
+    "Cape and Jackson share rosters, as do Dunedin and Largo. Choose visiting employees in Weekly Labor Planner or the hourly Daily Log.",
+    "Weekly Labor Planner now shows site forecasts above each day. Select a forecast to compare precipitation risk with staffing.",
+    "At all locations, link employees to TM Crew, review requests, and publish the saved schedule after checking availability and coverage.",
     "Super Admins can change Weekly PM answer choices. Submitting Fail or Failed automatically creates one Maintenance request per failed item. Other answers keep the manual service option.",
     "Opening, Mid-Day and Closing photo flags go only to the next Market meeting. GM 1:1s still show outstanding weekly checklist and audit photos.",
     "In GM 1:1, expand Current site goals & Budget Tracking to see the site’s ongoing Ownership Log goals.",

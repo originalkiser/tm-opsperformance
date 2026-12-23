@@ -1,3 +1,4 @@
+import { partnerRoster } from './partnerRoster.js'
 import { employeeNameKey, readLocationEmployees } from './employeeIdentity.js'
 
 // Collapse duplicate display names, not people or activity. Persist the selected
@@ -12,7 +13,10 @@ export function activeEmployeeOptions(rows, locationId) {
 }
 
 export async function loadDailyLogEmployees(client, locationId) {
-  return activeEmployeeOptions(await readLocationEmployees(client, locationId), locationId)
+  const [local, visiting] = await Promise.all([
+    readLocationEmployees(client, locationId), partnerRoster(client, locationId, true)
+  ])
+  return [...activeEmployeeOptions(local, locationId), ...visiting]
 }
 
 export function resolvePastedEmployee(name, previous, employees) {

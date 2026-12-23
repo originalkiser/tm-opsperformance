@@ -1,0 +1,10 @@
+.wx-info{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:.85rem;margin:.75rem 0}
+.wx-info button{border:1px solid #94a9bd;border-radius:7px;padding:.35rem .65rem;color:inherit;background:transparent;cursor:pointer}
+.wx-info section{flex-basis:100%;padding:12px;border:1px solid #a5bfd8;border-radius:10px}
+.wx-hours{display:flex;gap:5px;overflow:auto;margin-top:8px}
+.wx-hours div{padding:6px;min-width:64px;text-align:center;border:1px solid #8199b353;border-radius:8px}
+.wx-hours b{display:block}
+button.wx-chip{display:block;margin:.3rem auto 0;white-space:nowrap;background:#f4f9fc;color:#193a53;padding:4px 7px;border-radius:7px;border:1px solid #ceddea;font-size:13px;cursor:pointer}
+.wx-chip b{color:#165eaa}
+button.wx-wet,.wx-wet{background:#c8e6ff;color:#093e77}
+button.wx-chip:hover{outline:2px solid #1b9d94}

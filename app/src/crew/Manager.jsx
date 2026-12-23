@@ -1,0 +1,87 @@
+import QRCode from 'qrcode'
+import React,{useState,useEffect,useRef} from 'react'
+import {supabase} from '../lib/supabase'
+import {days,addDays,shiftPaidMinutes} from '../utils/laborPlanner'
+import {describe,prepareExchange,span} from './schedule'
+function ShareCrew(){
+ const url=import.meta.env.VITE_CREW_PUBLIC_URL
+ const [qr,setQR]=useState(''), [status,notice]=useState('')
+ if(!url || !/^https:\/\/[^/?#@\s]+\/?$/i.test(url))return <p>Crew sign-in link is awaiting setup.</p>
+ const message='Open TM Crew at '+url+' and sign in with the personal email you gave your manager. Enter the code from your inbox.'
+ return <div className="my-3">
+   <p>{url}</p>
+   <button className="underline mr-4" onClick={async()=>{try{await navigator.clipboard.writeText(message);notice('Invitation copied.')}catch{notice('Copy the link above.')}}}>Copy invite</button>
+   <a className="underline mr-4" href={'mailto:?subject=Your%20TM%20Crew%20schedule&body='+encodeURIComponent(message)}>Draft email</a>
+   <a className="underline mr-4" href={'sms:?body='+encodeURIComponent(message)}>Text link</a>
+   <button className="underline" onClick={async()=>{try{setQR(qr?'':await QRCode.toDataURL(url,{width:240}))}catch{notice('Unable to display QR. Copy the link instead.')}}}>{qr?'Hide QR':'Show QR'}</button>
+   {qr&&<img alt="Scan to open TM Crew sign-in" src={qr}/>}<p role="status">{status}</p>
+ </div>
+}
+export default function Manager({site,week,revision,unsaved,locked,roster,plan,edit,warnings,button}){
+ const [board,set]=useState(null), [error,fail]=useState(''), [busy,wait]=useState(false)
+ const [tab,view]=useState('Schedule'), seq=useRef(0)
+ async function run(action='read',data={}){
+   const id=++seq.current
+   wait(true);fail('')
+   try{
+     const result=await supabase.rpc('crew_manage',{p_site:site,p_week:week,p_action:action,p_data:{...data,revision}})
+     if(result.error)throw result.error
+     if(seq.current===id)set(result.data)
+   }catch(e){if(id===seq.current)fail(e.code==='23505'?'That email or employee is already linked.':e.message)}
+   finally{if(id===seq.current)wait(false)}
+ }
+ useEffect(()=>{run();return ()=>{seq.current++}},[site,week,revision])
+ const name=id=>roster.find(x=>x.id===id)?.name||'Inactive employee'
+ if(!board)return <p role="status">{error?'TM Crew unavailable. Draft tools remain available.':'Loading publication status…'} {error&&<button onClick={()=>run()}>Retry</button>}</p>
+ const conflicts=plan.shifts.filter(s=>{
+   const a=board.members.find(m=>m.id===s.employeeId)?.availability
+   return a && (!a[s.day]||s.start<a[s.day][0]||s.end>a[s.day][1])
+ })
+ const overlaps=plan.shifts.filter(s=>board.partnerShifts?.some(t=>s.employeeId===t.employeeId&&s.day===t.day&&s.start<t.end&&t.start<s.end))
+ const pending=board.requests.filter(r=>r.status==='Pending').length
+ const published=board.revision===revision && !unsaved
+ const canPublish=!overlaps.length&&revision>0&&!unsaved&&!busy&&!locked
+ function release(r){
+   const summary=[...(warnings.length?[warnings.length+' draft warnings. Check coverage and overtime before posting.',...warnings.slice(0,4)]:[]),...conflicts.map(s=>name(s.employeeId)+' outside availability on '+days[s.day])]
+   if(window.confirm((r?'Approve '+r.kind+' for '+name(r.employee)+' and publish':'Publish')+' the entire saved week starting '+week+' to TM Crew?\n'+summary.join('\n')))
+     run(r?'approve':'publish',r?{id:r.id}:{})
+ }
+ return <div className="crew-board">
+  <div className="flex flex-wrap items-center gap-2">
+   {['Schedule','Requests','Team'].map(t=><button className={button} key={t} aria-pressed={tab===t} onClick={()=>view(t)}>{t}{t==='Requests'?' ('+pending+')':''}</button>)}
+   <button className={button} disabled={busy} onClick={()=>run()}>Refresh Crew</button>
+   <b className="ml-auto">{published?'Published':board.revision?'Unpublished changes':'Draft only'}</b>
+   <button disabled={!canPublish||published} className={button+' crew-publish'} onClick={()=>release()}>Publish to TM Crew</button>
+  </div>
+  <p className="text-sm">{!revision||unsaved?'Save draft before publishing. ':''}{board.revision?'Published revision '+board.revision+' · '+board.members.filter(m=>m.ack).length+'/'+board.members.length+' acknowledged':''}</p>
+  {error&&<p role="alert">{error}</p>}
+   {overlaps.map((s,i)=><p role="alert" key={i}>Resolve {name(s.employeeId)}’s overlapping shift at the partner site on {days[s.day]} before publishing.</p>)}
+  {conflicts.map((s,i)=><p key={i} className="font-semibold">⚠ {name(s.employeeId)} · {days[s.day]} outside availability</p>)}
+  {tab==='Requests'&&<><p>Requests for this week. Adjust shifts in the draft, check coverage and save before approving. Approval publishes the whole saved week.</p>
+   {!board.requests.length&&<p>No requests this week.</p>}
+   {board.requests.map(r=><div className="crew-line" key={r.id}>
+    <div><strong>{r.kind} · {addDays(week,r.day)} · {name(r.employee)} {r.partner&&' / '+name(r.partner)}</strong>
+    <p>{describe(r)} · {r.status}</p><p>{r.note}</p></div>
+    {r.status==='Pending'&&<>
+      {r.partner&&<button className={button} disabled={locked||busy} onClick={()=>{try{const next=prepareExchange(plan,r);edit(()=>next);fail('')}catch(e){fail(e.message)}}}>Apply to draft</button>}
+      <button className={button} disabled={busy||locked} onClick={()=>run('decline',{id:r.id})}>Decline</button>
+      <button className={button} disabled={!canPublish} onClick={()=>release(r)}>Approve & publish</button>
+    </>}
+   </div>)}</>}
+  {tab==='Team'&&<><p>Link a verified personal address to one roster record. Only the home site manages account access. Choose a sharing option after linking. Messages open in your own app.</p><ShareCrew/>
+   {roster.map(e=>{
+    const member=board.members.find(m=>m.id===e.id)
+    const away=board.partnerShifts?.filter(s=>s.employeeId===e.id)||[]
+    const total=[...away,...plan.shifts.filter(s=>s.employeeId===e.id)].reduce((n,s)=>n+shiftPaidMinutes(s),0)
+    return <div className="crew-line" key={e.id}><div><b>{e.name}</b> · {member?.active?'Connected':member?'Awaiting sign-in':'Not linked'} {member?.ack&&' · Acknowledged'}
+    {away.length>0&&<p>Published at partner site · {away.map(s=>days[s.day]+' '+span([s.start,s.end])).join(', ')} · {(total/60).toFixed(2)} h including this draft</p>}
+    <p>{member?.availability?.map((h,d)=>days[d].slice(0,3)+' '+(h?span(h):'Off')).join(' · ')}</p></div>
+    {e.home?<small>Managed at {e.home}</small>:member?<button disabled={locked||busy} className={button} onClick={()=>window.confirm('Revoke '+e.name+'’s Crew access and cancel pending requests?')&&run('revoke',{employee:e.id})}>Revoke</button>:
+    <form onSubmit={ev=>{ev.preventDefault();const email=ev.currentTarget.elements.address.value.trim()
+      if(window.confirm('Allow '+email+' to see the published team schedule as '+e.name+'?'))run('invite',{employee:e.id,email})}}>
+     <input type="email" name="address" required className={button} placeholder="Personal email" aria-label={'Personal email for '+e.name}/>
+     <button disabled={locked||busy} className={button}>Link email</button>
+    </form>}</div>
+   })}</>}
+ </div>
+}

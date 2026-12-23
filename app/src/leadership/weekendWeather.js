@@ -4,10 +4,10 @@ import { DEFAULT_TIMEZONE, getEffectiveSchedule } from '../utils/operatingHours.
 export const weatherOrigin = 'https://api.weather.gov'
 const cache = new Map()
 
-function getWeather(path, ttl = 15 * 60_000) {
+function getWeather(path, ttl = 15 * 60_000, force = false) {
   const now = Date.now()
   const current = cache.get(path)
-  if (current?.until > now) return current.result
+  if (!force && current?.until > now) return current.result
 
   const result = fetch(weatherOrigin + path, {
     credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(9000),
@@ -29,7 +29,7 @@ export function forecastDates(start, monday = false) {
   return Array.from({ length: monday ? 5 : 3 }, (_, index) => shiftDate(start, index))
 }
 
-export function summarizeForecast({ hourly, alerts, dates, location, settings }) {
+export function summarizeForecast({ hourly, alerts, dates, location, settings, detail = false }) {
   const format = new Intl.DateTimeFormat('sv-SE', {
     timeZone: location.timezone || DEFAULT_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -61,13 +61,13 @@ export function summarizeForecast({ hourly, alerts, dates, location, settings })
       return start && end && start <= date && date <= end
     }).map(({ properties: warning }) => warning.event?.slice(0, 100)).filter(Boolean))].slice(0, 8) : null
 
-    return { date, high: temperatures.length ? Math.max(...temperatures) : null,
+    return { date, ...(detail ? { hours: open.map(p=>({time:p.local.slice(11,16),rain:p.probabilityOfPrecipitation?.value??null})) } : {}), high: temperatures.length ? Math.max(...temperatures) : null,
       low: temperatures.length ? Math.min(...temperatures) : null,
       rain: rain.length ? Math.max(...rain) : null, conditions, alerts: activeAlerts }
   })
 }
 
-export async function fetchSiteForecast(location, point, dates, settings) {
+export async function fetchSiteForecast(location, point, dates, settings, detail = false) {
   const coords = point.join(',')
   const [hourly, alerts] = await Promise.allSettled([
     getWeather('/points/' + coords, 24 * 60 * 60_000).then(({ properties }) => {
@@ -75,7 +75,7 @@ export async function fetchSiteForecast(location, point, dates, settings) {
       if (link.origin !== weatherOrigin || !/^\/gridpoints\/[A-Z]{3}\/\d+,\d+\/forecast\/hourly$/.test(link.pathname)) {
         throw new Error('Unexpected forecast grid')
       }
-      return getWeather(link.pathname)
+      return getWeather(link.pathname, undefined, detail)
     }),
     getWeather('/alerts/active?point=' + coords, 5 * 60_000),
   ])
@@ -84,6 +84,6 @@ export async function fetchSiteForecast(location, point, dates, settings) {
     locationId: location.id, name: location.name,
     updated: forecast?.properties?.updateTime || forecast?.properties?.updated || null,
     days: summarizeForecast({ hourly: forecast, alerts: alerts.status === 'fulfilled' ? alerts.value : null,
-      dates, location, settings }),
+      dates, location, settings, detail }),
   }
 }

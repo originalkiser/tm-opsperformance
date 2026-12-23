@@ -1,3 +1,4 @@
+import { partnerRoster } from './partnerRoster.js'
 export async function read(result) {
   const { data, error } = await result
   if (error) throw error
@@ -18,7 +19,8 @@ export function readWeeklyLaborPlan(client, siteId, week) {
   return read(client.rpc('weekly_labor_planner', { p_location: siteId, p_week: week }))
 }
 
-export function readWeeklyLaborRoster(client, siteId) {
-  return paged(() => client.from('employees').select('id,name')
+export async function readWeeklyLaborRoster(client, siteId) {
+  const local = await paged(() => client.from('employees').select('id,name')
     .eq('location_id', siteId).eq('is_active', true).order('name').order('id'))
+  return local.concat(await partnerRoster(client, siteId))
 }

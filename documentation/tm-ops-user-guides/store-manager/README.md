@@ -1,5 +1,14 @@
 # Store Manager inventory
 
+**Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
+
+Cape Girardeau (1531) shares with Jackson (1532). Dunedin (1528) shares with Largo (1529). In the shift editor and hourly Daily Log, choose visiting staff by their bracketed home code. Record work at the site where it happened. Manage email and payroll at home only. Employees can switch between paired schedules. Availability and approved time off apply to both. Resolve conflicting published shifts before posting. Other locations have independent rosters.
+
+1. Open **Team** and use **Link email** after confirming the employee and personal email. Use **Copy invite**, **Draft email**, **Text link** or **Show QR**. Enter the recipient and send from your email or messaging app. The employee still needs the code from their inbox. Use **Revoke** to remove access. Check the employee's recurring availability before assigning shifts.
+2. Use **Save draft** for manager edits. **Publish to TM Crew** releases the entire saved week. In Crew, employees sign in with an emailed code, view the team schedule and acknowledge the published week.
+3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime, breaks and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
+4. Use **Refresh Crew** to see recent acknowledgments or requests. Manager View remains read-only.
+
 **Weekly PM repairs** — Submitting **Fail** or **Failed** automatically creates a Maintenance ticket. For other answers, select **Request Service/Repair** when needed. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
 **Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.
