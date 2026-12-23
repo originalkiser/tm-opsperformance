@@ -52,6 +52,8 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     return () => { current = false }
   }, [row.template_key, readonly])
   const operationalChecklist = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm'].includes(row.template_key)
+  const weeklyChecklist = row.template_key === 'weekly' || row.template_key === 'weekly_pm'
+  const [expandedItems, setExpandedItems] = useState({})
   const weeklyTiming = capabilities?.weekly_timing || row.weekly_timing
   const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key)
   const signerLabel = managementAudit ? 'Auditor full name' : 'Checklist completed by:'
@@ -265,10 +267,34 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   }
   // Keep the existing attachment key so saved evidence and validation stay compatible.
   const sectionPhoto = row.template_key === 'weekly' ? items.find(item => item.id === 'weekly-9') : null
+  function weeklyExtras(item) {
+    const note = typeof answers[item.id]?.note === 'string' ? answers[item.id].note : ''
+    const expanded = expandedItems[item.id] === true
+    const optionalPhoto = requiredChecklistPhotos(item, answers[item.id]) === 0
+    const editable = !readonly && !(correcting && item.completion_id)
+    const noteAction = note ? 'Edit note' : 'Add note'
+    return <>
+      {note && (!expanded || !editable) && <p className="whitespace-pre-wrap break-words"><strong>Note: </strong>{note}</p>}
+      {editable && <div className="space-y-2">
+        <button type="button" aria-expanded={expanded} className="min-h-11 font-semibold text-sm underline text-tm-blue dark:text-tm-teal"
+          onClick={() => setExpandedItems(previous => ({ ...previous, [item.id]: !expanded }))}>
+          {expanded ? 'Hide options' : optionalPhoto ? (note ? 'Edit note or add photo' : 'Add note or photo') : noteAction}
+        </button>
+        {expanded && <div className="space-y-3 rounded-lg border p-3">
+          <label className="block font-semibold">Item note (optional)
+            <textarea className="mt-1 block w-full rounded border bg-transparent p-2 font-normal" rows={2} maxLength={4000}
+              value={note} onChange={event => change(item.id, 'note', event.target.value)} />
+          </label>
+          {optionalPhoto && photoControl(item)}
+        </div>}
+      </div>}
+    </>
+  }
   function photoControl(item, section = false) {
+    const count = requiredChecklistPhotos(item, answers[item.id])
     return <div ref={node => { invalidTargets.current[`photo:${item.id}`] = node }} tabIndex={-1} className="space-y-1 text-sm scroll-mb-48" aria-label={section ? 'Communications Board section photo' : `Photo evidence ${item.id}`}>
-      <p className="font-semibold">{requiredChecklistPhotos(item, answers[item.id]) === 1 ? (section ? `One photo required for the ${item.section} section.` : 'One photo required for this item.') : `${requiredChecklistPhotos(item, answers[item.id])} photos required for ${section ? 'this section' : 'this item'}.`}</p>
-      {item.photo_min_count != null && <p>{evidence.filter(file => file.kind === 'photo' && file.item_id === item.id).length} saved / {requiredChecklistPhotos(item, answers[item.id])} required</p>}
+      <p className="font-semibold">{count === 0 ? 'Photo (optional)' : count === 1 ? (section ? `One photo required for the ${item.section} section.` : 'One photo required for this item.') : `${count} photos required for ${section ? 'this section' : 'this item'}.`}</p>
+      {count > 0 && item.photo_min_count != null && <p>{evidence.filter(file => file.kind === 'photo' && file.item_id === item.id).length} saved / {count} required</p>}
       {section && item.instruction && <p>{item.instruction}</p>}
       {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && (operationalChecklist ? <div className="space-y-3">
           <ChecklistCamera itemId={item.id} disabled={busy || staleVersion.current || previewReadOnly} onCapture={file => upload(file, item.id, 'photo')} />
@@ -316,7 +342,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   }
   const autoRepair = item => item.type === 'passfail' && ['Fail', 'Failed'].includes(answers[item.id]?.value)
   const showRepairDetails = item => answers[item.id]?.service || (autoRepair(item) && (!readonly || answers[item.id]?.service_note))
-  function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...(field === 'service' ? { value: '' } : {}), ...previous[id], [field]: value } })); setErrors({}) }
+  function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...(field === 'service' || field === 'note' ? { value: '' } : {}), ...previous[id], [field]: value } })); setErrors({}) }
   function close() {
     if (busy || working.current) return
     if (!dirty || window.confirm('Close this draft? Unsaved answers can be recovered in this browser tab. Unsaved photos and drawings cannot.')) onClose()
@@ -390,6 +416,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
               {!readonly && !autoRepair(item) && <span>Sent to Maintenance when the checklist is submitted.</span>}
             </label>}
           </div>}
+        {weeklyChecklist && weeklyExtras(item)}
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
@@ -415,7 +442,9 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       {versions && <div className="border rounded p-3 space-y-3" aria-label="Submission history">{versions.length ? versions.map((version, index) => <details key={version.id || index}>
         <summary className="min-h-11 cursor-pointer">Version {version.revision ?? index + 1} · {version.manager_name || version.actor_name || 'Recorded submission'} · {(version.recorded_at || version.created_at) ? checklistTimestamp(version.recorded_at || version.created_at, row.template_snapshot.timezone) : ''}</summary>
         <p>{version.actor_kind === 'guest' ? 'Store QR access; name self-reported.' : 'Authenticated account submission.'}</p>
-        {(version.template_snapshot?.definition || items).filter(item => isChecklistItemActive(item, version.answers || {})).map(item => <p key={item.id} className="py-1"><strong>{item.text}</strong>: {version.answers?.[item.id]?.value || '—'} {version.answers?.[item.id]?.explanation || ''}</p>)}
+        {(version.template_snapshot?.definition || items).filter(item => isChecklistItemActive(item, version.answers || {})).map(item => <p key={item.id} className="py-1"><strong>{item.text}</strong>: {version.answers?.[item.id]?.value || '—'} {version.answers?.[item.id]?.explanation || ''}
+          {weeklyChecklist && typeof version.answers?.[item.id]?.note === 'string' && version.answers[item.id].note && <span className="block whitespace-pre-wrap break-words">Note: {version.answers[item.id].note}</span>}
+        </p>)}
         {evidenceGroup(`history:${version.id || index}`, version.evidence || version.evidence_manifest || [])}
       </details>) : <p>No version history is available yet.</p>}</div>}
     </div>}

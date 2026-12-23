@@ -1,8 +1,9 @@
 {
-  "version": "1.92",
-  "applicationRelease": "Market Admin approval for management audits",
+  "version": "1.93",
+  "applicationRelease": "Weekly checklist notes and photos",
   "applicationCommit": null,
   "whatsNew": [
+    "Add an optional note, photo or both to any item on the Weekly Manager Administrative and Weekly Preventive Maintenance checklists.",
     "New Monthly Site Assessments and Quarterly Safety Audits require Market Admin approval after submission. Assigned Admins can approve their own audits. Submitted corrections require approval again.",
     "Admins can edit or remove their own submitted checklist comments. Managers must acknowledge edits again. Removing a comment clears its alert and keeps existing replies.",
     "All active Admins can now open Operations → Maintenance in Admin View to manage repairs across locations. No separate facilities assignment is needed.",

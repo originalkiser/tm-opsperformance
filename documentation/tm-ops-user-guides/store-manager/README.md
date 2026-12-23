@@ -15,6 +15,8 @@ Cape Girardeau (1531) shares with Jackson (1532). Dunedin (1528) shares with Lar
 3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime, breaks and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
 4. Use **Refresh Crew** to see recent acknowledgments or requests. Manager View remains read-only.
 
+**Weekly item notes and photos** — Open either weekly checklist under **Operations → Manager Checklists**. Choose **Add note or photo** below an item to type a note, attach a photo or do both. For items with required photos, use **Add note** and the existing photo controls. Reviewers can read saved notes and open photos on the submission.
+
 **Weekly PM repairs** — Submitting **Fail** or **Failed** automatically creates a Maintenance ticket. For other answers, select **Request Service/Repair** when needed. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
 **Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.

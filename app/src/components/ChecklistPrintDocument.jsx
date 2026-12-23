@@ -51,6 +51,7 @@ export default function ChecklistPrintDocument({ record, images, locationLabel, 
         <div className="response"><p className="text"><strong>Response:</strong> {answer.value?.trim() || (!active ? 'Not applicable — follow-up not triggered' : item.required === false ? 'Not provided (optional)' : 'INCOMPLETE — no saved response')}</p>
         {failed && <p className="issue">FAILED INSPECTION ITEM</p>}
         {issues[item.id] && <p className="issue">INCOMPLETE: {issues[item.id]}</p>}
+        {['weekly', 'weekly_pm'].includes(row.template_key) && typeof answer.note === 'string' && answer.note && <p className="text"><strong>Note:</strong> {answer.note}</p>}
         {answer.explanation && <p className="text"><strong>Comments / explanation:</strong> {answer.explanation}</p>}
           {photos(evidence.filter(f => f.item_id === item.id && f.kind === 'signature'))}
         </div>

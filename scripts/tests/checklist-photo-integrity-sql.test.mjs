@@ -185,3 +185,24 @@ test('guest photo verification rechecks grant generation and excludes both audit
   }
  }finally{await db.close()}
 })
+
+test('optional weekly photos and notes survive draft, submission and history for both forms',async t=>{
+ const {db}=await setup()
+ t.after(()=>db.close())
+ for(const key of ['weekly','weekly_pm']){
+  const row=(await start(db,key)).submission
+  const item=row.template_snapshot.definition.find(i=>!i.condition&&!i.photo_required)
+  const answers=allAnswers(row)
+  answers[item.id].note='Spare seal on hand'
+  const draft=(await saveNew(db,row,false,store,null,answers)).submission
+  const photo=await upload(db,draft,item.id,'photo')
+  const saved=await api(db,'read',{id:row.id})
+  assert.equal(saved.submission.answers[item.id].note,answers[item.id].note)
+  assert.ok(saved.evidence.some(e=>e.id===photo.id&&e.item_id===item.id))
+  await ready(db,draft)
+  await saveNew(db,draft,true,store,null,answers)
+  const [version]=(await api(db,'history',{id:row.id},admin)).versions
+  assert.equal(version.answers[item.id].note,answers[item.id].note)
+  assert.ok(version.evidence.some(e=>e.id===photo.id&&e.item_id===item.id))
+ }
+})
