@@ -1,5 +1,51 @@
 [
   {
+    "title": "Change Weekly PM answer choices",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "As a Super Admin, open the Weekly PM template in Administration.",
+      "Set Answer type. Check the wording and the triggers for any follow-ups.",
+      "Save the draft, preview, enter a note and publish for future checklists."
+    ],
+    "image": "admin/administration/weekly-pm-answers.jpg",
+    "alt": "Weekly PM editor with Pass / Fail selected.",
+    "notes": [
+      {
+        "x": 23,
+        "y": 45,
+        "label": "Answer type"
+      }
+    ]
+  },
+  {
+    "title": "Send a failed Weekly PM check to Maintenance",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Select Fail and describe the issue in the explanation or follow-up.",
+      "Add parts or repair details if needed.",
+      "Sign and submit to send one ticket for this item. Saving a draft does not send it."
+    ],
+    "image": "shared/weekly-pm-fail.jpg",
+    "alt": "A failed pump inspection with optional repair details and a written follow-up.",
+    "notes": [
+      {
+        "x": 41,
+        "y": 49,
+        "label": "Fail"
+      },
+      {
+        "x": 50,
+        "y": 65,
+        "label": "Repair details"
+      }
+    ]
+  },
+  {
     "title": "Make Home your own",
     "roles": [
       "admin",

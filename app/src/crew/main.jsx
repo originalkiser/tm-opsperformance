@@ -60,6 +60,15 @@ function Board({board:b,run}){
  }
  return <>
  <div className="between"><div><h2>{name(b.id)}</h2><small>{loc.name} · {tz}</small></div><button onClick={()=>run('read')}>Refresh</button></div>
+ {b.sites?.length>1&&<section className="card">
+  <b>My shifts at both locations</b>
+  {b.sites.map(site=><div key={site.id} style={{marginTop:8}}>
+   <button aria-pressed={site.id===loc.id} onClick={()=>run('read',{site:site.id})}>{site.name} {site.id===loc.id?'✓':'→'} {site.pending>0&&(' · '+site.pending+' offers')}</button>
+   {site.mine.length===0&&<small> No published shifts</small>}
+   {site.mine.slice().sort((a,c)=>a.day-c.day||a.start-c.start).map(s=><div key={s.day+'-'+s.start}>{days[s.day]} · {span([s.start,s.end])}</div>)}
+  </div>)}
+  <small>Choose a location to view its week and requests. Availability applies to both.</small>
+ </section>}
  <nav>{['Home','Schedule','Requests','Availability'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>select(t)}>{t}</button>)}</nav>
  <div className="between week"><button aria-label="Previous week" onClick={()=>run('read',{},date(-7))}>‹</button><b>{date(0).slice(5)} – {date(6).slice(5)} · {date(6).slice(0,4)}</b><button aria-label="Next week" onClick={()=>run('read',{},date(7))}>›</button><button onClick={()=>run('read',{},null)}>Today</button></div>
  {tab==='Home'&&<section className="hero">{wash}<small>{next?'Upcoming shift · '+days[next.day]:'My week'}</small>
@@ -105,7 +114,7 @@ function Session({session}){
    guard.current=true;if(!quiet)wait(true)
    try{
      const res=await fetch(gateway,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-       body:JSON.stringify({action,data,week}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+       body:JSON.stringify({action,data:{site:b?.location.id,...data},week}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
      if([401,403].includes(res.status)){set(null);msg('Access unavailable. Check your linked address with your manager or sign in again.');return}
      if(!res.ok)throw Error()
      const result=await res.json()
@@ -119,8 +128,8 @@ function Session({session}){
    const timer=setInterval(refresh,60000)
    document.addEventListener('visibilitychange',refresh)
    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
- },[session,b?.week])
- return <><p role="status">{message}</p><fieldset disabled={busy}>{b?<Board key={b.week} board={b} run={run}/>:<button onClick={()=>run()}>Reload schedule</button>}</fieldset></>
+ },[session,b?.week,b?.location.id])
+ return <><p role="status">{message}</p><fieldset disabled={busy}>{b?<Board key={b.week+b.location.id} board={b} run={run}/>:<button onClick={()=>run()}>Reload schedule</button>}</fieldset></>
 }
 function App(){
  const [session,set]=useState(null)

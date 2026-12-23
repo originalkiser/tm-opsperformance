@@ -559,16 +559,17 @@ test('Open record and photos passes review permission only to active leaders out
   }
 })
 
-test('Save photo flag sends the selected attachment and coaching only', async () => {
+for (const templateKey of ['opening','midday','closing','weekly']) test('Save photo flag confirms the review destination for ' + templateKey, async () => {
   const calls = []
   const h = locationHelpHarness('leadership/FridayPhotoReview', {
     withViewWrite: fn => fn(), supabase: {rpc: async (name,args) => { calls.push([name,args]); return {error:null} }},
-  }, {file:{id:'selected-photo'}}, 'FlagChecklistPhoto')
+  }, {file:{id:'selected-photo'},templateKey}, 'FlagChecklistPhoto')
   h.find(n=>n.type==='select').props.onChange({target:{value:'quality'}})
   h.find(n=>n.type==='textarea').props.onChange({target:{value:'Retake in daylight'}})
   await button(h,'Save photo flag').props.onClick()
   assert.deepEqual(calls,[['set_friday_photo_flag',{p_attachment:'selected-photo',p_reason:'quality',p_notes:'Retake in daylight',p_addressed:null}]])
-  assert.match(h.find(n=>n.props?.role==='status').props.children,/Flag saved/)
+  assert.equal(h.find(n=>n.props?.role==='status').props.children,templateKey === 'weekly'
+    ? 'Flag saved for market and GM meeting review.' : 'Flag saved for the next Market meeting only.')
   h.unmount()
 })
 
@@ -617,4 +618,21 @@ test('Weekly PM review keeps one signature and offers a reason for returning a r
  h.render()
  assert.ok(h.find(n=>n.type==='textarea'))
  h.unmount()
+})
+
+test('Weekly PM announces automatic service only while a pass/fail answer is failing',async()=>{
+  for(const options of [['Pass','Fail'],['Passed','Failed']]){
+    const item={id:'test-motor',section:'Equipment',type:'passfail',text:'Inspect motor',options,failure_values:[options[1]]}
+    const h=form({templateData:{...pm,definition:[item]}})
+    await h.flush()
+    const choose=value=>h.find(n=>n.type==='input' && n.props.value===value).props.onChange()
+    const warning=()=>h.find(n=>n.props.role==='status' && String(n.props.children).includes('automatically sends'))
+    choose(options[1])
+    assert.ok(warning())
+    assert.equal(h.all(n=>n.type==='input' && n.props.type==='checkbox').length,0)
+    choose(options[0])
+    assert.equal(warning(),undefined)
+    assert.equal(h.find(n=>n.type==='input' && n.props.type==='checkbox').props.checked,false)
+    h.unmount()
+  }
 })

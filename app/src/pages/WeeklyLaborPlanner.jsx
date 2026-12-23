@@ -166,6 +166,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     dirty.current = !!recovery.info && recovery.info.status !== 'unavailable'
   }, [recovery.info?.status, dirty])
   const roster = useMemo(() => source ? rosterWithNames(source.roster, source.names, plan?.nameChanges) : [], [source, plan?.nameChanges])
+  const homeRoster = useMemo(() => roster.filter(e => !e.home), [roster])
   const analysis = useMemo(() => plan && analyzePlan(plan.shifts, plan.inputs, roster, source.leadership), [plan, source, roster])
   function edit(change) {
     if (recovery.conflict) return
@@ -323,19 +324,19 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         {policy.interim && <p className="text-sm">Hourly interim GM · {roster.find(e => e.id === policy.interim)?.name || 'Inactive or unavailable'}</p>}
         {!!policy.vacant.length && <p className="text-sm">Vacant · {policy.vacant.join(', ')}</p>}
         {admin && !preview && <LeadershipSettings key={policy.revision || 'initial'} policy={policy} week={week}
-          roster={roster} save={saveLeadership} disabled={busy || importing || !!recovery.conflict} />}
-        {!preview && <PlannerTeam site={location.id} {...{ roster, plan, week, edit, button, control }} names={source.names}
+          roster={homeRoster} save={saveLeadership} disabled={busy || importing || !!recovery.conflict} />}
+        {!preview && <PlannerTeam site={location.id} {...{ roster:homeRoster, plan, week, edit, button, control }} names={source.names}
           disabled={busy || importing || !!recovery.conflict} add={name => perform(async () => {
             const employee = await addRosterEmployee(supabase, location.id, name)
             setSource(previous => ({ ...previous, roster: [...previous.roster, employee] }))
             setMessage('Employee added to the site roster. Match to ADP by the next schedule.')
             return true
           })} />}
-        {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={roster}
+        {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={homeRoster}
           shifts={shifts} hasLeave={!!pto.length} disabled={busy || !!recovery.conflict} onOpen={setImporting}
           apply={(replacement, timeOff, rows) => {
             edit(previous => ({ ...previous, shifts: replacement, pto: timeOff,
-              nameChanges: importedNames(rows, roster, source.names, previous.nameChanges) }))
+              nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))
             setMessage('ADP schedule applied locally. Review breaks and warnings, then Save draft.')
           }} />}
         {preview && <p>Manager View is read-only.</p>}
@@ -369,7 +370,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
               setMessage('Pasted into this draft. Review leave, leadership and coverage before saving.')
             } catch (e) { setError(e.message) }
           }} />}
-        {!preview && <Manager site={location.id} unsaved={!!recovery.info} warnings={analysis.warnings}
+        {!preview && <Manager key={location.id+week} site={location.id} unsaved={!!recovery.info} warnings={analysis.warnings}
           {...{week,revision,locked,roster,plan,edit,button}} />}
         <ForecastInfo choose={showWeather} coverage={analysis.coverage} forecast={forecast} selected={weatherDay} close={()=>showWeather(null)} shifts={shifts}/>
         <LaborScheduleMatrix weather={index=><WeatherDay data={forecast.days?.[index]} onClick={()=>showWeather(index===weatherDay?null:index)}/>} assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={roster} roles={roles} week={week}

@@ -2,12 +2,14 @@
 
 **Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
 
-1. Open **Team** and use **Link email** after confirming the employee and personal email. Give them the Crew address directly. Use **Revoke** to remove access. Check the employee's recurring availability before assigning shifts.
+Cape Girardeau (1531) shares with Jackson (1532). Dunedin (1528) shares with Largo (1529). In the shift editor and hourly Daily Log, choose visiting staff by their bracketed home code. Record work at the site where it happened. Manage email and payroll at home only. Employees can switch between paired schedules. Availability and approved time off apply to both. Resolve conflicting published shifts before posting. Other locations have independent rosters.
+
+1. Open **Team** and use **Link email** after confirming the employee and personal email. Use **Copy invite**, **Draft email**, **Text link** or **Show QR**. Enter the recipient and send from your email or messaging app. The employee still needs the code from their inbox. Use **Revoke** to remove access. Check the employee's recurring availability before assigning shifts.
 2. Use **Save draft** for manager edits. **Publish to TM Crew** releases the entire saved week. In Crew, employees sign in with an emailed code, view the team schedule and acknowledge the published week.
 3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime, breaks and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
 4. Use **Refresh Crew** to see recent acknowledgments or requests. Manager View remains read-only.
 
-**Weekly PM repairs** — Select **Request Service/Repair** on the equipment question and submit the checklist. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
+**Weekly PM repairs** — Submitting **Fail** or **Failed** automatically creates a Maintenance ticket. For other answers, select **Request Service/Repair** when needed. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
 **Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.
 
@@ -253,7 +255,7 @@ During local operating hours, more than 0.01 inch of precipitation in an hour, a
 
 ## Maintenance and Weekly PM
 
-When service routing is enabled, complete the normal Weekly PM answer and check **Request Service/Repair** beside any item that needs attention. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per selected, visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
+On a Pass/Fail question, choose **Fail** for an equipment problem. Explain the problem or answer the written follow-up. The signed submission sends the failed item to Maintenance automatically, even on older checklists labeled **Failed**. For other answers, including **No** and **Incomplete**, select **Request Service/Repair** when available if you need service. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per failed or manually requested visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
 
 After activation, designated facilities users and Super Admins can open **Maintenance** across locations. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
 
@@ -263,7 +265,7 @@ After activation, designated facilities users and Super Admins can open **Mainte
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
 - **Completed** shows jobs closed in the selected week. Edit a completed job to reopen it.
 
-Authorized leaders can flag submitted checklist photos for meeting review. Addressed flags leave the meeting review list. Your original submission stays locked, and previously shared meeting content stays available. No additional submission is required.
+When a leader flags an Opening, Mid-Day or Closing photo, it goes only to the next Market meeting. The flag stays out of your GM 1:1. Addressed flags leave the meeting review list. Your original submission stays locked, and previously shared meeting content stays available. No additional submission is required.
 
 In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Notes in this section do not create tracked tasks. Earlier assignments remain under **My commitments**.
 

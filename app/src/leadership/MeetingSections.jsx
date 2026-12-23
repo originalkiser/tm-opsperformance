@@ -170,7 +170,7 @@ export function FlaggedPhotos({ site, start, end, viewer, include, blocks, busy 
     return () => { alive = false }
   }, [site, start, end, retry])
   return <div className="space-y-2">
-    <p className="text-sm">Review outstanding photos for this site, including earlier flags. Only images and captions you include below are shared.</p>
+    <p className="text-sm">Daily flags go only to the next Market meeting. Review other outstanding photos here. Only images and captions you include below are shared.</p>
     <button type="button" className={control} onClick={() => refresh(n => n+1)}>Refresh flags</button>
     {!rows?.length ? <p role="status">{rows === false ? 'Unable to load photos.' : rows ? 'No outstanding photos for this site.' : 'Loading flags…'}</p> :
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map(row =>

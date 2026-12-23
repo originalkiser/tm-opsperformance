@@ -55,7 +55,7 @@ Authorized leadership users can select **Delete Draft** next to **Resume draft**
 
 In **Area Manager Daily Market Review**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
 
-Monday recaps, Friday pushes and GM 1:1s list only outstanding flags, including unresolved items from earlier dates. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
+Opening, Mid-Day and Closing photo flags appear only in the next Monday Market Recap or Friday Weekend Push for the site’s market. The site-local flag date determines the meeting. A flag saved after a meeting closes goes to the next one. Daily flags stay out of GM 1:1s and later review queues. Other checklist flags remain available in market meetings and GM 1:1s until addressed. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
 
 ## GM 1:1 · New Action Items
 

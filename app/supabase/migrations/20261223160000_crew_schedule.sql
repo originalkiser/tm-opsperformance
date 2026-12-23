@@ -2,6 +2,36 @@ begin;
 set local lock_timeout='3s';
 create schema crew_private;
 revoke all on schema crew_private from public,anon,authenticated;
+-- One home roster, two explicitly authorized wash pairs. Exclude oil center codes.
+create function crew_private.peer(p_site uuid) returns uuid language sql stable set search_path='' as $$
+ select (select b.id from public.locations a join public.locations b
+ on substring(b.site_code::text from '^([0-9]{4})(?:$|-[A-Za-z])') =
+ case substring(a.site_code::text from '^([0-9]{4})(?:$|-[A-Za-z])')
+ when '1528' then '1529' when '1529' then '1528'
+ when '1531' then '1532' when '1532' then '1531' end where a.id=p_site)
+$$;
+create function public.crew_partner_roster(p_site uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'name',e.name,'home',left(l.site_code::text,4),
+   'show_hourly',e.show_hourly) order by e.name,e.id),'[]')
+ from public.employees e join public.locations l on l.id=e.location_id
+ where labor_planner_private.site_role(p_site) is not null and e.is_active and e.location_id=crew_private.peer(p_site)
+$$;
+revoke all on function public.crew_partner_roster(uuid) from public,anon,authenticated;
+grant execute on function public.crew_partner_roster(uuid) to authenticated;
+
+-- Preserve the installed planner's budget, revision and leadership checks.
+do $migration$
+declare
+ definition text:=pg_get_functiondef('public.save_weekly_labor_plan(uuid,date,integer,jsonb)'::regprocedure);
+ guard text:='and e.location_id = p_location)';
+begin
+ if strpos(definition,guard)=0 or split_part(definition,guard,3)<>'' then
+   raise exception 'Review changed planner validation before enabling shared rosters';
+ end if;
+ execute replace(definition,guard,'and (e.location_id = p_location or (e.is_active and e.location_id=crew_private.peer(p_location))))');
+end $migration$;
+
 create table crew_private.members(
  employee uuid primary key references public.employees(id) on delete cascade,
  site uuid not null references public.locations(id),
@@ -37,7 +67,7 @@ create function crew_private.remove_access() returns trigger language plpgsql se
 begin
  delete from crew_private.members where employee=old.id;
  update crew_private.requests set status='Cancelled'
-   where site=old.location_id and old.id in (employee,partner) and status in ('Offered','Pending');
+   where old.id in (employee,partner) and status in ('Offered','Pending');
  return new;
 end $$;
 revoke all on function crew_private.remove_access() from public,anon,authenticated;
@@ -51,7 +81,7 @@ language sql stable set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('day',s->'day','start',s->'start','end',s->'end',
  'breakStart',s->'breakStart','role',s->'role','employeeId',e.id) order by n),'[]')
  from jsonb_array_elements(p_shifts) with ordinality as x(s,n)
- join public.employees e on e.id::text=s->>'employeeId' and e.location_id=p_site and e.is_active
+ join public.employees e on e.id::text=s->>'employeeId' and e.location_id in (p_site,crew_private.peer(p_site)) and e.is_active
 $$;
 
 create function crew_private.times(p_shifts jsonb,p_day integer,p_id uuid) returns jsonb
@@ -78,10 +108,12 @@ begin
      insert into members(employee,site,email,invited_by) values(emp,p_site,addr,auth.uid());
    else
      delete from members where employee=emp and site=p_site;
-     update requests set status='Cancelled' where site=p_site and emp in (employee,partner) and status in ('Pending','Offered');
+     update requests set status='Cancelled' where emp in (employee,partner) and status in ('Pending','Offered');
    end if;
  elsif p_action in ('publish','approve','decline') then
    if p_action<>'decline' then
+     -- Serialize publishing for the pair so concurrent checks see the winning publication.
+     perform pg_advisory_xact_lock(hashtextextended(least(p_site,crew_private.peer(p_site))::text,0));
      select * into d from labor_planner_private.drafts where location_id=p_site and week_start=p_week for update;
      if not found or d.revision is distinct from (p_data->>'revision')::int then raise exception 'Save or reload the current draft first.'; end if;
      projected:=crew_private.project(p_site,d.plan->'shifts');
@@ -92,7 +124,12 @@ begin
        jsonb_array_elements(projected) with ordinality b(s,n) where a.n<b.n and a.s->>'employeeId'=b.s->>'employeeId'
        and a.s->>'day'=b.s->>'day' and (a.s->>'start')::int<(b.s->>'end')::int and (b.s->>'start')::int<(a.s->>'end')::int)
      then raise exception 'Resolve overlapping shifts first.'; end if;
-     if exists(select from requests r where r.site=p_site and r.week=p_week and r.kind='Time off' and r.status='Approved'
+     if exists(select from schedule partner cross join lateral jsonb_array_elements(partner.shifts) b,
+       jsonb_array_elements(projected) a where partner.site=crew_private.peer(p_site) and partner.week=p_week
+       and a->>'employeeId'=b->>'employeeId' and a->>'day'=b->>'day'
+       and (a->>'start')::int<(b->>'end')::int and (b->>'start')::int<(a->>'end')::int)
+     then raise exception 'An employee is already scheduled at the partner location during this shift.'; end if;
+     if exists(select from requests r where r.site in (p_site,crew_private.peer(p_site)) and r.week=p_week and r.kind='Time off' and r.status='Approved'
        and crew_private.times(projected,r.day,r.employee)<>'[]'::jsonb)
      then raise exception 'A shift conflicts with approved time off.'; end if;
      select * into live from schedule where site=p_site and week=p_week for update;
@@ -105,7 +142,8 @@ begin
        other:=crew_private.times(projected,req.day,req.partner);
        if p_week+req.day < (now() at time zone coalesce((select timezone from public.locations where id=p_site),'America/Chicago'))::date
          then raise exception 'That request is in the past.'; end if;
-       if req.kind='Time off' and own<>'[]'::jsonb then raise exception 'Remove shifts on the requested day and save first.'; end if;
+       if req.kind='Time off' and (own<>'[]'::jsonb or exists(select from schedule where
+         site=crew_private.peer(p_site) and week=p_week and crew_private.times(shifts,req.day,req.employee)<>'[]'::jsonb)) then raise exception 'Remove shifts on the requested day and save first.'; end if;
        if req.kind='Change' and own=req.original->0 then raise exception 'Adjust the shift and save first.'; end if;
        if req.partner is not null and (own<>req.original->1 or other<>req.original->0
          or crew_private.times(live.shifts,req.day,req.employee)<>req.original->0
@@ -123,9 +161,10 @@ begin
  elsif p_action is distinct from 'read' then raise exception 'Unknown action'; end if;
  select * into live from schedule where site=p_site and week=p_week;
  return jsonb_build_object('revision',live.revision,'published',live.published_at,
+   'partnerShifts',coalesce((select crew_private.project(p_site,shifts) from schedule where site=crew_private.peer(p_site) and week=p_week),'[]'),
    'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.employee,'availability',m.availability,
       'active',m.identity_id is not null,'ack',exists(select from ack where site=p_site and week=p_week and employee=m.employee and revision=live.revision)))
-     from members m join public.employees e on m.employee=e.id where m.site=p_site and e.location_id=p_site and e.is_active),'[]'),
+     from members m join public.employees e on m.employee=e.id where m.site=e.location_id and m.site in (p_site,crew_private.peer(p_site)) and e.is_active),'[]'),
    'requests',coalesce((select jsonb_agg(to_jsonb(r) order by created_at desc) from requests r where site=p_site and week=p_week),'[]'));
 end $$;
 revoke all on function public.crew_manage(uuid,date,text,jsonb) from public,anon,authenticated;
@@ -141,6 +180,11 @@ begin
  where x.email=lower(trim(p_email)) and (x.identity_id is null or x.identity_id=p_identity) for update of x;
  if not found or p_identity is null then raise insufficient_privilege; end if;
  if m.identity_id is null then update members set identity_id=p_identity where employee=m.employee; end if;
+ if p_data->>'site' is not null then
+   if (p_data->>'site')::uuid is distinct from m.site and (p_data->>'site')::uuid is distinct from crew_private.peer(m.site)
+     then raise insufficient_privilege; end if;
+   m.site:=(p_data->>'site')::uuid;
+ end if;
  select * into strict loc from public.locations where id=m.site;
  today:=(now() at time zone coalesce(loc.timezone,'America/Chicago'))::date;
  p_week:=coalesce(p_week,today-extract(dow from today)::int);
@@ -152,7 +196,7 @@ begin
       jsonb_typeof(a)<>'array' or jsonb_array_length(a)<>2 or coalesce(a->>0,'') !~ '^[0-9]{1,4}$'
       or coalesce(a->>1,'') !~ '^[0-9]{1,4}$' or (a->>0)::int>=(a->>1)::int or (a->>1)::int>1440))
    then raise exception 'Invalid availability'; end if;
-   update members set availability=p_data->'hours' where employee=m.employee returning * into m;
+   update members set availability=p_data->'hours' where employee=m.employee returning availability into m.availability;
  elsif p_action='ack' then
    if live.revision is null or live.revision is distinct from (p_data->>'revision')::int then raise exception 'Reload schedule'; end if;
    insert into ack values(m.site,p_week,m.employee,live.revision,now()) on conflict do nothing;
@@ -166,7 +210,7 @@ begin
    other:=crew_private.times(live.shifts,idx,partner_id);
    if (kind_name<>'Time off' and own='[]'::jsonb)
      or (partner_id is not null and (partner_id=m.employee or not exists(select from members x join public.employees e
-      on x.employee=e.id and x.site=e.location_id and e.is_active where x.employee=partner_id and x.site=m.site)
+      on x.employee=e.id and x.site=e.location_id and e.is_active where x.employee=partner_id and x.site in (m.site,crew_private.peer(m.site)))
       or (kind_name='Cover' and other<>'[]'::jsonb) or (kind_name='Swap' and (other='[]'::jsonb or other=own))))
    then raise exception 'Invalid exchange'; end if;
    if exists(select from requests where employee=m.employee and week=p_week and day=idx and status in ('Offered','Pending'))
@@ -182,15 +226,22 @@ begin
    if not found then raise exception 'Request changed'; end if;
  elsif p_action is distinct from 'read' then raise exception 'Unknown action'; end if;
  return jsonb_build_object('week',p_week,'today',today,'id',m.employee,'availability',m.availability,
-  'location',jsonb_build_object('name',loc.name,'code',loc.site_code,'timezone',loc.timezone,'operating_hours_override',loc.operating_hours_override),
+  'sites',(select jsonb_agg(jsonb_build_object('id',l.id,'name',l.name,'code',l.site_code,
+     'mine',coalesce((select jsonb_agg(s) from jsonb_array_elements(sc.shifts) s where s->>'employeeId'=m.employee::text),'[]'),
+     'pending',(select count(*) from requests r where r.site=l.id and r.week=p_week and r.partner=m.employee and r.status='Offered'))
+     order by l.site_code) from public.locations l left join schedule sc on sc.site=l.id and sc.week=p_week
+     where l.id in (m.site,crew_private.peer(m.site))),
+  'location',jsonb_build_object('id',loc.id,'name',loc.name,'code',loc.site_code,'timezone',loc.timezone,'operating_hours_override',loc.operating_hours_override),
   'network',(select value from public.app_settings where key='operating_hours'),
   'revision',live.revision,'published',live.published_at,'shifts',crew_private.project(m.site,live.shifts),
   'ack',exists(select from ack where site=m.site and week=p_week and employee=m.employee and revision=live.revision),
-  'team',(select jsonb_agg(jsonb_build_object('id',e.id,'name',e.name,'linked',x.employee is not null) order by e.name)
-   from public.employees e left join members x on e.id=x.employee and x.site=m.site where e.location_id=m.site and e.is_active),
+  'team',(select jsonb_agg(jsonb_build_object('id',e.id,'name',case when e.location_id=m.site then e.name else
+    e.name||' ['||(select left(site_code::text,4) from public.locations where id=e.location_id)||']' end,'linked',x.employee is not null) order by e.name)
+   from public.employees e left join members x on e.id=x.employee and x.site=e.location_id where e.location_id in (m.site,crew_private.peer(m.site)) and e.is_active),
   'requests',coalesce((select jsonb_agg(to_jsonb(r)-'reviewed_by' order by created_at desc) from requests r
     where site=m.site and week=p_week and m.employee in (employee,partner)),'[]'));
 end $$;
 revoke all on function public.crew_access(text,uuid,date,text,jsonb) from public,anon,authenticated;
 grant execute on function public.crew_access(text,uuid,date,text,jsonb) to service_role;
+notify pgrst,'reload schema';
 commit;

@@ -122,3 +122,19 @@ test('hidden staff stay recorded but cannot be selected, pasted or newly saved',
  const visible={...hidden,show_hourly:true}
  assert.equal(activeEmployeeOptions([visible],'a')[0].name,'Pat Lane')
 })
+
+test('hourly visitors retain home label, respect visibility and save to the worked site',async()=>{
+ const db=client()
+ db.rpc=async(method,args)=>{
+   assert.equal(method,'crew_partner_roster')
+   assert.equal(args.p_site,'a')
+   return {data:[{id:'9',name:'Cam',home:'1529',show_hourly:true},{id:'10',name:'Hidden',home:'1529',show_hourly:false}]}
+ }
+ const choices=await loadDailyLogEmployees(db,'a')
+ assert.deepEqual(choices.map(e=>e.name),['Al','Cam','Zoe','Cam [1529]'])
+ const visitor=resolvePastedEmployee('Cam [1529]','',choices)
+ await saveDailyLogCheckpoint(db,{employee_name:visitor},payload)
+ const saved=db.calls.find(([method])=>method==='insert')[2]
+ assert.equal(saved.location_id,'a')
+ assert.equal(saved.employee_name,'Cam [1529]')
+})

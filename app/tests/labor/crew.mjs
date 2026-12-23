@@ -29,7 +29,8 @@ create table payroll_private.lines(site uuid,ending date,employee text,departmen
 insert into payroll_private.lines values
  ('${a}','2026-12-12','Lane, Pat','1519-0'), ('${a}','2026-12-12','Oil, Test','1519-1'),
  ('${b}','2026-12-12','Other, Site','1518-0');`)
-for(const file of ['20261123001213_weekly_labor_planner.sql','20261223140000_crew_schedule.sql'])
+await db.exec('alter table employees add show_hourly boolean default true')
+for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql'])
  await db.exec(fs.readFileSync(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
 const query=(s,args=[])=>db.query(s,args).then(r=>r.rows[0]?.v)
 const w=await query("select (date_trunc('week',now())::date+13)::text v")
@@ -74,7 +75,45 @@ await assert.rejects(crew(a,'request',{kind:'Time off',day:7}))
 const off=(await crew(a,'request',{kind:'Time off',day:0})).requests[0].id
 await db.exec('set role authenticated')
 await assert.rejects(manage('approve',{id:off,revision:2}),/Remove shifts/)
+// Allow only the paired location, never an arbitrary site or oil center.
+await assert.rejects(crew(a,'read',{site:b}))
+await db.exec("reset role; update locations set site_code=case when id='"+a+"' then '1528-Dunedin' else '1529-1' end")
+const other=async()=>query('select crew_private.peer($1) v',[a])
+assert.equal(await other(),null)
+for (const [x,y] of [['1531','1532'],['1528-Dunedin','1529-Largo']]){
+ await db.query('update locations set site_code=case when id=$1 then $2 else $3 end',[a,x,y])
+ assert.equal(await other(),b)
+ assert.equal(await query('select crew_private.peer($1) v',[b]),a)
+}
+await db.exec("update user_profiles set location_id='"+b+"';set role authenticated")
+const partners=site=>query('select public.crew_partner_roster($1) v',[site])
+assert.equal((await partners(b)).length,2)
+assert.deepEqual(await partners(a),[])
+await assert.rejects(manage('revoke',{employee:a},b))
+const visiting=revision=>query('select public.save_weekly_labor_plan($1,$2,$3,$4) v',[b,w,revision,{inputs,shifts:[shifts[0]]}])
+// The earlier exchange moved Pat to 13:00. An adjacent shift is valid, an overlap is not.
+shifts[0].end=840
+await visiting(0)
+await assert.rejects(manage('publish',{revision:1},b),/partner location/)
+shifts[0].end=780
+shifts[0].day=2
+await visiting(1)
+await manage('publish',{revision:2},b)
+await db.exec('set role service_role')
+const second=await crew(a,'read',{site:b})
+assert.equal(second.location.id,b)
+assert.equal(second.team.find(x=>x.id===a).name,'Pat [1528]')
+assert.equal(second.sites.length,2)
+assert.ok(second.sites.every(s=>s.mine.length===1))
+assert.equal((await crew(a,'availability',{site:b,hours:Array(7).fill(null)})).location.id,b)
+await crew(a,'ack',{site:b,revision:2})
+assert.equal((await crew(a)).ack,false)
+const offer=(await crew(a,'request',{site:b,kind:'Cover',day:2,partner:b,revision:2})).requests[0]
+assert.equal(offer.status,'Offered')
+await db.exec("reset role; update user_profiles set location_id='"+a+"';set role authenticated")
 await manage('revoke',{employee:b})
+await db.exec('set role service_role')
+assert.equal((await crew(a,'read',{site:b})).requests[0].status,'Cancelled')
 await db.exec("set role service_role")
 await assert.rejects(crew(b))
 await db.exec("reset role;update public.employees set is_active=false;update public.employees set is_active=true;set role service_role")

@@ -18,7 +18,8 @@ async function setFlag(id, reason, notes, addressed = null) {
   })
 }
 
-export function FlagChecklistPhoto({ file }) {
+export function FlagChecklistPhoto({ file, templateKey }) {
+  const daily = ['opening', 'midday', 'closing'].includes(templateKey)
   const [reason, setReason] = useState('')
   const [notes, setNotes] = useState('')
   const [savedFlag, setSavedFlag] = useState({ reason: '', notes: '' })
@@ -35,7 +36,11 @@ export function FlagChecklistPhoto({ file }) {
         value={notes} onChange={event => setNotes(event.target.value)} /></label>
       <button type="button" className={control} disabled={!reason || busy} onClick={async () => {
         setBusy(true); setStatus('')
-        try { await setFlag(file.id, reason, notes); setSavedFlag({ reason, notes }); setStatus('Flag saved for market and GM meeting review.') }
+        try {
+          await setFlag(file.id, reason, notes)
+          setSavedFlag({ reason, notes })
+          setStatus(daily ? 'Flag saved for the next Market meeting only.' : 'Flag saved for market and GM meeting review.')
+        }
         catch (error) { setStatus(error.message) } finally { setBusy(false) }
       }}>Save photo flag</button>
       {status && <p role="status">{status}</p>}
