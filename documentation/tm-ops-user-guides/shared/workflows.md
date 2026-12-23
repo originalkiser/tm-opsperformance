@@ -20,6 +20,13 @@
 7. Only the original reviewer receives the reply alert. That reviewer opens the bell, selects the reply and chooses **Acknowledge reply**. Other admins can view the conversation.
 8. In Admin View, open **Recent checklist messages** from the bell or **Manager Checklists**. The latest 100 comments and replies show the sender, site, checklist and individual acknowledgment times in your device’s time zone. **Awaiting acknowledgment** includes messages with any pending recipients. **Fully acknowledged** requires everyone. Use **Sent by me** to narrow this list or **Open submission** to see the selected message in context. Pending alerts stay in your bell even after a message leaves the latest 100.
 
+## Edit or remove a sent checklist comment
+
+1. In Admin View, open **Recent checklist messages** and select **Sent by me**. For older comments, open the submitted checklist directly.
+2. On your original question or photo comment, choose **Edit comment**, update the wording and select **Save changes**. The message shows **Edited**. Recipients must acknowledge the revised wording before replying again.
+3. To withdraw the comment, choose **Remove comment** and then **Confirm removal**. Choose **Cancel** to keep it. Removing clears the comment and pending alerts. Earlier replies remain visible with **Original comment removed**.
+4. These actions leave checklist questions, answers, photos and other people’s messages intact. The system keeps prior wording and acknowledgments in a private audit history.
+
 ## Weekly PM failures
 
 In Admin View, open **Operations → Maintenance → To do** to review repairs across locations. All active Admins have access. Designated facilities users can also manage repairs. Other store users can send requests from Weekly PM.

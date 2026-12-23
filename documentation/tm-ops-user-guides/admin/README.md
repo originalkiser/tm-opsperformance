@@ -1,5 +1,7 @@
 # Administrator inventory
 
+**Change a sent comment** — Open the bell → **Recent checklist messages** → **Sent by me**, or open the submitted checklist. Choose **Edit comment** and **Save changes** to request a fresh acknowledgment. Choose **Remove comment** and **Confirm removal** to clear the comment and alerts. Replies stay visible. You can change only your own original comments.
+
 **Account setup** — Use the TM Ops Admin account creation tool for management logins. Crew accounts belong to the roster and never receive a Store profile. Direct self-registration is blocked by the database. Review any new account provisioning integration before enabling it.
 
 **Daily entry names** — Budget Tracking and Ownership Log show **Completed by** in the reports. Type the name of the person who completed the entry when creating a record, including a backfill. When correcting figures, keep the original name unless the name itself is wrong.

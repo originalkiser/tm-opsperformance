@@ -1,3 +1,4 @@
+import SentCommentActions from '../components/SentCommentActions'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -60,6 +61,8 @@ export default function ChecklistMessages() {
           <p>{item.parent_id ? 'Reply' : 'Comment'} from <strong>{item.author_name}</strong> · {stamp(item.sent_at)}</p>
           <p className="border-l-4 border-teal-500 pl-2">{item.photo_id ? 'Photo' : 'Question'} · {item.question}</p>
           <p className="whitespace-pre-wrap">{item.body}</p>
+          {item.edited_at && <p className="text-xs font-semibold">Edited · {stamp(item.edited_at)}</p>}
+          {item.mine && !item.parent_id && <SentCommentActions key={item.message_version} item={item} reload={() => refresh(n => n + 1)} />}
           <ul className="space-y-1 border-t pt-2">{item.recipients.map((r, i) =>
             <li className="flex flex-wrap items-center justify-between gap-1" key={i}>
               <span>{r.name}</span>

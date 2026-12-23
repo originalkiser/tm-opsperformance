@@ -1,8 +1,9 @@
 {
-  "version": "1.90",
-  "applicationRelease": "Maintenance access for all Admins",
+  "version": "1.91",
+  "applicationRelease": "Edit and remove sent checklist comments",
   "applicationCommit": null,
   "whatsNew": [
+    "Admins can edit or remove their own submitted checklist comments. Managers must acknowledge edits again. Removing a comment clears its alert and keeps existing replies.",
     "All active Admins can now open Operations → Maintenance in Admin View to manage repairs across locations. No separate facilities assignment is needed.",
     "Weekly Labor Planner now separates employee sign-in from TM Ops management. Link a personal address at the home site and use Check sign-in before sharing the Crew link.",
     "Type a name in Completed by: on each new daily Budget Tracker entry and Ownership Log post. Saved names appear in reports and Ownership Log history.",

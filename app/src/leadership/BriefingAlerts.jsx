@@ -108,7 +108,7 @@ export function BriefingBell() {
       {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :
         comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => setOpen(false)}
           className="block break-words px-4 py-3 text-sm hover:underline">
-          <strong>{c.title} · {c.period_date}</strong>
+          <strong>{c.edited_at && 'Edited · '}{c.title} · {c.period_date}</strong>
           <span className="block line-clamp-2">{c.photo_id ? 'Photo' : 'Question'} · {c.question}</span>
           <span className="line-clamp-3">{c.author_name} · {c.body}</span>
         </Link>) : <p className="p-3 text-sm">{inbox.comments ? 'No comments awaiting acknowledgment.' : 'Loading…'}</p>}
