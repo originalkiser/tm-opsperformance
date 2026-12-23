@@ -17,7 +17,7 @@ function fixture({ payload = null, slow = false, fail = false, profile = { role:
     constructor(...args) { super(...(args.length ? args : [now])) }
   }
   const h = locationHelpHarness('pages/ChecklistCompliance', {
-    ReportLayoutColumns: () => null, ReportLayoutHeader: () => null, ReportLayoutReset: () => null,
+    ComplianceNetwork: () => null, ReportLayoutColumns: () => null, ReportLayoutHeader: () => null, ReportLayoutReset: () => null,
     useReportTableLayout: (_key, _user, _columns, sort) => ({ sort, width: () => 112 }), orderReportRows,
     ReportInformation: ({ children }) => children, fmtDateRange: (start, end) => `${start} – ${end}`,
     ...compliance, sunday, shiftDate, weeklyCycleCutover, Fragment, Date: ReportDate, useAuth: () => auth, Link: () => null, NavBar: () => null, supabase: {}, localChecklistDate: () => '2026-11-08',
@@ -165,4 +165,20 @@ test('Excel uses the selected market and location and only excludes dates from t
   await button(h, 'Export Excel').props.onClick()
   assert.deepEqual(h.exports[1].excludedDates, [])
   h.unmount()
+})
+
+test('network summaries match workbook counts, exclusions, pending weeks and site details',async()=>{
+  const {reportEntries}=await import('../src/utils/checklistComplianceWorkbook.js')
+  const base={site,period:'2026-12-08',score:100,missing:[],late:[],inProgress:[],cells:compliance.complianceTemplates.daily.map(t=>({...t,status:'submitted'}))}
+  const missed={...base,period:'2026-12-09',score:0,missing:['closing'],cells:base.cells.map(c=>c.key==='closing'?{...c,status:'missing'}:c)}
+  const props={locations:[site],cadence:'daily',range:{start:'2026-12-08',end:'2026-12-09'},rows:[base,missed]}
+  const h=locationHelpHarness('components/ComplianceNetwork',{Fragment,reportEntries,...compliance},props)
+  const body=()=>h.all(n=>n.type==='td').map(n=>n.props.children)
+  assert.deepEqual(body().slice(0,11),[1,2,1,'50.0%',2,2,1,1,'100.0%','100.0%','50.0%'])
+  button(h,'1001 · Fictional North').props.onClick()
+  assert.ok(h.find(n=>n.props?.colSpan===12))
+  h.props({...props,exclusions:[missed.period]})
+  assert.deepEqual(body().slice(0,4),[1,1,0,'100.0%'])
+  h.props({...props,cadence:'weekly',rows:[{...base,score:null,pending:true,cells:compliance.complianceTemplates.weekly.map(t=>({...t,status:'missing'}))}]})
+  assert.deepEqual(body().slice(0,4),[0,0,0,'N/A'])
 })

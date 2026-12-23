@@ -1,8 +1,11 @@
 {
-  "version": "1.81",
-  "applicationRelease": "Weekly PM employee signature",
+  "version": "1.82",
+  "applicationRelease": "Site goals, compliance summaries and PM repair checks",
   "applicationCommit": null,
   "whatsNew": [
+    "In GM 1:1, expand Current site goals & Budget Tracking to see the site’s ongoing Ownership Log goals.",
+    "Checklist Compliance shows daily and weekly workbook summaries together. Select a location for details.",
+    "Maintenance can group duplicate tickets. Verify completed repairs in the next new Weekly PM checklist.",
     "Weekly PM now requires only one employee signature at the end. Enter your full name under Checklist completed by: on daily and weekly checklists.",
     "Drag or tap to move an individual shift in Weekly Labor Planner. Clear schedule removes the selected week’s shifts and leave after confirmation. Undo is available before the next edit or save.",
     "Enter 8–9 AM sales at 9 AM local time. Hourly charts, labor planning and downtime risk now use hour-ending readings for past and current dates.",

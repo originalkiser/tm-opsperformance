@@ -1,5 +1,9 @@
 # Store Manager inventory
 
+**Weekly PM repairs** — Select **Request Service/Repair** on the equipment question and submit the checklist. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
+
+**Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.
+
 **Checklist signatures** — Enter your full name under **Checklist completed by:** and draw and save your signature at the end. Weekly PM requires one signature from the employee completing the checklist. Answer the arch bolt and booster pump filter questions as usual. No separate auditor signature is needed for Weekly PM.
 
 **Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and break and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.

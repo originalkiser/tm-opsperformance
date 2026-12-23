@@ -206,3 +206,19 @@ test('GM Team Member Sales loads only the selected site and passes the identical
   assert.deepEqual(table.props, {data:logs, locations:[site], dateRange:expected})
   assert.equal(evidence.find(node => node.type === 'p').props.children.join(''), 'Synthetic · 2026-12-03 through 2026-12-16')
 })
+
+test('GM goals reads ongoing Ownership Log goals only for the meeting site',async()=>{
+  const site={id:'site-a',name:'Synthetic',timezone:'America/Chicago'}
+  const goals={goal_1:'Train team',goal_2:'',goal_3:'Pump PM'}
+  const calls=[]
+  const query={select(fields){calls.push(fields);return this},eq(key,id){calls.push([key,id]);return this},maybeSingle:async()=>({data:goals})}
+  const supabase={from(name){calls.push(name);return query}}
+  const h=locationHelpHarness('leadership/MeetingSupport',{meetingRanges,supabase},
+    {kind:'goals',sites:[site],date:'2026-12-14',viewer:{id:'reviewer'}},'Evidence')
+  const panel=h.find(n=>typeof n.props?.load==='function')
+  const html=renderToStaticMarkup(panel.props.children(await panel.props.load()))
+  assert.deepEqual(calls,['ownership_wash_goals','goal_1,goal_2,goal_3',['location_id',site.id]])
+  assert.match(html,/Train team.*Goal 3.*Pump PM/)
+  assert.doesNotMatch(html,/Goal 2/)
+  assert.match(renderToStaticMarkup(panel.props.children(null)),/No site goals/)
+})

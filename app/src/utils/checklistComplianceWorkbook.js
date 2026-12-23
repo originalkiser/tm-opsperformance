@@ -91,7 +91,7 @@ function locationSection(sheet, entry, templates, labels, period, cadence, offse
   return end + 2
 }
 
-function reportEntries(rows, locations, templates, exclusions) {
+export function reportEntries(rows, locations, templates, exclusions) {
   return locations.map(site => {
     const included = rows.filter(row => row.site.id === site.id && (row.score !== null || row.pending) && !exclusions.has(row.period))
       .sort((a, b) => a.period.localeCompare(b.period))

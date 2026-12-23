@@ -1,5 +1,11 @@
 # Administrator inventory
 
+**Weekly PM repairs** — Select **Request Service/Repair** on the equipment question and submit the checklist. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
+
+**Checklist Compliance** — Choose **Both** for daily and weekly summaries together. Choose WTD, LW or MTD and select a location to see individual results. Daily exclusions affect the summary and Excel export. The status filter applies to period details and CSV.
+
+**GM 1:1** — Expand **Current site goals & Budget Tracking** to check current goals from the selected site’s Ownership Log.
+
 **Checklist signatures** — Enter your full name under **Checklist completed by:** and draw and save your signature at the end. Weekly PM requires one signature from the employee completing the checklist. Answer the arch bolt and booster pump filter questions as usual. No separate auditor signature is needed for Weekly PM.
 
 **Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and break and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.
@@ -377,6 +383,7 @@ When service routing is enabled, complete the normal Weekly PM answer and check 
 After activation, designated facilities users and Super Admins can open **Maintenance** across locations. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
 
 - **To do** includes open work from prior weeks. Choose **Edit repair**, record parts and work notes, update the status and choose **Save repair**. A correction that removes a request flags it for review. Check the work before marking it Completed.
+- On the repair you want to keep, choose **Group another repair under this one**. Select another open repair at the same site and confirm. The group keeps each original request. Mark the primary job completed after repair. Jobs linked to Weekly PM stay in To do until verified. A rejected repair returns to Open with the explanation.
 - **Parts needed** shows open repairs with parts entered or waiting for parts. Clear the parts field and change the status when parts arrive.
 - **View downtime** at the top of Maintenance shows the ongoing count for the selected location or all locations. Only active incidents without an end time count as ongoing. Canceled entries remain in the original log. The shortcut opens **Downtime** with ongoing incidents first, followed by resolved incidents for the selected week. Use **Create repair** to start a job from an incident, or **New repair** for other work.
 - **Weekly PM** shows submission status by location. Expand a submitted checklist for answers, explanations and requests. Draft answers remain private.
