@@ -284,7 +284,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     if (!files.length) return null
     const selected = evidencePreview?.scope === scope && files.some(file => file.id === evidencePreview.fileId)
     return <div className="min-w-0 space-y-2">
-      <EvidenceLinks files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
+      <EvidenceLinks templateKey={row.template_key} files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
       {selected && <figure aria-label="Private checklist evidence" className="min-w-0 rounded border p-3 space-y-2">
         <img onLoad={event => event.currentTarget.scrollIntoView({ block: 'nearest' })} src={evidencePreview.url} alt="Saved checklist photo or signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
         {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
@@ -418,10 +418,10 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     </div>
   </section>
 }
-function EvidenceLinks({ files, onOpen, canFlag }) {
+function EvidenceLinks({ files, onOpen, canFlag, templateKey }) {
   return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <div key={file.id}>
     <button type="button" className="min-h-11 px-2 underline" onClick={event => onOpen(file, canFlag && file.kind === 'photo' ? event.currentTarget.parentElement.querySelector('details') : null)}>View saved {file.kind} {index + 1}</button>
-    {canFlag && file.kind === 'photo' && <FlagChecklistPhoto file={file} />}
+    {canFlag && file.kind === 'photo' && <FlagChecklistPhoto file={file} templateKey={templateKey} />}
   </div>)}</div>
 }
 

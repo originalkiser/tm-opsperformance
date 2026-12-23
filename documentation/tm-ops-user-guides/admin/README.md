@@ -340,7 +340,7 @@ In **Leadership Workspace → Friday Weekend Push**, expand **Edit briefing**. A
 
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
-Use **Customer Reviews** for market notes, five-star recognition, and one-star coaching. In an authorized submitted checklist, select **Flag for Weekend Push action** on a saved photo. In the Friday meeting, select outstanding flags to include and open the original evidence through your existing checklist access. Review **Weekend Forecast** for Friday through Sunday. Add planning notes or a screenshot in the same section when needed. Publishing saves the displayed forecast and attachments with the briefing. Each site has three cards with a large weather icon above the high and low in °F. Hover over a card for conditions and available alerts. On a narrow screen, swipe across the row to see Sunday.
+Use **Customer Reviews** for market notes, five-star recognition, and one-star coaching. In an authorized submitted checklist, select **Flag for meeting review** on a saved photo. In the applicable market meeting, select outstanding flags to include and open the original evidence through your existing checklist access. Review **Weekend Forecast** for Friday through Sunday. Add planning notes or a screenshot in the same section when needed. Publishing saves the displayed forecast and attachments with the briefing. Each site has three cards with a large weather icon above the high and low in °F. Hover over a card for conditions and available alerts. On a narrow screen, swipe across the row to see Sunday.
 
 ## Recovering unfinished entries
 
@@ -393,7 +393,7 @@ After activation, designated facilities users and Super Admins can open **Mainte
 
 In **Area Manager Daily Market Review**, expand the supporting checklist and select **Open record and photos**. Choose **Flag for meeting review** beside a saved photo or below its enlarged preview. Select a reason, add optional coaching notes and choose **Save photo flag**. Review the flag under **Checklist Photo Review** in the market’s Monday recap or Friday push. Flagging leaves the original submission locked and does not publish the photo.
 
-Monday recaps, Friday pushes and GM 1:1s list only outstanding flags, including unresolved items from earlier dates. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
+Opening, Mid-Day and Closing photo flags appear only in the next Monday Market Recap or Friday Weekend Push for the site’s market. The site-local flag date determines the meeting. A flag saved after a meeting closes goes to the next one. Daily flags stay out of GM 1:1s and later review queues. Other checklist flags remain available in market meetings and GM 1:1s until addressed. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
 
 ## GM 1:1 · New Action Items
 
@@ -427,7 +427,7 @@ With salary divides regular, overtime and salary regular hours by the combined h
 
 In a Weekly GM 1:1 draft, use **Arrange sections** to move, remove or restore sections. Use **Arrange coaching topics** inside Private discussion and coaching for individual topics. The interview count remains required. Remove any assigned tasks individually before removing their section. Finalizing excludes removed shared content. The order applies to this meeting.
 
-**Flagged checklist photos** shows only outstanding flags through the meeting date. Use **Refresh flags** to check again. **Include photo in shared 1:1** attaches a copy to the GM recap. Review its caption before sharing. Private notes stay with the reviewer. Use **Text and images** to add text, paste screenshots or upload images. Shared content uses the existing 32-block and 12-image limits per meeting.
+**Flagged checklist photos** shows outstanding flags from weekly checklists and audits through the meeting date. Use **Refresh flags** to check again. **Include photo in shared 1:1** attaches a copy to the GM recap. Review its caption before sharing. Private notes stay with the reviewer. Use **Text and images** to add text, paste screenshots or upload images. Shared content uses the existing 32-block and 12-image limits per meeting.
 
 In Monday and Friday drafts, **KPI locations** switches between **This market** and **All locations** for a live comparison. Labor follows your assigned payroll access. Only the meeting market is saved and shared. Use **Refresh labor** after the import. At the bottom, enter **Site notes** during the call. Everyone in the market can read all the notes when you finalize or publish.
 

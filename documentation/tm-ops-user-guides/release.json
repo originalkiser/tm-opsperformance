@@ -1,8 +1,9 @@
 {
-  "version": "1.82",
-  "applicationRelease": "Site goals, compliance summaries and PM repair checks",
+  "version": "1.83",
+  "applicationRelease": "Daily checklist photo routing",
   "applicationCommit": null,
   "whatsNew": [
+    "Opening, Mid-Day and Closing photo flags go only to the next Market meeting. GM 1:1s still show outstanding weekly checklist and audit photos.",
     "In GM 1:1, expand Current site goals & Budget Tracking to see the site’s ongoing Ownership Log goals.",
     "Checklist Compliance shows daily and weekly workbook summaries together. Select a location for details.",
     "Maintenance can group duplicate tickets. Verify completed repairs in the next new Weekly PM checklist.",
