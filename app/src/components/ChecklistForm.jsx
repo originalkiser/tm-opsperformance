@@ -1,3 +1,4 @@
+import { useReviewComments, ReviewNotes, CommentTarget } from './ChecklistComments'
 import ChecklistDailyDue from '../components/ChecklistDailyDue'
 import { FlagChecklistPhoto } from '../leadership/FridayPhotoReview'
 import { withUpdateWork } from '../utils/applicationUpdate.js'
@@ -11,7 +12,7 @@ import ChecklistCamera from './ChecklistCamera'
 import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
-export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
+export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, reviewComments = false, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
   const recoveryKey = record => transport ? `tm_checklist_draft_${transport.guest ? transport.recoveryKey : user?.id}_${record.id}_${rowRecoveryId(record)}` : `tm_checklist_draft_${user.id}_${record.id}`
   const cached = record => { try { return JSON.parse(sessionStorage.getItem(recoveryKey(record)) || 'null') } catch { return null } }
   const recovery = useRef(cached(initial))
@@ -37,6 +38,8 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   // AM compliance can review a photo without gaining any checklist editing privileges.
   const canFlagPhoto = (previewReadOnly ? reviewSubmittedPhotos && !transport : admin) &&
     !transport?.guest && !row.preview_only && row.status === 'submitted' && !correcting
+  const review = useReviewComments(row, !transport?.guest && !row.preview_only && row.status === 'submitted' &&
+    (!previewReadOnly || reviewSubmittedPhotos || reviewComments) && user?.id, !correcting && (canFlagPhoto || reviewComments))
   const [serviceEnabled, setServiceEnabled] = useState(false)
   useEffect(() => {
     let current = true
@@ -284,7 +287,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     if (!files.length) return null
     const selected = evidencePreview?.scope === scope && files.some(file => file.id === evidencePreview.fileId)
     return <div className="min-w-0 space-y-2">
-      <EvidenceLinks templateKey={row.template_key} files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
+      <EvidenceLinks review={correcting || scope.startsWith('history:') ? null : review} templateKey={row.template_key} files={files} canFlag={canFlag} onOpen={(file, panel) => openEvidence(file, scope, panel)} />
       {selected && <figure aria-label="Private checklist evidence" className="min-w-0 rounded border p-3 space-y-2">
         <img onLoad={event => event.currentTarget.scrollIntoView({ block: 'nearest' })} src={evidencePreview.url} alt="Saved checklist photo or signature" className="max-h-[70vh] max-w-full object-contain bg-white" />
         {canFlagPhoto && evidencePreview.flagPanel && <button type="button" className="min-h-12 rounded border px-4 font-semibold" onClick={() => {
@@ -325,6 +328,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     <h2 className="text-lg sm:text-xl font-bold">{row.template_snapshot.name} · {row.period_date}</h2>
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>
     {managementAudit && row.status === 'submitted' && !correcting && <p className="font-semibold">{managementAuditScoreText(row)}</p>}
+    {review && <ReviewNotes review={review} />}
     <ChecklistPrintButton row={row} transport={transport} locationLabel={locationLabel} locationName={locationName} disabled={busy || !evidenceReady || unavailable.current} />
     <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} />
     <ChecklistWeeklyDue timing={weeklyTiming} timezone={row.template_snapshot.timezone} />
@@ -385,6 +389,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
+      {review && !correcting && <CommentTarget key={row.revision} review={review} item={item.id} label="question" />}
       {item.signature_required && (row.template_key !== 'weekly_pm' || (readonly && row.status === 'submitted' && evidence.some(file => file.kind === 'signature' && file.item_id === item.id))) && signatureControl(item)}
       {item !== sectionPhoto && evidenceGroup(`photo:${item.id}`, evidence.filter(file => file.item_id === item.id && file.kind === 'photo'), canFlagPhoto)}
     </div>)}
@@ -421,10 +426,11 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     </div>
   </section>
 }
-function EvidenceLinks({ files, onOpen, canFlag, templateKey }) {
-  return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <div key={file.id}>
+function EvidenceLinks({ review, files, onOpen, canFlag, templateKey }) {
+  return <div className="flex flex-wrap gap-2 text-sm">{files.map((file, index) => <div className="min-w-0 max-w-full" key={file.id}>
     <button type="button" className="min-h-11 px-2 underline" onClick={event => onOpen(file, canFlag && file.kind === 'photo' ? event.currentTarget.parentElement.querySelector('details') : null)}>View saved {file.kind} {index + 1}</button>
     {canFlag && file.kind === 'photo' && <FlagChecklistPhoto file={file} templateKey={templateKey} />}
+    {review && file.kind === 'photo' && <CommentTarget key={review.row.revision} review={review} item={file.item_id} photo={file.id} label={`photo ${index + 1}`} />}
   </div>)}</div>
 }
 

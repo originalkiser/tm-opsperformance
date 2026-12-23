@@ -5,6 +5,11 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Submitted checklist comments
+
+- [Comment on a photo on mobile](admin/site-entry/checklist-comment.jpg)
+- [Read checklist feedback on mobile](store-manager/site-entry/checklist-comments.jpg)
+
 ## Weekly PM answer types and repairs
 
 - [Super Admin answer type](admin/administration/weekly-pm-answers.jpg)

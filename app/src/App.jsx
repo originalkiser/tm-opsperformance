@@ -1,3 +1,4 @@
+import ChecklistNotification from './pages/ChecklistNotification'
 import { BriefingProvider } from './leadership/BriefingAlerts'
 import { UpdateContext } from './contexts/UpdateContext'
 import { useEffect } from 'react'
@@ -120,6 +121,7 @@ function AccountApp() {
               <Route path="/" element={<Dashboard embedded />} />
               <Route path="/employees" element={<Employees embedded />} />
               <Route path="/weekly-labor-planner" element={<WeeklyLaborPlanner embedded />} />
+              <Route path="/checklists/review/:id" element={<ChecklistNotification />} />
               <Route path="/checklists" element={<ManagerChecklists embedded />} />
             </Route>
             <Route

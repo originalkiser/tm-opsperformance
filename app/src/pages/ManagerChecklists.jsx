@@ -1,3 +1,5 @@
+import { CommentBadge } from '../components/CommentBadge'
+import { useCommentCounts } from '../components/ChecklistComments'
 import ChecklistDailyDue from '../components/ChecklistDailyDue'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -30,6 +32,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
     if (!retainedSite || !/^\d{4}-\d{2}-\d{2}$/.test(returning.date)) return ''
     try { return returning.date <= localChecklistDate(retainedSite.timezone) ? returning.date : '' } catch { return '' }
   }), [form, setForm] = useState(null)
+  const comments = useCommentCounts(rows, authorized && !managerPreview && !form && user.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
   const [siteStatus, setSiteStatus] = useState(null)
@@ -182,6 +185,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         </aside>}
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
       {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
+      {comments.failed && <p role="alert">Comment counts unavailable. Open a submission to check for comments.</p>}
       {form ? <ChecklistAccessForm backToChecklists previewReadOnly={managerPreview} key={form.id} initial={form} user={user} admin={admin} locationLabel={locations.find(location => location.id === form.location_id)?.site_code} locationName={locations.find(location => location.id === form.location_id)?.name} onSaved={saved => setRows(previous => [...previous.filter(row => row.id !== saved.id), saved])} onClose={closeChecklist} /> : <>
         <div className="tm-checklists-filters flex flex-wrap gap-4">
           <label>Location<select aria-label="Checklist location" disabled={busy} value={site} onChange={event => {
@@ -215,7 +219,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
             : displayStatus === 'draft' ? 'Draft' : 'Available'
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
-            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2><p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p><ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
+            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p><ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
             {sharedStatus && displayStatus && !record ? <p className="text-sm">
               {displayStatus === 'submitted' ? 'Completed for this location' : management ? 'An audit is already in progress. Continue from the original account or coordinate with your AM.' : 'Continue from the original account or store QR.'}
             </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : management ? 'Start audit' : 'Start checklist'}</button>}
@@ -225,11 +229,11 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
         {!audit && <>
           <h2 className="tm-checklist-review-heading font-bold text-lg">Checklist submission review</h2>
           <p>Existing records for the selected period, including available weekly carryover. New-policy weekly due dates are shown above; earlier periods retain their original behavior.</p>
-          <ChecklistSubmissionReview key={`operational:${site}:${date}:${user.id}:${managerPreview}`} label="Operational checklist submissions" records={rows.filter(record => displayOrder.includes(record.template_key) && (admin || (record.location_id === site && record.status === 'submitted')))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
+          <ChecklistSubmissionReview counts={comments.counts} key={`operational:${site}:${date}:${user.id}:${managerPreview}`} label="Operational checklist submissions" records={rows.filter(record => displayOrder.includes(record.template_key) && (admin || (record.location_id === site && record.status === 'submitted')))} locations={locations} busy={busy} onOpen={record => open(null, record)} />
           {auditReviewRows.length > 0 && <section aria-label="Management audit submission review">
             <h2 className="tm-checklist-review-heading font-bold text-lg">Management audit submission review</h2>
             <p>Saved audits for the selected calendar month and quarter.</p>
-            <ChecklistSubmissionReview key={`audits:${site}:${date}:${user.id}:${managerPreview}`} label="Management audit submissions" showAuditScores records={auditReviewRows} locations={locations} busy={busy} onOpen={record => open(null, record)} />
+            <ChecklistSubmissionReview counts={comments.counts} key={`audits:${site}:${date}:${user.id}:${managerPreview}`} label="Management audit submissions" showAuditScores records={auditReviewRows} locations={locations} busy={busy} onOpen={record => open(null, record)} />
           </section>}
           {admin && !managerPreview && <Link to={`/admin?${new URLSearchParams({ category: 'checklists', ...(site ? { site } : {}) })}`}
             className="inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold">Manage checklist configuration</Link>}
