@@ -26,6 +26,10 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Acknowledge a reply on mobile](admin/site-entry/acknowledge-reply.jpg)
 - [Track acknowledgment status on mobile](admin/site-entry/checklist-messages.jpg)
 
+## Weekly item notes and photos
+
+- [Optional note and photo controls on mobile](shared/weekly-item-note.jpg)
+
 ## Weekly PM answer types and repairs
 
 - [Super Admin answer type](admin/administration/weekly-pm-answers.jpg)

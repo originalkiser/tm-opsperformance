@@ -74,3 +74,12 @@ test('all checklist PDF names use the site number, name, saved type and period d
  })
  assert.equal(checklistPdfFilename(row, '1520-Cleveland', 'St. Johns / North'), '1520-St-Johns-North-Original-Checklist-2026-11-09.pdf')
 })
+
+test('weekly copies print optional notes alongside required explanations and photos',()=>{
+ for(const template_key of ['weekly','weekly_pm']){
+  const html=render({...record,row:{...row,template_key,answers:{q:{...row.answers.q,note:'Seal replaced'}}}})
+  assert.match(html,/Seal replaced/)
+  assert.match(html,/Saved comment/)
+  assert.match(html,/blob:photo/)
+ }
+})

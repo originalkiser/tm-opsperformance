@@ -499,6 +499,37 @@
     ]
   },
   {
+    "title": "Add a weekly checklist note or photo",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Choose Add note or photo under a weekly item.",
+      "Type an optional note, take a photo or choose a saved photo.",
+      "Use Save Draft to keep your note. A successful photo upload also saves your answers."
+    ],
+    "image": "shared/weekly-item-note.jpg",
+    "alt": "An optional note and camera and photo library choices on a weekly question.",
+    "notes": [
+      {
+        "x": 24,
+        "y": 60,
+        "label": "Item note"
+      },
+      {
+        "x": 24,
+        "y": 76,
+        "label": "Open camera"
+      },
+      {
+        "x": 21,
+        "y": 85,
+        "label": "Photo library"
+      }
+    ]
+  },
+  {
     "title": "Approve a management audit",
     "roles": [
       "admin"

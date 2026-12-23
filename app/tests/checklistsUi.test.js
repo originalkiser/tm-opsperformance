@@ -636,3 +636,31 @@ test('Weekly PM announces automatic service only while a pass/fail answer is fai
     h.unmount()
   }
 })
+
+test('weekly items accept independent notes and optional photos without relaxing required answers',async()=>{
+ for(const weekly of [checklistTemplates.find(t=>t.key==='weekly'),pm]){
+  const h=form({templateData:weekly});await h.flush()
+  const active=weekly.definition.filter(i=>!i.condition)
+  assert.equal(h.all(n=>n.type==='button'&&['Add note','Add note or photo'].includes(n.props.children)).length,active.length)
+  const item=active.find(i=>!i.photo_required)
+  button(h,'Add note or photo').props.onClick()
+  const note=h.find(n=>n.type==='textarea'&&n.props.rows===2)
+  note.props.onChange({target:{value:'Check again on Friday'}})
+  assert.ok(h.find(n=>n.props?.['aria-label']==='Choose photo from library '+item.id))
+  assert.ok(h.find(n=>n.props?.itemId===item.id && n.props.onCapture))
+  assert.ok(!textContent(h.render()).includes('0 photos required'))
+  button(h,'Hide options').props.onClick()
+  assert.match(textContent(h.render()),/Check again on Friday/)
+  await button(h,'Save Draft').props.onClick();await h.flush()
+  const answer=h.saved[0].answers[item.id]
+  assert.deepEqual(answer,{value:'',note:'Check again on Friday'})
+  assert.ok(validateChecklist([item],{[item.id]:answer})[item.id])
+  h.unmount()
+  const review=form({templateData:weekly,submitted:true});await review.flush()
+  assert.equal(button(review,'Add note or photo'),undefined)
+  review.unmount()
+ }
+ const h=form();await h.flush()
+ assert.equal(button(h,'Add note or photo'),undefined)
+ h.unmount()
+})

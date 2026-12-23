@@ -34,6 +34,13 @@
 3. To withdraw the comment, choose **Remove comment** and then **Confirm removal**. Choose **Cancel** to keep it. Removing clears the comment and pending alerts. Earlier replies remain visible with **Original comment removed**.
 4. These actions leave checklist questions, answers, photos and other people’s messages intact. The system keeps prior wording and acknowledgments in a private audit history.
 
+## Add notes and photos to weekly items
+
+1. On the Weekly Manager Administrative or Weekly Preventive Maintenance checklist, select **Add note or photo** under a question or visible follow-up. This works when signed in or using the store QR code.
+2. Enter an **Item note (optional)**, choose **Open camera** or **Choose from photo library**, or use both. A photo upload also saves the draft. Wait for confirmation before leaving. Use **Save Draft** to save a note without a photo.
+3. If a photo is required, choose **Add note** for a note and use the existing photo controls. The Communications Board photo stays under its section heading. Notes do not replace required responses, explanations or evidence. Use **Request Service/Repair** for a repair request when applicable.
+4. **Hide options** collapses the controls. Use **Edit note** or **Edit note or add photo** to change a note, or clear the field and save to remove it. After submission use the existing correction process while corrections are open. Submitted notes appear with the item in review, submission history and printed copies.
+
 ## Weekly PM failures
 
 In Admin View, open **Operations → Maintenance → To do** to review repairs across locations. All active Admins have access. Designated facilities users can also manage repairs. Other store users can send requests from Weekly PM.
