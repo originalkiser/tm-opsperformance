@@ -619,3 +619,20 @@ test('Weekly PM review keeps one signature and offers a reason for returning a r
  assert.ok(h.find(n=>n.type==='textarea'))
  h.unmount()
 })
+
+test('Weekly PM announces automatic service only while a pass/fail answer is failing',async()=>{
+  for(const options of [['Pass','Fail'],['Passed','Failed']]){
+    const item={id:'test-motor',section:'Equipment',type:'passfail',text:'Inspect motor',options,failure_values:[options[1]]}
+    const h=form({templateData:{...pm,definition:[item]}})
+    await h.flush()
+    const choose=value=>h.find(n=>n.type==='input' && n.props.value===value).props.onChange()
+    const warning=()=>h.find(n=>n.props.role==='status' && String(n.props.children).includes('automatically sends'))
+    choose(options[1])
+    assert.ok(warning())
+    assert.equal(h.all(n=>n.type==='input' && n.props.type==='checkbox').length,0)
+    choose(options[0])
+    assert.equal(warning(),undefined)
+    assert.equal(h.find(n=>n.type==='input' && n.props.type==='checkbox').props.checked,false)
+    h.unmount()
+  }
+})

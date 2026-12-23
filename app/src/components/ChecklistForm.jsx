@@ -307,6 +307,8 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       {dirtySignatures[signatureKey] && <p role="status" className="text-amber-800 dark:text-amber-200">Save this drawn signature before submitting. Use Save signature above; drawing alone does not save it.</p>}
     </div>
   }
+  const autoRepair = item => item.type === 'passfail' && ['Fail', 'Failed'].includes(answers[item.id]?.value)
+  const showRepairDetails = item => answers[item.id]?.service || (autoRepair(item) && (!readonly || answers[item.id]?.service_note))
   function change(id, field, value) { activity.current++; setAnswers(previous => ({ ...previous, [id]: { ...(field === 'service' ? { value: '' } : {}), ...previous[id], [field]: value } })); setErrors({}) }
   function close() {
     if (busy || working.current) return
@@ -366,17 +368,18 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           <input type="radio" name={item.id} value={option} checked={answers[item.id]?.value === option} onChange={() => change(item.id, 'value', option)} className="w-5 h-5 shrink-0" />{option}</label>)}</div>}
         {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
           <textarea className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.explanation || ''} onChange={event => change(item.id, 'explanation', event.target.value)} /></label>}
-        {row.template_key === 'weekly_pm' && !item.completion_id && (serviceEnabled || answers[item.id]?.service) &&
+        {row.template_key === 'weekly_pm' && !item.completion_id && (serviceEnabled || showRepairDetails(item)) &&
           <div className="rounded-lg bg-sky-50 px-3 text-sm text-slate-900 dark:bg-slate-800 dark:text-white">
-            <label className="flex min-h-11 items-center gap-2 font-semibold">
+            {!readonly && autoRepair(item) && <p role="status" className="py-2 font-semibold">Submitting this failed check automatically sends a repair request to Maintenance.</p>}
+            {(answers[item.id]?.service || !autoRepair(item)) && <label className="flex min-h-11 items-center gap-2 font-semibold">
               <input type="checkbox" className="h-5 w-5" checked={answers[item.id]?.service === true}
                 onChange={event => change(item.id, 'service', event.target.checked)} />
               Request Service/Repair
-            </label>
-            {answers[item.id]?.service && <label className="block pb-3">Repair details or parts needed (optional)
+            </label>}
+            {showRepairDetails(item) && <label className="block pb-3">Repair details or parts needed (optional)
               <textarea className="mt-1 block w-full rounded border bg-transparent p-2" maxLength={500}
                 value={answers[item.id]?.service_note || ''} onChange={event => change(item.id, 'service_note', event.target.value)} />
-              {!readonly && <span>Sent to Maintenance when the checklist is submitted.</span>}
+              {!readonly && !autoRepair(item) && <span>Sent to Maintenance when the checklist is submitted.</span>}
             </label>}
           </div>}
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}

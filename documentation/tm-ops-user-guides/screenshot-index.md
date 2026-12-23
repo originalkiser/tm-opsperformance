@@ -5,6 +5,12 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Weekly PM answer types and repairs
+
+- [Super Admin answer type](admin/administration/weekly-pm-answers.jpg)
+- [Super Admin answer type on mobile](admin/administration/weekly-pm-answers-mobile.jpg)
+- [Automatic repair request on mobile](shared/weekly-pm-fail.jpg)
+
 ## Signing in and finding your way
 
 - [Leadership Workspace shortcuts on desktop](leadership/am-entry-sidebar-desktop.jpg)
