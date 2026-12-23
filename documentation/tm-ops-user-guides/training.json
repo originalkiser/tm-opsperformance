@@ -1,5 +1,50 @@
 [
   {
+    "title": "Comment on a submitted photo",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open the submitted checklist and verify the saved photo number.",
+      "Choose Comment on photo and enter your feedback.",
+      "Choose Send comment and wait for confirmation."
+    ],
+    "image": "admin/site-entry/checklist-comment.jpg",
+    "alt": "Admin composing a comment on the second saved photo.",
+    "notes": [
+      {
+        "x": 26,
+        "y": 64,
+        "label": "Send comment"
+      }
+    ]
+  },
+  {
+    "title": "Read checklist comments",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Open a checklist alert in the notification bell.",
+      "Use Go to photo or Go to question to see the item.",
+      "Choose Mark comments as read after reviewing the messages."
+    ],
+    "image": "store-manager/site-entry/checklist-comments.jpg",
+    "alt": "Submitted checklist with two unread comments.",
+    "notes": [
+      {
+        "x": 61,
+        "y": 31,
+        "label": "New comments"
+      },
+      {
+        "x": 32,
+        "y": 72,
+        "label": "Mark comments as read"
+      }
+    ]
+  },
+  {
     "title": "Change Weekly PM answer choices",
     "roles": [
       "admin"

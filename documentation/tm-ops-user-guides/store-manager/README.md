@@ -1,5 +1,7 @@
 # Store Manager inventory
 
+**Checklist feedback** — Open the bell and select a message under **Checklist comments**. Choose **Go to question** or **Go to photo** to see the item. Select **Mark comments as read** to clear your alerts for the displayed comments. You can reopen the submission in **Operations → Manager Checklists** to read them again.
+
 **Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
 
 Cape Girardeau (1531) shares with Jackson (1532). Dunedin (1528) shares with Largo (1529). In the shift editor and hourly Daily Log, choose visiting staff by their bracketed home code. Record work at the site where it happened. Manage email and payroll at home only. Employees can switch between paired schedules. Availability and approved time off apply to both. Resolve conflicting published shifts before posting. Other locations have independent rosters.

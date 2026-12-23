@@ -355,7 +355,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
       {week}{notes}
     </>)
 
-  return <>{photoSubmission && <ChecklistForm key={photoSubmission.record.id} initial={photoSubmission.record} user={viewer} previewReadOnly
+  return <>{photoSubmission && <ChecklistForm key={photoSubmission.record.id} initial={photoSubmission.record} user={viewer} previewReadOnly reviewComments
     locationLabel={photoSubmission.name} onClose={() => setPhotoSubmission(null)} />}
     <form className="space-y-4"
       data-update-safe-view={safeToUpdate || undefined}

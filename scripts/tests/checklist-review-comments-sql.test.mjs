@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+test('submitted feedback binds current evidence, snapshots recipients and isolates read receipts', { skip: !process.env.PGLITE_MODULE }, async t => {
+  const { setup, actor, admin, store, other, outsider, away, root, uuid, start, upload, ready, saveNew, configure, guest } = await import('./helpers/checklistPhotoFixture.mjs')
+  const { db, today } = await setup()
+  t.after(() => db.close())
+  const sql = file => readFileSync(new URL('../../app/supabase/migrations/' + file + '.sql', import.meta.url), 'utf8')
+  await db.exec('reset role; create function auth.jwt() returns jsonb language sql as $$ select \'{}\'::jsonb $$')
+  await db.exec(sql('20261208211500_store_manager_report_access').split('create or replace function checklist_private.access_action')[0])
+  await db.exec(sql('20261223170000_checklist_review_comments'))
+  const draft = (await start(db, 'midday', store, null, today)).submission
+  const call = async (action, ...args) => (await db.query(
+    'select public.checklist_review_comments($1,$2,$3,$4,$5,$6,$7,$8) result',
+    [action, ...args, ...Array(7 - args.length).fill(null)])).rows[0].result
+  await actor(db, admin)
+  await assert.rejects(call('send', draft.id, null, draft.revision), /Refresh/)
+  await upload(db, draft, draft.template_snapshot.definition[0].id, "photo")
+  await ready(db, draft)
+  const row = (await saveNew(db, draft, true)).submission
+  const [photo] = await root(db, "select * from public.checklist_attachments where submission_id=$1 and kind='photo'", [row.id])
+  const send = (id = uuid(100), item = photo.item_id, file = photo.id, body = 'Please check the seal.') =>
+    call('send', row.id, null, row.revision, item, file, id, body)
+  await actor(db, admin)
+  await assert.rejects(send(uuid(100), 'missing', null), /question/)
+  await assert.rejects(send(uuid(100), photo.item_id, uuid(90)), /current photo/)
+  await assert.rejects(send(uuid(100), photo.item_id, null, '  \n'), /Enter/)
+  await assert.rejects(call('send', row.id, null, row.revision - 1), /Refresh/)
+  await send()
+  await send()
+  await send(uuid(101), photo.item_id, null, 'Recheck tomorrow.')
+  assert.equal((await call('list', row.id)).length, 2)
+  const audit = (await start(db, 'monthly_site_assessment')).submission
+  await root(db, "update public.checklist_submissions set status='submitted', submitted_at=now() where id=$1", [audit.id])
+  await actor(db, admin)
+  await call('send', audit.id, null, audit.revision, audit.template_snapshot.definition[0].id, null, uuid(110), 'Audit feedback')
+  await actor(db, other)
+  assert.deepEqual(await call('list', audit.id), [])
+  await actor(db, store)
+  assert.equal((await call('list', audit.id)).length, 1)
+  await configure(db)
+  const qr = (await guest(db, 'start', { template_key: 'opening' })).submission
+  await root(db, "update public.checklist_submissions set status='submitted', submitted_at=now() where id=$1", [qr.id])
+  await actor(db, admin)
+  await call('send', qr.id, null, qr.revision, qr.template_snapshot.definition[0].id, null, uuid(111), 'QR feedback')
+  await actor(db, other)
+  assert.equal((await call('list', qr.id)).length, 1)
+  await call('read', qr.id, [uuid(111)])
+  await actor(db, outsider)
+  assert.deepEqual(await call('list', row.id), [])
+  assert.deepEqual(await call('inbox'), [])
+  await actor(db, store)
+  await assert.rejects(send(), /denied/)
+  await assert.rejects(db.query('select * from checklist_private.review_comments'), /permission denied/)
+  assert.equal((await call('inbox')).find(i => i.id === uuid(100)).photo_id, photo.id)
+  await call('read', row.id, [uuid(100)])
+  assert.deepEqual((await call('counts', null, [row.id]))[row.id], { total: 2, unread: 1 })
+  await actor(db, other)
+  assert.equal((await call('inbox')).length, 2)
+  await root(db, 'update public.user_profiles set location_id=$1 where id=$2', [away, other])
+  assert.deepEqual(await call('inbox'), [])
+  await root(db, 'update public.user_profiles set is_active=false where id=$1', [store])
+  await actor(db, store)
+  await assert.rejects(call('inbox'), /Active checklist/)
+  await actor(db, admin)
+  await assert.rejects(send(uuid(102)), /No active store manager/)
+  assert.equal((await call('list', row.id)).length, 2)
+  await actor(db, null, 'anon')
+  await assert.rejects(call('inbox'), /permission denied/)
+})

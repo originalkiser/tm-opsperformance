@@ -2,6 +2,14 @@
 
 [Contents](../README.md)
 
+## Comments on submitted checklists
+
+1. In **Manager Checklists**, select a location and date. A badge shows how many comments a submitted checklist has and how many are new to you.
+2. In Admin View, review the submitted answer or use **View saved photo** to check the picture number. Choose **Comment on question** or **Comment on photo**, enter up to 1,000 characters and select **Send comment**. Comments leave answers, meeting flags and Maintenance requests unchanged.
+3. Active Store Manager accounts at the site that can open the submission receive a bell alert. This includes shared operational checklists submitted by QR. Restricted audits keep their existing access rules. QR visitors cannot read or send comments.
+4. Open **Checklist comments** in the bell and select the alert. Review the feedback and version at the top of the submission. Links jump to current items. Feedback on an earlier version stays labeled with that version after a correction.
+5. Select **Mark comments as read** after reviewing the messages. The total stays on the checklist. Other managers keep their own unread counts.
+
 ## Weekly PM failures
 
 **Fail** and **Failed** send a repair request when you submit. Saving a draft sends nothing. If you correct a failed answer, clear any separate manual request that no longer applies. Maintenance retains the repair history and can review withdrawn requests.
