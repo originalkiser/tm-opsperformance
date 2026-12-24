@@ -5,7 +5,7 @@ import ReportInformation from './ReportInformation'
 import { useTeamSalesIdentities } from '../hooks/useTeamSalesIdentities'
 import { usePosMembershipReport } from '../hooks/usePosMembershipReport'
 import { joinTeamSalesPos, summarizeTeamSalesCoverage, teamSalesPosTotals } from '../utils/teamSalesPos.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { readMappings } from '../utils/historicalEmployeeMappings.js'
 import { buildTeamSalesPerformance, sortEmployeeRows, employeeRankLabel } from '../utils/employeePerformance.js'
@@ -55,7 +55,7 @@ function totals(rows) {
   ]
 }
 
-export default function TeamSalesTable({ data, locations, dateRange, dataComplete = true }) {
+export default function TeamSalesTable({ data, locations, dateRange, dataComplete = true, zoom = 1 }) {
   const mappingKey = JSON.stringify(locations.map(row => row.id).sort())
   const [mappingState, setMappingState] = useState({ key: '', rows: [], error: '' })
   const [mappingReload, setMappingReload] = useState(0)
@@ -72,6 +72,31 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     return () => { active = false }
   }, [mappingKey, mappingReload, data])
   const [splitByShop, setSplitByShop] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const [root, setRoot] = useState(null)
+  useLayoutEffect(() => {
+    if (!root || showAll) return
+    const controls = root.firstElementChild
+    const toolbar = root.closest('.tm-reports-main')?.querySelector('.tm-reports-toolbar')
+    function fit() {
+      // Geometry is in viewport pixels, but the table inherits report zoom.
+      const table = root.querySelector('.report-table-scroll')
+      if (!table) return
+      const top = table.getBoundingClientRect().top + window.scrollY
+      const available = (window.innerHeight - top) / zoom - 24 // Leave room for card and page padding.
+      root.style.setProperty('--sales-height', Math.max(240, Math.floor(available)) + 'px')
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(controls)
+    if (toolbar) observer.observe(toolbar)
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [root, showAll, zoom, splitByShop])
+
   const { user, profile } = useDisplayAuth()
   const layout = useReportTableLayout('team-sales', user?.id || profile?.id, COLS, { col: 'rank', dir: 'asc' })
   const { sort } = layout
@@ -116,7 +141,7 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   const Table = ({ rows, showSite }) => {
     const cols = showSite ? COLS : COLS.filter(c => c.key !== 'site')
     const total = totals(rows).filter((_, i) => showSite || i !== 2)
-    return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll"><table className="report-table site-resizable-table text-xs" style={{ width: cols.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
+    return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll" style={{ maxBlockSize: showAll ? 'none' : 'var(--sales-height, 76dvh)' }}><table className="report-table site-resizable-table text-xs" style={{ width: cols.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
       <ReportLayoutColumns columns={cols} layout={layout} />
       <caption className="sr-only">Team Member Sales leaderboard, {fmtDateRange(dateRange.start, dateRange.end)}</caption>
       <TableHead cols={cols} />
@@ -142,52 +167,56 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     </table></div>
   }
 
-  return <div>
-    <p className="text-xs mb-1">Report period: {reportPeriod}. {coverageText}</p>
-    {pos?.result && provisionalText && <p role="status" className="text-xs mb-2 text-amber-800 dark:text-amber-300">{provisionalText}</p>}
-    {commissionScopes.length > 0 && <details className="text-xs mb-2">
-      <summary className="cursor-pointer">Micrologic commission report periods</summary>
-      {commissionScopes.map(scope => <p key={scope.location_id + scope.starts}>
-        {locations.find(site => site.id === scope.location_id)?.name} · {fmtDateRange(scope.starts, scope.ends)} · {scope.reported} reported signups
-        {' · '}{scope.included ? `${scope.unresolved} unresolved in commission report` : 'Select the full period to include aggregate sales'}
-        {scope.active_only && ' · Active POS users only'}
-      </p>)}
-    </details>}
-    {identities?.incomplete && <p role="status" className="text-xs mb-2">Some roster identities could not be verified.</p>}
-    <div className="text-sm mb-2 flex flex-wrap gap-2 items-center">
-      <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button>
-      <span>— means there is no verified comparison. Confirmed zero sales show as 0.</span>
-    </div>
-    {pos?.result && identities && unmatched.length>0 && <details className="mb-3 text-sm">
-      <summary className="cursor-pointer font-semibold">Review {unmatched.length} unmatched TM Ops {unmatched.length===1?'name':'names'}</summary>
-      {locations.filter(l => unmatchedSites.has(l.id)).map(site => <p key={site.id}>
-        <strong>{site.name}</strong> · {unmatched.filter(r => r.locationId===site.id).map(r => r.name).join(', ')}
-        {' '}<a className="underline" href={'#/employees?site='+encodeURIComponent(site.id)+'&section=history'}>Review names</a>
-      </p>)}
-      <p>Choose Merge history for a confirmed alias. Check POS identifiers in Employees for sales with no matching log.</p>
-    </details>}
-    {pos?.result && locations.some(l => !coverage.get(l.id)?.imported) &&
-      <p className="text-xs">No membership import for this period at {locations.filter(l => !coverage.get(l.id)?.imported).map(l => l.name).join(', ')}.</p>}
-    <ReportInformation>
-    <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
-    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules.</p>
-    <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
-    <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
-    </ReportInformation>
-    {performance.rows.some(r => !r.qualified) && <p role="status" className="text-xs mb-3 text-amber-800 dark:text-amber-300">Incomplete or invalid data has no score or official rank. See each unranked employee’s data issue for the reason.</p>}
-    {attributionNotes.length > 0 && <details className="text-xs mb-3 text-amber-800 dark:text-amber-300">
-      <summary className="cursor-pointer">Attribution notes · {attributionNotes.length} site-days</summary>
-      {attributionNotes.map(day => <p key={`${day.locationId}:${day.date}`}>{day.site} · {day.date}: {day.issues.join('; ')}</p>)}
-    </details>}
-    <div className="flex flex-wrap justify-end gap-2 mb-1.5">
-      <ReportLayoutReset layout={layout} />
-      <ExportMenu items={[
-        { label: 'Excel (.xlsx)', run: () => exportXlsx(exportSpec) },
-        { label: 'PDF', run: () => exportPdf(exportSpec) },
-        { label: 'CSV', run: () => exportCsv(exportSpec) },
-      ]} />
-      <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm">
-        {[{ label: 'Combined', val: false }, { label: 'By Site', val: true }].map(({ label, val }) => <button key={label} type="button" aria-pressed={splitByShop === val} onClick={() => setSplitByShop(val)} className={`px-3 py-1.5 text-xs font-brand font-semibold ${splitByShop === val ? 'bg-tm-blue dark:bg-tm-navy text-white' : 'bg-white dark:bg-tm-dark-surface text-gray-500 dark:text-tm-dark-muted'}`}>{label}</button>)}
+  return <div ref={setRoot}>
+    <div className="flow-root">
+      <p className="text-xs mb-1">Report period: {reportPeriod}. {coverageText}</p>
+      {pos?.result && provisionalText && <p role="status" className="text-xs mb-2 text-amber-800 dark:text-amber-300">{provisionalText}</p>}
+      {commissionScopes.length > 0 && <details className="text-xs mb-2">
+        <summary className="cursor-pointer">Micrologic commission report periods</summary>
+        {commissionScopes.map(scope => <p key={scope.location_id + scope.starts}>
+          {locations.find(site => site.id === scope.location_id)?.name} · {fmtDateRange(scope.starts, scope.ends)} · {scope.reported} reported signups
+          {' · '}{scope.included ? `${scope.unresolved} unresolved in commission report` : 'Select the full period to include aggregate sales'}
+          {scope.active_only && ' · Active POS users only'}
+        </p>)}
+      </details>}
+      {identities?.incomplete && <p role="status" className="text-xs mb-2">Some roster identities could not be verified.</p>}
+      <div className="text-sm mb-2 flex flex-wrap gap-2 items-center">
+        <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button>
+        <span>— means there is no verified comparison. Confirmed zero sales show as 0.</span>
+      </div>
+      {pos?.result && identities && unmatched.length>0 && <details className="mb-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Review {unmatched.length} unmatched TM Ops {unmatched.length===1?'name':'names'}</summary>
+        {locations.filter(l => unmatchedSites.has(l.id)).map(site => <p key={site.id}>
+          <strong>{site.name}</strong> · {unmatched.filter(r => r.locationId===site.id).map(r => r.name).join(', ')}
+          {' '}<a className="underline" href={'#/employees?site='+encodeURIComponent(site.id)+'&section=history'}>Review names</a>
+        </p>)}
+        <p>Choose Merge history for a confirmed alias. Check POS identifiers in Employees for sales with no matching log.</p>
+      </details>}
+      {pos?.result && locations.some(l => !coverage.get(l.id)?.imported) &&
+        <p className="text-xs">No membership import for this period at {locations.filter(l => !coverage.get(l.id)?.imported).map(l => l.name).join(', ')}.</p>}
+      <ReportInformation>
+      <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
+      <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules.</p>
+      <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
+      <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
+      </ReportInformation>
+      {performance.rows.some(r => !r.qualified) && <p role="status" className="text-xs mb-3 text-amber-800 dark:text-amber-300">Incomplete or invalid data has no score or official rank. See each unranked employee’s data issue for the reason.</p>}
+      {attributionNotes.length > 0 && <details className="text-xs mb-3 text-amber-800 dark:text-amber-300">
+        <summary className="cursor-pointer">Attribution notes · {attributionNotes.length} site-days</summary>
+        {attributionNotes.map(day => <p key={`${day.locationId}:${day.date}`}>{day.site} · {day.date}: {day.issues.join('; ')}</p>)}
+      </details>}
+      <div className="flex flex-wrap justify-end gap-2 mb-1.5">
+        <button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-semibold dark:border-tm-dark-border"
+          onClick={() => setShowAll(value => !value)}>{showAll ? 'Fit to window' : 'Show all rows'}</button>
+        <ReportLayoutReset layout={layout} />
+        <ExportMenu items={[
+          { label: 'Excel (.xlsx)', run: () => exportXlsx(exportSpec) },
+          { label: 'PDF', run: () => exportPdf(exportSpec) },
+          { label: 'CSV', run: () => exportCsv(exportSpec) },
+        ]} />
+        <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-tm-dark-border shadow-sm">
+          {[{ label: 'Combined', val: false }, { label: 'By Site', val: true }].map(({ label, val }) => <button key={label} type="button" aria-pressed={splitByShop === val} onClick={() => setSplitByShop(val)} className={`px-3 py-1.5 text-xs font-brand font-semibold ${splitByShop === val ? 'bg-tm-blue dark:bg-tm-navy text-white' : 'bg-white dark:bg-tm-dark-surface text-gray-500 dark:text-tm-dark-muted'}`}>{label}</button>)}
+        </div>
       </div>
     </div>
     {splitByShop ? <div className="space-y-5">{locations.map(loc => {
@@ -196,3 +225,4 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     })}</div> : <Table rows={allRows} showSite />}
   </div>
 }
+

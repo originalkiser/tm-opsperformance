@@ -498,7 +498,7 @@ export default function Reports() {
               loading ? <div className="flex justify-center py-12"><TmLoader /></div> : (
                 <div className="tm-report-card bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border border-gray-100 dark:border-tm-dark-border p-2.5">
                   <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-1 font-brand">{rangeLabel}</p>
-                  <TeamSalesTable data={filterLogs(teamLogState?.scope === teamScope ? teamLogState.rows : [])} dataComplete={teamLogState?.scope === teamScope && teamLogState.complete} locations={visibleLocations} dateRange={dateRange} />
+                  <TeamSalesTable zoom={zoom.percent / 100} data={filterLogs(teamLogState?.scope === teamScope ? teamLogState.rows : [])} dataComplete={teamLogState?.scope === teamScope && teamLogState.complete} locations={visibleLocations} dateRange={dateRange} />
                 </div>
               )
             )}
