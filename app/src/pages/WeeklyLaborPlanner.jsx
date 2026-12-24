@@ -1,3 +1,4 @@
+import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { PlannerTeam, CopySchedule } from '../components/PlannerTeam'
 import { addRosterEmployee } from '../utils/employeeRoster'
 import { clearSchedule, moveShift, copyWeek, pasteWeek, importedNames, rosterWithNames } from '../utils/plannerWeek'
@@ -69,13 +70,16 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
   const [params, setParams] = useSearchParams()
   const dirty = useRef(false)
   const pending = useRef(false)
-  const location = locations.find(l => l.id === params.get('site')) || locations[0]
+  const initialLocation = useInitialLocation()
+  const location = locations.find(l => l.id === params.get('site'))
+    || locations.find(l => l.id === initialLocation) || locations[0]
   const [clipboard, setClipboard] = useState(null)
   const requestedWeek = params.get('week')
   const week = /^\d{4}-\d{2}-\d{2}$/.test(requestedWeek || '') && Number.isFinite(Date.parse(requestedWeek))
     ? sunday(requestedWeek) : sunday(siteToday(location?.timezone || DEFAULT_TIMEZONE))
   const allowed = profile?.is_active === true && !profile?.deleted_at && ['admin', 'store'].includes(profile.role)
 
+  useRememberLocation(location?.id, allowed)
   function select(site, date, transfer = null) {
     if (pending.current) return
     if (dirty.current && !window.confirm('Leave this week? Use Save draft first to share changes with TM Ops.')) return

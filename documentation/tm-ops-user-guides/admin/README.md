@@ -271,6 +271,10 @@ In reports using the established POS sources, validated DRB GSR and Micrologic f
 
 Micrologic financial reports can confirm zero wash sales or zero signups when the report totals corroborate the omission. Verified refunds reconcile gross and net wash counts. Membership reactivation refunds adjust member revenue without changing new signup counts.
 
+## Switching locations in Operations
+
+If you can choose a location, select it once in Site Entry, Employees, Weekly Labor Planner or Manager Checklists. The other screens open at that location when you use the sidebar in the same browser. A link to a specific available site takes priority. Choosing a site outside the current market clears the Site Entry market filter. Check the location and date before entering information. Single-site accounts stay at their assigned location.
+
 ## Daily Log handoffs and shared sales
 
 In **Operations → Site Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.

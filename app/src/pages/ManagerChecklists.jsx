@@ -1,3 +1,4 @@
+import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { AuditApprovalQueue } from '../components/AuditApproval'
 import { CommentBadge } from '../components/CommentBadge'
 import { useCommentCounts } from '../components/ChecklistComments'
@@ -29,10 +30,12 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const authorized = !!user && profile?.is_active === true && !profile.deleted_at && ['admin', 'store'].includes(profile.role)
   const admin = authorized && profile.role === 'admin'
   const [templates, setTemplates] = useState([]), [rows, setRows] = useState([])
-  const [site, setSite] = useState(audit ? '' : retainedSite?.id || locations[0]?.id || ''), [date, setDate] = useState(() => {
+  const initialLocation = useInitialLocation()
+  const [site, setSite] = useState(audit ? '' : retainedSite?.id || initialLocation || locations[0]?.id || ''), [date, setDate] = useState(() => {
     if (!retainedSite || !/^\d{4}-\d{2}-\d{2}$/.test(returning.date)) return ''
     try { return returning.date <= localChecklistDate(retainedSite.timezone) ? returning.date : '' } catch { return '' }
   }), [form, setForm] = useState(null)
+  useRememberLocation(site, authorized && !audit)
   const comments = useCommentCounts(rows, authorized && !managerPreview && !form && user.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])

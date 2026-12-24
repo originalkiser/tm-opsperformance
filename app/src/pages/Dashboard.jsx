@@ -1,10 +1,11 @@
+import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { Link } from 'react-router-dom'
 import { canLeaveDailyLog } from '../utils/dailyLogValidation.js'
 import PreviewReadOnly from '../components/PreviewReadOnly'
 import '../styles/siteEntryColors.css'
 import LocationRepair from '../components/LocationRepair'
 import { entryLocationOptions, resolveEntryLocation } from '../utils/locationAccess'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import NavBar from '../components/NavBar'
@@ -35,9 +36,8 @@ function todayStr(timeZone) {
 export default function Dashboard({ embedded = false } = {}) {
   const { profile, locations, managerPreview, previewSiteId, locationSelectionVersion, locationRepairMessage, repairingLocation } = useAuth()
 
-  const [selectedChoice, setSelectedLocationId] = useState(
-    () => localStorage.getItem('tm_selected_location') || null
-  )
+  const initialLocation = useInitialLocation()
+  const [selectedChoice, setSelectedLocationId] = useState(initialLocation)
 
   const [selectedMarket, setSelectedMarket] = useState(
     () => localStorage.getItem('tm_market_filter') || ''
@@ -70,8 +70,10 @@ export default function Dashboard({ embedded = false } = {}) {
   const entryScope = `${selectedLocationId}:${selectedDate}`
   const liveRows = liveData.scope === entryScope ? liveData.rows : []
 
+  const lastRepair = useRef(locationSelectionVersion)
   useEffect(() => {
-    if (!locationSelectionVersion) return
+    if (lastRepair.current === locationSelectionVersion) return
+    lastRepair.current = locationSelectionVersion
     setSelectedLocationId(null)
     setSelectedMarket('')
   }, [locationSelectionVersion])
@@ -87,11 +89,7 @@ export default function Dashboard({ embedded = false } = {}) {
   },[zone])
 
   // Persist selections
-  useEffect(() => {
-    if (managerPreview) return
-    if (selectedLocationId) localStorage.setItem('tm_selected_location', selectedLocationId)
-    else localStorage.removeItem('tm_selected_location')
-  }, [selectedLocationId])
+  useRememberLocation(selectedLocationId)
 
   useEffect(() => {
     saveDateRange('tm_date_range', dateRange)

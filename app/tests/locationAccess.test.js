@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fetchLocationAccess, recoverLocationAccess, clearLocationSelection, entryLocationOptions, resolveEntryLocation } from '../src/utils/locationAccess.js'
+import { savedEntryLocation, rememberEntryLocation, fetchLocationAccess, recoverLocationAccess, clearLocationSelection, entryLocationOptions, resolveEntryLocation } from '../src/utils/locationAccess.js'
 
 const own = { id: 'own', market: 'East' }, other = { id: 'other', market: 'West' }
 function api(profile, { profileError, locationError, mappings = [] } = {}) {
@@ -90,7 +90,7 @@ test('failed refresh, identity change and repeated JWT failures stop safely', as
 })
 
 test('repair clears only site selection preferences, preserving authentication, dates and reports', () => {
-  const data = new Map(['tm_selected_location', 'tm_market_filter', 'tm_entry_market_filter', 'sb-auth-token', 'tm_selected_date', 'tm_active_tab', 'tm_reports_filter'].map(key => [key, 'value']))
+  const data = new Map(['tm_selected_location', 'tm_selected_location_owner', 'tm_market_filter', 'tm_entry_market_filter', 'sb-auth-token', 'tm_selected_date', 'tm_active_tab', 'tm_reports_filter'].map(key => [key, 'value']))
   clearLocationSelection({ removeItem: key => data.delete(key) })
   assert.deepEqual([...data.keys()], ['sb-auth-token', 'tm_selected_date', 'tm_active_tab', 'tm_reports_filter'])
   assert.doesNotThrow(() => clearLocationSelection({ removeItem() { throw new Error('Storage disabled') } }))
@@ -106,4 +106,22 @@ test('stale saved sites and market filters cannot hide a valid Store assignment;
   assert.equal(resolveEntryLocation([own, other], 'outside'), null)
   assert.deepEqual(entryLocationOptions({ role: 'admin' }, [own, other], 'West'), [other])
   assert.deepEqual(entryLocationOptions({ role: 'admin' }, [own, other], 'obsolete-market'), [own, other])
+})
+
+test('sidebar selection follows the account and clears only a conflicting market', () => {
+  const sites = [{ id: '1508', market: 'TX' }, { id: '1520', market: 'MS' }]
+  const values = new Map([['tm_market_filter', 'MS']])
+  const storage = { getItem: k => values.get(k), setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) }
+  rememberEntryLocation('admin', sites[1], storage)
+  assert.equal(savedEntryLocation(sites, 'admin', storage), '1520')
+  assert.equal(values.get('tm_market_filter'), 'MS')
+  assert.equal(savedEntryLocation(sites, 'other', storage), null)
+  assert.equal(savedEntryLocation([sites[0]], 'admin', storage), null)
+  rememberEntryLocation(false, sites[0], storage)
+  assert.equal(savedEntryLocation(sites, 'admin', storage), '1520')
+  rememberEntryLocation('admin', sites[0], storage)
+  assert.equal(values.has('tm_market_filter'), false)
+  assert.equal(savedEntryLocation(sites, 'admin', storage), '1508')
+  rememberEntryLocation('admin', null, storage)
+  assert.equal(savedEntryLocation(sites, 'admin', storage), null)
 })
