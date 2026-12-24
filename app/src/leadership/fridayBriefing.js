@@ -1,4 +1,11 @@
 export const briefingField = 'briefing_content'
+export const gmPdfBucket = 'leadership-gm-pdfs'
+
+export async function validMeetingPdf(file) {
+  return file.type === 'application/pdf' && file.size <= maxBriefingImageBytes &&
+    await file.slice(0, 5).text() === '%PDF-'
+}
+
 export const briefingBucket = 'leadership-briefing-images'
 export const allowedBriefingImages = ['image/png', 'image/jpeg', 'image/webp']
 export const maxBriefingImageBytes = 8 * 1024 * 1024
@@ -12,7 +19,7 @@ export function briefingBlocks(body) {
     if (!Array.isArray(parsed)) return []
     return parsed.filter(block => block && uuid.test(block.id) &&
       (block.kind === 'text' && typeof block.text === 'string' ||
-       block.kind === 'image' && typeof block.caption === 'string'))
+       (block.kind === 'image' || (block.kind === 'pdf' && block.section === 'content')) && typeof block.caption === 'string'))
   } catch {
     return []
   }

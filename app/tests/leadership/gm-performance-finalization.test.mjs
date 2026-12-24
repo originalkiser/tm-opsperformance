@@ -46,6 +46,10 @@ test('GM comparison finalizes existing drafts without weakening legacy and marke
       where oid='leadership_private.save_entry(jsonb)'::regprocedure`)).rows[0]
     const before = await functionProperties()
     await install('_gm_performance_snapshot_periods.sql')
+    // Load the recap projection without unrelated payroll and photo flag dependencies.
+    const hours = await readFile(new URL('20261216010000_meeting_hours.sql', migrations), 'utf8')
+    await db.exec('begin;'+hours.slice(hours.indexOf('-- Project only')))
+    await install('_gm_periods_and_pdfs.sql')
     assert.deepEqual(await functionProperties(), before)
     await actor(3)
     for (const invalid of [{ layout: snapshot.layout }, {...snapshot, periods: {}}, legacy.periods,
@@ -74,5 +78,37 @@ test('GM comparison finalizes existing drafts without weakening legacy and marke
       await assert.rejects(() => save({...meeting,snapshot}), /Capture the performance periods/)
       assert.equal((await save({...meeting,snapshot:legacy})).status,meeting.status)
     }
+    const pdfDraft = await save({...initial,meeting_date:'2026-12-23'})
+    const block = {kind:'pdf',id:user(9),section:'content',caption:'Sample.pdf'}
+    const file = pdfDraft.id+'/'+block.id
+    const upload = path => db.query("insert into storage.objects values ('leadership-gm-pdfs',$1)",[path])
+    const files = async () => (await db.query("select name from storage.objects where bucket_id='leadership-gm-pdfs'")).rows
+    const body = b => ({...initial.body,briefing_content:JSON.stringify([b])})
+    const focus = {layout:'gm-focus-v1',periods:[{label:'WTD',rows:[]}],labor:{hourlyHours:168.25,hourlyBudget:185,hours:213.25,privatePay:100}}
+    const complete = {...pdfDraft,body:body(block),status:'complete',snapshot:focus}
+    await assert.rejects(save(complete),/PDF reference/)
+    await actor(4)
+    await assert.rejects(upload(file),{code:'42501'})
+    await actor(3)
+    await upload(file)
+    await upload(pdfDraft.id+'/'+user(8))
+    await assert.rejects(save({...complete,body:body({...block,section:'new_actions'})}),/PDF reference/)
+    await assert.rejects(save({...complete,snapshot:{...focus,periods:[{label:'Bad'}]}}),/Capture the performance/)
+    await actor(4)
+    assert.deepEqual(await files(),[])
+    await actor(3)
+    assert.equal((await save(complete)).snapshot.periods[0].label,'WTD')
+    await assert.rejects(upload(pdfDraft.id+'/'+user(7)),{code:'42501'})
+    await actor(4)
+    assert.deepEqual(await files(),[{name:file}])
+    const recap=(await db.query("select public.leadership_workspace('2026-12-21') as w")).rows[0].w.recaps[0]
+    assert.equal(recap.snapshot.labor.hourlyHours,168.25)
+    assert.equal(recap.snapshot.labor.hourlyBudget,185)
+    assert.equal(recap.snapshot.labor.privatePay,undefined)
+    assert.equal(recap.body.briefing_content,complete.body.briefing_content)
+    await actor(5)
+    assert.deepEqual(await files(),[])
+    await db.exec('reset role; set role anon')
+    assert.deepEqual(await files(),[])
   } finally { await db.close() }
 })

@@ -2,6 +2,14 @@
 
 [Contents](../README.md)
 
+## GM 1:1 performance periods and attachments
+
+- **Weekly comparison** shows the last two Sunday–Saturday weeks and month to date. **LW** is the week before the meeting week. **Prior week** is the week before LW.
+- **WTD** starts Sunday. **MTD** starts on the first of the meeting month. Both stop at the latest completed business date before the meeting, subject to Official DVT coverage. There may be no completed dates yet. **Last month** uses the previous calendar month.
+- **Wash labor** uses the latest completed payroll week for WTD, LW, MTD and the comparison. Prior week uses its own payroll week. Last month uses the last week ending on a Saturday in that month. Read the payroll dates separately from the KPI dates.
+- Hours without salary include regular and overtime wash hours. Adding salary regular hours gives total labor hours. Each percentage divides actual hours by its own budget. Missing or zero budgets show N/A. Missing payroll imports do not count as zero hours.
+- **Text and images** accepts PDFs up to 8 MB each. A meeting can contain up to 12 images and PDFs combined. Shared attachments are available in the finalized recap to the selected GM. Removing a PDF from a draft excludes it from the shared recap.
+
 ## Monthly and quarterly audit approval
 
 1. Submit the signed **Monthly Site Assessment** or **Quarterly Safety Audit**. **Pending approval** confirms that the audit was submitted. The assigned Market Admin must approve it, even if they submitted it themselves.

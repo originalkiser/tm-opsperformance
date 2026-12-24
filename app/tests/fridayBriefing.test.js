@@ -47,3 +47,27 @@ test('GM action notes accept a clipboard image on a blank draft or inside existi
     h.unmount()
   }
 })
+
+test('PDF uploads are confined to GM content, checked before upload and preserved alongside images',async()=>{
+  const { locationHelpHarness } = await import('./helpers/locationHelpHarness.js')
+  const helpers = await import('../src/leadership/fridayBriefing.js')
+  const pdf=new File(['%PDF-1.4\n%%EOF'],'Example.pdf',{type:'application/pdf'})
+  assert.equal(await helpers.validMeetingPdf(new Blob(['wrong'],{type:pdf.type})),false)
+  for(const section of ['new_actions','briefing','content']){
+    let uploaded,blocks
+    const h=locationHelpHarness('leadership/FridayBriefingContent',{
+      ...helpers,sharedFields:{friday:[]},withViewWrite:fn=>fn(),
+      supabase:{storage:{from:bucket=>({upload:async(path,file)=>{uploaded={bucket,path,file};return {}}})}},
+    },{body:{},entryId:id(1),section,onUploading(){},update:next=>{blocks=next}})
+    const input=h.find(n=>n.type==='input'&&n.props.type==='file')
+    assert.equal(input.props.accept.includes('application/pdf'),section==='content')
+    input.props.onChange({target:{files:[pdf]}})
+    await h.flush()
+    if(section!=='content'){assert.equal(uploaded,undefined);continue}
+    assert.equal(uploaded.bucket,'leadership-gm-pdfs')
+    assert.equal(uploaded.path,id(1)+'/'+blocks[0].id)
+    const body={briefing_content:helpers.replaceBriefingSection({},section,blocks)}
+    assert.deepEqual(briefingBlocks(body),[{...blocks[0],section}])
+    assert.equal(blocks[0].caption,pdf.name)
+  }
+})

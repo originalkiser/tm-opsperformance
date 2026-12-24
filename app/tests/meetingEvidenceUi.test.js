@@ -222,3 +222,17 @@ test('GM goals reads ongoing Ownership Log goals only for the meeting site',asyn
   assert.doesNotMatch(html,/Goal 2/)
   assert.match(renderToStaticMarkup(panel.props.children(null)),/No site goals/)
 })
+
+test('GM focused snapshot keeps non-salary actuals, both budgets, all KPIs and partial labels',()=>{
+  const snapshot={layout:'gm-focus-v1',periods:[{label:'WTD',start:'2026-12-13',end:'2026-12-14',warnings:[],
+    rows:[{values:{ms:13},coverage:{ms:'partial'}}]}],
+    labor:{start:'2026-12-06',end:'2026-12-12',hourlyHours:168.09,hourlyBudget:185,hours:212.09,budget:230}}
+  const render=()=>renderToStaticMarkup(locationHelpHarness('leadership/MeetingSnapshot',
+    {pct1,performanceBand,formatGmKpi,gmKpiChange,budgetUsed},{snapshot},'SnapshotView').render())
+  const html=render()
+  assert.match(html,/Hours without salary.*168.09.*185.00 budgeted hours.*90.9%.*212.09.*230.00 budgeted hours.*92.2%/)
+  assert.match(html,/Total Opportunities.*Total Memberships Sold.*13 · Partial/)
+  assert.doesNotMatch(html,/Weekly KPI Comparison/)
+  snapshot.labor.hourlyBudget=null
+  assert.match(render(),/168.09.*Budget used · N\/A/)
+})

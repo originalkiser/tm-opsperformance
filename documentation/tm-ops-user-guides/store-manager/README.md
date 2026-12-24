@@ -194,7 +194,9 @@ Official DVT uploads are a Super Admin task in the Import Center. Reports contin
 
 ## During a GM 1:1
 
-The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Sunday–Saturday dates. MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Wash labor and previously finalized meetings are unchanged. A saved draft is not shared until your AM successfully selects **Finalize & Share**.
+Your GM 1:1 shows the KPI period saved by the meeting leader. Check the payroll dates separately. **Hours without salary** shows regular and overtime hours alongside the applicable budget and percentage used. In **Operations → Leadership Briefings → My weekly GM 1:1**, open **Text and images** and choose **Download PDF** for a shared document.
+
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Sunday–Saturday dates. MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Previously finalized meetings keep their saved figures. A saved draft is not shared until your AM successfully selects **Finalize & Share**.
 
 During a GM 1:1, your meeting leader can open the site’s saved Sunday–Saturday schedule and review hourly Day of Week trends for the four complete weeks before the meeting week. The meeting leader’s **Team Member Sales** panel shows the rolling 14 calendar days ending yesterday in the site’s local time. Continue to use your existing Leadership Workspace access for finalized recaps and assigned actions.
 
@@ -319,7 +321,7 @@ The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and both
 
 With salary divides regular, overtime and salary regular hours by the combined hours budget. Without salary divides regular and overtime hours by the hourly budget. A combined cap alone cannot supply the hourly percentage. TM Ops uses the budget for the month containing Sunday. Percentage-based sites use their approved weekly hours cap. The first KPI table in Monday and Friday meetings shows the preceding complete ADP week, with its own dates. Market subtotals sum worked hours and matching budgets before dividing for each percentage. Missing hours or a missing or zero budget show as N/A.
 
-Your finalized GM 1:1 may include selected checklist photos, captions, text and images in the facilitator’s chosen order. Private discussion notes stay private. Open the shared Monday or Friday meeting and scroll to **Site notes** to read updates for each site in your market.
+Your finalized GM 1:1 may include selected checklist photos, captions, text, images and PDFs in the facilitator’s chosen order. Private discussion notes stay private. Open the shared Monday or Friday meeting and scroll to **Site notes** to read updates for each site in your market.
 
 ## Plan, copy and print a schedule
 

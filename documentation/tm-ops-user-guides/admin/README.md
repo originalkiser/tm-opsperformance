@@ -221,7 +221,11 @@ Under **Questions and deadlines**, select a frequency, edit questions and suppor
 
 ### Weekly GM 1:1
 
-The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Sunday–Saturday dates. MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Wash labor and previously finalized meetings are unchanged.
+In a Weekly GM 1:1 draft, choose **Performance period** in **Performance snapshot**. Keep **Weekly comparison** for the usual comparison or choose **WTD**, **LW**, **Prior week**, **MTD** or **Last month** for a single period. Check the dates above the KPIs and the separate payroll dates under **Wash labor** before selecting **Finalize & Share**.
+
+Under **Text and images → Edit content**, choose **Add images or PDFs** or drop a PDF there. Use **PDF name** to change its download name. Choose **Move up**, **Move down** or **Remove PDF** as needed. Wait for the draft to save. The selected GM can download included files after finalization. Keep private coaching documents out of shared content.
+
+The **Performance snapshot** groups wash volume and product mix, revenue performance, and membership health for the selected site. The weekly KPI comparison shows Last Week, Prior Week, Change, and MTD, including Total Opportunities and Total Memberships Sold as well as Retail Washes. The two weekly periods use consecutive Sunday–Saturday dates. MTD retains its existing completed-date cutoff. All values use the corresponding Official DVT Site Performance metrics and configured daily revenue goals. Percentage changes are shown in percentage points (pp); other changes are amounts or counts. Change is unavailable when either week lacks complete comparable coverage. On smaller screens, values wrap below each KPI without sideways scrolling. Previously finalized meetings keep their saved figures.
 
 If finalization is interrupted, choose **Save draft** and wait for **Draft saved** before leaving. After the problem is resolved, use **Finalize & Share** again, or **Resume draft** if you have already left. The new GM comparison captures all three reporting periods; no extra question or manual KPI entry is required.
 
@@ -484,7 +488,7 @@ Reports → Weekly Payroll opens on car wash records. The two budget percentages
 
 For an open GM 1:1, use Refresh labor after import and verify the figures before finalizing. A pending or unavailable result remains in the finalized snapshot.
 
-The GM 1:1 shows total labor hours, overtime hours, cars per labor hour and both labor budget percentages for the preceding Sunday through Saturday. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
+The GM 1:1 shows **Hours without salary** first, with budgeted hours and percentage used. Total labor hours with salary, overtime and cars per labor hour are shown alongside it. Check the displayed Sunday–Saturday payroll dates. Worked hours include regular, salary regular and overtime hours once. PTO, sick time and oil change hours are excluded. Cars per labor hour requires positive hours and seven complete days of official wash counts. A dash means the ratio is unavailable. Previously finalized meetings retain their original figures.
 
 ## Meeting sections and labor
 
