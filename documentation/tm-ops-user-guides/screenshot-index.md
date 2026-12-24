@@ -135,7 +135,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Bloom Growth with both labor percentages, site detail and report zoom on mobile](admin/reports/bloom-mobile.jpg)
 - [Official DVT Site Performance desktop](admin/reports/site-performance-dvt-desktop.jpg)
 - [Official DVT Site Performance mobile](admin/reports/site-performance-dvt-mobile.jpg)
-- [Team performance desktop](admin/reports/team-performance-desktop.jpg)
+- [Team Performance desktop · Team Sales height and Show all rows](admin/reports/team-performance-desktop.jpg)
 
 ### Resources
 
