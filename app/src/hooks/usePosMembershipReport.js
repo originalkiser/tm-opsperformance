@@ -18,9 +18,9 @@ async function readMembershipReport(sites, start, end, splitRange) {
  return {people:[...people.values()],coverage}
 }
 
-export function usePosMembershipReport(locations,start,end,splitRange=false){
+export function usePosMembershipReport(locations,start,end,splitRange=false,revision=0){
  const key=JSON.stringify([...new Set(locations.map(l=>l.id))].sort())
- const scope=key+'/'+start+'/'+end+'/'+splitRange
+ const scope=key+'/'+start+'/'+end+'/'+splitRange+'/'+revision
  const [state,setState]=useState(null)
  useEffect(()=>{
   if(!start||!end||end<start||key==='[]')return

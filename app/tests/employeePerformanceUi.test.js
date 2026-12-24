@@ -458,3 +458,21 @@ test('Team Sales expands every site and returns to window sizing without changin
   assert.deepEqual(h.csv().rows, before)
   h.unmount()
 })
+
+test('Jackson-style alias and roster spelling join once after confirmation and remain separate before', async()=>{
+  const data=[row('kyle','08:00:00',120,4),{...row('Kyle Williams','09:00:00',240,7),employee_id:'one'}]
+  const roster=[{id:'one',name:'Kyle Williams',location_id:'s',is_active:true}]
+  const report={people:[{location_id:'s',employee_id:'one',name:'Kyle Williams',credited:6}],
+    coverage:[{loc:'s',imported:true,gsr:6,observed:6,unresolved:0}]}
+  const sources={useTeamSalesIdentities:()=>({sites:[{id:'s',roster,audits:[]}]}),usePosMembershipReport:()=>({result:report})}
+  const before=await table(data,true,locations,sources)
+  assert.equal(before.csv().rows.length,2)
+  assert.match(before.html(),/Review names/)
+  assert.doesNotMatch(before.html(),/Unavailable/)
+  before.unmount()
+  const after=await table(data,true,locations,{...sources,readMappings:async()=>[
+    {location_id:'s',employee_id:'one',employee_name:'Kyle Williams',original_name:'kyle',status:'approved'}]})
+  assert.equal(after.csv().rows.length,1)
+  assert.deepEqual(after.csv().rows[0].slice(1,6),['Kyle Williams','Site',7,6,1])
+  after.unmount()
+})

@@ -48,14 +48,20 @@ export default function EmployeeConsolidation({ locationId, roster, initialNames
   const preview = useMemo(() => consolidationPreview(logs ?? [], locationId, names, custom ? start : '', custom ? end : ''),
     [logs, locationId, names, custom, start, end])
   const availableNames = useMemo(() => [...new Set((logs ?? []).map(row => row.employee_name).filter(name => name?.trim()))].sort(), [logs])
-  const chosen = roster.filter(row => records.includes(row.id))
+  // Choosing a retained account already selects it. Never require a second
+  // checkbox for the same account or send a one-row deactivation request.
+  const duplicates = records.filter(id => id !== retained)
+  const chosen = duplicates.length ? roster.filter(row => row.id === retained || duplicates.includes(row.id)) : []
   const suggestions = consolidationSuggestions(logs ?? [], chosen)
   const suggestedNames = availableNames.filter(name => suggestions.has(name))
   const otherNames = availableNames.filter(name => !suggestions.has(name))
   const considered = new Set([...suggestedNames, ...names])
   const excluded = (logs ?? []).filter(row => considered.has(row.employee_name) || records.includes(row.employee_id)).length - preview.appearances
-  const canSave = !stale && logs && retained && confirmed && reason.trim() && (names.length || chosen.length>=2)
-    && (names.length>0 || rosterOnly) && preview.aliases.length===names.length && (chosen.length===0 || chosen.length>=2 && records.includes(retained))
+  const linked = new Set((logs ?? []).filter(log => names.includes(log.employee_name)
+    && (!custom || ((!start || log.log_date >= start) && (!end || log.log_date <= end))))
+    .map(log => log.employee_id).filter(id => id && id !== retained && !records.includes(id)))
+  const canSave = !stale && !linked.size && logs && retained && confirmed && reason.trim() && (names.length || chosen.length>=2)
+    && (names.length>0 || rosterOnly) && preview.aliases.length===names.length && (chosen.length===0 || chosen.length>=2 && chosen.some(row => row.id===retained))
     && (!custom || !start || !end || start<=end)
   async function save(event) {
     event.preventDefault()
@@ -83,8 +89,8 @@ export default function EmployeeConsolidation({ locationId, roster, initialNames
   return <Dialog title="These are the same person" onClose={onClose} busy={busy}>
     <form className="mt-3 space-y-3" onSubmit={save}>
       {!logs && !error && <p role="status">Loading historical activity…</p>}
-      {error && <p role="alert">{error}</p>}
-      <label className="block">Retained employee <select className={control} value={retained} required disabled={busy} onChange={e => { setRetained(e.target.value);setConfirmed(false) }}>
+
+      <label className="block">Retained employee <select className={control} value={retained} required disabled={busy} onChange={e => { setRetained(e.target.value);setConfirmed(false);setRosterOnly(false) }}>
         <option value="">Choose existing record</option>
         {roster.map(row => <option key={row.id} value={row.id}>{row.name} · {row.is_active?'Active':'Inactive'} · {row.id.slice(0,8)}</option>)}
       </select></label>
@@ -107,10 +113,10 @@ export default function EmployeeConsolidation({ locationId, roster, initialNames
         </details>
       </div>
       <details open={!!initialRecords.length}>
-        <summary>Roster deactivation · {records.length} records selected</summary>
-        <p className="text-sm">Select the retained record and every duplicate you want deactivated. Inactive records remain available.</p>
+        <summary>Roster deactivation · {duplicates.length} duplicates selected</summary>
+        <p className="text-sm">The retained employee is included automatically. Select only verified duplicates to deactivate. Inactive records remain available.</p>
         <div className="max-h-32 overflow-y-auto">{roster.map(row => <label className="block p-1" key={row.id}>
-          <input type="checkbox" checked={records.includes(row.id)} onChange={e => toggle(setRecords,row.id,e.target.checked)} disabled={busy}/> {row.name} · {row.is_active?'Active':'Inactive'} · {row.id.slice(0,8)}
+          <input type="checkbox" checked={row.id===retained || records.includes(row.id)} onChange={e => toggle(setRecords,row.id,e.target.checked)} disabled={busy || retained===row.id}/> {row.name} · {row.is_active?'Active':'Inactive'} · {row.id.slice(0,8)}
         </label>)}</div>
       </details>
       <label className="block"><input type="checkbox" checked={custom} disabled={busy} onChange={e=>{setCustom(e.target.checked);setConfirmed(false)}}/> Use a custom date range</label>
@@ -119,6 +125,7 @@ export default function EmployeeConsolidation({ locationId, roster, initialNames
         <label>Through <input className={control} type="date" value={end} disabled={busy} onChange={e=>{setEnd(e.target.value);setConfirmed(false)}}/></label>
       </div>}
       <div aria-live="polite" className="rounded border p-2 text-sm">
+        <p>Existing approvals for the same employee stay in place. Only uncovered dates with activity will be added.</p>
         <p>{preview.appearances} historical records included · {excluded} excluded</p>
         <p>Counts cover suggested names, selected names and logs linked to the selected roster records.</p>
         <p>{preview.appearances} log appearances · {preview.sales == null ? 'Membership sales unknown' : preview.sales + ' membership sales'}</p>
@@ -133,6 +140,14 @@ export default function EmployeeConsolidation({ locationId, roster, initialNames
       <p className="text-sm">This updates historical report attribution and the roster statuses you selected. Review POS aliases separately. Employee IDs, original names, and Daily Logs are preserved.</p>
       <label className="block">Reason <input className={control} maxLength={1000} required value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label>
       <label className="block"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified that all selected records belong to the retained employee.</label>
+      {!!retained && [...linked].map(id => {
+        const employee = roster.find(row => row.id===id)
+        return <p key={id} role="alert">Selected history also references {employee?.name || 'another record'} ({id.slice(0,8)}).
+          {employee && <button type="button" className={control} disabled={busy} onClick={()=>toggle(setRecords,id,true)}>Include verified duplicate and deactivate it</button>}
+          {' '}Otherwise narrow the dates or remove that name.</p>
+      })}
+      {duplicates.length>0 && retained && <p>Records to deactivate: {chosen.filter(row => row.id!==retained).map(row=>row.name+' ('+row.id.slice(0,8)+')').join(', ')}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2"><button className={control} disabled={!canSave || busy}>Confirm consolidation</button>
         <button type="button" className={control} disabled={busy} onClick={onClose}>Cancel</button></div>
     </form>

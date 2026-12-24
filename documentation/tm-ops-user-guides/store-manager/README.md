@@ -1,5 +1,13 @@
 # Store Manager inventory
 
+## Combine employee sales at one location
+
+In **Reports → Team Performance**, expand unmatched names and choose **Review names**. In **Employees → Historical name mapping**, use **Merge history** for one spelling or select multiple names and choose **These are the same person**. Pick the retained employee, verify dates and sales, enter evidence and confirm. Only include a duplicate roster account if you want it deactivated. Original logs remain unchanged.
+
+Existing approved and locked dates for the same employee are preserved. The merge fills gaps. For a different employee, review the dates before proceeding. Pending requests do not grant credit. Ask an admin to review overlapping proposals or incorrect approvals.
+
+Return to Team Performance and choose **Refresh mappings** to reload roster, mapping and POS information. A dash indicates a comparison cannot be verified. Check name means the employee link needs review. POS only means there is no matching TM Ops row. Missing imports are listed by site. Verified zero sales display as 0.
+
 **Updated checklist comments** — An edited message returns to your bell. Read the revised text and choose **Acknowledge comment** again. If the reviewer removes a comment, the alert clears. Your existing replies remain on the submitted checklist.
 
 **Daily entry names** — Type your full name in **Completed by:** before saving a new daily Budget Tracker entry or submitting an Ownership Log post. Enter it separately on each form, even when you use the same site login. Recent Posts shows the name for each saved Ownership post.

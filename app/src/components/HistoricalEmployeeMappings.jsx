@@ -19,6 +19,14 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
   const [selectedNames, setSelectedNames] = useState([]), [consolidating, setConsolidating] = useState(false)
   const [filter, setFilter] = useState('review')
   const [audit, setAudit] = useState(null)
+  const dialog = useRef(null)
+  const [notice,setNotice] = useState('')
+  useEffect(() => {
+    const node = dialog.current
+    if (!edit || !node) return
+    node.showModal()
+    return () => node.close()
+  }, [edit])
   const alive = useRef(true), saving = useRef(false), request = useRef(0)
   async function reload() {
     const version = ++request.current
@@ -30,7 +38,7 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
   }
   useEffect(() => { alive.current = true; reload(); return () => { alive.current = false; request.current++ } }, [locationId])
   function open(originalName, mapping = null, action = 'propose', lastDate = '') {
-    setEdit({ originalName, mapping, action }); setEmployeeId(mapping?.employee_id || '')
+    setNotice(''); setEdit({ originalName, mapping, action }); setEmployeeId(mapping?.employee_id || '')
     setStartDate(mapping?.start_date || ''); setEndDate(mapping?.end_date || (mapping ? '' : lastDate))
     setNote(''); setConfirmed(false); setError(''); setAudit(null)
   }
@@ -41,7 +49,11 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
     try {
       await changeMapping(supabase, { action: edit.action, locationId, mapping: edit.mapping,
         originalName: edit.originalName, employeeId, startDate, endDate, note, confirmed })
-      if (alive.current) await reload()
+      if (alive.current) {
+        setNotice(edit.action === 'approve' ? 'Approved. Refresh mappings in Team Performance to see the updated credit.'
+          : edit.action === 'propose' ? 'Pending approval. Sales credit has not changed.' : 'Mapping decision saved.')
+        await reload()
+      }
     } catch (e) { if (alive.current) setError(e.message || 'Mapping decision failed. Reload before retrying.') }
     finally { saving.current = false; if (alive.current) setBusy(false) }
   }
@@ -61,7 +73,8 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
     <p>Select every recorded name you have verified belongs to the same person. Consolidation updates Team Sales attribution and preserves original Daily Logs.</p>
     <p className="text-sm">Sales below use the existing cumulative checkpoint differences, not a sum of running totals. Exact recorded spellings are separate. Blank names remain unresolved. Dates cannot distinguish two people using the same name on the same day: leave that activity unmapped.</p>
     <button className={control} onClick={reload} disabled={busy}>Reload history and mappings</button>
-    {error && <p role="alert" className="text-red-700 dark:text-red-400">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {error && !edit && <p role="alert" className="text-red-700 dark:text-red-400">{error}</p>}
     {!state && !error && <p role="status">Loading complete location history…</p>}
     {state && <>
       <div role="group" aria-label="Historical name mapping filters" className="flex flex-wrap gap-2">
@@ -75,8 +88,8 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
         <span aria-live="polite">{selectedNames.length} names selected</span>
       </div>
       {consolidating&&<EmployeeConsolidation locationId={locationId} roster={state.roster} initialNames={selectedNames}
-        history={state.logs} onClose={()=>setConsolidating(false)} onSaved={()=>{setConsolidating(false);reload()}}/>}
-      <InteractiveReportTable id="historical-employee-mappings" label="Historical recorded names at this location" className="text-left text-sm" actionColumn defaultSort={{ col: 'original', dir: 'asc' }}
+        history={state.logs} onClose={()=>setConsolidating(false)} onSaved={()=>{setConsolidating(false);setNotice('Merged recorded history. Refresh mappings in Team Performance. Pending requests are separate from approved credit.');reload()}}/>}
+      <InteractiveReportTable id="historical-employee-mappings" label="Historical recorded names at this location" className="text-left text-sm" defaultSort={{ col: 'name', dir: 'asc' }}
       columns={[
       { key: 'select', label: 'Select', sortable: false, width: 72 },
       { key: 'name', label: 'Original recorded name', type: 'text', value: alias => alias.original_name },
@@ -84,6 +97,7 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
       { key: 'sales', label: 'Membership sales', type: 'number', value: alias => total(alias.memberships) },
       { key: 'date', label: 'Most recent date', type: 'number', value: alias => Date.parse(alias.last_date) },
       { key: 'mapping', label: 'Mapping status / dates', type: 'number', width: 250, value: alias => alias.appearances ? alias.covered / alias.appearances : null },
+      { key: 'actions', label: 'Actions', sortable: false, width: 192 },
     ]} rows={visibleAliases} renderRow={alias => {
           const mappings = filter === 'approved' ? alias.approved :
             filter === 'review' && alias.appearances === alias.covered
@@ -103,17 +117,23 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
               </strong> → {mapping.employee_name || 'Unavailable roster record'}<br />
               {mapping.start_date || 'Beginning of history'} – {mapping.end_date || 'No end date'} · v{mapping.version}<br />
               <span className="text-xs">{mapping.note}</span>
+              {mapping.advice && <p className="text-sm font-medium">{mapping.advice}</p>}
               <div className="flex flex-wrap gap-1 mt-1">
                 <button className={control} disabled={busy} onClick={() => showAudit(mapping)}>Audit</button>
                 {isAdmin && <>
-                  {mapping.status === 'proposed' && <button className={control} disabled={busy} onClick={() => open(alias.original_name, mapping, 'approve')}>Approve</button>}
+                  {mapping.status === 'proposed' && <button className={control} disabled={busy || mapping.blocked} onClick={() => open(alias.original_name, mapping, 'approve')}>Approve</button>}
                   {mapping.status === 'approved' && <button className={control} disabled={busy} onClick={() => open(alias.original_name, mapping, 'lock')}>Lock</button>}
                   {['proposed', 'approved', 'locked'].includes(mapping.status) && <button className={control} disabled={busy} onClick={() => open(alias.original_name, mapping, 'reject')}>{mapping.status === 'locked' ? 'Revoke locked mapping' : 'Reject'}</button>}
                   <button className={control} disabled={busy} onClick={() => open(alias.original_name, mapping, 'correct')}>Correct{mapping.status === 'locked' ? ' locked mapping' : ''}</button>
                 </>}
               </div>
             </div>)}</td>
-            <td className="p-2"><button className={control} disabled={busy} onClick={() => open(alias.original_name, null, 'propose', alias.last_date)}>Propose date-scoped mapping</button></td>
+            <td className="p-2"><div className="flex flex-col items-start gap-2">
+              {alias.appearances>0 && <button type="button" className={control} disabled={busy} onClick={() => {
+                setSelectedNames([alias.original_name])
+                setConsolidating(true)
+              }}>Merge history</button>}
+              <button className={control} disabled={busy} onClick={() => open(alias.original_name, null, 'propose', alias.last_date)}>Propose date-scoped mapping</button></div></td>
           </tr>
         }} />
       {!visibleAliases.length && <p role="status">
@@ -121,7 +141,11 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
       </p>}
     </>}
     {state && <EmployeeConsolidationHistory locationId={locationId} onReversed={reload}/>}
-    {edit && state && <form aria-label="Mapping decision" onSubmit={save} className="border-2 border-tm-teal rounded p-4 space-y-3">
+    {edit && state && <dialog ref={dialog} aria-label="Review mapping" onCancel={event => {
+      event.preventDefault()
+      if (!busy) {setEdit(null);setError('')}
+    }} className="m-auto w-full max-w-xl max-h-[85dvh] rounded-xl overflow-auto dark:bg-tm-dark-surface dark:text-tm-dark-text backdrop:bg-black/50">
+      <form aria-label="Mapping decision" onSubmit={save} className="border-2 border-tm-teal rounded p-4 space-y-3">
       <h3 className="font-bold">{edit.action} mapping for {JSON.stringify(edit.originalName)}</h3>
       <label className="block">Official roster employee <select className={control} value={employeeId} required disabled={busy || !['propose', 'correct'].includes(edit.action)} onChange={e => setEmployeeId(e.target.value)}>
         <option value="">Choose explicitly; no automatic match</option>
@@ -133,9 +157,10 @@ export default function HistoricalEmployeeMappings({ locationId, isAdmin }) {
       <label className="block">Identity evidence / decision reason <textarea className={control} required value={note} disabled={busy} onChange={e => setNote(e.target.value)} /></label>
       {edit.action !== 'reject' && <label className="block"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /> I verified that every occurrence of this exact name within these dates belongs to {selectedEmployee?.name || 'the selected employee'}. Ambiguous same-day activity must remain unmapped.</label>}
       <p>This decision never rewrites Daily Logs, names, employee IDs or sales. Approving, rejecting or correcting an approved/locked decision changes report attribution on refresh and is audited.</p>
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
       <button className={control} disabled={busy || !employeeId || !note.trim() || (edit.action !== 'reject' && !confirmed)}>Confirm {edit.action}</button>
-      <button type="button" className={control} disabled={busy} onClick={() => setEdit(null)}>Cancel</button>
-    </form>}
+      <button type="button" className={control} disabled={busy} onClick={() => {setEdit(null);setError('')}}>Cancel</button>
+    </form></dialog>}
     {audit && <section aria-label="Mapping audit" className="border rounded p-3"><h3 className="font-bold">Audit · latest 100 decisions</h3>
       {audit.rows.map(row => <details key={row.id} className="py-2"><summary>{row.occurred_at} · {row.operation} · Actor {row.actor_id}</summary><p>{row.reason}</p><pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify({ before: row.before_state, after: row.after_state }, null, 2)}</pre></details>)}
     </section>}

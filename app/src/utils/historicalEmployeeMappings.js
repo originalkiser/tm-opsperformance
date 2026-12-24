@@ -48,6 +48,24 @@ export function historicalReviewRows(logs, mappings, locationId) {
   return [...rows.values()].map(row => ({
     ...row,
     approved: row.mappings.filter(isApprovedMapping),
+    mappings: row.mappings.map(mapping => {
+      if (mapping.status !== 'proposed') return mapping
+      const overlaps = row.mappings.filter(other => isApprovedMapping(other)
+        && (!mapping.end_date || !other.start_date || mapping.end_date >= other.start_date)
+        && (!mapping.start_date || !other.end_date || mapping.start_date <= other.end_date))
+      const contains = (a,b) => (!a.start_date || (b.start_date && a.start_date <= b.start_date))
+        && (!a.end_date || (b.end_date && a.end_date >= b.end_date))
+      const same = other => other.employee_id === mapping.employee_id
+      const duplicate = row.mappings.some(other => other.status === 'proposed' && other.id !== mapping.id
+        && same(other) && contains(other,mapping) && !contains(mapping,other))
+      const conflict = overlaps.some(other => !same(other))
+      const covered = overlaps.some(other => same(other) && contains(other,mapping))
+      const advice = conflict ? 'Another employee owns overlapping dates. Check Approved before correcting the dates.'
+        : covered ? 'Already approved for this employee. An admin can reject this redundant request.'
+        : overlaps.length ? 'Partly approved for this employee. Use Merge history to fill the remaining recorded dates.'
+        : duplicate ? 'A broader pending request covers this same employee. Review that request first.' : ''
+      return {...mapping, advice, blocked:overlaps.length>0}
+    }),
     needsReview: row.covered < row.appearances || row.mappings.some(mapping => mapping.status === 'proposed'),
   })).sort((a, b) => a.original_name.localeCompare(b.original_name))
 }
