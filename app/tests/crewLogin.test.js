@@ -51,3 +51,42 @@ test('home manager can display once and hide, visitor cannot issue and email sta
    assert.ok(button('Switch to email'))
  }finally{client.unmount()}
 })
+
+test('planner separates saving and posting, using the saved revision even with availability warnings',async()=>{
+ const calls=[]
+ const props={site:'site',week:'2026-12-20',revision:0,unsaved:true,tab:'Schedule',
+   roster:[{id:'e',name:'Example'}],plan:{shifts:[{employeeId:'e',day:5,start:450,end:900}]},
+   warnings:[],save:()=>calls.push('save'),view:t=>calls.push(t)}
+ const board={members:[{id:'e',availability:{5:[480,1200]}}],requests:[]}
+ const client=ui('crew/Manager',{days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],span:h=>h.join('-'),
+   window:{confirm:()=>true},supabase:{rpc:async(n,a)=>{
+     if(a.p_action==='publish')calls.push(a.p_data.revision)
+     return {data:board}
+   }}},props)
+ const button=label=>client.find(n=>n.type==='button'&&n.props.children===label)
+ const publish=()=>button('Publish to TM Crew')
+ await client.flush()
+ assert.equal(publish().props.disabled,true)
+ button('Save draft').props.onClick()
+ assert.deepEqual(calls,['save'])
+ client.props({...props,revision:3,unsaved:false})
+ await client.flush()
+ assert.ok(client.find(n=>n.type==='summary'))
+ assert.equal(publish().props.disabled,false)
+ publish().props.onClick()
+ await client.flush()
+ assert.deepEqual(calls,['save',3])
+ board.partnerShifts=props.plan.shifts
+ assert.equal(publish().props.disabled,true)
+ client.props({...props,saveError:'Save failed',tab:'Requests'})
+ assert.ok(client.find(n=>n.props.role==='alert'&&n.props.children==='Save failed'))
+ assert.ok(client.find(n=>n.props.children==='No requests this week.'))
+})
+test('draft save remains available when the Crew status read fails',async()=>{
+ let saved=false
+ const client=ui('crew/Manager',{supabase:{rpc:async()=>({error:{message:'offline'}})}},{save:()=>{saved=true}})
+ await client.flush()
+ client.find(n=>n.props.children==='Save draft').props.onClick()
+ assert.ok(saved)
+ assert.ok(client.find(n=>n.props.children==='Retry'))
+})

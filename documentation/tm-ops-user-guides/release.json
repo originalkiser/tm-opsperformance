@@ -1,8 +1,9 @@
 {
-  "version": "1.94",
-  "applicationRelease": "Manager-issued TM Crew logins",
+  "version": "1.95",
+  "applicationRelease": "Weekly Labor Planner controls",
   "applicationCommit": null,
   "whatsNew": [
+    "Save draft and Publish to TM Crew stay together as you scroll. Schedule, Requests and Team now open separately. Expand Schedule tools for ADP and labor settings.",
     "At enabled sites, open Weekly Labor Planner → Team to issue or reset a TM Crew login. Employees choose their own password before viewing shifts.",
     "Add an optional note, photo or both to any item on the Weekly Manager Administrative and Weekly Preventive Maintenance checklists.",
     "New Monthly Site Assessments and Quarterly Safety Audits require Market Admin approval after submission. Assigned Admins can approve their own audits. Submitted corrections require approval again.",

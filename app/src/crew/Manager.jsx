@@ -67,10 +67,10 @@ export function TeamAccess({site,employee,access,member,locked,button,refresh,pr
  </div>
 }
 
-export default function Manager({site,week,revision,unsaved,locked,roster,plan,edit,warnings,button}){
+export default function Manager({site,week,revision,unsaved,locked,roster,plan,edit,warnings,button,tab,view,save,saveError,message,saving,block}){
  const [access,configure]=useState(null)
  const [board,set]=useState(null), [error,fail]=useState(''), [busy,wait]=useState(false)
- const [tab,view]=useState('Schedule'), seq=useRef(0)
+ const seq=useRef(0)
  async function provision(employee){
    wait(true);fail('')
    try{
@@ -105,38 +105,60 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
  },[site,tab,board,locked])
  useEffect(()=>{run();return ()=>{seq.current++}},[site,week,revision])
  const name=id=>roster.find(x=>x.id===id)?.name||'Inactive employee'
- if(!board)return <p role="status">{error?'TM Crew unavailable. Draft tools remain available.':'Loading publication status…'} {error&&<button onClick={()=>run()}>Retry</button>}</p>
+ const saveButton=<button type="button" disabled={locked} className={button+' crew-save'} onClick={save}>Save draft</button>
+ const feedback=<>
+   {saveError&&<p role="alert">{saveError}</p>}
+   {block&&<p role="status">{block}</p>}
+   {saving?<p role="status">Working…</p>:message&&<p role="status">{message}</p>}
+   {error&&<p role="alert">{error}</p>}
+ </>
+ if(!board)return <div className="crew-board planner-actions bg-white dark:bg-tm-dark-surface">
+   <div className="flex flex-wrap items-center gap-2">{saveButton}
+    <span role="status">{error?'TM Crew unavailable. Draft tools remain available.':'Loading publication status…'}</span>
+    {error&&<button onClick={()=>run()}>Retry</button>}
+   </div>{feedback}
+ </div>
  const conflicts=plan.shifts.filter(s=>{
    const a=board.members.find(m=>m.id===s.employeeId)?.availability
    return a && (!a[s.day]||s.start<a[s.day][0]||s.end>a[s.day][1])
  })
  const overlaps=plan.shifts.filter(s=>board.partnerShifts?.some(t=>s.employeeId===t.employeeId&&s.day===t.day&&s.start<t.end&&t.start<s.end))
  const pending=board.requests.filter(r=>r.status==='Pending').length
- const published=board.revision===revision && !unsaved
+ const published=revision>0 && board.revision===revision && !unsaved
  const canPublish=!overlaps.length&&revision>0&&!unsaved&&!busy&&!locked
  function release(r){
    const summary=[...(warnings.length?[warnings.length+' draft warnings. Check coverage and overtime before posting.',...warnings.slice(0,4)]:[]),...conflicts.map(s=>name(s.employeeId)+' outside availability on '+days[s.day])]
    if(window.confirm((r?'Approve '+r.kind+' for '+name(r.employee)+' and publish':'Publish')+' the entire saved week starting '+week+' to TM Crew?\n'+summary.join('\n')))
      run(r?'approve':'publish',r?{id:r.id}:{})
  }
- return <div className="crew-board">
+ return <>
+ <div className="crew-board planner-actions bg-white dark:bg-tm-dark-surface">
   <div className="flex flex-wrap items-center gap-2">
    {['Schedule','Requests','Team'].map(t=><button className={button} key={t} aria-pressed={tab===t} onClick={()=>view(t)}>{t}{t==='Requests'?' ('+pending+')':''}</button>)}
    <button className={button} disabled={busy} onClick={()=>run()}>Refresh Crew</button>
    <b className="ml-auto">{published?'Published':board.revision?'Unpublished changes':'Draft only'}</b>
+   {saveButton}
    <button disabled={!canPublish||published} className={button+' crew-publish'} onClick={()=>release()}>Publish to TM Crew</button>
   </div>
-  <p className="text-sm">{!revision||unsaved?'Save draft before publishing. ':''}{board.revision?'Published revision '+board.revision+' · '+board.members.filter(m=>m.ack).length+'/'+board.members.length+' acknowledged':''}</p>
-  {error&&<p role="alert">{error}</p>}
-   {overlaps.map((s,i)=><p role="alert" key={i}>Resolve {name(s.employeeId)}’s overlapping shift at the partner site on {days[s.day]} before publishing.</p>)}
-  {conflicts.map((s,i)=><p key={i} className="font-semibold">⚠ {name(s.employeeId)} · {days[s.day]} outside availability</p>)}
+  {feedback}
+  {(!revision||unsaved||board.revision)&&<p className="text-sm">{unsaved?'Unsaved changes. Save draft before publishing. ':!revision?'Save draft before publishing. ':''}{board.revision?'Published revision '+board.revision+' · '+board.members.filter(m=>m.ack).length+'/'+board.members.length+' acknowledged':''}</p>}
+  {!!overlaps.length&&<p role="alert">Resolve partner site overlaps before publishing · {overlaps.map(s=>name(s.employeeId)+' '+days[s.day]).join(', ')}</p>}
+ </div>
+ <div className="crew-board">
+  {tab==='Schedule'&&conflicts.length>0&&<details open={conflicts.length===1}>
+    <summary className="cursor-pointer font-semibold">Outside availability ({conflicts.length}) · Advisory only</summary>
+    {conflicts.map((s,i)=>{
+      const available=board.members.find(m=>m.id===s.employeeId).availability[s.day]
+      return <p key={i}>{name(s.employeeId)} · {days[s.day]} · Shift {span([s.start,s.end])} · {available?'Available '+span(available):'Off'}</p>
+    })}
+  </details>}
   {tab==='Requests'&&<><p>Requests for this week. Adjust shifts in the draft, check coverage and save before approving. Approval publishes the whole saved week.</p>
    {!board.requests.length&&<p>No requests this week.</p>}
    {board.requests.map(r=><div className="crew-line" key={r.id}>
     <div><strong>{r.kind} · {addDays(week,r.day)} · {name(r.employee)} {r.partner&&' / '+name(r.partner)}</strong>
     <p>{describe(r)} · {r.status}</p><p>{r.note}</p></div>
     {r.status==='Pending'&&<>
-      {r.partner&&<button className={button} disabled={locked||busy} onClick={()=>{try{const next=prepareExchange(plan,r);edit(()=>next);fail('')}catch(e){fail(e.message)}}}>Apply to draft</button>}
+      {r.partner&&<button className={button} disabled={locked||busy} onClick={()=>{try{const next=prepareExchange(plan,r);edit(()=>next);view('Schedule');fail('')}catch(e){fail(e.message)}}}>Apply to draft</button>}
       <button className={button} disabled={busy||locked} onClick={()=>run('decline',{id:r.id})}>Decline</button>
       <button className={button} disabled={!canPublish} onClick={()=>release(r)}>Approve & publish</button>
     </>}
@@ -149,10 +171,11 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
     const total=[...away,...plan.shifts.filter(s=>s.employeeId===e.id)].reduce((n,s)=>n+shiftPaidMinutes(s),0)
     return <div className="crew-line" key={e.id}><div><b>{e.name}</b> · {member?.active?'Connected':member?'Linked · not signed in':'Not linked'} {member?.ack&&' · Acknowledged'}
     {away.length>0&&<p>Published at partner site · {away.map(s=>days[s.day]+' '+span([s.start,s.end])).join(', ')} · {(total/60).toFixed(2)} h including this draft</p>}
-    <p>{member?.availability?.map((h,d)=>days[d].slice(0,3)+' '+(h?span(h):'Off')).join(' · ')}</p></div>
+    {member?.availability&&<details><summary className="cursor-pointer">Availability</summary><p>{member.availability.map((h,d)=>days[d].slice(0,3)+' '+(h?span(h):'Off')).join(' · ')}</p></details>}</div>
     <TeamAccess key={site+e.id} site={site} employee={e} member={member} access={access}
       locked={locked||busy||!access} button={button} refresh={run} provision={provision}
       revoke={()=>run('revoke',{employee:e.id})}/></div>
    })}</>}
  </div>
+ </>
 }

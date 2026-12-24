@@ -138,14 +138,14 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
   if (!print) return <div onKeyDown={event => { if (event.key === 'Escape') setPicked(null) }}>
     {movable && <p role="status" className="mb-2 text-sm">{selected
       ? <>Moving {selected.label}. Select a destination cell. <button type="button" className="underline" onClick={() => setPicked(null)}>Cancel move</button></>
-      : 'Drag one shift to another day or employee, or tap ⠿ and choose a cell. The shift uses the destination row’s position. Tap the time to edit.'}</p>}
+      : 'Tap a time to edit. Drag or tap ⠿ to move a shift to the destination row’s position.'}</p>}
     <InteractiveReportTable id="weekly-labor-schedule" label="Weekly schedule"
     className="labor-matrix" scrollClass="labor-matrix-scroll" rows={rows} renderRow={renderScheduleRow}
     defaultSort={{ col: 'original', dir: 'asc' }} footer={totalRow} footerGroup
     columns={[
-      { key: 'employee', label: 'Employee / Position', type: 'text', width: 176, value: row => row.name },
+      { key: 'employee', label: 'Employee / Position', type: 'text', width: 154, value: row => row.name },
       ...days.map((day, index) => ({
-        key: day, label: day, width: 164, supplement: weather?.(index), heading: <>{day}<small>{addDays(week, index)}</small></>,
+        key: day, label: day, width: 142, supplement: weather?.(index), heading: <>{day}<small>{addDays(week, index)}</small></>,
         type: 'number', value: row => {
           const entries = row.entries.filter(entry => entry.shift.day === index)
           return entries.length ? Math.min(...entries.map(entry => entry.shift.start)) : null

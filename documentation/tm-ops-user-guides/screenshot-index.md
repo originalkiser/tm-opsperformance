@@ -56,8 +56,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Weekly Labor Planner for both roles
 
-- [Payroll matching and schedule copy, desktop](shared/planner-desktop.jpg)
-- [Payroll matching and schedule copy, mobile](shared/planner-mobile.jpg)
+- [Schedule tools and payroll matching, desktop](shared/planner-desktop.jpg)
+- [Schedule tools and payroll matching, mobile](shared/planner-mobile.jpg)
 
 - [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
 - [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)
@@ -144,7 +144,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Checklist submission review desktop](admin/site-entry/checklist-review-desktop.jpg)
 - [Monthly site assessment desktop](admin/site-entry/monthly-site-assessment-desktop.jpg)
 - [Quarterly safety audit desktop](admin/site-entry/quarterly-safety-audit-desktop.jpg)
-- [Weekly labor planner desktop](admin/site-entry/weekly-labor-planner-desktop.jpg)
+- [Weekly labor planner with save and publish controls, desktop](admin/site-entry/weekly-labor-planner-desktop.jpg)
 
 ## Store Manager
 
@@ -185,8 +185,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Ownership log desktop](store-manager/site-entry/ownership-log-desktop.jpg)
 - [Rollup desktop](store-manager/site-entry/rollup-desktop.jpg)
 - [Snapshot desktop](store-manager/site-entry/snapshot-desktop.jpg)
-- [Weekly labor planner desktop](store-manager/site-entry/weekly-labor-planner-desktop.jpg)
-- [Weekly labor planner mobile](store-manager/site-entry/weekly-labor-planner-mobile.jpg)
+- [Weekly labor planner with save and publish controls, desktop](store-manager/site-entry/weekly-labor-planner-desktop.jpg)
+- [Weekly labor planner with save and publish controls, mobile](store-manager/site-entry/weekly-labor-planner-mobile.jpg)
 
 ## Downtime in Site Health and Daily Log
 
