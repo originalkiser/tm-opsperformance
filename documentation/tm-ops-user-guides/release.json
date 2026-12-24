@@ -1,8 +1,9 @@
 {
-  "version": "1.96",
-  "applicationRelease": "GM 1:1 periods, wash labor and PDFs",
+  "version": "1.97",
+  "applicationRelease": "Team Sales report height",
   "applicationCommit": null,
   "whatsNew": [
+    "Team Sales now fits the available window height. Admins can choose Show all rows to expand the entire employee list.",
     "Weekly GM 1:1 meetings now offer a choice of KPI periods, show actual hours without salary against budget and support shared PDF attachments in Text and images.",
     "Save draft and Publish to TM Crew stay together as you scroll. Schedule, Requests and Team now open separately. PTO and sick hours appear directly on the schedule. Open ADP & settings for imports and payroll matches.",
     "At enabled sites, open Weekly Labor Planner → Team to issue or reset a TM Crew login. Employees choose their own password before viewing shifts.",

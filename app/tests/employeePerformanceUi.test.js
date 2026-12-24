@@ -443,3 +443,18 @@ test('dashboard saved scopes cannot extend permissions or select deactivated rat
   assert.equal(dashboardViews.dashboardView('?view=ratings', profile, true), 'home')
   assert.equal(dashboardViews.dashboardView('?view=toString', profile), 'home')
 })
+
+test('Team Sales expands every site and returns to window sizing without changing exports', async () => {
+  const h = await table()
+  const before = h.csv().rows
+  const click = label => h.find(n => n.type === 'button' && n.props.children === label).props.onClick()
+  assert.match(h.html(), /max-block-size:var\(--sales-height/)
+  click('Show all rows')
+  assert.match(h.html(), /max-block-size:none/)
+  click('By Site')
+  assert.match(h.html(), /max-block-size:none/)
+  click('Fit to window')
+  assert.match(h.html(), /max-block-size:var\(--sales-height/)
+  assert.deepEqual(h.csv().rows, before)
+  h.unmount()
+})
