@@ -23,6 +23,7 @@ export function scheduleRows(shifts, roster, roles, assigned = {}, includeRoster
     const used = new Set(shifts.map(s => s.role))
     let number = 1
     for (const employee of roster) {
+      if (employee.home) continue
       const key = 'employee:' + employee.id
       if (byKey.has(key)) continue
       const leader = Object.keys(assigned).find(role => assigned[role] === employee.id)
@@ -35,7 +36,7 @@ export function scheduleRows(shifts, roster, roles, assigned = {}, includeRoster
   for (const role of roles) {
     if (![...byKey.values()].some(row => row.positions.has(role))) {
       const employee = roster.find(e => e.id === assigned[role])
-      if (employee && !byKey.has('employee:' + employee.id)) {
+      if (employee && !employee.home && !byKey.has('employee:' + employee.id)) {
         const key = 'employee:' + employee.id
         byKey.set(key, { key, employeeId: employee.id, name: employee.name, positions: new Set([role]), entries: [], total: 0 })
         continue
@@ -57,6 +58,13 @@ function ampm(value) {
 }
 
 const hours = value => (value / 60).toFixed(2) + ' h'
+
+export function ScheduledHours({ minutes, target }) {
+  const over = target != null && minutes > target * 60
+  return <dd className="text-xl font-bold"><span className={over ? 'text-red-600 dark:text-red-400' : undefined}>
+    {hours(minutes)}{over && <span className="sr-only"> over target</span>}
+  </span></dd>
+}
 
 export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, week, combined, site, leave = [], print = false, disabled, onEdit, onMove, weather, version = shifts }) {
   const drag = useRef(null)
@@ -87,8 +95,10 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
       },
     }
   }
-  const entriesForWeek = print ? [...shifts, ...leave.map(s => ({ ...s, leave: true, role: '' }))] : shifts
-  const rows = scheduleRows(entriesForWeek, roster, print ? [] : roles, assigned, !print && !!onMove)
+  const visitingWithoutShift = id => roster.find(e => e.id === id)?.home && !shifts.some(s => s.employeeId === id)
+  const entriesForWeek = print ? [...shifts, ...leave.filter(s => !visitingWithoutShift(s.employeeId))
+    .map(s => ({ ...s, leave: true, role: '' }))] : shifts
+  const rows = scheduleRows(entriesForWeek, roster, print ? [] : roles, assigned, !print)
   // Keep leave out of editable shift indexes, drag targets and paid shift totals.
   const leaveByCell = new Map()
   if (!print) for (const item of leave) {
@@ -98,6 +108,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
     leaveByCell.get(key).push(item)
     if (!rows.some(row => row.employeeId === item.employeeId)) {
       const person = roster.find(e => e.id === item.employeeId)
+      if (person?.home) continue
       rows.push({ key: 'employee:' + item.employeeId, employeeId: item.employeeId,
         name: person?.name || 'Inactive or unavailable', positions: new Set(), entries: [], total: 0 })
     }
@@ -182,7 +193,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
   </div>
 }
 
-export function LaborShiftEditor({ policy, row, day, entries, roster, roles, control, button, onClose, onApply }) {
+export function LaborShiftEditor({ policy, row, day, entries, roster, roles, control, button, onClose, onApply, checkPartner }) {
   const dialog = useRef(null)
   const position = [...row.positions][0]
   const positions = [...new Set([...roles, ...row.positions])]
@@ -190,9 +201,10 @@ export function LaborShiftEditor({ policy, row, day, entries, roster, roles, con
     breakStart: position === 'GM' ? null : 720, adminStart: day === 1 && position === 'GM' ? 480 : null })
   const [draft, setDraft] = useState(() => entries.length ? entries.map(entry => entry.shift) : [initialShift()])
   useEffect(() => { dialog.current.showModal() }, [])
+  const warning = checkPartner?.(draft)
   const patch = (index, change) => setDraft(previous => previous.map((shift, i) => i === index ? { ...shift, ...change } : shift))
   return <dialog ref={dialog} aria-labelledby="labor-editor-title" className="labor-editor" onClose={onClose}>
-    <form onSubmit={event => { event.preventDefault(); onApply(draft); dialog.current.close() }} className="space-y-3 p-4">
+    <form onSubmit={event => { event.preventDefault(); if (!warning && onApply(draft) !== false) dialog.current.close() }} className="space-y-3 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="labor-editor-title" className="font-brand text-lg font-bold">{days[day]} · {row.name === 'Unassigned' ? position : row.name}</h2>
         <button type="button" className={button} onClick={() => dialog.current.close()}>Cancel</button>
@@ -221,7 +233,8 @@ export function LaborShiftEditor({ policy, row, day, entries, roster, roles, con
       </fieldset>)}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => setDraft(previous => [...previous, initialShift()])}>Add shift</button>
-        <button type="submit" className={button}>Apply shifts</button>
+        {warning && <p role="alert" className="text-sm font-bold text-red-600 dark:text-red-300">{warning}</p>}
+        <button type="submit" disabled={!!warning} className={button}>Apply shifts</button>
       </div>
     </form>
   </dialog>

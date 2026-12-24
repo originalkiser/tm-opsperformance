@@ -1,3 +1,4 @@
+import { partnerConflict, span as partnerSpan } from '../crew/schedule.js'
 import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { PlannerTeam, CopySchedule } from '../components/PlannerTeam'
 import { addRosterEmployee } from '../utils/employeeRoster'
@@ -6,7 +7,7 @@ import { AdpSchedule, LeadershipSettings } from '../components/AdpSchedule'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
-import LaborScheduleMatrix, { LaborShiftEditor } from '../components/LaborScheduleMatrix'
+import LaborScheduleMatrix, { LaborShiftEditor, ScheduledHours } from '../components/LaborScheduleMatrix'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import NavBar from '../components/NavBar'
@@ -179,12 +180,33 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const roster = useMemo(() => source ? rosterWithNames(source.roster, source.names, plan?.nameChanges) : [], [source, plan?.nameChanges])
   const homeRoster = useMemo(() => roster.filter(e => !e.home), [roster])
   const analysis = useMemo(() => plan && analyzePlan(plan.shifts, plan.inputs, roster, source.leadership), [plan, source, roster])
+  const [partnerBusy, setPartnerBusy] = useState([])
+  function checkPartner(items) {
+    for (const item of items) {
+      const shift = applyLeadership(item, source.leadership)
+      const other = partnerConflict(shift, partnerBusy)
+      if (other) {
+        const person = roster.find(e => e.id === shift.employeeId)
+        return (person?.name || 'Employee') + ' is scheduled at ' + (other.site || 'the partner site') +
+          ' on ' + days[shift.day] + ' from ' + partnerSpan([other.start, other.end]) + ' (local time). Choose a different shift or refresh Crew.'
+      }
+    }
+    return ''
+  }
   function edit(change) {
-    if (recovery.conflict) return
+    if (recovery.conflict) return false
+    const next = change(plan)
+    const conflict = checkPartner(next.shifts.filter(s => !plan.shifts.includes(s)))
+    if (conflict) {
+      setError(conflict)
+      setMessage('')
+      return false
+    }
     dirty.current = true
     setUndo(null)
     setMessage('')
-    recovery.change({ schedule: JSON.stringify(change(plan)) })
+    recovery.change({ schedule: JSON.stringify(next) })
+    return true
   }
   async function perform(action) {
     if (pending.current || preview || recovery.conflict) return
@@ -222,12 +244,12 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   const { settings, budget } = inputs
   const latestCap = source.inputs.budget.method === 'percentage' ? source.inputs.budget.combined : null
   const canGenerate = budget.combined != null && (budget.method === 'percentage' || budget.hourly != null)
-  const cwaCount = Math.max(1, roster.length - leaders.length + policy.vacant.length)
+  const cwaCount = Math.max(1, homeRoster.length - leaders.length + policy.vacant.length)
   const roles = [...new Set([...leaders, ...Array.from({ length: cwaCount }, (_, i) => 'CWA ' + (i + 1)), ...shifts.map(s => s.role)])]
   const locked = preview || busy || importing || !!recovery.conflict || !!editor
   function changeSchedule(next, action) {
     if (locked || next === plan) return
-    edit(() => next)
+    if (!edit(() => next)) return
     setUndo({ shifts: plan.shifts, pto: plan.pto, action })
     setError('')
     setMessage(action === 'clear' ? 'Schedule cleared locally. Save draft to keep this change.' : '')
@@ -246,7 +268,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   }
   const changeSetting = (key, value) => edit(previous => ({ ...previous, inputs: { ...previous.inputs, settings: { ...previous.inputs.settings, [key]: value } } }))
   const save = () => perform(async () => {
-    const required = roster.filter(e => !e.link.payroll && e.link.first < week &&
+    const required = homeRoster.filter(e => !e.link.payroll && e.link.first < week &&
       [...shifts, ...pto].some(s => s.employeeId === e.id))
     if (required.length) {
       view('Schedule')
@@ -254,7 +276,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
       setup.current.scrollIntoView({ block: 'start' })
       throw Error('Match to ADP payroll before saving: ' + required.map(e => e.name).join(', '))
     }
-    const renames = roster.filter(e => e.link.payroll && e.name !== e.original &&
+    const renames = homeRoster.filter(e => e.link.payroll && e.name !== e.original &&
       [...shifts, ...pto].some(s => s.employeeId === e.id))
     if (renames.length && !window.confirm('Update these roster names across TM Ops? Past entries will keep the recorded name.\n' +
       renames.map(e => e.original + ' → ' + e.name).join('\n'))) return
@@ -296,7 +318,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   return <>
     <div data-update-safe-view={!clip && !importing && !editor && !busy && !error && !recovery.info &&
       String(cap) === String(source.inputs.budget.combined ?? '') || undefined} className="labor-no-print space-y-2">
-      {!preview && <Manager key={location.id+week} site={location.id} warnings={analysis.warnings}
+      {!preview && <Manager onPartnerBusy={setPartnerBusy} key={location.id+week} site={location.id} warnings={analysis.warnings}
         {...{week,revision,locked,roster,plan,edit,button,tab,view,save,unsaved,block}}
         saving={busy} saveError={error} message={message} />}
       {preview && error && <p role="alert">{error}</p>}
@@ -309,8 +331,8 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         <dl className="crew-kpis grid gap-1 text-sm sm:grid-cols-3">
           <div><dt>{policy.interim ? 'Hourly interim GM scheduled' : 'GM scheduled'}</dt><dd className="text-xl font-bold">{hoursText(policy.interim ? analysis.interimSpan : analysis.gmMinutes)}</dd>
             {policy.interim && <dd>45 h limit · {hoursText(analysis.interimPaid)} paid · {hoursText(Math.max(0, analysis.interimPaid - 2400))} over 40 paid</dd>}</div>
-          <div><dt>{policy.interim ? 'Hourly paid, including interim GM' : 'Hourly paid, excluding GM'}</dt><dd className="text-xl font-bold">{hoursText(analysis.hourly)}</dd><dd>{elapsed(analysis.hourly, budget.hourly)}</dd></div>
-          <div><dt>Combined, including GM</dt><dd className="text-xl font-bold">{hoursText(analysis.combined)}</dd><dd>{elapsed(analysis.combined, budget.combined)}</dd></div>
+          <div><dt>{policy.interim ? 'Hourly paid, including interim GM' : 'Hourly paid, excluding GM'}</dt><ScheduledHours minutes={analysis.hourly} target={budget.hourly} /><dd>{elapsed(analysis.hourly, budget.hourly)}</dd></div>
+          <div><dt>Combined, including GM</dt><ScheduledHours minutes={analysis.combined} target={budget.combined} /><dd>{elapsed(analysis.combined, budget.combined)}</dd></div>
         </dl>
           {budget.method === 'hours' && source.regularHourly > 0 && Object.keys(inputs.hours.dates || {}).length > 0 &&
             <section className="rounded-lg border p-3 text-sm">
@@ -323,7 +345,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
           {!preview && <>
             <button className={button+' planner-generate'} disabled={locked || !canGenerate || settings.middayStart >= settings.middayEnd} onClick={() => {
               if (!shifts.length || window.confirm('Replace current shifts and assignments with a new recommendation?')) {
-                const recommendation = recommendPlan({ ...inputs, leadership: policy }, roster.length)
+                const recommendation = recommendPlan({ ...inputs, leadership: policy }, homeRoster.length)
                 edit(previous => ({ ...previous, shifts: recommendation.map(s => ({
                   ...s, employeeId: assigned[s.role] && !pto.some(p => p.day === s.day && p.employeeId === assigned[s.role])
                     ? assigned[s.role] : s.employeeId,
@@ -334,7 +356,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
           <button className={button} onClick={() => window.print()}>Print schedule</button>
           {!preview && <>
             {undo && recovery.info && <button type="button" className={button} disabled={locked} onClick={() => {
-              edit(previous => ({ ...previous, shifts: undo.shifts, pto: undo.pto }))
+              if (!edit(previous => ({ ...previous, shifts: undo.shifts, pto: undo.pto }))) return
               setError('')
               setMessage('Schedule restored locally.')
             }}>Undo {undo.action}</button>}
@@ -349,7 +371,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
               (clip.employeeId ? 'this employee' : 'the entire site') + ' for the week of ' + week + '?')) return
             try {
               const next = pasteWeek(plan, clip, location.id, week, account, roster, policy)
-              edit(() => next)
+              if (!edit(() => next)) return
               cancel()
               setError('')
               setMessage('Pasted into this draft. Review leave, leadership and coverage before saving.')
@@ -391,8 +413,8 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
             {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={homeRoster}
               shifts={shifts} hasLeave={!!pto.length} disabled={busy || !!recovery.conflict} onOpen={setImporting}
               apply={(replacement, timeOff, rows) => {
-                edit(previous => ({ ...previous, shifts: replacement, pto: timeOff,
-                  nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))
+                if (!edit(previous => ({ ...previous, shifts: replacement, pto: timeOff,
+                  nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))) return
                 setMessage('ADP schedule applied locally. Review breaks and warnings, then Save draft.')
               }} />}
             {preview && <p>Manager View is read-only.</p>}
@@ -402,14 +424,20 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
             <ForecastInfo choose={showWeather} coverage={analysis.coverage} forecast={forecast} selected={weatherDay} close={()=>showWeather(null)} shifts={shifts}/>
           </details>
         </div>
+        {!preview && roster.some(e => e.home) && <select aria-label="Add visiting shift" className={control + ' labor-no-print'} value="" disabled={locked}
+          onChange={event => setEditor({ day: Number(event.target.value), entries: [],
+            row: { name: 'Visiting employee', employeeId: '', positions: ['CWA ' + (cwaCount + 1)] } })}>
+          <option value="" disabled>Add visiting shift…</option>
+          {days.map((day, index) => <option key={day} value={index}>{day}</option>)}
+        </select>}
         <LaborScheduleMatrix leave={pto} weather={index=><WeatherDay data={forecast.days?.[index]} onClick={()=>showWeather(index===weatherDay?null:index)}/>} assigned={policy.interim ? { ...assigned, GM: policy.interim } : assigned} shifts={shifts} roster={roster} roles={roles} week={week}
           combined={analysis.combined} disabled={locked} onMove={preview ? undefined : move} version={JSON.stringify(plan.shifts)}
           onEdit={(row, day, entries) => setEditor({ row, day, entries })} />
       </section>
-      {editor && <LaborShiftEditor {...editor} policy={policy} roster={roster} roles={roles} control={control} button={button}
+      {editor && <LaborShiftEditor checkPartner={checkPartner} {...editor} policy={policy} roster={roster} roles={roles} control={control} button={button}
         onClose={() => setEditor(null)} onApply={replacement => {
           const indexes = new Set(editor.entries.map(entry => entry.index))
-          edit(previous => ({ ...previous, shifts: [...previous.shifts.filter((_, index) => !indexes.has(index)), ...replacement] }))
+          return edit(previous => ({ ...previous, shifts: [...previous.shifts.filter((_, index) => !indexes.has(index)), ...replacement] }))
         }} />}
       <details className={panel}>
         <summary className="cursor-pointer font-semibold">Staffing settings</summary>

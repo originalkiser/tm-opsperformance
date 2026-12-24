@@ -92,3 +92,23 @@ test('time off appears in day cells without creating shift handles or adding cov
     assert.match(html, /<tfoot>.*21.00 h.*<td>0.00 h<\/td><td>6.00 h<\/td><td>15.00 h<\/td>/)
   }
 })
+
+test('home employees stay visible and visitors need a local shift that week', () => {
+  const people = [...roster, {id:'b',name:'Visitor [1531]',home:'1531'}]
+  const grid = items => scheduleRows(items, people, [], {}, true).map(row => row.employeeId)
+  assert.deepEqual(grid([]), ['a'])
+  assert.deepEqual(grid([{...shifts[0],employeeId:'b'}]).sort(), ['a','b'])
+  assert.equal(people.length, 2)
+  const html = renderToStaticMarkup(React.createElement(Matrix, {...props, roster:people,
+    leave:[{employeeId:'b',day:2,minutes:120}],onMove:()=>{}}))
+  assert.doesNotMatch(html, /Visitor/)
+})
+
+test('scheduled hours flag only values above each applicable target', () => {
+  for (const [target, over] of [[151,true], [196,false], [180.5,false], [0,true], [null,false]]) {
+    const html = renderToStaticMarkup(React.createElement(module.exports.ScheduledHours, {minutes:10830,target}))
+    assert.match(html, /180\.50 h/)
+    assert.equal(html.includes('text-red-600 dark:text-red-400'), over)
+    assert.equal(html.includes('over target'), over)
+  }
+})
