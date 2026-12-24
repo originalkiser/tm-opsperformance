@@ -200,3 +200,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 - [Daily loss, downtime exposure and separate weather coverage on desktop](admin/reports/impact-desktop.jpg)
 - [Revenue Impact and weather coverage on a phone](admin/reports/impact-mobile.jpg)
+
+## Site Manager Scorecard
+
+- [Administrator review and finalization on desktop](admin/scorecard.jpg)
+- [My Scorecard and history on a phone](store-manager/scorecard.jpg)

@@ -1,5 +1,21 @@
 # Store Manager inventory
 
+## My Scorecard
+
+Open **Operations → My Scorecard** to review your assigned site’s current month. Only your own published scores appear in history, including after you change sites. Older manual ratings appear when an administrator verifies and shares them. Ask your area manager about corrections before finalization. You cannot edit or publish scores.
+
+Each month starts with 100 possible points. Expand any measure to see its source, target and scoring rule. Most measures earn their share of the target, capped at full credit with a minimum of zero. The live preview runs through yesterday at the site and shows the latest completed DVT date. The total scales available points to 100. A missing import or assessment shows **Pending data** and prevents finalization. No applicable requirement, such as no assigned actions, removes that weight. A verified zero still counts.
+
+- Official DVT revenue vs daily budget goals earns up to 5, conversion at 10% earns 10, sold P-Mix at 60% earns 5 and two net new members per open day earn 10. Google ratings at 4.8 and two new reviews per open day earn 5 each. With no reviews, volume earns zero and rating is inapplicable.
+- Regular and overtime payroll hours for weeks ending in the month count against the holiday-adjusted hourly budget. Salary is excluded. Through 100%, 102%, 105% and 110% earn 15, 13, 10 and 5 points respectively. Higher usage earns zero. Percentage-only labor sites have no hourly comparison.
+- Daily checklists earn 10 for all required checks on time each day. Weekly PM and Administrative checks earn 5 by deadline. Existing closure and early-close exceptions apply. The latest approved Monthly Site Assessment earns up to 10. Budget Tracker and Ownership Log completion earn 5 together. Assigned meeting actions completed by their deadline earn 5.
+- Operating uptime earns 5 at 100%, 4.5 at 99.5%, 4 at 99%, 3 at 98%, 2 at 97%, 1 at 95% and zero below. Only whole-site downtime within operating hours counts. Overlapping minutes count once. Weather, utility and planned outages are excluded.
+- Reporting earns 5 based on the share of timely reports and responses. Log outages within 60 minutes of the start. Respond to zero-wash prompts within 60 minutes of detection. Down requires an overlapping site outage and Partially operational requires an overlapping downtime log. A quiet hour alone never reduces uptime. Historical events without a recorded creation time have no timeliness test.
+
+**Refresh scorecard** reloads the reports. Under **Score history**, select a published month or a bar in the last 12 finalized scores. Use **Back to** to return to the selected month. The change compares the previous calendar month at the same site for the same account and scoring version. Legacy ratings remain separate.
+
+[Phone example](scorecard.jpg)
+
 **Updated checklist comments** — An edited message returns to your bell. Read the revised text and choose **Acknowledge comment** again. If the reviewer removes a comment, the alert clears. Your existing replies remain on the submitted checklist.
 
 **Daily entry names** — Type your full name in **Completed by:** before saving a new daily Budget Tracker entry or submitting an Ownership Log post. Enter it separately on each form, even when you use the same site login. Recent Posts shows the name for each saved Ownership post.
