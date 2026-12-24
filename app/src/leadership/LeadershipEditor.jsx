@@ -115,7 +115,9 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const leaders = data.people.filter(person => person.role === 'admin' && (!siteIds.size || [...siteIds].every(id => person.site_ids.includes(id))))
   const people = [...managers, ...leaders]
   const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
-  const scopeKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
+  const period = gmMeeting ? draft.coaching.performancePeriod || 'comparison' : null
+  const meetingKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
+  const scopeKey = gmMeeting ? meetingKey + ':' + period : meetingKey
   const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date && draft.market === entry.market && draft.location_id === entry.location_id ? entry.snapshot : null
   const monday = draft.kind === 'monday'
   const showMonday = monday && (!locked || draft.snapshot?.mondayRecap)
@@ -214,6 +216,20 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
 
   const performance = (locked || (!!scoped.length && !!draft.meeting_date)) && <section className={panel + ' space-y-2'}>
       <h3 className="font-bold">{gmMeeting ? 'Performance snapshot' : splitMarket ? 'Checklist and performance' : 'Performance and coverage snapshot'}</h3>
+      {gmMeeting && !locked && <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">Performance period
+        <select className="min-h-11 max-w-full rounded border px-3 dark:bg-tm-dark-card" value={period} disabled={busy}
+          onChange={event => {
+            setCapture(null)
+            set('coaching', { ...draft.coaching, performancePeriod: event.target.value })
+          }}>
+          <option value="comparison">Weekly comparison</option>
+          <option value="WTD">WTD · Week to date</option>
+          <option value="Last Week">LW · Last week</option>
+          <option value="Prior Week">Prior week</option>
+          <option value="MTD">MTD · Month to date</option>
+          <option value="Last Month">Last month</option>
+        </select>
+      </label>}
       {locked ? splitMarket ? <>
         <h3 className="font-bold">Checklist Compliance</h3>
         <SnapshotView snapshot={draft.snapshot} part="compliance" />
@@ -221,7 +237,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         <h3 className="font-bold">{monday ? 'Last Week and MTD KPIs' : 'WTD and MTD Performance'}</h3>
         <SnapshotView snapshot={draft.snapshot} part="performance" />
       </> : <SnapshotView snapshot={draft.snapshot} /> :
-        <SnapshotCapture key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
+        <SnapshotCapture period={period} key={scopeKey} kind={draft.kind} date={draft.meeting_date} locations={scoped}
           setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
     </section>
   const assignments = <>
@@ -256,12 +272,12 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     order={draft.coaching.sectionOrder} change={sectionOrder => set('coaching', { ...draft.coaching, sectionOrder })}
     sections={{
       previous: support && <section className={panel}>
-      <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
+      <PreviousMeeting key={meetingKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
     </section>,
       performance,
       photos: (support || locked) && media('photos', 'Flagged checklist photos', (include, blocks) =>
-        <FlaggedPhotos key={scopeKey} site={draft.location_id} viewer={viewer.id} busy={busy || uploadingBriefing}
+        <FlaggedPhotos key={meetingKey} site={draft.location_id} viewer={viewer.id} busy={busy || uploadingBriefing}
           include={include} blocks={blocks} start={meetingRanges(draft.kind, draft.meeting_date, scoped)[0].start}
           end={draft.meeting_date} />),
       coaching: <fieldset disabled={locked || busy} className="min-w-0">
@@ -437,7 +453,7 @@ function MeetingExtras({ compact, hasActions, locked, children }) {
   </details>
 }
 
-function SnapshotCapture({ kind, date, locations, scopeKey, setCapture, between, renderMarket }) {
+function SnapshotCapture({ period, kind, date, locations, scopeKey, setCapture, between, renderMarket }) {
   const receive = useMemo(() => value => setCapture({ key: scopeKey, value }), [scopeKey, setCapture])
-  return <MeetingSnapshot kind={kind} date={date} locations={locations} onCapture={receive} renderMarket={renderMarket} between={between} />
+  return <MeetingSnapshot period={period} kind={kind} date={date} locations={locations} onCapture={receive} renderMarket={renderMarket} between={between} />
 }

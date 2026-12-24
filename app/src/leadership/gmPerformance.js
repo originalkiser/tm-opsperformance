@@ -68,3 +68,20 @@ export function gmKpiChange(last, prior, key, type) {
   const formatted = type === 'money' ? money.format(magnitude) : type ? (magnitude * 100).toFixed(1) + ' pp' : number.format(magnitude)
   return { text: prefix + formatted, direction: key === 'target' ? 0 : direction }
 }
+
+// Use the meeting's site-local completed cutoff, including on Sunday and
+// the first of a month when there may be no completed dates yet.
+export function gmFocusRange(label, date, ranges) {
+  const [last, mtd, prior] = gmKpiRanges(ranges)
+  const end = mtd.end
+  if (label === 'Last Week') return last
+  if (label === 'Prior Week') return { ...prior, end: end < prior.end ? end : prior.end }
+  if (label === 'WTD') return { label, start: shiftDate(last.start, 7), end }
+  const first = date.slice(0, 7) + '-01'
+  if (label === 'MTD') return { label, start: first, end }
+  if (label === 'Last Month') {
+    const previous = shiftDate(first, -1)
+    return { label, start: previous.slice(0, 7) + '-01', end: end < previous ? end : previous }
+  }
+  return null
+}

@@ -17,7 +17,7 @@ import { buildSitePerformance } from '../utils/sitePerformance.js'
 import { fetchChecklistCompliance, summarizeCompliance, buildComplianceRows } from '../utils/checklistCompliance.js'
 import { marketPerformanceRows, marketChecklistTables } from './marketSnapshot.js'
 import { MarketPerformance, MarketCompliance, MarketReportInformation } from './MarketSnapshotTables'
-import { gmKpiRanges, gmKpiReadRange, gmKpiPeriod, formatGmKpi, gmKpiChange } from './gmPerformance.js'
+import { gmFocusRange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod, formatGmKpi, gmKpiChange } from './gmPerformance.js'
 import { meetingRanges } from './meetingModel.js'
 
 const noSites = []
@@ -69,23 +69,35 @@ export function CaptureGmPeriods({ locations, ranges, capture }) {
   return null
 }
 
-function GmPerformance({ period }) {
+function CaptureFocusedPeriod({ locations, range, capture }) {
+  const { profile } = useAuth()
+  const authority = useSitePerformanceDvt(locations, range, profile.id)
+  const period = useGmPeriod(locations, range, authority)
+  useEffect(() => {
+    const next = period ? [period] : null
+    capture(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next)
+  }, [period, capture])
+  return null
+}
+
+function GmPerformance({ period, focused }) {
   const row = period.rows[0]
   return <section className="space-y-2">
     <h4 className="font-semibold">{period.label}{period.end >= period.start &&
       <span className="ml-2 text-sm font-normal">{period.start} through {period.end}</span>}</h4>
     {period.warnings.map(warning => <p key={warning} role="status" className="text-sm">{warning}</p>)}
     {row && <div className="tm-kpi-scale grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {gmGroups.map(([label, fields], index) => (
+      {(focused ? gmComparisonGroups : gmGroups).map(([label, fields], index) => (
         <div key={label} className={`min-w-0 rounded-md border border-slate-200 p-2 dark:border-tm-dark-border ${index === 0 ? 'sm:col-span-2' : ''}`}>
           <h5 className="mb-1 text-sm font-semibold">{label}</h5>
           <dl className={index === 0 ? 'grid grid-cols-2 gap-x-3' : ''}>
             {fields.map(([key, name, type]) => {
               const value = row.values[key]
-              const formatted = value == null ? '—' : type === 'money' ? money.format(value) : type ? pct1(value) : number.format(value)
-              const band = performanceBand(key, value)
+              const partial = row.coverage?.[key] === 'partial'
+              const formatted = focused ? formatGmKpi(value, type) : value == null ? '—' : type === 'money' ? money.format(value) : type ? pct1(value) : number.format(value)
+              const band = partial ? null : performanceBand(key, value)
               return <div key={key} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 border-t border-slate-100 py-1 text-xs dark:border-tm-dark-border">
-                <dt>{name}</dt><dd data-band={band} className="shrink-0 rounded px-1.5 font-semibold tabular-nums">{formatted}</dd>
+                <dt>{name}</dt><dd data-band={band} className="shrink-0 rounded px-1.5 font-semibold tabular-nums">{formatted}{partial && ' · Partial'}</dd>
               </div>
             })}
           </dl>
@@ -228,20 +240,23 @@ function CaptureLabor({ date, locations, save, market = false }) {
 }
 
 function LaborSummary({ labor }) {
-  const used = budgetUsed([labor])
-  const hourly = budgetUsed([labor],true)
+  const hours = (label, actual, budget, hourly) => {
+    const ratio = budgetUsed([labor], hourly)
+    return <div>
+      <dt>{label}</dt>
+      <dd className="text-xl font-semibold tabular-nums">{Number.isFinite(actual) ? actual.toFixed(2) : '—'}</dd>
+      {Number.isFinite(budget) && <dd>of {budget.toFixed(2)} budgeted hours</dd>}
+      <dd className="text-sm font-semibold">Budget used · {ratio == null ? 'N/A' : (ratio * 100).toFixed(1) + '%'}</dd>
+    </div>
+  }
   return <section className="rounded-lg border p-3">
     <h4 className="font-bold">Wash labor · {labor.start} through {labor.end}</h4>
-    {labor.status ? <p>{labor.status}</p> : <dl className="grid gap-2 sm:grid-cols-3">
-      {[['Total labor hours',labor.hours],['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
+    {labor.status ? <p>{labor.status}</p> : <dl className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {Object.hasOwn(labor, 'hourlyHours') && hours('Hours without salary', labor.hourlyHours, labor.hourlyBudget, true)}
+      {hours('Total labor hours with salary', labor.hours, labor.budget, false)}
+      {[['Overtime hours',labor.overtime],['Cars per labor hour',labor.carsPerHour]]
         .map(([label,value]) => <div key={label}><dt>{label}</dt>
           <dd className="text-xl font-semibold">{value == null ? '—' : value.toFixed(2)}</dd></div>)}
-      {Object.hasOwn(labor, 'budget') && <div><dt>Labor budget used · with salary</dt>
-        <dd className="text-xl font-semibold">{used == null ? 'N/A' : (used * 100).toFixed(1) + '%'}</dd>
-        {used != null && <dd>of {labor.budget.toFixed(2)} budgeted hours</dd>}</div>}
-      {Object.hasOwn(labor,'hourlyBudget') && <div><dt>Labor budget used · without salary</dt>
-        <dd className="text-xl font-semibold">{hourly==null?'N/A':(hourly*100).toFixed(1)+'%'}</dd>
-        {hourly!=null && <dd>of {labor.hourlyBudget.toFixed(2)} budgeted hours</dd>}</div>}
     </dl>}
   </section>
 }
@@ -253,11 +268,11 @@ export function SnapshotView({ snapshot, interactive = false, part }) {
   if (part === 'compliance') return compliance
   return <div className="space-y-3">
     {!part && snapshot.layout === 'friday-v3' && compliance}
-    {['gm-performance-v1', 'gm-performance-v2'].includes(snapshot.layout) && snapshot.labor && <LaborSummary labor={snapshot.labor} />}
+    {['gm-performance-v1', 'gm-performance-v2', 'gm-focus-v1'].includes(snapshot.layout) && snapshot.labor && <LaborSummary labor={snapshot.labor} />}
     {marketLayout && <MarketReportInformation revised={snapshot.layout !== 'market-v1'} friday={snapshot.layout === 'friday-v3'} />}
     {snapshot.layout === 'gm-performance-v2' ? <GmPerformanceComparison periods={snapshot.periods || []} /> : (snapshot.periods || []).map(period => marketLayout
       ? <MarketPerformance key={period.label} period={period} legacy={snapshot.layout === 'market-v1'} />
-      : snapshot.layout === 'gm-performance-v1' ? <GmPerformance key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
+      : ['gm-performance-v1','gm-focus-v1'].includes(snapshot.layout) ? <GmPerformance focused={snapshot.layout === 'gm-focus-v1'} key={period.label} period={period} /> : <div key={period.label} className="space-y-1">
       <h4 className="font-bold">{period.label} <span className="text-sm font-normal">{period.start} through {period.end}</span></h4>
       {period.officialSourceAt && <p className="text-sm">Official DVT · {new Date(period.officialSourceAt).toLocaleString()}</p>}
       {period.warnings.map(warning => <p key={warning} role="status" className="text-sm text-amber-800 dark:text-amber-300">{warning}</p>)}
@@ -294,13 +309,16 @@ function Comparison({ locations, ranges, friday, labor }) {
   </>
 }
 
-export default function MeetingSnapshot({ kind, date, locations, onCapture, between, renderMarket }) {
+export default function MeetingSnapshot({ period, kind, date, locations, onCapture, between, renderMarket }) {
   const ranges = useMemo(() => meetingRanges(kind, date, locations), [kind, date, locations])
   const [labor, setLabor] = useState(null)
   const { locations: directory } = useAuth()
   const [all, setAll] = useState(false)
   const reporting = useMemo(() => (directory || []).filter(site => !site.exclude_from_reporting), [directory])
-  const first = ranges[0]
+  const focus = useMemo(() => kind === 'one_on_one' ? gmFocusRange(period, date, ranges) : null, [kind, period, date, ranges])
+  const first = focus || ranges[0]
+  const payrollDate = focus?.label === 'Prior Week' ? ranges[0].start
+    : focus?.label === 'Last Month' ? date.slice(0, 7) + '-01' : date
   const market = kind !== 'one_on_one'
   const friday = kind === 'friday'
   const [retry, setRetry] = useState(0)
@@ -352,10 +370,10 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
     return () => { active = false }
   }, [market, friday, first, locations, retry])
   const snapshot = useMemo(() => ({
-    layout: friday ? 'friday-v3' : market ? 'market-v2' : 'gm-performance-v2',
+    layout: friday ? 'friday-v3' : market ? 'market-v2' : focus ? 'gm-focus-v1' : 'gm-performance-v2',
     ...(!market && labor ? { labor } : {}),
     periods: market ? [withLabor(firstPeriod, labor), secondPeriod].filter(Boolean) : gmPeriods || [], ...compliance,
-  }), [market, friday, firstPeriod, secondPeriod, gmPeriods, compliance, labor])
+  }), [market, friday, focus, firstPeriod, secondPeriod, gmPeriods, compliance, labor])
   useEffect(() => {
     if (!labor || (!market && !gmPeriods)) onCapture(null)
     else if ((market ? firstPeriod && secondPeriod : gmPeriods) && compliance) onCapture(snapshot)
@@ -378,11 +396,11 @@ export default function MeetingSnapshot({ kind, date, locations, onCapture, betw
         <SnapshotView snapshot={snapshot} interactive part="performance" />}
   </>
   return <div className="space-y-2">
-    {date && <CaptureLabor market={market} date={date} locations={all ? reporting : locations} save={setLabor} />}
+    {date && <CaptureLabor market={market} date={payrollDate} locations={all ? reporting : locations} save={setLabor} />}
     {market ? <>
       <CaptureMarketPeriod locations={locations} range={first} friday={friday} capture={setFirstPeriod} />
       <CaptureMarketPeriod locations={locations} range={ranges[1]} friday={friday} capture={setSecondPeriod} />
-    </> : <CaptureGmPeriods locations={locations} ranges={ranges} capture={setGmPeriods} />}
+    </> : focus ? <CaptureFocusedPeriod locations={locations} range={focus} capture={setGmPeriods} /> : <CaptureGmPeriods locations={locations} ranges={ranges} capture={setGmPeriods} />}
     {(!(market ? firstPeriod && secondPeriod : gmPeriods) || !compliance || !labor) && <p role="status">Loading performance and checklist coverage…</p>}
     {market ? (renderMarket ? renderMarket(compliancePanel, kpiPanel) : <>{compliancePanel}{between}{kpiPanel}</>) : <SnapshotView snapshot={snapshot} interactive />}
   </div>

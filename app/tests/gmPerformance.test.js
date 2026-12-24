@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gmKpiRanges, gmKpiReadRange, gmKpiPeriod, gmKpiChange, formatGmKpi } from '../src/leadership/gmPerformance.js'
+import { gmFocusRange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod, gmKpiChange, formatGmKpi } from '../src/leadership/gmPerformance.js'
 import { meetingRanges } from '../src/leadership/meetingModel.js'
 import { shiftDate } from '../src/utils/budgetRevenue.js'
 
@@ -69,4 +69,20 @@ test('comparison preserves zero, formats currency and percentage point decreases
   const truncated = gmKpiPeriod(lastRange, { ...authority, completed_through: '2026-12-11' }, site, goals)
   assert.equal(truncated.end, '2026-12-11')
   assert.equal(gmKpiChange(truncated, prior, 'ms').text, '—')
+})
+
+test('GM focus uses Sunday weeks, calendar months and the completed-date cutoff', () => {
+  const select = label => gmFocusRange(label,'2026-12-15',ranges)
+  assert.equal(select('comparison'),null)
+  assert.deepEqual(select('Last Week'),lastRange)
+  assert.deepEqual(select('Prior Week'),priorRange)
+  assert.deepEqual(select('MTD'),mtdRange)
+  assert.deepEqual(select('WTD'),{label:'WTD',start:'2026-12-13',end:'2026-12-14'})
+  assert.deepEqual(select('Last Month'),{label:'Last Month',start:'2026-11-01',end:'2026-11-30'})
+  const date='2027-01-01'
+  const jan=meetingRanges('one_on_one',date,[site],new Date('2027-01-01T18:00:00Z'))
+  assert.deepEqual(gmFocusRange('MTD',date,jan),{label:'MTD',start:date,end:'2026-12-31'})
+  assert.deepEqual(gmFocusRange('Last Month',date,jan),{label:'Last Month',start:'2026-12-01',end:'2026-12-31'})
+  const sunday=meetingRanges('one_on_one','2026-12-20',[site],new Date('2026-12-20T18:00:00Z'))
+  assert.deepEqual(gmFocusRange('WTD','2026-12-20',sunday),{label:'WTD',start:'2026-12-20',end:'2026-12-19'})
 })

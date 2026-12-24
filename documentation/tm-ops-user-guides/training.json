@@ -729,6 +729,56 @@
     ]
   },
   {
+    "title": "Choose a GM 1:1 performance period",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open a Weekly GM 1:1 draft. In Performance snapshot select Performance period.",
+      "Choose the weekly comparison or a single period. Check KPI dates and payroll dates separately.",
+      "Review hours without salary against the displayed budget and verify the figures before sharing."
+    ],
+    "image": "leadership/gm-period-mobile.jpg",
+    "alt": "Monthly KPIs with separate weekly wash labor hours and budgets.",
+    "notes": [
+      {
+        "x": 67,
+        "y": 12,
+        "label": "Performance period"
+      },
+      {
+        "x": 24,
+        "y": 33,
+        "label": "Hours without salary"
+      }
+    ]
+  },
+  {
+    "title": "Attach a GM 1:1 PDF",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Text and images in a meeting draft and choose a PDF up to 8 MB.",
+      "Check the PDF name, then choose Download PDF to verify the attachment.",
+      "Remove any private files before Finalize & Share."
+    ],
+    "image": "leadership/gm-pdf-mobile.jpg",
+    "alt": "A saved PDF with download, name, order and removal controls.",
+    "notes": [
+      {
+        "x": 28,
+        "y": 43,
+        "label": "Download PDF"
+      },
+      {
+        "x": 26,
+        "y": 74,
+        "label": "Choose files"
+      }
+    ]
+  },
+  {
     "title": "Review leadership accountability",
     "roles": [
       "admin"

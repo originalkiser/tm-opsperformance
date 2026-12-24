@@ -5,6 +5,11 @@
 The screenshots are JPEGs from the application running with synthetic accounts. The desktop and mobile viewport targets were 1440 × 1000 and 390 × 844. Capture dimensions vary with browser chrome and visible content.
 
 
+## Weekly GM 1:1
+
+- [Performance period and payroll hours on mobile](leadership/gm-period-mobile.jpg)
+- [PDF controls in Text and images on mobile](leadership/gm-pdf-mobile.jpg)
+
 ## Management audit approval
 
 - [Approve a submitted audit on mobile](admin/site-entry/audit-approve.jpg)
