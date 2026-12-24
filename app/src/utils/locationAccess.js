@@ -43,8 +43,35 @@ export function locationFailureMessage(error) {
 export function clearLocationSelection(storage) {
   try {
     const target = storage || window.localStorage
-    for (const key of ['tm_selected_location', 'tm_market_filter', 'tm_entry_market_filter']) target.removeItem(key)
+    for (const key of ['tm_selected_location', 'tm_selected_location_owner', 'tm_market_filter', 'tm_entry_market_filter']) target.removeItem(key)
   } catch { /* Storage may be blocked in Edge. Repair can still fetch assignments. */ }
+}
+
+// Only restore a preference that is still in the current entry scope.
+export function savedEntryLocation(locations, account, storage) {
+  if (!account) return null
+  try {
+    storage ||= globalThis.localStorage
+    const owner = storage.getItem('tm_selected_location_owner')
+    if (owner && owner !== account) return null
+    const id = storage.getItem('tm_selected_location')
+    return locations.find(site => site.id === id)?.id || null
+  } catch { return null }
+}
+
+export function rememberEntryLocation(account, site, storage) {
+  if (!account) return
+  try {
+    storage ||= globalThis.localStorage
+    storage.setItem('tm_selected_location_owner', account)
+    if (!site) {
+      storage.removeItem('tm_selected_location')
+      return
+    }
+    storage.setItem('tm_selected_location', site.id)
+    const market = storage.getItem('tm_market_filter')
+    if (market && market !== site.market) storage.removeItem('tm_market_filter')
+  } catch { /* Navigation still works when storage is disabled. */ }
 }
 
 export function resolveEntryLocation(locations, savedId) {

@@ -1,3 +1,4 @@
+import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import PayrollRoster from '../components/PayrollRoster'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
@@ -18,11 +19,13 @@ const control = 'rounded border border-gray-300 dark:border-tm-dark-border bg-wh
 export default function Employees({ embedded = false } = {}) {
   const { user, profile, managerPreview, locations = [] } = useAuth()
   const [params] = useSearchParams()
-  const [selected, setSelected] = useState(() => params.get('site') || '')
+  const initialLocation = useInitialLocation()
+  const [selected, setSelected] = useState(() => locations.find(row => row.id === params.get('site'))?.id || initialLocation || '')
   const [view, setView] = useState(() => params.get('section') === 'history' ? 'history' : 'roster')
   const allowed = ['admin', 'store'].includes(profile?.role)
     && profile?.is_active === true && !profile?.deleted_at
   const locationId = locations.some(row => row.id === selected) ? selected : locations[0]?.id || ''
+  useRememberLocation(locationId, allowed)
   return <div className="tm-bold-page tm-operations-page tm-employees-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-gray-800 dark:text-tm-dark-text">
     {!embedded && <NavBar />}
     <main className="max-w-5xl mx-auto p-4 space-y-4">

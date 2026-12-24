@@ -147,6 +147,10 @@ Wait for **Draft saved** before leaving. Finish every required response, draw an
 
 Use **View compliance report** to see your own active market assignments, filter periods, see overall and on-time compliance, expand details, or export CSV and Excel. The corrective-action panel separates overdue, open, and resolved issues. Weekly recognition for Sara and monthly district recognition for Steven are sent through the existing recognition workflow before marking those responsibilities complete.
 
+## Switching locations in Operations
+
+If you can choose a location, select it once in Site Entry, Employees, Weekly Labor Planner or Manager Checklists. The other screens open at that location when you use the sidebar in the same browser. A link to a specific available site takes priority. Choosing a site outside the current market clears the Site Entry market filter. Check the location and date before entering information. Single-site accounts stay at their assigned location.
+
 ## Daily Log handoffs and shared sales
 
 In **Operations → Site Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.
