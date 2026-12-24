@@ -105,7 +105,7 @@ test('a correction with a sole prior contributor updates that owner without char
 test('all export buttons use the same aligned table specification and selected reporting period',async()=>{
   const h=await table(),spec=h.csv()
   assert.equal(spec.filename,'team-member-sales_2026-10-01_to_2026-10-22')
-  assert.match(spec.subtitle,/All complete, valid employee data qualifies/)
+  assert.match(spec.subtitle,/Only ADP-matched employees qualify/)
   assert.equal(h.find(n=>n.type===Export).props.items.length,3)
   assert.deepEqual(h.export(0),spec);assert.deepEqual(h.export(1),spec)
   assert.ok(spec.rows.every(r=>r.length===spec.columns.length));assert.equal(spec.totalsRow.length,spec.columns.length)
@@ -475,4 +475,57 @@ test('Jackson-style alias and roster spelling join once after confirmation and r
   assert.equal(after.csv().rows.length,1)
   assert.deepEqual(after.csv().rows[0].slice(1,6),['Kyle Williams','Site',7,6,1])
   after.unmount()
+})
+
+test('ADP roster and rename history unify Cleveland, Port Arthur and Groves before scoring and POS joins',async()=>{
+  const names=[
+    ['Xavian Rich','Xavian','xavian'],['Kayla Johnson','Kayla','Kayla'],
+    ['Jayden Barajas','Jaden','Jaden'],['Mizrrahim Mendez','Mizrahim','Mizrahim'],
+    ['Kaden Talamantes','Kaden','Kaden'],['Jason Sandoval','Jason','Jason'],
+    ['Tonia Powell',null,'Tonia`'],['Alyssa Niedenthal','Alyssa','Alyssa'],
+  ]
+  for (const [name,alias,original] of names) {
+    const roster=[{id:'a',name,is_active:true}]
+    const adp=[{id:'a',name,aliases:alias?[alias]:[],unique_first:true}]
+    const report={people:[{location_id:'s',employee_id:'a',name:original,credited:5}],
+      coverage:[{loc:'s',imported:true,gsr:5,observed:5,unresolved:0}]}
+    const h=await table([row(original,'08:00:00',100,4),row(name,'09:00:00',150,6)],true,locations,{
+      useTeamSalesIdentities:()=>({sites:[{id:'s',roster,adp,audits:[]}]}),usePosMembershipReport:()=>({result:report})})
+    assert.equal(h.csv().rows.length,1)
+    assert.deepEqual(h.csv().rows[0].slice(1,7),[name,'Site',6,5,1,150])
+    assert.doesNotMatch(h.html(),/Check name|POS only|Review names/)
+    h.unmount()
+  }
+})
+
+test('shared first names, unlinked records and conflicting payroll names require review even with a single POS sale',async()=>{
+  const adp=[{id:'a',name:'Alex West',aliases:[],unique_first:true},{id:'b',name:'Alex East',aliases:[],unique_first:true},
+    {id:'d',name:'Lee North',aliases:[],unique_first:false}]
+  const roster=adp.concat({id:'c',name:'Unlinked'}).map(e=>({...e,is_active:true}))
+  const sources={useTeamSalesIdentities:()=>({sites:[{id:'s',adp,roster,audits:[]}]}),
+    usePosMembershipReport:()=>({result:{people:[{location_id:'s',employee_id:'a',name:'Alex',credited:1}],coverage:[]}})}
+  const h=await table([row('Alex','08:00:00',120,2),row('Unlinked','09:00:00',140,3),row('Lee','10:00:00',190,5)],true,locations,sources)
+  assert.equal(h.csv().rows.filter(r=>r[1]==='ADP review required').length,3)
+  assert.equal(h.csv().totalsRow[3],5)
+  assert.match(h.html(),/Review 3 unmatched ADP records/)
+  assert.match(h.html(),/Alex West/)
+  h.unmount()
+})
+
+test('ADP schedule names, same-name sites, payroll suffixes and dated decisions are isolated',async()=>{
+  const locs=[...locations,{...locations[0],id:'d',name:'Other'}]
+  const sites=locs.map(({id},i)=>{
+    const adp=[{id:'a'+i,name:i?'Casey North':'Casey South',aliases:['CJ'],unique_first:true},
+      {id:'b'+i,name:'Pat Smith',aliases:[],unique_first:true}]
+    return {id,adp,roster:adp.map(x=>({...x,is_active:true})),audits:[]}
+  })
+  const logs=[row('CJ','08:00:00',100,2),row('Casey South 20003916','09:00:00',120,3),
+    {...row('CJ','08:00:00',80,4),location_id:'d'}]
+  const result=scoring.buildTeamSalesPerformance(logs,locs,dateRange,[],sites,[])
+  assert.deepEqual(result.rows.map(r=>[r.name,r.ms]).sort(),[['Casey North',4],['Casey South',3]])
+  const mappings=[{location_id:'s',employee_id:'b0',employee_name:'Pat Smith',original_name:'CJ',
+    status:'locked',end_date:'2026-10-18'}]
+  const conflict=scoring.buildTeamSalesPerformance(logs,locs,dateRange,mappings,sites,[])
+  assert.equal(conflict.rows.find(r=>r.needsAdp).ms,2)
+  assert.equal(conflict.rows.find(r=>r.needsAdp).rank,null)
 })

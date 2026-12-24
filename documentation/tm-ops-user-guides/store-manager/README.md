@@ -1,12 +1,18 @@
 # Store Manager inventory
 
+## ADP names in Team Performance
+
+Team Sales combines entries at each site before calculating sales, conversion, P-Mix and rank. The employee label comes from ADP payroll first, then the imported ADP schedule. The report uses confirmed roster links, former names saved when ADP renamed a record, and unique full-name matches to recent payroll. A first name must point to one ADP identity at that site. The report never combines employees across locations.
+
+Open **Review unmatched ADP records** to see unresolved log and POS sales. They remain in site totals and exports, outside the ranked list. Confirm the payroll link under **Employees → Roster** or review a historical spelling. Use **Refresh mappings** to reload names and sales. Missing POS imports or inaccurate checkpoints still require separate review.
+
 ## Combine employee sales at one location
 
 In **Reports → Team Performance**, expand unmatched names and choose **Review names**. In **Employees → Historical name mapping**, use **Merge history** for one spelling or select multiple names and choose **These are the same person**. Pick the retained employee, verify dates and sales, enter evidence and confirm. Only include a duplicate roster account if you want it deactivated. Original logs remain unchanged.
 
 Existing approved and locked dates for the same employee are preserved. The merge fills gaps. For a different employee, review the dates before proceeding. Pending requests do not grant credit. Ask an admin to review overlapping proposals or incorrect approvals.
 
-Return to Team Performance and choose **Refresh mappings** to reload roster, mapping and POS information. A dash indicates a comparison cannot be verified. Check name means the employee link needs review. POS only means there is no matching TM Ops row. Missing imports are listed by site. Verified zero sales display as 0.
+Return to Team Performance and choose **Refresh mappings** to reload roster, mapping and POS information. A dash indicates a comparison cannot be verified. POS only means there is no matching TM Ops row. Missing imports are listed by site. Verified zero sales display as 0.
 
 **Updated checklist comments** — An edited message returns to your bell. Read the revised text and choose **Acknowledge comment** again. If the reviewer removes a comment, the alert clears. Your existing replies remain on the submitted checklist.
 

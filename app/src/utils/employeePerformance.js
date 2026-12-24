@@ -60,7 +60,7 @@ export function buildTeamSalesPerformance(data, locations, range, mappings, iden
 
 export function buildEmployeePerformance(data, locations, range, mappings = [], teamSales) {
   let mapped = mappedEmployeeLogs(data, mappings)
-  if (teamSales) mapped = teamSalesEmployeeLogs(mapped, teamSales.identities ?? [], teamSales.people ?? [])
+  if (teamSales) mapped = teamSalesEmployeeLogs(mapped, teamSales.identities ?? [], teamSales.people ?? [], mappings)
   data = mapped.data
   const locationMap = new Map(locations.map(l => [l.id, l]))
   const days = new Map(), employees = new Map(), attributionNotes = []
@@ -78,6 +78,10 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
   }
   for (const row of data) {
     if (!locationMap.has(row.location_id) || row.log_date < range.start || row.log_date > range.end) continue
+    if (row._needsAdp) {
+      const unresolved = ensure(row.location_id,row.employee_name)
+      if (unresolved) unresolved.needsAdp = true
+    }
     if (row.id && seenIds.has(row.id)) {
       // Repeated identical read rows are not additional activity.
       const prior = seenIds.get(row.id)
@@ -155,6 +159,7 @@ export function buildEmployeePerformance(data, locations, range, mappings = [], 
     const opp = !validFormula || values.total_washes == null || values.member_washes == null || (e.formula === 'detailed' && ms == null)
       ? null : values.total_washes - values.member_washes + (e.formula === 'detailed' ? ms : 0)
     const issues = [...e.issues]
+    if (e.needsAdp) issues.push('ADP match required')
     if (!validFormula) issues.push('Unknown opportunity formula')
     const rate = ms == null || opp == null || opp <= 0 ? null : ms / opp
     if (opp != null && opp <= 0) issues.push('Opportunities must be positive; conversion is undefined')
