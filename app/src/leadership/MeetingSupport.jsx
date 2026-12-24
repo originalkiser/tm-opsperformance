@@ -6,6 +6,7 @@ import DayOfWeekSection from '../components/DayOfWeekSection'
 import LaborScheduleMatrix from '../components/LaborScheduleMatrix'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import TeamSalesTable from '../components/TeamSalesTable'
+import { Link } from 'react-router-dom'
 import { CATEGORIES, CATEGORY_LABEL, MAX_TOTAL, scorecardMonths, totalScore } from '../utils/scorecard.js'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
 import useBudgetReport from '../hooks/useBudgetReport'
@@ -255,11 +256,12 @@ export function Evidence({ kind, sites, date, viewer }) {
       break
     case 'scorecards': {
       const months = scorecardMonths(date)
-      return <ReadPanel load={() => read(supabase.from('ownership_scorecard_entries')
+      return <><Link className="font-bold underline" to={'/manager-scorecard?site='+site.id+'&month='+date.slice(0,7)}>Open monthly score, prior month and history</Link>
+      <details><summary>Legacy ratings</summary><ReadPanel load={() => read(supabase.from('ownership_scorecard_entries')
         .select(['score_month', ...CATEGORIES.map(c => c.key)].join(','))
         .eq('location_id', site.id).in('score_month', months))}>
         {rows => <ScorecardComparison site={site} months={months} rows={rows} />}
-      </ReadPanel>
+      </ReadPanel></details></>
     }
     case 'ownership':
       load = () => read(supabase.from('ownership_log_entries').select('log_date,biggest_challenge,plan_for_today,goal_action_today')

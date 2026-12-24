@@ -37,11 +37,11 @@ export default function AmEntry() {
         <section data-section="scorecard" className="tm-am-section bg-white dark:bg-tm-dark-surface rounded-xl shadow-md dark:border dark:border-tm-dark-border p-5">
           <div className="tm-am-heading flex flex-wrap items-center gap-3 mb-4">
             <span className="text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-purple-700">SCORECARD</span>
-            <span className="text-sm text-gray-500 dark:text-tm-dark-muted">Ownership Scorecard — score your sites' managers</span>
+            <span className="text-sm text-gray-500 dark:text-tm-dark-muted"><Link className="font-bold underline" to="/manager-scorecard">Site Manager Scorecard</Link> · Legacy ratings below</span>
           </div>
           <OwnershipScorecardSection
             locations={scorecardLocations}
-            canManage
+            canManage={false}
             profile={profile}
             onSaved={bumpAudit}
           />
