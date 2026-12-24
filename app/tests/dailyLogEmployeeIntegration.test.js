@@ -139,3 +139,16 @@ for (const [role, view] of [['admin', 'table'], ['store', 'card']]) {
   h.unmount()
  })
 }
+
+test('a typed zero is saved as an explicit checkpoint while employee-only entries remain unmarked', async () => {
+ const h=log(); h.render(); await h.flush()
+ const rows=h.all(n=>n.type==='input' && n.props['data-row']===1 && n.props.type==='number')
+ rows[0].props.onChange({target:{value:'0'}})
+ await h.save()
+ const saved=h.db.find(r=>r.time_slot==='09:00:00')
+ assert.equal(saved.total_washes,0)
+ assert.equal(saved.wash_total_entered,true)
+ const pickers=h.all(n=>n.type===Picker)
+ pickers[2].props.onChange('Cam'); await h.save()
+ assert.ok(!h.db.find(r=>r.time_slot==='10:00:00').wash_total_entered)
+})

@@ -1,3 +1,4 @@
+import ZeroWashAlerts from './ZeroWashAlerts'
 import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
 import { downtimeBySlot, entireSite } from '../utils/siteDowntime.js'
 import '../styles/hourlyDowntime.css'
@@ -109,10 +110,11 @@ const compute = (row, formula = 'detailed') => {
 }
 
 const rowHasData = (row) =>
-  row.plans_lost_today != null || row.employee_name?.trim() || ALL_KEYS.some(f => toInt(row[f]) > 0)
+  row.wash_total_entered === true || row.plans_lost_today != null || row.employee_name?.trim() || ALL_KEYS.some(f => toInt(row[f]) > 0)
 
 // Loss-only anchor records have database-default zeros, not hourly activity.
 const hasHourlyActivity = row => {
+  if (row.wash_total_entered === true) return true
   if (row.employee_name?.trim() || row.net_members_legacy ||
       (row.net_members != null && row.net_members !== '' && Number(row.net_members) !== 0)) return true
   const fields = ALL_KEYS.filter(key => key !== 'net_members')
@@ -287,7 +289,11 @@ export default function DailyLogTable({
   const [showDowntimeModal,       setShowDowntimeModal]       = useState(false)
   const [modalEvent, setModalEvent] = useState(null)
   const [downtimeModalMode,       setDowntimeModalMode]       = useState('start')
-  const { updateProfileSettings } = useAuth()
+  const { updateProfileSettings, managerPreview } = useAuth()
+  const [washRevision, refreshWashes] = useState(0)
+  const [washHours, setWashHours] = useState([])
+  const [suggestedStart, suggestStart] = useState('')
+  const pendingVerification = dailyVisible && washHours.some(item => !item.answer)
   const profileSyncedRef = useRef(false)
 
   // Sync column order from profile settings when profile loads (cross-device)
@@ -431,6 +437,7 @@ export default function DailyLogTable({
     return {
       ...existing,
       ...ALL_KEYS.reduce((acc, f) => ({ ...acc, [f]: existing[f] ?? '' }), {}),
+      total_washes: existing.wash_total_entered || Number(existing.total_washes) > 0 ? existing.total_washes : '',
       split_index: splitIndex,
       employee_name: existing.employee_name ?? '',
       _savedEmployeeName: existing.employee_name ?? '',
@@ -504,6 +511,7 @@ export default function DailyLogTable({
       .single()
     if (!data) return false
     downtime.update(data)
+    suggestStart('')
     setShowDowntimeModal(false)
   }
 
@@ -561,6 +569,7 @@ export default function DailyLogTable({
       location_id: locationIdRef.current, log_date: dateRef.current,
       time_slot: row.time_slot, split_index: row.split_index ?? 0,
       total_washes: toInt(row.total_washes),
+      ...(row.wash_total_entered != null ? { wash_total_entered: row.wash_total_entered } : {}),
       member_washes: toInt(row.member_washes), basic: toInt(row.basic), good: toInt(row.good),
       better: toInt(row.better), best: toInt(row.best),
       ...(formulaRef.current !== 'simple' ? { reactivations: toInt(row.reactivations) } : {}),
@@ -574,6 +583,7 @@ export default function DailyLogTable({
       if (mounted.current) setValidationSaveWarning(warnings.length > 0)
       pendingWrites.current++
       await withUpdateWork(() => persistence.current?.flush())
+      if (mounted.current) refreshWashes(n => n + 1)
       setSaveError(null)
       return true
     } catch (error) {
@@ -664,6 +674,7 @@ export default function DailyLogTable({
     if (field === 'net_members') return
     const next = [...rowsRef.current]
     next[index] = { ...next[index], [field]: value }
+    if (field === 'total_washes') next[index].wash_total_entered = value !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= 0
     rowsRef.current = next
     setRows(next)
     scheduleBatch([index])
@@ -706,6 +717,8 @@ export default function DailyLogTable({
     if (existing != null) snapshot.employeeChanges = [last]
     next[last] = existing == null ? closing : { ...current[last], ...result.closing, employee_name: second }
     next[sharing] = { ...row, ...result.first }
+    next[last].wash_total_entered = true
+    next[sharing].wash_total_entered = true
     rowsRef.current = next
     setRows(next)
     persistence.current.protectClosing(row, next[last])
@@ -1020,7 +1033,10 @@ export default function DailyLogTable({
           const name = cells[ci]?.trim() ?? ''
           if (name && name !== updatedRow.employee_name && (rosterLoading || rosterError)) throw new Error('Load the active roster before pasting employee names.')
           updatedRow[field] = resolvePastedEmployee(name, updatedRow.employee_name, employees)
-        } else updatedRow[field] = cells[ci]?.trim() ?? ''
+        } else {
+          updatedRow[field] = cells[ci]?.trim() ?? ''
+          if (field === 'total_washes') updatedRow.wash_total_entered = /^\d+$/.test(updatedRow[field])
+        }
       })
       next[slotIdx] = updatedRow
       updated++
@@ -1146,6 +1162,7 @@ export default function DailyLogTable({
   const endRow = rows[partner ?? sharing]
   const flagged = salesWithoutOpportunities(reportRows, opportunitiesFormula)
   const timeActions = (row, index, label) => {
+    if (washHours.some(item => item.day === selectedDate && item.ending === row.time_slot.slice(0,5))) label += ' ⚠'
     const hour = row.time_slot.slice(0, 2)
     const choices = ['15','30','45'].map(m => `${hour}:${m}:00`)
       .filter(slot => !groupInfo[slot])
@@ -1171,7 +1188,7 @@ export default function DailyLogTable({
   const unfinished = () => dirtySet.current.size || pendingWrites.current ||
     saveError || (logLoaded && lossError) || saveStatus === 'saving' || lossStatus === 'Saving…' ||
     cumulativeWarningsRef.current.length || sharing != null || showPasteModal ||
-    showDowntimeModal || reorderMode || (lossDraft != null && parsePlansLost(lossDraft) === null)
+    pendingVerification || showDowntimeModal || reorderMode || (lossDraft != null && parsePlansLost(lossDraft) === null)
 
   useLayoutEffect(() => {
     checkDate.current = () => {
@@ -1196,6 +1213,15 @@ export default function DailyLogTable({
   const locked = otherDay && canEdit && approved !== today
   return (
     <>
+    {dailyVisible && canEdit && !managerPreview && logLoaded && (
+      <ZeroWashAlerts key={locationId + selectedDate} site={locationId} day={selectedDate}
+        name={locationName} zone={siteZone} revision={washRevision} items={washHours} setItems={setWashHours}
+        paused={locked || showDowntimeModal || showPasteModal || sharing != null || saveStatus === 'saving'}
+        report={currentDay && downtimeEnabled && !activeDowntime ? start => {
+          suggestStart(start)
+          openStartDowntime()
+        } : null} />
+    )}
     {otherDay && (
       <div role="alert" className="sticky top-0 z-[100] mb-3 rounded-lg border-2 border-amber-600 bg-amber-100 p-3 text-sm text-amber-950">
         <strong>Daily Log for {selectedDate || 'an invalid date'}. Today at {locationName} is {today}.</strong>
@@ -1210,7 +1236,7 @@ export default function DailyLogTable({
       </div>
     )}
     <div ref={editor} className={locked ? 'isolate' : undefined} inert={locked ? '' : undefined} data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
-      data-update-block={sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
+      data-update-block={pendingVerification || sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
         <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">
@@ -1631,13 +1657,14 @@ export default function DailyLogTable({
       {/* Downtime Modal */}
       {showDowntimeModal && (downtimeModalMode === 'end' ? modalEvent === activeDowntime?.id : !activeDowntime) && (
         <DowntimeModal key={[locationId,selectedDate,siteZone].join(':')} siteZone={siteZone} account={profile?.id} site={locationId} date={selectedDate}
+          suggestedStart={suggestedStart}
           mode={downtimeModalMode}
           reasons={downtimeReasons}
           activeDowntime={activeDowntime}
           onStart={handleStartDowntime}
           onEnd={handleEndDowntime}
           onCancel={handleCancelDowntime}
-          onClose={() => setShowDowntimeModal(false)}
+          onClose={() => { suggestStart(''); setShowDowntimeModal(false) }}
         />
       )}
     </div>
