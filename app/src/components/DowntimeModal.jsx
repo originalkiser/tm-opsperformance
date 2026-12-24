@@ -24,14 +24,14 @@ function inputCls(accent = 'teal') {
 
 const SCOPE_OPTIONS = ['Site', 'Lane', 'Vacuum']
 
-export default function DowntimeModal({ account, site, date, siteZone, mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
+export default function DowntimeModal({ suggestedStart, account, site, date, siteZone, mode, reasons = [], activeDowntime, onStart, onEnd, onCancel, onClose }) {
   const [opened] = useState(() => siteStamp(new Date(),siteZone))
   const recovery = useEntryDraft('downtime-' + mode, account, site, activeDowntime?.id || date, {
     entryDate: '', startTime: '', endTime: '', scope: '', downtimeType: '', reason: '', details: '',
     resolutionNotes: '', correctiveActionNeeded: '', correctiveAction: '',
   }, true)
   const { scope, downtimeType, reason, details, resolutionNotes, correctiveAction } = recovery.value
-  const startTime = recovery.value.startTime || opened.slice(11)
+  const startTime = recovery.value.startTime || (mode === 'start' && suggestedStart) || opened.slice(11)
   const endTime = recovery.value.endTime || opened.slice(11)
   const entryDate = recovery.value.entryDate || (mode==='start' ? date : opened.slice(0,10))
   const correctiveActionNeeded = recovery.value.correctiveActionNeeded === '' ? null : recovery.value.correctiveActionNeeded === 'true'

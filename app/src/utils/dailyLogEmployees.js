@@ -140,6 +140,7 @@ export function dailyLogPersistence(client, locationId, date, onSaved = () => {}
               .map(key => [key, 0]),
           )
           if (record.employee_name) cleared.employee_name = null
+          if (record.wash_total_entered) cleared.wash_total_entered = false
           const saved = Object.keys(cleared).length
             ? await checked(cas(scope(client.from('daily_logs').update(cleared)), record).select('*').maybeSingle())
             : record
@@ -165,6 +166,7 @@ export function dailyLogPersistence(client, locationId, date, onSaved = () => {}
         if (restore) {
           const changed = activityFields.filter(key => key in fields && Number(fields[key]) !== Number(restore[key]))
           for (const key of changed) body[key] = fields[key]
+          if (fields.wash_total_entered != null) body.wash_total_entered = fields.wash_total_entered
           if (changed.length) { body.memberships_sold = fields.memberships_sold; body.opportunities = fields.opportunities }
         }
         let record

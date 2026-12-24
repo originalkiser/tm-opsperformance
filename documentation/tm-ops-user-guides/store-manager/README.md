@@ -163,6 +163,16 @@ Use **View compliance report** to see your own active market assignments, filter
 
 If you can choose a location, select it once in Site Entry, Employees, Weekly Labor Planner or Manager Checklists. The other screens open at that location when you use the sidebar in the same browser. A link to a specific available site takes priority. Choosing a site outside the current market clears the Site Entry market filter. Check the location and date before entering information. Single-site accounts stay at their assigned location.
 
+## Zero wash alerts
+
+In **Site Entry → Daily Log**, enter the running **Total Washes** through each hour. Repeat the prior total when nobody came through. Enter 0 if you have washed no cars since opening. A blank is a missing reading. Shared sellers count once at the final reading for the hour.
+
+When a completed operating hour shows no increase, the editor asks whether the wash was operational. Select **Open**, **Partially operational**, **Down** or **Entry error** and choose **Save response**. Explain exceptions and consecutive quiet hours. For an entry error, explain it and correct the original reading. When the downtime form opens, confirm the actual start time and scope and submit it separately. A zero wash alert alone does not count as downtime.
+
+Checks use today's local operating hours, including special hours, and skip recorded full-site downtime. Missing hourly readings break the sequence. At two consecutive zero-wash hours, TM Ops sends one bell notification to each active AM assigned to that market, even before anyone answers. If no AM is assigned, contact the AM directly.
+
+Open **Zero wash history** on the log date to review flagged intervals, recorded totals, responses, names and local times. Prior unanswered alerts also appear on today's log. Correcting a count leaves the original alert and response in place.
+
 ## Daily Log handoffs and shared sales
 
 In **Operations → Site Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.

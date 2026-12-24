@@ -15,17 +15,19 @@ export function BriefingProvider({ children }) {
   const scope = !managerPreview && profile?.is_active && !profile.deleted_at && user?.id === profile.id &&
     (admin || (profile.role === 'store' && profile.location_id)) ? [profile.id, profile.role, profile.location_id].join(':') : null
   const [state, setState] = useState({})
+  const [wash, setWash] = useState({})
   const [feedback, setFeedback] = useState({})
   const [revision, refresh] = useState(0)
   useEffect(() => {
     setState(old => old.scope === scope ? old : {})
     setFeedback(old => old.scope === scope ? old : {})
+    setWash(old => old.scope === scope ? old : {})
     if (!scope) return
     let active = true, loading = false
     async function load() {
       if (document.hidden || loading) return
       loading = true
-      const comments = loadComments()
+      const comments = Promise.all([loadComments(), loadWash()])
       try {
         if (admin) return
         const { data, error } = await supabase.rpc('leadership_inbox')
@@ -34,6 +36,15 @@ export function BriefingProvider({ children }) {
       } catch {
         if (active) setState({ scope, failed: true })
       } finally { await comments; loading = false }
+    }
+    async function loadWash() {
+      try {
+        const { data, error } = await supabase.rpc('zero_wash_inbox')
+        if (error) throw error
+        if (active) setWash({ scope, items:data })
+      } catch {
+        if (active) setWash(old => ({ ...old, scope, failed:true }))
+      }
     }
     async function loadComments() {
       try {
@@ -56,7 +67,15 @@ export function BriefingProvider({ children }) {
       if (!error) refresh(n => n + 1)
     } catch { /* Keep the unread indicator when offline. */ }
   }
+  async function markWashRead(id) {
+    try {
+      const { error } = await withViewWrite(() => supabase.rpc('zero_wash_inbox', { p_read:id }))
+      if (error) throw error
+      refresh(n => n + 1)
+    } catch { setWash(old => ({ ...old, failed:true })) }
+  }
   const value = scope ? { admin, items, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
+    wash: wash.scope === scope ? wash.items || [] : [], washFailed: wash.scope === scope && wash.failed, markWashRead,
     comments: feedback.scope === scope ? feedback.items : null,
     commentsFailed: feedback.scope === scope && feedback.failed,
     failed: state.scope === scope && state.failed, reload: () => refresh(n => n + 1) } : null
@@ -92,18 +111,28 @@ export function BriefingBell() {
   if (!inbox) return null
   const count = inbox.pending.length
   const comments = inbox.comments || []
-  const unread = comments.length + inbox.pending.filter(item => !item.opened_at).length
+  const briefings = inbox.pending.filter(item => !item.opened_at).length
+  const washes = inbox.wash || []
+  const unread = comments.length + briefings + washes.length
   return <div className="relative" ref={ref} onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); ref.current.querySelector('button').focus() }
   }}>
-    <button aria-label={`Checklist comments and Leadership Briefings, ${comments.length} pending, ${unread - comments.length} unread briefings, ${count} briefings awaiting acknowledgment`} aria-expanded={open}
+    <button aria-label={`Checklist comments and Leadership Briefings, ${comments.length} pending, ${briefings} unread briefings, ${washes.length} zero wash alerts, ${count} briefings awaiting acknowledgment`} aria-expanded={open}
       className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/10" onClick={() => setOpen(!open)}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 4 2 6 2 7H3c0-1 2-3 2-7ZM10 20q2 3 4 0" />
       </svg>
-      {(count > 0 || unread || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
+      {(count > 0 || unread || inbox.washFailed || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.washFailed || inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
+      {inbox.washFailed && <button className="p-3 underline" onClick={inbox.reload}>Check zero wash alerts again</button>}
+      {washes.map(item => <article key={item.id} className="grid gap-1 break-words p-3 text-sm">
+        <strong className="text-amber-200">Zero wash alert · {item.site}</strong>
+        <p>{item.day} · Two hours ending {item.ending} local time. Total washes stayed at {item.total}.</p>
+        <p>First hour · {item.firstAnswer || 'Awaiting response'} {item.firstNote}</p>
+        <p>Second hour · {item.answer || 'Awaiting response'} {item.note}</p>
+        <button type="button" className="justify-self-start py-2 underline" onClick={() => inbox.markWashRead(item.id)}>Mark as read</button>
+      </article>)}
       <p className="p-3 font-bold">Checklist comments</p>
       {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :
         comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => setOpen(false)}
