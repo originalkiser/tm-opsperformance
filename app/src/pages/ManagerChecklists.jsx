@@ -39,6 +39,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
   const comments = useCommentCounts(rows, authorized && !managerPreview && !form && user.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
+  const [exception, setException] = useState(null)
   const [siteStatus, setSiteStatus] = useState(null)
   const sharedStatus = !admin
   const [existing, setExisting] = useState(null)
@@ -89,8 +90,12 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           .gte('period_date', date ? checklistPeriod({ cadence: 'quarterly' }, date) : start).lte('period_date', date || start).order('created_at'),
         supabase.rpc(sharedStatus ? 'checklist_occurrence_status' : 'checklist_weekly_periods', { p_location: site, p_date: date }),
         readRows().in('template_key', ['weekly','weekly_pm']).gte('period_date', addChecklistDays(start,-8)).lte('period_date', addChecklistDays(start,-1)).order('created_at'),
+        supabase.from('app_settings').select('value').eq('key', 'operating_hours'),
       ])
       if (current !== request.current) return
+      const calendar = results.pop()
+      const dates = calendar.data?.[0]?.value?.specialHours
+      setException({ key: statusKey, hours: dates?.['*']?.[date] || dates?.[site]?.[date], failed: !!calendar.error })
       const failed = results.find(result => result.error)
       if (failed) throw failed.error
       setTemplates([...(results[0].data || [])].sort((a, b) =>
@@ -205,6 +210,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           </>}
           <button disabled={busy || !selected || !date} className="min-h-12 px-4 border rounded" onClick={load}>Refresh</button>
         </div>
+        {!audit && exception?.key === statusKey && exception.failed && <p role="alert">Special hours unavailable. Confirm exceptions with your administrator.</p>}
         {audit && busy && <p role="status">Loading audit…</p>}
         {!today && (!audit || selected) && <p role="alert">A valid site time zone is required before starting a checklist.</p>}
         {scope.length === 0 && !admin && <p>No assigned checklist locations are available.</p>}
@@ -222,13 +228,15 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           const statusUnavailable = sharedStatus && (siteStatus?.key !== statusKey || (management && !siteStatus?.managementAudits))
           const displayStatus = occurrence?.status || record?.status
           const approval = occurrence?.approval_status || record?.audit_approval?.status
+          const hours = cadence === 'daily' && exception?.key === statusKey && exception.hours
+          const excused = hours && (hours.closed || (template.key === 'midday' && hours.close < '15:00'))
           const statusText = statusUnavailable ? (busy ? 'Checking status…' : 'Status unavailable')
             : displayStatus === 'submitted' && approval === 'pending' ? 'Pending approval'
             : displayStatus === 'submitted' && approval === 'approved' ? 'Approved'
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
             : displayStatus === 'draft' ? 'Draft' : 'Available'
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
-            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p><ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
+            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{excused ? <span className="block text-sm">Excused · {hours.closed ? 'Closed' : 'Early close at ' + hours.close}</span> : <ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />}{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
             {sharedStatus && displayStatus && !record ? <p className="text-sm">
               {displayStatus === 'submitted' ? (approval === 'pending' ? 'Submitted for review. No duplicate audit is needed.' : 'Completed for this location') : management ? 'An audit is already in progress. Continue from the original account or coordinate with your AM.' : 'Continue from the original account or store QR.'}
             </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : management ? 'Start audit' : 'Start checklist'}</button>}

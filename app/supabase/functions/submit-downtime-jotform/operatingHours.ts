@@ -20,9 +20,17 @@ type Any = any
 export function getEffectiveSchedule(globalSettings: Any, location: Any) {
   const active = globalSettings?.active === 'winter' ? 'winter' : 'standard'
   const override = location?.operating_hours_override
-  if (override?.[active]?.monSat && override?.[active]?.sun) return override[active]
-  if (globalSettings?.[active]?.monSat && globalSettings?.[active]?.sun) return globalSettings[active]
-  return active === 'winter' ? DEFAULT_WINTER_HOURS : DEFAULT_STANDARD_HOURS
+  const regular = override?.[active]?.monSat && override?.[active]?.sun ? override[active]
+    : globalSettings?.[active]?.monSat && globalSettings?.[active]?.sun ? globalSettings[active]
+    : active === 'winter' ? DEFAULT_WINTER_HOURS : DEFAULT_STANDARD_HOURS
+  const calendar = globalSettings?.specialHours
+  if (!calendar) return regular
+  return { monSat: regular.monSat, sun: regular.sun,
+    dates: { ...calendar[location?.id], ...calendar['*'] } }
+}
+
+export function scheduleOn(schedule: Any, date: string) {
+  return schedule.dates?.[date] ?? (new Date(date + 'T12:00Z').getUTCDay() === 0 ? schedule.sun : schedule.monSat)
 }
 
 export function toZonedParts(date: Date, timeZone: string) {
@@ -38,12 +46,12 @@ export function toZonedParts(date: Date, timeZone: string) {
   }
 }
 
-function zonedMidnightUTC(y: number, m: number, d: number, timeZone: string) {
-  let guess = new Date(Date.UTC(y, m - 1, d, 0, 0, 0))
+function zonedTimeUTC(y: number, m: number, d: number, timeZone: string, minute = 0) {
+  let guess = new Date(Date.UTC(y, m - 1, d, 0, minute, 0))
   for (let i = 0; i < 2; i++) {
     const p = toZonedParts(guess, timeZone)
     const guessedAsUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
-    const targetAsUTC  = Date.UTC(y, m - 1, d, 0, 0, 0)
+    const targetAsUTC  = Date.UTC(y, m - 1, d, 0, minute, 0)
     guess = new Date(guess.getTime() - (guessedAsUTC - targetAsUTC))
   }
   return guess
@@ -72,22 +80,22 @@ export function operatingMinutesBetween(startISO: string, endISO: string, timeZo
   let cursor = { y: startLocal.year, m: startLocal.month, d: startLocal.day }
 
   for (let guard = 0; guard < 400; guard++) {
-    const dayMidnightUTC = zonedMidnightUTC(cursor.y, cursor.m, cursor.d, tz)
+    const dayMidnightUTC = zonedTimeUTC(cursor.y, cursor.m, cursor.d, tz)
     if (dayMidnightUTC > end) break
 
-    const weekdayIdx = new Date(Date.UTC(cursor.y, cursor.m - 1, cursor.d)).getUTCDay() // 0=Sun..6=Sat
-    const window = weekdayIdx === 0 ? schedule.sun : schedule.monSat
+    const date = new Date(Date.UTC(cursor.y, cursor.m - 1, cursor.d)).toISOString().slice(0, 10)
+    const window = scheduleOn(schedule, date)
 
     if (window?.open && window?.close) {
-      const openUTC  = new Date(dayMidnightUTC.getTime() + parseHM(window.open)  * 60000)
-      const closeUTC = new Date(dayMidnightUTC.getTime() + parseHM(window.close) * 60000)
+      const openUTC  = zonedTimeUTC(cursor.y, cursor.m, cursor.d, tz, parseHM(window.open))
+      const closeUTC = zonedTimeUTC(cursor.y, cursor.m, cursor.d, tz, parseHM(window.close))
       const overlapStart = start > openUTC  ? start : openUTC
       const overlapEnd   = end   < closeUTC ? end   : closeUTC
       if (overlapEnd > overlapStart) totalMs += overlapEnd.getTime() - overlapStart.getTime()
     }
 
     const next = addLocalDays(cursor.y, cursor.m, cursor.d, 1)
-    const nextMidnightUTC = zonedMidnightUTC(next.y, next.m, next.d, tz)
+    const nextMidnightUTC = zonedTimeUTC(next.y, next.m, next.d, tz)
     if (nextMidnightUTC > end) break
     cursor = next
   }

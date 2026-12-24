@@ -1,3 +1,4 @@
+import HolidayHours from '../components/HolidayHours'
 import { ImpersonateButton } from '../components/Impersonation'
 import AppVersions from '../components/AppVersions'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
@@ -705,6 +706,9 @@ export default function Admin() {
         content = budgetLocations.length
           ? <AdminCashOnHandPanel locations={budgetLocations} selectedLocationId={scopedAdminSite(budgetLocations, site) || budgetLocations[0].id} onLocationChange={selectSite} />
           : <p>No sites have Budget Tracking enabled.</p>
+        break
+      case 'holiday-hours':
+        content = <HolidayHours locations={locations} initialSite={site} />
         break
       case 'operating-hours':
         content = <OperatingHoursSection />

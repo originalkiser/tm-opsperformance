@@ -91,7 +91,7 @@ export function MarketCompliance({ table, interactive }) {
     {table.progress
       ? <p className="text-xs">Dates follow the checklist cycle. Pending requirements are due by Monday at 11:59 p.m. local time.</p>
       : <p className="text-xs font-semibold">Overall compliance {display(table.rows.at(-1)?.values?.percent, 'percent')}</p>}
-    {daily && <p className="text-xs">A full day requires submitted Opening, Mid-Day and Closing checklists. Expand a location to see each date.</p>}
+    {daily && <p className="text-xs">A full day requires all applicable daily checklists. Mid-Day is excused for a scheduled close before 3 PM. Expand a location to see each date.</p>}
     {cycles.length > 1 && <p className="text-xs">The selected dates overlap {cycles.length} checklist cycles. Completed cycles count immediately. Pending cycles stay out of the score until their deadline.</p>}
     {cycles.map(cycle => <p className="text-xs" key={cycle.start}>{cycle.start} – {cycle.end}
       {!!cycle.pending.length && <> · Pending at {cycle.pending.join(', ')}</>}</p>)}

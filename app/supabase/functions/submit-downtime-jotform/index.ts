@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
     const apiKey = jotform.api_key
 
     const { data: location } = await admin.from('locations')
-      .select('name, timezone, operating_hours_override, site_email').eq('id', log.location_id).maybeSingle()
+      .select('id, name, timezone, operating_hours_override, site_email').eq('id', log.location_id).maybeSingle()
     if (!location) return await fail('Location not found for this downtime')
 
     const fields = buildSubmissionFields(log, location, hours, jotform.mappings)

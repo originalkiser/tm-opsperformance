@@ -1,5 +1,5 @@
 import { shiftDate } from './budgetRevenue.js'
-import { DEFAULT_TIMEZONE, getEffectiveSchedule } from './operatingHours.js'
+import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from './operatingHours.js'
 
 import { stations, backupStations, fetchArchive } from '../../supabase/functions/weather-history/archive.js'
 export { stations, backupStations, parseObservations } from '../../supabase/functions/weather-history/archive.js'
@@ -104,7 +104,7 @@ function calendar(site, observations, now, backup, grid) {
     byDate.get(date).push({ ...obs, source, at:minute(stamp.slice(11)) })
   }
   return { today:local(now).slice(0,10), day(date) {
-    const window = new Date(date+'T12:00Z').getUTCDay() === 0 ? hours.sun : hours.monSat
+    const window = scheduleOn(hours, date)
     const open = minute(window.open), close = minute(window.close)
     const intervals = events.filter(([a,b]) => a.slice(0,10)<=date && b.slice(0,10)>=date)
       .map(([a,b]) => [a.slice(0,10)<date ? open : Math.max(open,minute(a.slice(11))),
@@ -171,7 +171,7 @@ function calendar(site, observations, now, backup, grid) {
     const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
     return { date, minutes, open, close, windowsList, skyHours, aviationHours, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
-      backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : 'Check schedule'),
+      backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : window.closed ? 'Closed' : 'Check schedule'),
       rainCoverage:expectedHours ? 100*(noaaHours+stationHours)/expectedHours : null,
       skyCoverage:expectedHours ? 100*skyHours/expectedHours : null,
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
@@ -238,7 +238,7 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[],g
     rows.push({ ...day, ...windowRisk(day,usable ? baseline : null,site.hourly), id:site.id, name:site.name, market:site.market, station:stations[site.code],
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
       event, qualifies, expected, drop, sample:baseline.length, basis,
-      status:day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :
+      status:day.open===day.close ? 'Closed' : day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :
         !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below '+cutoff+'%',
       // Isolate the effect of raising the cutoff without changing the baseline.
       excludedByCutoff:event && !qualifies && drop!=null && drop>=5-1e-9 ? round(expected-day.retail) : null,

@@ -14,7 +14,7 @@ import { useDisplayAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { read, paged, readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
 import { laborBudget } from '../utils/laborBudget'
-import { DEFAULT_TIMEZONE, getEffectiveSchedule } from '../utils/operatingHours'
+import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from '../utils/operatingHours'
 import {
   addDays, analyzePlan, applyLeadership, clock, days, defaults, leaders, minutes,
   recommendPlan, siteToday, summarizeTraffic, sunday,
@@ -46,7 +46,11 @@ async function loadPlanner(location, week) {
       .order('log_date').order('time_slot').order('split_index').order('id')),
   ])
   const target = laborBudget(data.target)
-  const hours = getEffectiveSchedule(data.network, data.location)
+  const schedule = getEffectiveSchedule(data.network, { ...data.location, id: location.id })
+  const dates = days.map((_, day) => addDays(week, day))
+  const hours = { monSat: schedule.monSat, sun: schedule.sun,
+    dates: Object.fromEntries(dates.filter(date => schedule.dates?.[date]).map(date => [date, schedule.dates[date]])),
+    weekDays: dates.map(date => scheduleOn(schedule, date)) }
   const inputs = {
     timezone,
     season: data.network?.active === 'winter' ? 'winter' : 'standard',
@@ -58,10 +62,10 @@ async function loadPlanner(location, week) {
       percentage: target.percentage,
     },
     settings: defaults,
-    traffic: summarizeTraffic(trafficRows, trafficEnd, hours),
+    traffic: summarizeTraffic(trafficRows, trafficEnd, schedule),
     trafficEnd,
   }
-  return { leadership, roster, names, inputs, draft: data.draft }
+  return { leadership, roster, names, inputs, draft: data.draft, regularHourly: data.target?.regular_hourly }
 }
 
 export default function WeeklyLaborPlanner({ embedded = false } = {}) {
@@ -165,8 +169,9 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
       } catch { /* Fall back to the loaded schedule. */ }
     }
     // Recalculate coverage for saved and recovered drafts without regenerating shifts.
-    const { traffic, trafficEnd } = source.inputs
-    return { ...loaded, inputs: { ...loaded.inputs, traffic, trafficEnd } }
+    const { traffic, trafficEnd, hours } = source.inputs
+    const budget = source.inputs.budget.method === 'hours' ? source.inputs.budget : loaded.inputs.budget
+    return { ...loaded, inputs: { ...loaded.inputs, traffic, trafficEnd, hours, budget, season: source.inputs.season } }
   }, [base, source, recovery.info, recovery.value.schedule])
   useEffect(() => {
     dirty.current = !!recovery.info && recovery.info.status !== 'unavailable'
@@ -307,6 +312,12 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
           <div><dt>{policy.interim ? 'Hourly paid, including interim GM' : 'Hourly paid, excluding GM'}</dt><dd className="text-xl font-bold">{hoursText(analysis.hourly)}</dd><dd>{elapsed(analysis.hourly, budget.hourly)}</dd></div>
           <div><dt>Combined, including GM</dt><dd className="text-xl font-bold">{hoursText(analysis.combined)}</dd><dd>{elapsed(analysis.combined, budget.combined)}</dd></div>
         </dl>
+          {budget.method === 'hours' && source.regularHourly > 0 && Object.keys(inputs.hours.dates || {}).length > 0 &&
+            <section className="rounded-lg border p-3 text-sm">
+              <h3 className="font-bold">Special hours · weekly labor budget</h3>
+              <p>Without salary: {source.regularHourly} → <strong>{budget.hourly} h</strong> · With salary: {budget.combined} h including 45 manager hours.</p>
+              <p className="text-sm">Each day has one seventh of the hourly budget. Shortened days keep the portion open. The weekly result is rounded once.</p>
+            </section>}
       <section className={panel + ' planner-grid min-w-0 space-y-1'}>
         <div className="planner-tools flex flex-wrap items-center gap-2">
           {!preview && <>
@@ -348,6 +359,9 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
             <summary className="cursor-pointer font-semibold">ADP &amp; settings</summary>
             <p className="text-sm">Tap a time to edit. Drag or tap ⠿ to move a shift to the destination row’s position.</p>
             <p className="text-sm">{inputs.season === 'winter' ? 'Winter' : 'Standard'} · {inputs.timezone} · Mon–Sat {inputs.hours.monSat.open}–{inputs.hours.monSat.close} · Sun {inputs.hours.sun.open}–{inputs.hours.sun.close}{revision ? ' · Saved draft settings · refreshed traffic' : ''}</p>
+            {Object.entries(inputs.hours.dates || {}).map(([date, window]) => <p key={date} className="text-sm font-semibold">
+              {date} · {window.closed ? 'Closed' : window.open + '–' + window.close} · Special hours
+            </p>)}
             {budget.method === 'percentage' && <p className="text-sm">Full-service labor target: {budget.percentage * 100}%</p>}
             {!preview && budget.method === 'percentage' && budget.percentage === source.inputs.budget.percentage && latestCap != null && latestCap !== budget.combined &&
               <button className={button} disabled={busy} onClick={() => changeSettingCap(latestCap)}>Use current approved cap ({latestCap} h)</button>}

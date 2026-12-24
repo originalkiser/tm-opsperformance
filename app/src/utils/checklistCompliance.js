@@ -6,7 +6,7 @@ export const complianceTemplates = {
   daily: [{ key: 'opening', label: 'Opening' }, { key: 'midday', label: 'Mid-Day' }, { key: 'closing', label: 'Closing' }],
   weekly: [{ key: 'weekly', label: 'Manager Administrative' }, { key: 'weekly_pm', label: 'Preventive Maintenance' }],
 }
-export const complianceStatusLabels = { submitted_late: 'Submitted late', submitted: 'Submitted', submitted_on_time: 'Submitted on time', draft: 'In progress', discarding: 'Discarding draft', missing: 'Missing', completed_late: 'Completed Late', overdue: 'Overdue', future: 'Not started yet', pending: 'Pending', not_applicable: 'N/A', excused: 'Excused (closed)' }
+export const complianceStatusLabels = { submitted_late: 'Submitted late', submitted: 'Submitted', submitted_on_time: 'Submitted on time', draft: 'In progress', discarding: 'Discarding draft', missing: 'Missing', completed_late: 'Completed Late', overdue: 'Overdue', future: 'Not started yet', pending: 'Pending', not_applicable: 'N/A', excused: 'Excused (closed)', early_close: 'Excused (early close)' }
 
 export function addChecklistDays(date, days) {
   mondayOf(date) // Strict calendar-date validation; never parse a business date in the browser's zone.
@@ -56,6 +56,11 @@ export async function fetchChecklistCompliance(client, range) {
     mondayOf(day)
     return { location_id, day }
   })
+  const middayExcused = (data.midday_excused ?? []).map(({ location_id, day }) => {
+    if (!ids.has(location_id)) throw Error('Early close outside report scope.')
+    mondayOf(day)
+    return { location_id, day }
+  })
   const keys = Object.values(complianceTemplates).flat().map(template => template.key)
   for (const row of data.submissions) {
     const key = `${row.location_id}:${row.template_key}:${row.period_date}`
@@ -78,7 +83,7 @@ export async function fetchChecklistCompliance(client, range) {
   }
   // Retain only the documented reporting fields, including for export.
   return {
-    generated_at: data.generated_at, weekly_cycle_start: cutover, closures,
+    generated_at: data.generated_at, weekly_cycle_start: cutover, closures, ...(middayExcused.length ? { middayExcused } : {}),
     locations: data.locations.map(({ id, site_code, name, market, timezone, local_today }) => ({ id, site_code, name, market, timezone, local_today })),
     submissions: data.submissions.map(({ location_id, template_key, period_date, status, is_pilot, submitted_at, weekly_timing }) => ({
       location_id, template_key, period_date, status, is_pilot,
@@ -90,6 +95,7 @@ export async function fetchChecklistCompliance(client, range) {
 export function buildComplianceRows(data, cadence, range) {
   const templates = complianceTemplates[cadence]
   const closures = new Set((data.closures || []).map(row => (row.location_id ?? '') + ':' + row.day))
+  const middayExcused = new Set((data.middayExcused || []).map(row => row.location_id + ':' + row.day))
   const statuses = new Map(data.submissions.map(row => [`${row.location_id}:${row.template_key}:${row.period_date}`, row]))
   const cutover = data.weekly_cycle_start
   const periods = []
@@ -112,6 +118,9 @@ export function buildComplianceRows(data, cadence, range) {
     const due = weeklyPeriod?.weekly_timing.due_date
     const deadlineClosed = due && due <= site.local_today && closedOn(due)
     const cells = templates.map(template => {
+      if (template.key === 'midday' && middayExcused.has(site.id + ':' + period)) {
+        return { ...template, status: 'not_applicable', displayStatus: 'early_close' }
+      }
       const record = statuses.get(`${site.id}:${template.key}:${period}`)
       if (cadence === 'daily' && !future && !record?.is_pilot) {
         const status = record?.status || 'missing'
@@ -133,7 +142,7 @@ export function buildComplianceRows(data, cadence, range) {
         score: credit ? 100 : null, weeklyTiming: weeklyPeriod.weekly_timing,
         missing: [], overdue: [], late: [], inProgress: [], isPilot: cells.some(cell => cell.isPilot) }
     }
-    const complete = cells.every(cell => cell.status === 'submitted')
+    const complete = cells.every(cell => cell.status === 'submitted' || cell.status === 'not_applicable')
     return { site, period, end, cells, pending: !future && !!weeklyPeriod && weeklyPeriod.score === null, score: future ? null : weeklyPeriod ? weeklyPeriod.score : complete ? 100 : 0, current: !future && (weeklyPeriod ? weeklyPeriod.weekly_timing.phase !== 'overdue' : end >= site.local_today),
       ...(cadence === 'daily' ? { overdue: cells.filter(cell => cell.displayStatus === 'overdue').map(cell => cell.label),
         late: cells.filter(cell => cell.displayStatus === 'submitted_late').map(cell => cell.label) } : {}),

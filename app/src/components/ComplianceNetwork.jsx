@@ -67,7 +67,7 @@ export default function ComplianceNetwork({ cadence, locations, rows, range, mar
     <div className="space-y-1 bg-[#e8f2f5] px-3 py-2">
       <p>{range.start} to {range.end} · {market || 'All markets'} · {locations.length} locations</p>
       <p className="text-sm font-bold">Overall compliance: {percent(network.percent)}</p>
-      <p>{daily ? 'Opening, Mid-Day and Closing count on open days. Late submissions count.' : 'Weekly checklists must be on time. Pending and fully excused weeks are excluded.'} Select a location for details.</p>
+      <p>{daily ? 'Mid-Day is excused when scheduled closing is before 3 PM. Opening and Closing still count. Late submissions count.' : 'Weekly checklists must be on time. Pending and fully excused weeks are excluded.'} Select a location for details.</p>
       {!!exclusions.length && <p>Excluded dates: {exclusions.join(', ')}</p>}
     </div>
     <InteractiveReportTable id={'checklist-network-'+cadence} label={title} columns={columns} rows={entries}
