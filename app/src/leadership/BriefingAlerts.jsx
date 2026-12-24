@@ -98,6 +98,20 @@ export function BriefingBanner() {
   </aside>
 }
 
+export function ZeroWashNotices({ inbox }) {
+  const washes = inbox.wash || []
+  return <>
+      {inbox.washFailed && <button className="p-3 underline" onClick={inbox.reload}>Check zero wash alerts again</button>}
+      {washes.map(item => <article key={item.id} className="grid gap-1 break-words p-3 text-sm">
+        <strong className={inbox.admin ? 'text-amber-800 dark:text-amber-300' : 'text-amber-200'}>Zero wash alert · {item.site}</strong>
+        <p>{item.day} · Two hours ending {item.ending} local time. Total washes stayed at {item.total}.</p>
+        <p>First hour · {item.firstAnswer || 'Awaiting response'} {item.firstNote}</p>
+        <p>Second hour · {item.answer || 'Awaiting response'} {item.note}</p>
+        <button type="button" className="justify-self-start py-2 underline" onClick={() => inbox.markWashRead(item.id)}>Mark as read</button>
+      </article>)}
+  </>
+}
+
 export function BriefingBell() {
   const inbox = useBriefings()
   const ref = useRef(null)
@@ -125,14 +139,7 @@ export function BriefingBell() {
       {(count > 0 || unread || inbox.washFailed || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.washFailed || inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
-      {inbox.washFailed && <button className="p-3 underline" onClick={inbox.reload}>Check zero wash alerts again</button>}
-      {washes.map(item => <article key={item.id} className="grid gap-1 break-words p-3 text-sm">
-        <strong className="text-amber-200">Zero wash alert · {item.site}</strong>
-        <p>{item.day} · Two hours ending {item.ending} local time. Total washes stayed at {item.total}.</p>
-        <p>First hour · {item.firstAnswer || 'Awaiting response'} {item.firstNote}</p>
-        <p>Second hour · {item.answer || 'Awaiting response'} {item.note}</p>
-        <button type="button" className="justify-self-start py-2 underline" onClick={() => inbox.markWashRead(item.id)}>Mark as read</button>
-      </article>)}
+      <ZeroWashNotices inbox={inbox} />
       <p className="p-3 font-bold">Checklist comments</p>
       {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :
         comments.length ? comments.map(c => <Link key={c.id} to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => setOpen(false)}

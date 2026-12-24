@@ -56,24 +56,33 @@ test('failed save keeps prompt and successful down response starts reporting onl
   h.unmount()
 })
 
-test('bell shows both responses and can mark just that notification as read',()=>{
+for (const admin of [true,false]) test((admin?'Admin':'Store')+' bell shows both responses and acknowledges just this notification',()=>{
   let opened
-  const Bell=component('leadership/BriefingAlerts','BriefingBell',{
-    createContext:()=>({}),useContext:()=>({pending:[],comments:[],items:[],
-      wash:[{...item,site:'Test',firstAnswer:'Open',answer:'Down',note:'Belt'}],markWashRead:id=>{opened=id}}),
-    useState:()=>[true,()=>{}],useRef:()=>({}),useEffect:()=>{},
-  })
+  const inbox={admin,pending:[],comments:[],items:[],
+    wash:[{...item,site:'Test',firstAnswer:'Open',answer:'Down',note:'Belt'}],markWashRead:id=>{opened=id}}
+  const imports={
+    createContext:()=>({}),useContext:()=>inbox,
+    useState:initial=>[initial===false?true:initial,()=>{}],useRef:()=>({}),useEffect:()=>{},
+    useMissingTargets:()=>({missing:[],loading:false}),Link:'a',
+  }
+  const ZeroWashNotices=component('leadership/BriefingAlerts','ZeroWashNotices',imports)
+  const Bell=admin ? component('components/TargetsBell','TargetsBell',{...imports,ZeroWashNotices,useBriefings:()=>inbox})
+    : component('leadership/BriefingAlerts','BriefingBell',imports)
   const tree=Bell()
   const html=renderToStaticMarkup(tree)
   assert.match(html,/1 zero wash alerts/)
   assert.match(html,/Zero wash alert · Test/)
   assert.match(html,/First hour · Open/)
   assert.match(html,/Second hour · Down Belt/)
+  if(admin) assert.match(html,/Recent checklist messages/)
   function visit(node){
     if(!node?.props)return
+    if(typeof node.type==='function')return visit(node.type(node.props))
     if(node.props.children==='Mark as read')node.props.onClick()
     React.Children.forEach(node.props.children,visit)
   }
   visit(tree)
   assert.equal(opened,'alert')
+  inbox.wash=[]
+  assert.doesNotMatch(renderToStaticMarkup(Bell()),/Zero wash alert · Test/)
 })
