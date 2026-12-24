@@ -243,3 +243,18 @@ test('review defaults to uncovered history or pending approval and keeps approve
   assert.deepEqual(names(), ['Both', 'Fully approved', 'Partial', 'Pending with no logs', 'Unmapped'])
   assert.equal(actions.length, 0)
 })
+
+test('overlapping requests point to the broader decision and never become credit without approval',()=>{
+  const short=mapping('kyle','one',{id:'short',status:'proposed',end_date:'2026-10-29'})
+  const all=mapping('kyle','one',{id:'all',status:'proposed'})
+  const review=rows=>historicalReviewRows([row('1','kyle',3)],rows,'a')[0]
+  const pending=review([short,all])
+  assert.equal(pending.covered,0)
+  assert.match(pending.mappings[0].advice,/broader/)
+  assert.equal(pending.mappings[1].blocked,false)
+  const partial=review([{...short,status:'locked'},all])
+  assert.match(partial.mappings[1].advice,/Merge history/)
+  assert.equal(partial.mappings[1].blocked,true)
+  assert.match(review([short,{...all,status:'approved'}]).mappings[0].advice,/redundant/)
+  assert.match(review([short,{...all,status:'approved',employee_id:'two'}]).mappings[0].advice,/Another employee/)
+})

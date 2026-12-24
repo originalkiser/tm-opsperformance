@@ -34,14 +34,14 @@ const countLabel = value => value == null ? '—' : fmtNum(value) || '0'
 const ratioLabel = (num, den, zeroMix = false) => num == null || den == null ? '—' : den > 0 ? `${(num / den * 100).toFixed(1)}%` : zeroMix && den === 0 && num === 0 ? '0.0%' : '—'
 
 const rankLabel = row => row.posOnly ? '—' : employeeRankLabel(row)
-const posLabel = value => value == null ? 'Unavailable' : countLabel(value)
+const posLabel = countLabel
 const signedDifference = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero' })
-const differenceLabel = value => value == null ? 'Unavailable' : signedDifference.format(value)
+const differenceLabel = value => value == null ? '—' : signedDifference.format(value)
 const differenceColor = value => value == null ? '' : value === 0
   ? 'font-semibold text-green-700 dark:text-green-300' : 'font-semibold text-red-700 dark:text-red-300'
 
 const posMixLabel = row => row.posMix || row.posUnknownTiers
-  ? 'POS P-Mix: ' + (row.posMix ?? 'Unavailable') + (row.posUnknownTiers ? ' · Incomplete tiers' : '') : ''
+  ? 'POS P-Mix: ' + (row.posMix ?? '—') + (row.posUnknownTiers ? ' · Incomplete tiers' : '') : ''
 
 function totals(rows) {
   const pos = teamSalesPosTotals(rows)
@@ -56,10 +56,10 @@ function totals(rows) {
 }
 
 export default function TeamSalesTable({ data, locations, dateRange, dataComplete = true }) {
-  const pos = usePosMembershipReport(locations, dateRange.start, dateRange.end)
   const mappingKey = JSON.stringify(locations.map(row => row.id).sort())
   const [mappingState, setMappingState] = useState({ key: '', rows: [], error: '' })
   const [mappingReload, setMappingReload] = useState(0)
+  const pos = usePosMembershipReport(locations, dateRange.start, dateRange.end, false, mappingReload)
   const identities = useTeamSalesIdentities(mappingKey, mappingReload)
   useEffect(() => {
     let active = true
@@ -85,6 +85,8 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   catch (error) { return <p role="alert">Employee mapping conflict: {error.message} Reload after Admin review.</p> }
   const { attributionNotes, population } = performance
   const { rows: allRows, coverage } = joinTeamSalesPos(performance.rows, pos?.result, locations, identities?.sites)
+  const unmatched = allRows.filter(row => !row.posOnly && row.posIssue === 'TM Ops identity unverified')
+  const unmatchedSites = new Set(unmatched.map(row => row.locationId))
   const summary = summarizeTeamSalesCoverage(coverage)
   const reportPeriod = fmtDateRange(dateRange.start, dateRange.end)
   const importPeriod = summary.firstImported ? fmtDateRange(summary.firstImported, summary.lastImported) : 'None in this period'
@@ -124,8 +126,9 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
           <th scope="row" data-report-key className={`${cell} text-left font-medium font-brand`}>{r.name}</th>
           {showSite && <td className={`${cell} text-xs`}>{r.site}</td>}
           <td className={`${cell} report-number tabular-nums`}>{countLabel(r.ms)}</td>
-          <td className={`${cell} report-number`}>{posLabel(r.posSales)}{r.posIssue && <span className="report-note">{r.posIssue}</span>}{posMixLabel(r) && <span className="report-note">{posMixLabel(r)}</span>}</td>
-          <td className={`${cell} report-number`}><span className={differenceColor(r.difference)}>{differenceLabel(r.difference)}</span>{r.differenceIssue && <span className="report-note">{r.differenceIssue}</span>}</td>
+          <td className={`${cell} report-number`}>{posLabel(r.posSales)}{r.posIssue === 'TM Ops identity unverified' && pos?.result && identities &&
+            <span className="report-note">Check name</span>}{posMixLabel(r) && <span className="report-note">{posMixLabel(r)}</span>}</td>
+          <td className={`${cell} report-number`}><span className={differenceColor(r.difference)}>{differenceLabel(r.difference)}</span>{r.posOnly && <span className="report-note">POS only</span>}</td>
           <td className={`${cell} report-number tabular-nums`}>{countLabel(r.opp)}</td>
           <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 report-number font-semibold ${convCls(r.conversion)}`}>{r.conversion}</td>
           <td className={`border border-gray-200 dark:border-tm-dark-border px-3 py-2 report-number font-semibold ${pmixCls(r.p_mix)}`}>{r.p_mix}</td>
@@ -151,9 +154,23 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
       </p>)}
     </details>}
     {identities?.incomplete && <p role="status" className="text-xs mb-2">Some roster identities could not be verified.</p>}
+    <div className="text-sm mb-2 flex flex-wrap gap-2 items-center">
+      <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button>
+      <span>— means there is no verified comparison. Confirmed zero sales show as 0.</span>
+    </div>
+    {pos?.result && identities && unmatched.length>0 && <details className="mb-3 text-sm">
+      <summary className="cursor-pointer font-semibold">Review {unmatched.length} unmatched TM Ops {unmatched.length===1?'name':'names'}</summary>
+      {locations.filter(l => unmatchedSites.has(l.id)).map(site => <p key={site.id}>
+        <strong>{site.name}</strong> · {unmatched.filter(r => r.locationId===site.id).map(r => r.name).join(', ')}
+        {' '}<a className="underline" href={'#/employees?site='+encodeURIComponent(site.id)+'&section=history'}>Review names</a>
+      </p>)}
+      <p>Choose Merge history for a confirmed alias. Check POS identifiers in Employees for sales with no matching log.</p>
+    </details>}
+    {pos?.result && locations.some(l => !coverage.get(l.id)?.imported) &&
+      <p className="text-xs">No membership import for this period at {locations.filter(l => !coverage.get(l.id)?.imported).map(l => l.name).join(', ')}.</p>}
     <ReportInformation>
     <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
-    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules. <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button></p>
+    <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules.</p>
     <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
     <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
     </ReportInformation>

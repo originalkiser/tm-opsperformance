@@ -1,5 +1,13 @@
 # Administrator inventory
 
+## Combine employee sales at one location
+
+In **Reports → Team Performance**, expand unmatched names and choose **Review names**. In **Employees → Historical name mapping**, use **Merge history** for one spelling or select multiple names and choose **These are the same person**. Pick the retained employee, verify dates and sales, enter evidence and confirm. Only include a duplicate roster account if you want it deactivated. Original logs remain unchanged.
+
+Existing approved and locked dates for the same employee are preserved. The merge fills gaps. For a different employee, review the dates before proceeding. Pending requests do not grant credit. For overlapping proposals to the same account, verify the broader request first. Reject a redundant proposal only after verifying its entire period is covered. Approve and Correct open a review dialog.
+
+Return to Team Performance and choose **Refresh mappings** to reload roster, mapping and POS information. A dash indicates a comparison cannot be verified. Check name means the employee link needs review. POS only means there is no matching TM Ops row. Missing imports are listed by site. Verified zero sales display as 0.
+
 **Change a sent comment** — Open the bell → **Recent checklist messages** → **Sent by me**, or open the submitted checklist. Choose **Edit comment** and **Save changes** to request a fresh acknowledgment. Choose **Remove comment** and **Confirm removal** to clear the comment and alerts. Replies stay visible. You can change only your own original comments.
 
 **Account setup** — Use the TM Ops Admin account creation tool for management logins. Crew accounts belong to the roster and never receive a Store profile. Direct self-registration is blocked by the database. Review any new account provisioning integration before enabling it.
