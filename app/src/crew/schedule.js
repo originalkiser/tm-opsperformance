@@ -13,3 +13,8 @@ export function prepareExchange(plan,r) {
   return {...plan,shifts:plan.shifts.map(s=>s.day===r.day&&ids.includes(s.employeeId)?
     {...s,employeeId:s.employeeId===ids[0]?ids[1]:ids[0]}:s)}
 }
+
+export function partnerConflict(shift, busy = []) {
+  return shift.employeeId && busy.find(other => other.employeeId === shift.employeeId &&
+    other.day === shift.day && shift.start < other.end && other.start < shift.end)
+}

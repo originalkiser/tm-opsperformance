@@ -7,7 +7,7 @@ export const adminCategories = [
 ]
 
 export const adminTools = [
-  { id: 'locations', category: 'locations', name: 'Location settings', scope: 'Per Location', description: 'Manage markets, site email, time zones, reporting visibility, operating hours overrides, and feature switches.', aliases: 'downtime budget ownership thresholds opportunities formula' },
+  { id: 'locations', category: 'locations', name: 'Location settings', scope: 'Per Location', description: 'Manage markets, site email, time zones, reporting visibility, operating hours overrides, shared employees and feature switches.', aliases: 'downtime budget ownership thresholds opportunities formula partner location share employees' },
   { id: 'cash-on-hand', category: 'locations', name: 'Cash on Hand', scope: 'Per Location', description: 'Set a verified fixed cash amount and effective business date, and review its history.', aliases: 'drawer float till cash reconciliation' },
   { id: 'holiday-hours', category: 'locations', name: 'Holiday & Special Hours', scope: 'Global', description: 'Manage closed days, early closings and delayed openings for a date by network, market or location.', aliases: 'closure dates late opening early close Christmas Thanksgiving holiday hours' },
   { id: 'operating-hours', category: 'locations', name: 'Operating hours', scope: 'Global', description: 'Set standard and winter hours used by locations without overrides.', aliases: 'opening closing schedule' },

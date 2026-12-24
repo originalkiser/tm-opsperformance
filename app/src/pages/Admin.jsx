@@ -792,6 +792,38 @@ function AdministrationTemplates() {
 
 // ── Locations tab ─────────────────────────────────────────────────────────────
 function LocationsTab({ locations, users, onUpdateFormula, onUpdateMarket, onUpdateThresholds, onUpdateExclude, onUpdateDowntimeEnabled, onUpdateEmail, onUpdateTimezone, onUpdateHoursOverride, onUpdateBudgetTracking, onUpdateOwnershipTools }) {
+  const [pairs, setPairs] = useState(null)
+  const [choices, setChoices] = useState({})
+  const [sharingBusy, setSharingBusy] = useState(false)
+  const [sharingError, setSharingError] = useState('')
+  const eligible = site => !site.exclude_from_reporting && /^[0-9]{4}($|-[A-Za-z])/.test(site.site_code)
+  useEffect(() => {
+    let active = true
+    supabase.rpc('employee_sharing_pairs').then(({ data, error }) => {
+      if (active && !error) setPairs(data)
+      if (active && error) setSharingError(error.message)
+    })
+    return () => { active = false }
+  }, [])
+  async function toggleSharing(site, partner, enabled) {
+    if (!window.confirm('Turn employee sharing ' + (enabled ? 'on' : 'off') + ' for both ' + site.name + ' and ' + partner.name +
+      '? This affects the Weekly Labor Planner, TM Crew schedules and Daily Log employee lists.')) return
+    setSharingBusy(true)
+    setSharingError('')
+    try {
+      const { data, error } = await supabase.rpc('set_employee_sharing', {
+        p_site: site.id, p_partner: partner.id, p_enabled: enabled,
+      })
+      if (error) throw error
+      setPairs(data)
+      setChoices({})
+    } catch (error) {
+      setSharingError(error.message)
+      window.alert(error.message)
+    } finally {
+      setSharingBusy(false)
+    }
+  }
   const [marketInputs,    setMarketInputs]    = useState({})
   const [addMgrOpen,      setAddMgrOpen]      = useState({})
   const [thresholdInputs, setThresholdInputs] = useState({})
@@ -853,7 +885,8 @@ function LocationsTab({ locations, users, onUpdateFormula, onUpdateMarket, onUpd
   return (
     <div>
       <p className="text-xs text-gray-500 dark:text-tm-dark-muted mb-4">
-        Configure each location's opportunities formula and area manager assignments.
+        {sharingError && <span role="alert" className="block text-red-600 dark:text-red-400">{sharingError}</span>}
+        Configure location settings and area manager assignments. Select a partner and turn on Share employees for both sites. Reopen the planner and Daily Log after changes.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
@@ -878,11 +911,28 @@ function LocationsTab({ locations, users, onUpdateFormula, onUpdateMarket, onUpd
           <tbody>
             {locations.map((loc, i) => {
               const primaryUsers  = getPrimaryUsers(loc.id)
+              const paired = pairs?.[loc.id]
+              const partner = locations.find(other => other.id === (paired || choices[loc.id]))
 
               return (
                 <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-row-alt'}>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2 font-brand font-medium text-tm-blue dark:text-tm-teal whitespace-nowrap">
                     {loc.name}
+                    {pairs && (paired || eligible(loc)) && <div className="mt-2 grid gap-1 text-xs">
+                      <select aria-label={'Partner location for ' + loc.name} disabled={!!paired || sharingBusy}
+                        className="rounded border bg-white p-1 dark:bg-tm-dark-surface" value={partner?.id || ''}
+                        onChange={event => setChoices({ ...choices, [loc.id]: event.target.value })}>
+                        <option value="">Partner location…</option>
+                        {locations.filter(other => paired ? other.id === paired :
+                          other.id !== loc.id && eligible(other) && !pairs[other.id])
+                          .map(other => <option key={other.id} value={other.id}>{other.name}</option>)}
+                      </select>
+                      <button type="button" role="switch" aria-checked={!!paired} aria-label={'Share employees for ' + loc.name}
+                        disabled={sharingBusy || !partner} onClick={() => toggleSharing(loc, partner, !paired)}
+                        className="rounded border px-2 py-1 disabled:opacity-50 aria-checked:bg-teal-700 aria-checked:text-white">
+                        Share employees · {paired ? 'On' : 'Off'}
+                      </button>
+                    </div>}
                   </td>
                   <td className="border border-gray-200 dark:border-tm-dark-border px-3 py-2">
                     <input

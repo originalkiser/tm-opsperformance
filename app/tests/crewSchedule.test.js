@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {prepareExchange,span} from '../src/crew/schedule.js'
+import {partnerConflict,prepareExchange,span} from '../src/crew/schedule.js'
 import {summarizeForecast} from '../src/leadership/weekendWeather.js'
 import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
@@ -75,4 +75,15 @@ test('gateway enforces issuer, audience, roster authority and verified session',
  assert.equal(called.p_email,undefined)
  env.CREW_ENABLED='false'
  assert.equal((await send(token)).status,503)
+})
+
+test('only intersecting partner hours for the same employee and day conflict', () => {
+ const other={employeeId:'a',day:2,start:480,end:720}
+ const conflict=patch=>partnerConflict({...other,...patch},[other])
+ assert.equal(conflict({start:479,end:481}),other)
+ assert.equal(conflict({start:500,end:520}),other)
+ assert.equal(conflict({start:720,end:900}),undefined)
+ assert.equal(conflict({start:420,end:480}),undefined)
+ assert.equal(conflict({employeeId:'b'}),undefined)
+ assert.equal(conflict({day:3}),undefined)
 })

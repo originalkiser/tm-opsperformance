@@ -2,7 +2,7 @@ import QRCode from 'qrcode'
 import React,{useState,useEffect,useRef} from 'react'
 import {supabase} from '../lib/supabase'
 import {days,addDays,shiftPaidMinutes} from '../utils/laborPlanner'
-import {describe,prepareExchange,span} from './schedule'
+import {describe,partnerConflict,prepareExchange,span} from './schedule'
 function ShareCrew({url}){
  const [qr,setQR]=useState(''), [status,notice]=useState('')
  if(!url || !/^https:\/\/[^/?#@\s]+\/?$/i.test(url))return <p>Crew sign-in link is awaiting setup.</p>
@@ -67,7 +67,7 @@ export function TeamAccess({site,employee,access,member,locked,button,refresh,pr
  </div>
 }
 
-export default function Manager({site,week,revision,unsaved,locked,roster,plan,edit,warnings,button,tab,view,save,saveError,message,saving,block}){
+export default function Manager({onPartnerBusy,site,week,revision,unsaved,locked,roster,plan,edit,warnings,button,tab,view,save,saveError,message,saving,block}){
  const [access,configure]=useState(null)
  const [board,set]=useState(null), [error,fail]=useState(''), [busy,wait]=useState(false)
  const seq=useRef(0)
@@ -88,6 +88,7 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
      if(result.error)throw result.error
      if(seq.current===id){
        set(result.data)
+       onPartnerBusy?.(result.data.partnerBusy ?? result.data.partnerShifts ?? [])
        if(action==='invite')await provision(data.employee)
      }
    }catch(e){if(id===seq.current)fail(e.code==='23505'?'That email or employee is already linked.':e.message)}
@@ -122,7 +123,7 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
    const a=board.members.find(m=>m.id===s.employeeId)?.availability
    return a && (!a[s.day]||s.start<a[s.day][0]||s.end>a[s.day][1])
  })
- const overlaps=plan.shifts.filter(s=>board.partnerShifts?.some(t=>s.employeeId===t.employeeId&&s.day===t.day&&s.start<t.end&&t.start<s.end))
+ const overlaps=plan.shifts.filter(s=>partnerConflict(s,board.partnerBusy ?? board.partnerShifts))
  const pending=board.requests.filter(r=>r.status==='Pending').length
  const published=revision>0 && board.revision===revision && !unsaved
  const canPublish=!overlaps.length&&revision>0&&!unsaved&&!busy&&!locked
@@ -142,7 +143,7 @@ export default function Manager({site,week,revision,unsaved,locked,roster,plan,e
   </div>
   {feedback}
   {!!board.revision&&tab==='Team'&&<p>Published revision {board.revision} · {board.members.filter(m=>m.ack).length}/{board.members.length} acknowledged</p>}
-  {!!overlaps.length&&<p role="alert">Resolve partner site overlaps before publishing · {overlaps.map(s=>name(s.employeeId)+' '+days[s.day]).join(', ')}</p>}
+  {!!overlaps.length&&<p role="alert">Resolve partner draft or published overlaps before saving or publishing · {overlaps.map(s=>name(s.employeeId)+' '+days[s.day]).join(', ')}</p>}
  </div>
  <div className="crew-board">
   {tab==='Schedule'&&conflicts.length>0&&<details className="crew-advisory">
