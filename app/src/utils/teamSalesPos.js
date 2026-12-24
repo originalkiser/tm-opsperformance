@@ -43,6 +43,7 @@ export function joinTeamSalesPos(managerRows, report, locations, identitySites =
   }
   const owners = new Map(), resolved = new Map()
   for (const row of managerRows) {
+    if (row.needsAdp) continue
     const employee = resolveTeamSalesIdentity(row, identities.get(row.locationId), credited.get(row.locationId) ?? new Set())
     if (!employee) continue
     const key = identity(row.locationId, employee)
@@ -69,8 +70,10 @@ export function joinTeamSalesPos(managerRows, report, locations, identitySites =
     return withPos(row, person?.credited ?? (issue ? null : 0), issue, person)
   })
   for (const [key, person] of people) {
+    const directory = identities.get(person.location_id)
+    const adpName = directory?.names.get(directory.canonical(person.employee_id))
     joined.push(withPos({
-      key: 'pos:' + key, name: person.name, locationId: person.location_id,
+      key: 'pos:' + key, name: adpName || person.name, needsAdp:!!directory?.aliases && !adpName, locationId: person.location_id,
       site: sites.get(person.location_id).name, posOnly: true, ms: null, opp: null,
       rank: null, score: null, conversion: '—', p_mix: '—',
       issues: [owners.has(key) ? 'TM Ops identity unverified' : 'No verified matching TM Ops row'],

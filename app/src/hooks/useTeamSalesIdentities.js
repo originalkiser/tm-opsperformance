@@ -8,19 +8,27 @@ export function useTeamSalesIdentities(locationKey, refresh) {
   useEffect(() => {
     let current = true
     const sites = JSON.parse(locationKey)
-    Promise.allSettled(sites.map(async id => {
+    const directory = supabase.rpc('team_sales_adp_names', {p_sites: sites})
+    const reads = Promise.allSettled(sites.map(async id => {
       const [roster, audits] = await Promise.all([
         readLocationEmployees(supabase, id), loadConsolidatedRoster(supabase, id),
       ])
       return { id, roster, audits }
-    })).then(results => {
+    }))
+    Promise.all([directory,reads]).then(([{data,error},results]) => {
+      if (error || !data) throw Error('ADP names unavailable')
       if (current) setState({
         locationKey, refresh,
-        sites: results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
-        incomplete: results.some(result => result.status !== 'fulfilled'),
+        sites: results.map((result,i) => ({
+          ...(result.status === 'fulfilled' ? result.value : {id:sites[i],roster:[],audits:[]}),
+          adp: data[sites[i]] ?? [],
+        })),
+        incomplete: results.some((result,i) => result.status !== 'fulfilled' || !Array.isArray(data[sites[i]])),
       })
+    }).catch(() => {
+      if (current) setState({locationKey,refresh,error:true})
     })
     return () => { current = false }
   }, [locationKey, refresh])
-  return state?.locationKey === locationKey && state.refresh === refresh ? state : null
+  return state?.locationKey === locationKey && state.refresh === refresh ? state : {loading:true}
 }

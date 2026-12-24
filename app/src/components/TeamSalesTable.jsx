@@ -101,6 +101,8 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   const layout = useReportTableLayout('team-sales', user?.id || profile?.id, COLS, { col: 'rank', dir: 'asc' })
   const { sort } = layout
 
+  if (identities?.loading) return <p role="status">Loading ADP employee names…</p>
+  if (identities?.error) return <p role="alert">ADP names could not be verified. <button onClick={() => setMappingReload(n => n+1)}>Retry</button></p>
   if (mappingState.error) return <div role="alert">Historical mappings could not be verified: {mappingState.error} <button type="button" onClick={() => setMappingReload(n => n + 1)}>Reload mappings</button></div>
   if (mappingState.key !== mappingKey) return <p role="status">Loading approved employee mappings…</p>
   if (!dataComplete) return <p role="alert" className="text-sm text-red-600">Team Sales data is incomplete or still loading. Reload the report before scoring.</p>
@@ -110,7 +112,8 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   catch (error) { return <p role="alert">Employee mapping conflict: {error.message} Reload after Admin review.</p> }
   const { attributionNotes, population } = performance
   const { rows: allRows, coverage } = joinTeamSalesPos(performance.rows, pos?.result, locations, identities?.sites)
-  const unmatched = allRows.filter(row => !row.posOnly && row.posIssue === 'TM Ops identity unverified')
+  const rankedRoster = allRows.filter(row => !row.needsAdp)
+  const unmatched = allRows.filter(row => row.needsAdp || (!row.posOnly && row.posIssue === 'TM Ops identity unverified'))
   const unmatchedSites = new Set(unmatched.map(row => row.locationId))
   const summary = summarizeTeamSalesCoverage(coverage)
   const reportPeriod = fmtDateRange(dateRange.start, dateRange.end)
@@ -125,9 +128,9 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
   const exportSpec = {
     filename: `team-member-sales_${dateRange.start}_to_${dateRange.end}`,
     title: 'Team Member Sales',
-    subtitle: `${reportPeriod} · All complete, valid employee data qualifies · employee/site identities · ${coverageText} ${provisionalText}`,
+    subtitle: `${reportPeriod} · Only ADP-matched employees qualify · employee/site identities · ${coverageText} ${provisionalText}`,
     columns: [...COLS, { label: 'Data status', type: 'text' }],
-    rows: sortEmployeeRows(allRows, sort).map(r => [rankLabel(r), r.name, r.site, r.ms ?? '', r.posSales ?? '', r.difference ?? '', r.opp ?? '', r.conversion, r.p_mix, r.score ?? '', [...new Set([...r.issues, r.posIssue, r.differenceIssue, posMixLabel(r)].filter(Boolean))].join('; ')]),
+    rows: sortEmployeeRows(allRows, sort).map(r => [rankLabel(r), r.needsAdp ? 'ADP review required' : r.name, r.site, r.ms ?? '', r.posSales ?? '', r.difference ?? '', r.opp ?? '', r.conversion, r.p_mix, r.score ?? '', [...new Set([...r.issues, r.needsAdp && 'Recorded as '+r.name, r.posIssue, r.differenceIssue, posMixLabel(r)].filter(Boolean))].join('; ')]),
     totalsRow: [...totals(allRows), ''],
   }
 
@@ -138,9 +141,9 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
     </th>)}
   </tr></thead>
 
-  const Table = ({ rows, showSite }) => {
+  const Table = ({ rows, showSite, siteId }) => {
     const cols = showSite ? COLS : COLS.filter(c => c.key !== 'site')
-    const total = totals(rows).filter((_, i) => showSite || i !== 2)
+    const total = totals(showSite ? allRows : allRows.filter(r => r.locationId===siteId)).filter((_, i) => showSite || i !== 2)
     return <div role="region" aria-label="Team sales leaderboard" tabIndex={0} className="report-table-scroll" style={{ maxBlockSize: showAll ? 'none' : 'var(--sales-height, 76dvh)' }}><table className="report-table site-resizable-table text-xs" style={{ width: cols.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }}>
       <ReportLayoutColumns columns={cols} layout={layout} />
       <caption className="sr-only">Team Member Sales leaderboard, {fmtDateRange(dateRange.start, dateRange.end)}</caption>
@@ -184,20 +187,20 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
         <button type="button" className="underline" onClick={() => setMappingReload(n => n + 1)}>Refresh mappings</button>
         <span>— means there is no verified comparison. Confirmed zero sales show as 0.</span>
       </div>
-      {pos?.result && identities && unmatched.length>0 && <details className="mb-3 text-sm">
-        <summary className="cursor-pointer font-semibold">Review {unmatched.length} unmatched TM Ops {unmatched.length===1?'name':'names'}</summary>
+      {identities && unmatched.length>0 && <details className="mb-3 text-sm">
+        <summary className="cursor-pointer font-semibold">Review {unmatched.length} unmatched ADP records</summary>
         {locations.filter(l => unmatchedSites.has(l.id)).map(site => <p key={site.id}>
-          <strong>{site.name}</strong> · {unmatched.filter(r => r.locationId===site.id).map(r => r.name).join(', ')}
+          <strong>{site.name}</strong> · {unmatched.filter(r => r.locationId===site.id).map(r => r.name+' ('+(r.ms ?? '—')+' TM Ops / '+(r.posSales ?? '—')+' POS)').join(', ')}
           {' '}<a className="underline" href={'#/employees?site='+encodeURIComponent(site.id)+'&section=history'}>Review names</a>
         </p>)}
-        <p>Choose Merge history for a confirmed alias. Check POS identifiers in Employees for sales with no matching log.</p>
+        <p>These sales remain in totals. Only verified ADP names appear on the leaderboard. Check the ADP payroll match in Employees before merging historical names.</p>
       </details>}
       {pos?.result && locations.some(l => !coverage.get(l.id)?.imported) &&
         <p className="text-xs">No membership import for this period at {locations.filter(l => !coverage.get(l.id)?.imported).map(l => l.name).join(', ')}.</p>}
       <ReportInformation>
       <p className="text-xs">Difference = TM Ops Sales − POS Verified Sales.</p>
-      <p className="text-xs">Approved historical mappings affect attribution only. Unmapped names retain existing reporting rules.</p>
-      <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
+      <p className="text-xs">ADP payroll names take priority over schedule names. Confirmed former names roll up before scores are calculated.</p>
+      <p className="text-xs text-gray-600 dark:text-gray-300">Total Points = TM Ops Sales + Conversion % + P-Mix %. Every ADP-matched employee with complete, valid data and positive opportunities qualifies; there is no sales or opportunity volume cutoff.</p>
       <p className="text-xs text-gray-600 dark:text-gray-300">{population} employee/site identities. Same names at different sites remain separate.</p>
       </ReportInformation>
       {performance.rows.some(r => !r.qualified) && <p role="status" className="text-xs mb-3 text-amber-800 dark:text-amber-300">Incomplete or invalid data has no score or official rank. See each unranked employee’s data issue for the reason.</p>}
@@ -220,9 +223,9 @@ export default function TeamSalesTable({ data, locations, dateRange, dataComplet
       </div>
     </div>
     {splitByShop ? <div className="space-y-5">{locations.map(loc => {
-      const rows = allRows.filter(r => r.locationId === loc.id)
-      return rows.length ? <section key={loc.id} aria-label={loc.name}><h3 className="text-xs font-semibold text-tm-blue dark:text-tm-teal mb-1.5">{loc.name}</h3><Table rows={rows} showSite={false} /></section> : null
-    })}</div> : <Table rows={allRows} showSite />}
+      const rows = rankedRoster.filter(r => r.locationId === loc.id)
+      return allRows.some(r => r.locationId===loc.id) ? <section key={loc.id} aria-label={loc.name}><h3 className="text-xs font-semibold text-tm-blue dark:text-tm-teal mb-1.5">{loc.name}</h3><Table rows={rows} siteId={loc.id} showSite={false} /></section> : null
+    })}</div> : <Table rows={rankedRoster} showSite />}
   </div>
 }
 
