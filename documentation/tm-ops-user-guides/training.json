@@ -582,12 +582,12 @@
     ],
     "steps": [
       "Under Operations, choose Weekly Labor Planner.",
-      "Choose the site and week, then verify the approved cap and roster.",
-      "Open Staffing settings to review the inputs, then generate a schedule when available.",
-      "Review coverage and hours. Save draft, reload draft or print the schedule as needed."
+      "Choose the site and week. Open ADP & settings to check the cap and employee matches.",
+      "Check Staffing settings below the grid. Use Generate schedule above the grid if needed. Check PTO and sick leave in the day cells.",
+      "Review coverage and hours. Choose Save draft, wait for confirmation, then choose Publish to TM Crew when ready to share the entire week."
     ],
     "image": "store-manager/site-entry/weekly-labor-planner-desktop.jpg",
-    "alt": "The Weekly Labor Planner with scheduling inputs.",
+    "alt": "Weekly Labor Planner with the pinned Save draft and Publish to TM Crew buttons.",
     "notes": [
       {
         "x": 21,
