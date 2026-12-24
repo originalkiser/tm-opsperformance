@@ -169,7 +169,7 @@ In **Site Entry → Daily Log**, enter the running **Total Washes** through each
 
 When a completed operating hour shows no increase, the editor asks whether the wash was operational. Select **Open**, **Partially operational**, **Down** or **Entry error** and choose **Save response**. Explain exceptions and consecutive quiet hours. For an entry error, explain it and correct the original reading. When the downtime form opens, confirm the actual start time and scope and submit it separately. A zero wash alert alone does not count as downtime.
 
-Checks use today's local operating hours, including special hours, and skip recorded full-site downtime. Missing hourly readings break the sequence. At two consecutive zero-wash hours, TM Ops sends one bell notification to each active AM assigned to that market, even before anyone answers. If no AM is assigned, contact the AM directly.
+Checks use today's local operating hours, including special hours, and skip recorded full-site downtime. Missing hourly readings break the sequence. At two consecutive zero-wash hours, TM Ops sends one bell notification to each active AM assigned to that market, even before anyone answers. If no AM is assigned, contact the AM directly. Only assigned recipients see this alert in their notification bell. Choosing **Mark as read** clears it for that recipient and preserves the site history.
 
 Open **Zero wash history** on the log date to review flagged intervals, recorded totals, responses, names and local times. Prior unanswered alerts also appear on today's log. Correcting a count leaves the original alert and response in place.
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useBriefings } from '../leadership/BriefingAlerts'
+import { useBriefings, ZeroWashNotices } from '../leadership/BriefingAlerts'
 import { useState, useEffect, useRef } from 'react'
 import { useMissingTargets } from '../hooks/useMissingTargets'
 import SetTargetsModal from './SetTargetsModal'
@@ -8,7 +8,8 @@ export default function TargetsBell() {
   const { missing, loading, refetch, scope } = useMissingTargets()
   const inbox = useBriefings()
   const replies = inbox?.comments || []
-  const total = replies.length + (loading ? 0 : missing.length)
+  const washes = inbox?.wash?.length || 0
+  const total = replies.length + washes + (loading ? 0 : missing.length)
   const [open, setOpen] = useState(false)
   const [modalItems, setModalItems] = useState(null) // Keep the selected items stable while reminders refresh.
   const ref = useRef(null)
@@ -24,20 +25,21 @@ export default function TargetsBell() {
       {(inbox?.admin || total > 0) && <div ref={ref} className="relative">
         <button
           onClick={() => setOpen(o => !o)}
-          title={inbox?.admin ? 'Checklist messages and budget targets' : 'Sites needing budget targets'}
-          aria-expanded={open} aria-label={`Checklist messages, ${replies.length} pending, ${missing.length} sites needing budget targets`}
+          title={inbox?.admin ? 'Zero wash alerts, checklist messages and budget targets' : 'Sites needing budget targets'}
+          aria-expanded={open} aria-label={`Checklist messages, ${replies.length} pending, ${missing.length} sites needing budget targets, ${washes} zero wash alerts`}
           className="relative grid min-h-11 min-w-11 place-items-center p-1.5 rounded-md text-tm-sky hover:text-white hover:bg-white/10 transition-colors"
         >
           <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
             <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM8.5 16a1.5 1.5 0 003 0h-3z"/>
           </svg>
-          {(total > 0 || inbox?.commentsFailed) && <span className="absolute top-0 right-0 bg-red-500 text-white text-[9px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center">
+          {(total > 0 || inbox?.washFailed || inbox?.commentsFailed) && <span className="absolute top-0 right-0 bg-red-500 text-white text-[9px] font-bold rounded-full min-w-4 h-4 px-1 flex items-center justify-center">
             {total || '!'}
           </span>}
         </button>
 
         {open && (
           <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg shadow-xl w-[min(20rem,78vw)] max-h-[65vh] overflow-y-auto py-1 text-tm-navy dark:text-tm-dark-text">
+            {inbox?.admin && <ZeroWashNotices inbox={inbox} />}
             {inbox?.admin && <div className="divide-y border-b text-sm">
               <Link className="block p-3 font-bold underline" to="/checklists/messages" onClick={() => setOpen(false)}>Recent checklist messages</Link>
               {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load replies. Retry</button> :
