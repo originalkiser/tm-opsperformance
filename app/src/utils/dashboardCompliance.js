@@ -17,6 +17,7 @@ export function complianceDateRange(locations, now) {
 export function dashboardComplianceRows(locations, { checklist, closures }, now) {
   const submissions = new Map(checklist.submissions.map(row => [`${row.location_id}:${row.template_key}:${row.period_date}`, row]))
   const weeklyPeriods = new Map((checklist.weekly_periods ?? []).map(row => [`${row.location_id}:${row.period_date}`, row.weekly_timing]))
+  const middayExcused = new Set((checklist.middayExcused || []).map(row => row.location_id + ':' + row.day))
   const closureDays = new Set(closures.map(row => `${row.location_id ?? ''}:${row.day}`))
   const visible = new Set(checklist.locations.map(site => site.id))
   return locations.map(site => {
@@ -26,7 +27,7 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
     const closed = closureDays.has(key) || closureDays.has(':' + date)
     if (!visible.has(site.id)) return { site, date, closed, unavailable: !visible.has(site.id), tasks: [], expected: 0, completed: 0 }
     const week = weeklyPeriodStart(date, checklist.weekly_cycle_start)
-    const tasks = complianceTasks.map(([task, label]) => {
+    const tasks = complianceTasks.filter(([task]) => task !== 'midday' || !middayExcused.has(key)).map(([task, label]) => {
       const weekly = task.startsWith('weekly')
       const record = submissions.get(`${site.id}:${task}:${weekly ? week : date}`)
       const timing = weekly ? record?.weekly_timing ?? weeklyPeriods.get(`${site.id}:${week}`) : null

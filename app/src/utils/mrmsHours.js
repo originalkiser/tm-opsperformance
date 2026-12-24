@@ -1,4 +1,4 @@
-import { DEFAULT_TIMEZONE, getEffectiveSchedule } from './operatingHours.js'
+import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from './operatingHours.js'
 import { weatherCoordinates } from '../leadership/weatherCoordinates.js'
 
 const hour=3600000
@@ -18,14 +18,14 @@ export function rainHours(sites,{start,end},now) {
       for (let t=Date.parse(start);t<Math.min(now,Date.parse(end)+36*hour);t+=hour) {
         const local=fmt.format(t), date=local.slice(0,10)
         if (date>=start && date<=end && date<today) {
-          entries.push({t,local,sun:new Date(date).getUTCDay()===0})
+          entries.push({t,local})
         }
       }
       zones.set(timeZone,entries)
     }
     const hoursOpen=getEffectiveSchedule(site.hours,site)
-    for (const {t,local,sun} of zones.get(timeZone)) {
-      const {open,close}=sun?hoursOpen.sun:hoursOpen.monSat
+    for (const {t,local} of zones.get(timeZone)) {
+      const {open,close}=scheduleOn(hoursOpen,local.slice(0,10))
       const at=local.slice(11,16)
       if (open.endsWith(':00') && at>=open && Number(at.slice(0,2))+1<=Number(close.slice(0,2))) hours.add(t)
     }

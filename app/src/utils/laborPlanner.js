@@ -32,8 +32,11 @@ export function summarizeTraffic(rows, endExclusive, hours) {
       const end = minutes(row.time_slot)
       if (end % 60 === 0) closes.set(end, Number(row.total_washes))
     }
-    const opening = minutes(hours?.[day === 0 ? 'sun' : 'monSat']?.open) ?? 480
+    const special = hours?.dates?.[date]
+    if (special?.closed) continue
+    const opening = minutes(special?.open ?? hours?.[day === 0 ? 'sun' : 'monSat']?.open) ?? 480
     for (const [end, count] of closes) {
+      if (special && (end > minutes(special.close) || end <= opening)) continue
       const hour = end - 60
       const before = closes.get(hour) ?? (hour === opening || hour === 420 ? 0 : null)
       if (before == null || before > count) continue
@@ -73,7 +76,9 @@ const breakAt = (shift, time) => inside(time, shift.breakStart, shift.breakStart
 export const shiftPaidMinutes = s => validShift(s) ? s.end - s.start - (breakLength(s) === 30 ? 30 : 0) : 0
 
 function windowFor(hours, day, settings) {
-  const { open, close } = day === 0 ? hours.sun : hours.monSat
+  const window = hours.weekDays?.[day] ?? (day === 0 ? hours.sun : hours.monSat)
+  if (window.closed) return { closed: true, start: 0, end: 0, prep: 0, finish: 0 }
+  const { open, close } = window
   const start = minutes(open), end = minutes(close)
   if (start == null || end == null || end <= start || start - settings.prep < 0 || end + 30 > 1440) return null
   return { start, end, prep: start - settings.prep, finish: end + 30 }
@@ -130,6 +135,10 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
       if (dayShifts.slice(index + 1).some(other => (s.role === other.role || (s.employeeId && s.employeeId === other.employeeId)) && s.start < other.end && other.start < s.end)) {
         warnings.add(label + ': overlapping shifts for the same employee or position.')
       }
+    }
+    if (window?.closed) {
+      if (dayShifts.length) warnings.add(days[day] + ': closed. Review existing shifts.')
+      continue
     }
     if (!window) { warnings.add(days[day] + ': invalid opening or closing hours.'); continue }
     const { start, end, prep, finish } = window

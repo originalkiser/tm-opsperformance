@@ -71,7 +71,23 @@ Where available, **Site Health** shows the latest hourly update, the last save f
 
 **Reorder reports** appears at the top of the expanded Reports list. Select it, then use the up and down arrows beside a report. Each move saves automatically for your account in this browser. Choose **Done** to return to the links or **Reset order** to restore the default sequence. Report access and the tabs within each report stay the same.
 
-Closure dates saved in the Import Center exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
+### Holiday & Special Hours
+
+Open **Administration → Locations & Cash Management → Holiday & Special Hours**. Search Administration for **closed days** or **early close** to find it quickly.
+
+1. Choose the **Business date**. Review saved exceptions for that day.
+2. Under **Applies to**, choose a location, a market or the entire network. Market changes apply to the listed sites as of the save date.
+3. Select **Closed all day**, **Early closing**, **Delayed opening** or **Delayed opening and early closing**. Enter changed times on each site's local clock. Unchanged times come from the regular schedule.
+4. Enter a **Reason**, review every listed site and choose **Save special hours**. Confirm the date and scope. To correct an exception, select the date, remove the affected entry and save its replacement. Market and shortened network entries are saved per location.
+5. Reopen Weekly Labor Planner and review existing shifts and coverage. Republish any shift changes separately.
+
+**Import Center → POS Reports → Import coverage → Manage closure dates** still works for full closures. Both screens use the same full-day records. Reserve **Operating hours** for recurring schedule changes.
+
+On a shortened day, submit **Opening and Closing**. Mid-Day is excused only if the scheduled close is **before 3:00 PM local time**. At 3:00 PM or later it remains required. Only the time a site is scheduled to be open counts toward operating downtime.
+
+**Weekly labor budget.** Each day carries one seventh of the regular hourly budget. A closed day removes its share. A shortened day removes the fraction of that share lost to the late opening or early close. TM Ops rounds the result once for the week, then adds 45 manager hours. For example, an hourly budget of 185 hours with one full closure becomes **159 without salary** and **204 with salary**. A second shortened day reduces those amounts further. Planner targets, payroll budget percentages and new meeting results use the adjusted hours. The monthly targets, recorded hours, approved full-service caps and finalized meetings stay unchanged.
+
+Full closure dates exclude Opening, Mid-Day and Closing for the affected sites on their local business date. If a site is closed on the weekly deadline, on-time Administrative and PM submissions keep credit. Outstanding items are excused. One on-time and one excused earns 100% for the applicable work. Two excused items show N/A. Other open dates remain required. Removing a closure restores normal scoring from the original records.
 
 [Automatic application updates](../shared/workflows.md#automatic-application-updates) show a countdown on every screen, including Site Entry and Daily Log, once your work is safe. **Update Now** skips the countdown. Save or submit your work before leaving an entry or administration screen.
 
@@ -114,7 +130,7 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 
 | Category | Tools and administrative actions |
 |---|---|
-| Locations & Cash Management | **Location settings** edits site identity, email, market, time zone, operating-hour overrides, reporting exclusion, feature switches, opportunity formula and thresholds. **Cash on Hand** sets the verified amount and effective business date and exposes history. **Operating hours** maintains shared standard and winter hours. |
+| Locations & Cash Management | **Location settings** edits site identity, email, market, time zone, operating-hour overrides, reporting exclusion, feature switches, opportunity formula and thresholds. **Cash on Hand** sets the verified amount and effective business date and exposes history. **Operating hours** maintains shared standard and winter hours. **Holiday & Special Hours** manages individual dates and closures. |
 | Budget & Performance Configuration | **Historical MTD Starting Balances** selects site/month, records approved opening revenue and cutoff, and shows change history. **Budget Tracker Labels** edits or restores display/help text with restricted configuration access. **Location performance settings** opens the relevant site controls. **Budget targets and workbook import** opens AM Entry. |
 | Checklists & Audits | **Checklist QR access** checks, creates, replaces or revokes site guest links. **Management Audit QR codes** views/downloads/prints both sign-in QR codes. **Checklist and audit templates** edits draft items, order, prompts/rules/evidence and previews, publishes and reviews versions, with restricted configuration access. **Area Manager Daily Market Review** manages market assignments and publishes future question and deadline versions for Super Admins. |
 | People & Access | **User accounts** searches and updates role, assignments, email, temporary password and active/deleted state, with confirmation for sensitive changes. **Add user** creates an account. **Employee roster administration** adds, edits or activates/deactivates eligible site employees. **Historical employee name mapping** opens the audited Employees workflow for legacy names. |
@@ -359,7 +375,7 @@ Dashboard Today and MTD, hourly and monthly reports, reconciliation, accountabil
 
 In Monday Market Recap and Friday Weekend Push, widen the window, select **Fit width** to restore automatic sizing, or use **−** and **+** for each period. Choose **7 target KPIs** for the meeting view, **All KPIs** for every metric, or **Columns & filters** to pick any combination, reorder columns and filter locations or numbers. Enter 10 for 10%. Select a heading to sort, then select again to reverse. Drag a heading edge, double-click to fit, or focus the resize handle and press Left or Right.
 
-A full day requires all three daily checklists. Muted green marks KPIs that meet target. Light blue separates market totals. Weekly results include each overlapping cycle and identify pending locations. Expand a location to check dates. In new market meetings, Member Penetration uses the same official wash counts shown in the table.
+A full day requires all applicable daily checklists. Muted green marks KPIs that meet target. Light blue separates market totals. Weekly results include each overlapping cycle and identify pending locations. Expand a location to check dates. In new market meetings, Member Penetration uses the same official wash counts shown in the table.
 
 GM 1:1s and Site Performance use the same five colors as market meetings for matching KPIs. Light blue identifies Site Performance totals. Missing values stay neutral. The market meeting **Color guide** shows the five bands. Green starts at 50% retail P-Mix, 60% membership sold P-Mix, 10% conversion, 4.8 review rating and two net new daily members per site. Plan variance and member growth must be positive. The bordered subtotal always includes the full market. Layout and filters stay on this device for your account and period label. **Reset Layout** restores the default view. These controls leave published figures unchanged.
 
@@ -407,7 +423,7 @@ Sales and downtime appear first. Revenue Impact and Bloom Growth reuse shared st
 
 Select **Use NOAA** to compare hourly NOAA MRMS rainfall at each wash. TM Ops checks the shared history before requesting missing maps. It stores wash readings only. Direct browser downloads can be large and stay on this device if shared storage is unavailable. **Cancel** stops the request. **Retry NOAA** checks for missing hours again. **NOAA hrs** counts full hours with grid readings. Station rainfall fills other hours when available. **Refresh impact** keeps the current NOAA selection for the same dates. **Use stations** or changing dates returns to station mode. Missing weather is unknown.
 
-During local operating hours, more than 0.01 inch of precipitation in an hour, a thunderstorm or a tornado qualifies the day. Clouds alone require at least 90% average cloud cover and a sky reading in every operating hour. **Avg. cloud cover** in daily detail and CSV uses the low end of each reported sky category, weighted by minutes open. Overcast hours alone do not qualify a day. Weather near the wash may differ. The current operating schedule applies to historical dates. Down hours merge overlapping intervals. Revenue Impact ignores canceled entries for both the report and comparison days. Estimates do not establish causation or change official sales, downtime or bonus records.
+During local operating hours, more than 0.01 inch of precipitation in an hour, a thunderstorm or a tornado qualifies the day. Clouds alone require at least 90% average cloud cover and a sky reading in every operating hour. **Avg. cloud cover** in daily detail and CSV uses the low end of each reported sky category, weighted by minutes open. Overcast hours alone do not qualify a day. Weather near the wash may differ. Saved holiday hours take priority for their date. Other dates use the current regular schedule. Down hours merge overlapping intervals. Revenue Impact ignores canceled entries for both the report and comparison days. Estimates do not establish causation or change official sales, downtime or bonus records.
 
 ## Maintenance and Weekly PM
 

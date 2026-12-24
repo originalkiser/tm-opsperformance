@@ -44,9 +44,9 @@ export function productivity(metric, hours) {
 
 export function gmLaborRows({ hours, hourlyHours, hourlyBudget, combinedBudget }) {
   function row(label, worked, target) {
-    const budget = Number.isFinite(target) && target > 0 ? target : null
+    const budget = Number.isFinite(target) && target >= 0 ? target : null
     const actual = Number.isFinite(worked) ? worked : null
-    return { label, actual, budget, used: actual != null && budget != null ? 100 * actual / budget : null }
+    return { label, actual, budget, used: actual != null && budget > 0 ? 100 * actual / budget : null }
   }
   return [row('Without salary', hourlyHours, hourlyBudget), row('With salary', hours, combinedBudget)]
 }

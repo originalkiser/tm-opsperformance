@@ -111,7 +111,7 @@ function GmLaborSummary({ result, title='Total labor hours · My site' }) {
       </section>)}
     </div>
     <p className="text-sm">Both totals include regular and overtime hours. With salary adds salaried hours.
-      PTO, sick time and oil change hours are excluded. Full-service sites use a combined weekly cap only.</p>
+      PTO, sick time and oil change hours are excluded. Holiday hours reduce the hourly budget by the share of each day closed. The adjusted total adds 45 manager hours. Full-service sites use a combined weekly cap only.</p>
   </section>
 }
 
@@ -151,7 +151,7 @@ export function PayrollReport({ locations, gm }) {
       || !row.employee.toLowerCase().includes(search.trim().toLowerCase()) ? [] : [{ ...row, index, name: site.name }]
   })
   const selected=available.filter(l=>!sites || sites.includes(l.id)).map(l=>result?.totals?.[l.id])
-  const sum=key=>selected.length && selected.every(r=>Number.isFinite(r?.[key]) && (!['budget','hourlyBudget'].includes(key) || r[key]>0))
+  const sum=key=>selected.length && selected.every(r=>Number.isFinite(r?.[key]) && (!['budget','hourlyBudget'].includes(key) || r[key]>=0))
     ? selected.reduce((n,r)=>n+r[key],0) : null
   const showCost = !gm && ['area','super'].includes(result?.scope)
   const columns = Object.entries({ name:'Location', department:'Department', employee:'Employee', description:'Description',

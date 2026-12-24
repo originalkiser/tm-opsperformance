@@ -23,7 +23,7 @@ async function loadCompliance(range, allowed) {
   const inScope = row => ids.has(row.location_id)
   return {
     checklist: {
-      locations, submissions: checklist.submissions.filter(inScope),
+      locations, submissions: checklist.submissions.filter(inScope), middayExcused: checklist.middayExcused?.filter(inScope),
       weekly_periods: checklist.weekly_periods?.filter(inScope), weekly_cycle_start: checklist.weekly_cycle_start,
     },
     closures: checklist.closures.filter(row => row.location_id === null || inScope(row)),

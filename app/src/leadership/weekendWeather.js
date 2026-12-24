@@ -1,5 +1,5 @@
 import { shiftDate } from '../utils/budgetRevenue.js'
-import { DEFAULT_TIMEZONE, getEffectiveSchedule } from '../utils/operatingHours.js'
+import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from '../utils/operatingHours.js'
 
 export const weatherOrigin = 'https://api.weather.gov'
 const cache = new Map()
@@ -45,7 +45,7 @@ export function summarizeForecast({ hourly, alerts, dates, location, settings, d
 
   return dates.map(date => {
     const hours = periods.filter(period => period.local.slice(0, 10) === date)
-    const window = new Date(date + 'T12:00:00Z').getUTCDay() === 0 ? schedule.sun : schedule.monSat
+    const window = scheduleOn(schedule, date)
     const open = hours.filter(period => {
       const time = period.local.slice(11, 16)
       return time >= window.open && time < window.close

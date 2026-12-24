@@ -114,7 +114,7 @@ function networkSection(sheet, entries, cadence, range, market, exclusions, offs
   band(sheet, offset + 3, `Overall compliance: ${typeof network.percent === 'number' ? (network.percent * 100).toFixed(1) + '%' : 'N/A'}`, pale, 15)
   band(sheet, offset + 4, `Excluded dates: ${[...exclusions].sort().join(', ') || 'None'}`, pale)
   sheet.getRow(offset + 4).height = Math.max(24, Math.ceil(exclusions.size / 23) * 21)
-  band(sheet, offset + 5, entryTemplates ? 'Full compliance requires all enabled entries. Pending days are excluded from totals.' : cadence === 'daily' ? 'Opening, Mid-Day and Closing are required on open days. Closed and future days are excluded.'
+  band(sheet, offset + 5, entryTemplates ? 'Full compliance requires all enabled entries. Pending days are excluded from totals.' : cadence === 'daily' ? 'Opening and Closing are required on open days. Mid-Day is excused for a scheduled close before 3 PM.'
     : 'Weekly checklists must be on time under the deadline policy. A closed deadline excuses unfinished items. Pending and fully excused weeks are excluded.', pale)
   writeRow(sheet, offset + 7, ['Location', `Full ${unit}`, `Expected ${unit}`, 'Incomplete', 'Compliance', ...labels.map(label => `${label} completed`), 'Missing ' + item, ...labels.map(label => `${label} %`)], 'header')
   const pctColumns = [5, ...labels.map((_, i) => 7 + labels.length + i)]

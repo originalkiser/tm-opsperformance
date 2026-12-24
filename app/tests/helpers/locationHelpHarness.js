@@ -31,6 +31,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
   const mod = { exports: {} }
   const bindings = {
+    useInitialLocation: () => null, useRememberLocation: () => {},
     downtimeBySlot, entireSite, activeSite, useSiteDowntime: () => ({ events: [] }),
     useLayoutEffect: (fn, deps) => deps ? useEffect(fn, deps) : fn(),
     dateAction, siteDay: () => props.selectedDate, watchHourlyDate: () => () => {},
