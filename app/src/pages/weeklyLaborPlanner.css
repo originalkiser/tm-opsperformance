@@ -326,3 +326,42 @@
   .planner-selector > div { flex-basis: 100%; }
   .planner-selector input { width: 100%; min-width: 0; }
 }
+
+/* One highlighted next action. Keep navigation and secondary tools quiet. */
+.planner-actions { border-radius: .65rem; }
+.planner-actions button[aria-pressed], .planner-actions .crew-publish:disabled {
+  background: transparent; color: inherit; border-color: transparent;
+}
+.planner-actions button[aria-pressed=true] {
+  background: #d7f4ef; color: #095754; box-shadow: inset 0 -3px #11877e;
+}
+.planner-actions button[data-next] { padding-inline: .9rem; font-weight: 700; }
+.planner-actions button[data-next=true]:enabled { background: #007268; border-color: #007268; color: white; }
+.dark .planner-actions button[data-next=true]:enabled { background: #62ebcf; color: #062f35; border-color: #62ebcf; }
+.planner-actions button[data-next=true]:enabled:hover { filter: brightness(.9); }
+.planner-actions b { font-size: .8rem; font-weight: 500; }
+.planner-tools > details { padding: 0; min-width: 0; }
+.planner-tools > details > summary {
+  cursor: pointer; font-weight: 600; font-size: .85rem; padding: .4rem .55rem;
+  border-radius: .4rem; border: 1px solid #889eae70;
+}
+.planner-tools > details[open] { flex-basis: 100%; order: 1; }
+.planner-tools > details[open] > summary { width: fit-content; margin-bottom: .5rem; }
+.planner-recovery, .crew-advisory { font-size: .84rem; cursor: pointer; }
+.crew-advisory { border-left: 3px solid #e59e19; padding-left: .55rem; }
+.planner-week > details { padding: .6rem .85rem; font-size: .88rem; }
+.labor-matrix-scroll .labor-leave {
+  display: grid; background: #fef1ca; color: #754000; border: 1px dashed #b27615;
+  border-radius: .4rem; padding: .28rem; font-size: .8rem; font-weight: 700; text-align: center;
+}
+.dark .labor-matrix-scroll .labor-leave { background: #45361f; color: #ffe196; border-color: #dba443; }
+.labor-leave strong { text-decoration: underline; }
+@media (max-width: 640px) {
+  .planner-actions button[data-next] { padding-inline: .45rem; }
+  .planner-tools { gap: .3rem; }
+  .planner-tools > button,.planner-tools > details > summary { font-size: .8rem; padding: .4rem; }
+}
+/* Keep the grid ahead of the optional column reset. */
+.planner-grid .min-w-0:has(> .labor-matrix-scroll) { display: flex; flex-direction: column; }
+.planner-grid .labor-matrix-scroll { order: -1; margin-block: .25rem; }
+.planner-grid .labor-matrix-scroll table.labor-matrix { min-width: 100% !important; }

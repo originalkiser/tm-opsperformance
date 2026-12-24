@@ -89,6 +89,19 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
   }
   const entriesForWeek = print ? [...shifts, ...leave.map(s => ({ ...s, leave: true, role: '' }))] : shifts
   const rows = scheduleRows(entriesForWeek, roster, print ? [] : roles, assigned, !print && !!onMove)
+  // Keep leave out of editable shift indexes, drag targets and paid shift totals.
+  const leaveByCell = new Map()
+  if (!print) for (const item of leave) {
+    if (!item.employeeId) continue
+    const key = item.employeeId + ':' + item.day
+    if (!leaveByCell.has(key)) leaveByCell.set(key, [])
+    leaveByCell.get(key).push(item)
+    if (!rows.some(row => row.employeeId === item.employeeId)) {
+      const person = roster.find(e => e.id === item.employeeId)
+      rows.push({ key: 'employee:' + item.employeeId, employeeId: item.employeeId,
+        name: person?.name || 'Inactive or unavailable', positions: new Set(), entries: [], total: 0 })
+    }
+  }
   const totals = days.map((_, i) => entriesForWeek.filter(s => s.day === i).reduce((sum, s) =>
     sum + (print ? s.leave ? s.minutes : s.end - s.start : shiftPaidMinutes(s)), 0))
   const renderScheduleRow = row => <tr key={row.key}>
@@ -97,20 +110,26 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
         </th>
         {days.map((day, index) => {
           const entries = row.entries.filter(entry => entry.shift.day === index).sort((a, b) => a.shift.start - b.shift.start)
+          const timeOff = leaveByCell.get(row.employeeId + ':' + index) || []
+          const badge = timeOff.length > 0 && <span className="labor-leave">
+            {timeOff.map((item, i) => <span key={i}>{item.sick ? 'Sick' : 'PTO'} · {Number((item.minutes / 60).toFixed(2))} h</span>)}
+            {!!entries.length && <strong>Check shift</strong>}
+          </span>
           const content = entries.map(({ index: shiftIndex, shift }) =>
             <span className={'labor-shift' + (leaders.includes(shift.role) ? ' labor-shift-leader' : '') + (!print && shift.start>=720?' labor-late':'')} key={shiftIndex}>
               {shift.start != null && shift.end != null && <>{ampm(shift.start)}–{ampm(shift.end)}</>}
               {shift.leave && <small>{shift.sick ? 'Sick' : 'Paid Time Off'}</small>}
             </span>)
-          const name = row.name + ', ' + [...row.positions].join(' / ') + ', ' + day
+          const name = row.name + ', ' + [...row.positions].join(' / ') + ', ' + day + timeOff.map(item => ', ' + (item.sick ? 'Sick' : 'PTO') + ' ' + hours(item.minutes)).join('')
           const edit = () => onEdit(row, index, entries)
           return <td key={day} {...dropEvents(row, index)}>
-            {print || disabled ? content : selected ?
+            {!!entries.length && badge}
+            {print || disabled ? (entries.length ? content : badge) : selected ?
               <button type="button" className="labor-cell-button labor-destination" aria-label={'Move to ' + name}
-                onClick={() => place(selected, row, index)}>{content.length ? content : 'Move here'}</button>
+                onClick={() => place(selected, row, index)}>{content.length ? content : badge || 'Move here'}</button>
               : !movable || !entries.length ?
                 <button type="button" className="labor-cell-button" aria-label={name + (entries.length ? ', edit shifts' : ', add shift')}
-                  onClick={edit}>{content}</button>
+                  onClick={edit}>{entries.length ? content : badge}</button>
                 : entries.map(({ shift, index: shiftIndex }, i) => {
                   const label = name + ', ' + ampm(shift.start) + '–' + ampm(shift.end)
                   const item = { index: shiftIndex, version, label }
@@ -136,9 +155,7 @@ export default function LaborScheduleMatrix({ shifts, roster, roles, assigned, w
         {days.map((day, index) => <td key={day}>{hours(totals[index])}</td>)}
       </tr>
   if (!print) return <div onKeyDown={event => { if (event.key === 'Escape') setPicked(null) }}>
-    {movable && <p role="status" className="mb-2 text-sm">{selected
-      ? <>Moving {selected.label}. Select a destination cell. <button type="button" className="underline" onClick={() => setPicked(null)}>Cancel move</button></>
-      : 'Tap a time to edit. Drag or tap ⠿ to move a shift to the destination row’s position.'}</p>}
+    {selected && <p role="status" className="mb-2 text-sm">Moving {selected.label}. Select a destination cell. <button type="button" className="underline" onClick={() => setPicked(null)}>Cancel move</button></p>}
     <InteractiveReportTable id="weekly-labor-schedule" label="Weekly schedule"
     className="labor-matrix" scrollClass="labor-matrix-scroll" rows={rows} renderRow={renderScheduleRow}
     defaultSort={{ col: 'original', dir: 'asc' }} footer={totalRow} footerGroup

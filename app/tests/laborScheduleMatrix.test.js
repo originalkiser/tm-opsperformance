@@ -75,3 +75,20 @@ test('each shift has a move handle only in an editable schedule and unscheduled 
     assert.doesNotMatch(renderToStaticMarkup(React.createElement(Matrix, { ...options, [flag]:true })), /draggable="true"|Move shift/)
   }
 })
+
+test('time off appears in day cells without creating shift handles or adding coverage hours', () => {
+  const leave = [
+    { employeeId: 'b', day: 1, minutes: 480 },
+    { employeeId: 'a', day: 2, minutes: 150, sick: true },
+  ]
+  for (const disabled of [false, true]) {
+    const html = renderToStaticMarkup(React.createElement(Matrix, { ...props, leave, disabled,
+      roster: [...roster, { id: 'b', name: 'Leave Only' }], onMove: () => {} }))
+    assert.match(html, /Leave Only/)
+    assert.match(html, /PTO · 8 h/)
+    assert.match(html, /Sick · 2.5 h/)
+    assert.equal(html.match(/Check shift/g)?.length, 1)
+    assert.equal((html.match(/draggable="true"/g) || []).length, disabled ? 0 : shifts.length)
+    assert.match(html, /<tfoot>.*21.00 h.*<td>0.00 h<\/td><td>6.00 h<\/td><td>15.00 h<\/td>/)
+  }
+})
