@@ -6,6 +6,8 @@ import {getEffectiveSchedule,DEFAULT_TIMEZONE} from '../utils/operatingHours'
 import {useForecast,WeatherDay,ForecastInfo} from './Forecast'
 import {describe,span} from './schedule'
 import './crew.css'
+import PasswordLogin from './PasswordLogin'
+const passwordGateway=import.meta.env.VITE_CREW_PASSWORD_GATEWAY
 
 const {VITE_CREW_AUTH_URL:url,VITE_CREW_AUTH_PUBLISHABLE_KEY:key,VITE_CREW_GATEWAY:gateway}=import.meta.env
 const client=url&&key&&gateway?createClient(url,key,{auth:{detectSessionInUrl:false,storageKey:'tm-crew-shared-v1'}}):null
@@ -117,16 +119,17 @@ function Board({board:b,run}){
  {r.employee===b.id&&['Offered','Pending'].includes(r.status)&&<button onClick={()=>run('cancel',{id:r.id})}>Cancel request</button>}</article>)}</section>}
  </>
 }
-function Session({session}){
+function Session({session,expired}){
  const [b,set]=useState(null),[message,msg]=useState(''),[busy,wait]=useState(false)
  const guard=useRef(false)
  async function run(action='read',data={},week=b?.week,quiet=false){
    if(guard.current)return
    guard.current=true;if(!quiet)wait(true)
    try{
-     const res=await fetch(gateway,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+     const res=await fetch(session.password?passwordGateway:gateway,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
        body:JSON.stringify({action,data:{site:b?.location.id,...data},week}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
-     if([401,403].includes(res.status)){set(null);msg('Access unavailable. Check your linked address with your manager or sign in again.');return}
+     if(res.status===401&&session.password){expired();return}
+     if([401,403].includes(res.status)){set(null);msg('Access unavailable. Check your access with your manager or sign in again.');return}
      if(!res.ok)throw Error()
      const result=await res.json()
      set(result);if(!quiet||action==='read'&&!b)msg(action==='read'?'':'Saved')
@@ -143,9 +146,30 @@ function Session({session}){
  return <><p role="status">{message}</p><fieldset disabled={busy}>{b?<Board key={b.week+b.location.id} board={b} run={run}/>:<button onClick={()=>run()}>Reload schedule</button>}</fieldset></>
 }
 function App(){
- const [session,set]=useState(null)
+ const [emailSession,set]=useState(null),[password,remember]=useState(null)
+ const [emailMode,toggle]=useState(!passwordGateway),[notice,msg]=useState('')
  useEffect(()=>{if(client){const sub=client.auth.onAuthStateChange((_,s)=>set(s?.user?.role==='crew_employee'?s:null));return ()=>sub.data.subscription.unsubscribe()}},[])
- return <><header><strong>TM <span>Crew</span></strong>{session&&<button onClick={()=>client.auth.signOut({scope:'local'})}>Sign out</button>}</header>
- <main>{!client?'Crew sign-in has not been configured.':session?<Session key={session.user.id} session={session}/>:<Login/>}</main></>
+ const session=password||emailSession
+ function expire(){remember(null);msg('Session ended. Sign in again or check access with your manager.')}
+ async function signOut(){
+   if(!password)return client.auth.signOut({scope:'local'})
+   remember(null)
+   try{
+     const res=await fetch(passwordGateway,{method:'POST',credentials:'omit',redirect:'error',
+       headers:{Authorization:'Bearer '+password.access_token,'Content-Type':'application/json'},
+       body:JSON.stringify({action:'logout'}),signal:AbortSignal.timeout(10000)})
+     if(!res.ok&&res.status!==401)throw Error()
+   }catch{msg('Signed out on this phone. Server sign-out could not be confirmed.')}
+ }
+ return <><header><strong>TM <span>Crew</span></strong>{session&&<button onClick={signOut}>Sign out</button>}</header>
+ <main>{session?<Session key={session.password?'password':session.user.id} session={session} expired={expire}/>:<>
+  {notice&&<p role="status">{notice}</p>}
+  {client&&passwordGateway&&<nav aria-label="Sign-in method">
+    <button aria-pressed={!emailMode} onClick={()=>toggle(false)}>Username</button>
+    <button aria-pressed={emailMode} onClick={()=>toggle(true)}>Email code</button>
+  </nav>}
+  {emailMode?(client?<Login/>:'Crew sign-in has not been configured.'):
+   <PasswordLogin gateway={passwordGateway} onLogin={token=>{msg('');remember({password:true,access_token:token})}}/>}
+ </>}</main></>
 }
 createRoot(document.getElementById('root')).render(<App/>)

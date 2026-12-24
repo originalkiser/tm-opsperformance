@@ -1,3 +1,4 @@
+import {handlePassword} from '../../supabase/functions/crew-password/handler.js'
 import {PGlite} from '@electric-sql/pglite'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -40,7 +41,7 @@ await db.exec(`
  begin insert into public.user_profiles(id,role) values(new.id,'store'); return new; end $$;
  create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 `)
-for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql','20261223193000_crew_shared_auth.sql'])
+for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql','20261223193000_crew_shared_auth.sql','20261224140000_crew_password.sql'])
  await db.exec(fs.readFileSync(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
 const query=(s,args=[])=>db.query(s,args).then(r=>r.rows[0]?.v)
 const w=await query("select (date_trunc('week',now())::date+13)::text v")
@@ -63,6 +64,86 @@ const onboard=async(id,email,role,meta)=>{
 await onboard('22222222-2222-4222-8222-222222222222','manager@example.org','authenticated',{tm_ops_managed:true})
 assert.equal(await query("select role v from user_profiles where email='manager@example.org'"),'store')
 assert.equal(await query("select count(*)::int v from user_profiles"),2)
+{
+const origin='https://pilot.example'
+const creds=(op,employee=a,email=null)=>query('select public.crew_credentials($1,$2,$3,$4) v',[a,op,employee,email])
+const rpc=(host,op,args)=>query('select public.crew_password_gateway($1,$2,$3) v',[host,op,args])
+const send=async(input,token='',host=origin)=>{
+ const r=await handlePassword(new Request(origin,{method:'POST',headers:{Origin:host,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(input)}),rpc)
+ return {status:r.status,data:await r.json()}
+}
+await db.exec('set role authenticated')
+await assert.rejects(creds('issue'))
+await assert.rejects(rpc(origin,'attempt',{}))
+await db.exec("reset role;insert into crew_private.password_sites(site,origin) values('"+a+"','"+origin+"');set role anon")
+await assert.rejects(creds('issue'))
+await assert.rejects(rpc(origin,'session',{}))
+await db.exec("set role authenticated")
+await assert.rejects(query("select public.crew_credentials(,'issue',) v",[b,a]))
+const issued=await creds('issue')
+assert.match(issued.username,/^tm[0-9a-f]{10}$/)
+assert.equal((await creds('status')).accounts[a].temporary,true)
+assert.ok(!JSON.stringify(await creds('status')).includes(issued.temporary))
+await assert.rejects(creds('issue'))
+await assert.rejects(creds('email',a,'pat@example.org'))
+await db.exec('set role service_role')
+const login={action:'login',username:issued.username,password:issued.temporary}
+const pass='Seven ships cross an ocean.'
+assert.equal((await send(login,'','https://other.example')).status,401)
+assert.equal((await send({...login,password:'wrong'})).status,401)
+assert.deepEqual((await send(login)).data,{changeRequired:true})
+assert.equal((await send({...login,replacement:'short'})).status,422)
+const first=(await send({...login,replacement:pass})).data.token
+assert.equal(first.length,64)
+assert.equal((await send({action:'read'},first)).data.id,a)
+assert.equal((await send({action:'read'},first,'https://other.example')).status,401)
+assert.equal((await send(login)).status,401)
+assert.equal((await send({action:'logout'},first)).status,200)
+assert.equal((await send({action:'read'},first)).status,401)
+const second=(await send({...login,password:pass})).data.token
+const hours=Array(7).fill([540,1020])
+assert.deepEqual((await send({action:'availability',data:{hours}},second)).data.availability,hours)
+const stale=await rpc(origin,'attempt',{username:issued.username})
+await db.exec('set role authenticated')
+const reset=await creds('reset')
+assert.equal(reset.username,issued.username)
+await db.exec('set role service_role')
+assert.equal(await rpc(origin,'finish',{username:issued.username,version:stale.version,digest:'f'.repeat(64)}),null)
+assert.equal((await send({action:'read'},second)).status,401)
+for(let i=0;i<5;i++)assert.equal((await send(login)).status,401)
+assert.equal((await send({...login,password:reset.temporary})).status,401)
+await db.exec("reset role;update crew_private.passwords set window_start=now()-interval '20 minutes', temporary_until=now()-interval '1 second';set role service_role")
+assert.equal((await send({...login,password:reset.temporary})).status,401)
+await db.exec('set role authenticated')
+const last=await creds('reset')
+await db.exec('set role service_role')
+const expiring=(await send({...login,password:last.temporary,replacement:pass})).data.token
+await db.exec("reset role; update crew_private.passwords set expires=now()-interval '1 second';set role service_role")
+assert.equal((await send({action:'read'},expiring)).status,401)
+const third=(await send({...login,password:pass})).data.token
+assert.equal((await send({action:'read'},third)).data.id,a)
+await db.exec("reset role;update crew_private.password_sites set email_ready=true;set role authenticated")
+await assert.rejects(creds('email',a,'manager@example.org'))
+assert.ok((await creds('email',a,'pat@example.org')).linked)
+assert.deepEqual((await manage()).members.find(x=>x.id===a).availability,hours)
+assert.equal((await provision(a,a)).email,'pat@example.org')
+await db.exec('set role service_role')
+assert.equal((await send({action:'read'},third)).status,401)
+await db.exec('set role authenticated')
+await manage('revoke',{employee:a})
+const transfer=await creds('issue')
+await db.exec("reset role;update public.employees set location_id='"+b+"' where id='"+a+"';set role authenticated")
+await assert.rejects(creds('issue',a))
+await db.exec("set role service_role")
+assert.equal((await send({action:'login',username:transfer.username,password:transfer.temporary})).status,401)
+await db.exec("reset role;update public.employees set location_id='"+a+"' where id='"+a+"';set role authenticated")
+await creds('issue')
+await manage('revoke',{employee:a})
+await db.exec('reset role')
+assert.equal(await query('select count(*)::int v from crew_private.passwords'),0)
+console.log('Password issuance, denial, activation, session, reset, expiry, throttle, email conversion and revocation passed')
+}
+
 await assert.rejects(account(subject(a),'new@example.org','crew_employee',{crew_employee_id:a}))
 assert.equal(await query("select to_regprocedure('public.crew_access(text,uuid,date,text,jsonb)') is null v"),true)
 await db.exec('set role anon')
