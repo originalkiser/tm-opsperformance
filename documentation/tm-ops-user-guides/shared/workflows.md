@@ -13,7 +13,7 @@
 ## Monthly and quarterly audit approval
 
 1. Submit the signed **Monthly Site Assessment** or **Quarterly Safety Audit**. **Pending approval** confirms that the audit was submitted. The assigned Market Admin must approve it, even if they submitted it themselves.
-2. Check **Operations → Manager Checklists → Management Audits** for **Approved**. If you have access to the submitted record, open it to see the reviewer and approval time alongside the score. Printed copies also show the status.
+2. Check **Compliance → Manager Checklists → Management Audits** for **Approved**. If you have access to the submitted record, open it to see the reviewer and approval time alongside the score. Printed copies also show the status.
 3. A correction draft leaves the submitted version unchanged. Submitting the correction returns the audit to **Pending approval**. Existing correction deadlines still apply.
 4. Audits submitted before approval was introduced keep their original status until a correction is submitted. Daily and weekly checklists are unchanged.
 
@@ -51,7 +51,7 @@
 
 ## Weekly PM failures
 
-In Admin View, open **Operations → Maintenance → To do** to review repairs across locations. All active Admins have access. Designated facilities users can also manage repairs. Other store users can send requests from Weekly PM.
+In Admin View, open **Maintenance → To do** to review repairs across locations. All active Admins have access. Designated facilities users can also manage repairs. Other store users can send requests from Weekly PM.
 
 **Fail** and **Failed** send a repair request when you submit. Saving a draft sends nothing. If you correct a failed answer, clear any separate manual request that no longer applies. Maintenance retains the repair history and can review withdrawn requests.
 
@@ -81,7 +81,11 @@ Select **Daily GSR (historical)** to investigate earlier dates. A range spanning
 
 - Sign in with your TM Ops email and password. Use **Show password** or **Hide password** to check what you typed. If sign-in is unavailable on a preview, use the regular TM Ops address to access your account. The sample dashboard uses fictional sites and does not accept credentials.
 - **Home** opens your personal dashboard. The top bar and left navigation stay in place while you scroll. Use **Collapse navigation** for icons or **Expand navigation** for labels. On phones, choose **Open navigation** at the top left. Choose a destination, **Close navigation** or press Escape. **Sign Out** stays at the bottom.
-- **Operations** groups **Site Entry** (Daily Entry), **Employees**, **Weekly Labor Planner**, **Manager Checklists**, **Leadership Briefings**, **Maintenance** and **Resources**, depending on access. The logo also opens Daily Entry. **Management** includes **Reports** and eligible administrators’ **AM Entry**, **Import Center** and **Administration** tools.
+- Under **Workspace**, expand **Operations** for Site Entry and Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, **Compliance** for checklists and audits, **Leadership** for meetings and **Maintenance** for Downtime and work orders.
+- Under **Manage**, expand **Reports**, **Import Center**, **Administration** or **Resources**. Only available groups appear. Open **Resources → User Guides** for help.
+- **Search workspace** (Ctrl+K or Command+K) finds pages you can access. Type a name and choose a result or press Enter for the first match. Escape closes search.
+- **Action Center** opens your existing notifications. Admins can review alerts and GMs can find shared briefings.
+- If you can switch sites, **Location** changes the active entry screen. On other screens, **Site Entry location** sets the site for your next entry without changing report filters.
 - **Menu** opens account details and actions. **Manager View / Admin View** changes the viewing context and can require a site choice. **Appearance** selects System, Light or Dark. **Settings** and **Help** open dialogs with close controls. Help includes browser guidance. **Sign Out** ends the session.
 - **Location repair** appears when an authenticated account cannot load its location context. The available retry and account actions depend on the error. **Update banner** appears when a new version is detected. **Targets bell/banner** opens missing target actions for eligible Admins.
 - Wide operational grids can scroll within the page. Daily Log also has a card view, and Site Performance can expose a separate mobile sort field and direction control.

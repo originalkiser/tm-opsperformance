@@ -1,5 +1,5 @@
 import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { canLeaveDailyLog } from '../utils/dailyLogValidation.js'
 import PreviewReadOnly from '../components/PreviewReadOnly'
 import '../styles/siteEntryColors.css'
@@ -63,8 +63,10 @@ export default function Dashboard({ embedded = false } = {}) {
     return today
   })
 
-  const [activeTab, setActiveTab] = useState(
-    () => localStorage.getItem('tm_active_tab') || 'daily'
+  const requested = useLocation().state?.entryTab
+  const [activeTab, setActiveTab] = useState(() =>
+    ['daily', 'monthly', 'snapshot', 'budget', 'ownership'].includes(requested)
+      ? requested : localStorage.getItem('tm_active_tab') || 'daily'
   )
   const [liveData, setLiveData] = useState({ scope: null, rows: [] })
   const entryScope = `${selectedLocationId}:${selectedDate}`
@@ -89,7 +91,17 @@ export default function Dashboard({ embedded = false } = {}) {
   },[zone])
 
   // Persist selections
-  useRememberLocation(selectedLocationId)
+  useRememberLocation(selectedLocationId, true, {
+    tab: activeTab,
+    change(value) {
+      if (value === selectedLocationId || !canLeaveDailyLog()) return
+      if (!filteredLocations.some(row => row.id === value)) setSelectedMarket('')
+      setSelectedLocationId(value)
+    },
+    choose(key) {
+      if (key !== activeTab && canLeaveDailyLog()) setActiveTab(key)
+    },
+  })
 
   useEffect(() => {
     saveDateRange('tm_date_range', dateRange)
@@ -165,6 +177,10 @@ export default function Dashboard({ embedded = false } = {}) {
   }, [selectedLocationId, activeTab, statusRefreshKey])
 
   const location   = locations.find(l => l.id === selectedLocationId)
+  useEffect(() => {
+    if (location && ((activeTab === 'budget' && !location.show_budget_tracking) ||
+      (activeTab === 'ownership' && !location.show_ownership_tools))) setActiveTab('daily')
+  }, [location, activeTab])
   const budgetStatus    = location?.show_budget_tracking ? morningEntryStatus(hasBudgetToday, location.timezone, statusNow) : null
   const ownershipStatus = location?.show_ownership_tools ? morningEntryStatus(hasOwnershipToday, location.timezone, statusNow) : null
   const latestHour = formatTimeSlot(shopTotals(liveRows)?.time_slot ?? null)

@@ -74,6 +74,7 @@ const Daily = () => null, Budget = () => null, Ownership = () => null, Rollup = 
 function dashboard(client = api().supabase, canLeaveDailyLog = () => true) {
   const stored = new Map([['tm_selected_location', sites[0].id], ['tm_active_tab', 'budget']])
   const h = harness('pages/Dashboard.jsx', 'default', {}, {
+    useLocation: () => ({}), useInitialLocation: () => stored.get('tm_selected_location'), useRememberLocation: () => {},
     useAuth: () => ({ profile: { role: 'admin' }, locations: sites }),
     localStorage: { getItem: k => stored.get(k), setItem: (k, v) => stored.set(k, v), removeItem: k => stored.delete(k) },
     loadSavedDateRange: () => ({ start: date, end: date }), saveDateRange() {}, fmtDateRange: () => '',

@@ -1,5 +1,5 @@
 import { sunday } from '../utils/laborPlanner'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { shiftDate } from '../utils/budgetRevenue'
 import { useEffect, useState } from 'react'
 import NavBar from '../components/NavBar'
@@ -68,7 +68,14 @@ export function Board() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [site, setSite] = useState('')
-  const [tab, setTab] = useState(tabs[0])
+  const route = useLocation()
+  const routeTab = tabs.includes(route.state?.board) ? route.state.board : tabs[0]
+  const [tab, showTab] = useState(routeTab)
+  useEffect(() => { showTab(routeTab) }, [route.key, routeTab])
+  function setTab(board) {
+    showTab(board)
+    navigate('/maintenance', { replace: true, state: { ...route.state, board } })
+  }
   const [editing, edit] = useState(null)
   const [grouping, setGrouping] = useState(false)
   const [groupError, setGroupError] = useState('')

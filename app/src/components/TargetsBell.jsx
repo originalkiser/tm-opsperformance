@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useMissingTargets } from '../hooks/useMissingTargets'
 import SetTargetsModal from './SetTargetsModal'
 
-export default function TargetsBell() {
+export default function TargetsBell({ actionLink } = {}) {
   const { missing, loading, refetch, scope } = useMissingTargets()
   const inbox = useBriefings()
   const replies = inbox?.comments || []
@@ -23,6 +23,7 @@ export default function TargetsBell() {
   return (
     <>
       {(inbox?.admin || total > 0) && <div ref={ref} className="relative">
+        {actionLink?.(total, () => { setOpen(true); ref.current?.querySelector('button')?.focus() })}
         <button
           onClick={() => setOpen(o => !o)}
           title={inbox?.admin ? 'Zero wash alerts, checklist messages and budget targets' : 'Sites needing budget targets'}

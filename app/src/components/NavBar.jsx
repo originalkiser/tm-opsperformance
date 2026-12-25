@@ -1,5 +1,12 @@
-import ReportLinks from './ReportLinks'
-import AmEntryLinks from './AmEntryLinks'
+import { createPortal } from 'react-dom'
+import { ReportMenu } from './ReportLinks'
+import { usePayrollAccess } from './WeeklyPayroll'
+import useOfficialDvtAccess from '../hooks/useOfficialDvtAccess'
+import { useComplianceAccess } from '../hooks/useComplianceAccess'
+import { sections, sectionPath, reviewPath, sectionFor } from '../leadership/amNavigation.js'
+import { sectionsFor } from '../utils/reportNavigation.js'
+import { currentGroup, workspaceGroups, searchWorkspace } from '../utils/workspaceNavigation.js'
+import { savedEntryLocation, rememberEntryLocation } from '../utils/locationAccess.js'
 import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
 import HelpPanel from './HelpPanel'
@@ -45,18 +52,11 @@ function DashboardIcon({ path }) {
   </svg>
 }
 
-const overview = [
-  { view: 'home', label: 'Home' },
-  { view: 'company', label: 'Company overview' },
-  { view: 'market', label: 'Market dashboard' },
-  { view: 'location', label: 'Location dashboard' },
-  { view: 'ratings', label: 'Performance ratings' },
-]
 const smallScreen = '(max-width: 1023px)'
 
-export default function NavBar({ workspace, amAccess, reports } = {}) {
-  const { profile, signOut, managerPreview, maintenance } = useAuth()
-  const { pathname, search } = useLocation()
+export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
+  const { profile, signOut, managerPreview, maintenance, user, locations = [] } = useAuth()
+  const { pathname = '/', search, state } = useLocation()
   const dashboard = pathname === '/insights'
   const railKey = profile?.id ? `tm_dashboard_rail:${profile.id}` : null
   const [compact, setCompact] = useState(() => {
@@ -65,23 +65,23 @@ export default function NavBar({ workspace, amAccess, reports } = {}) {
   })
   const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia(smallScreen).matches)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const inAmEntry = pathname === '/am-entry' || pathname?.startsWith('/am-entry/')
-  const inReports = pathname === '/reports' || pathname?.startsWith('/reports/')
-    || ['/pos-performance', '/checklist-compliance', '/customer-reviews'].includes(pathname)
-  const [openGroup, setOpenGroup] = useState(inAmEntry ? 'am' : inReports ? 'reports' : null)
-  const amOpen = openGroup === 'am'
-  const reportsOpen = openGroup === 'reports'
-  const reportGroup = useRef(null)
-  const amGroup = useRef(null)
+  const query = new URLSearchParams(search)
+  const current = currentGroup(pathname, query)
+  const [openGroup, setOpenGroup] = useState(current)
+  const [term, setTerm] = useState('')
+  const [actionSlot, setActionSlot] = useState(null)
+  const finder = useRef(null)
+  const expandedGroup = useRef(null)
+  const iconOnly = compact && !mobile
+  useEffect(() => { setOpenGroup(current) }, [current, pathname, search])
   useEffect(() => {
-    if (inAmEntry || inReports) setOpenGroup(inAmEntry ? 'am' : 'reports')
-  }, [inAmEntry, inReports, pathname, search])
-  useEffect(() => {
-    if (openGroup && (!mobile || drawerOpen)) {
-      const group = amOpen ? amGroup : reportGroup
-      group.current?.scrollIntoView({ block: 'nearest' })
+    if (!iconOnly && (!mobile || drawerOpen)) {
+      const node = expandedGroup.current
+      const selected = node?.querySelector('[aria-current="page"]')
+      const target = selected || node
+      target?.scrollIntoView({ block: 'nearest' })
     }
-  }, [openGroup, amOpen, mobile, drawerOpen, compact])
+  }, [openGroup, mobile, drawerOpen, iconOnly])
   const drawer = useRef(null)
   const menu = useRef(null)
   const menuTrigger = useRef(null)
@@ -129,31 +129,130 @@ export default function NavBar({ workspace, amAccess, reports } = {}) {
     drawer.current?.close()
   }, [pathname, search])
 
-  const views = overview.filter(item => item.view !== 'ratings' || canCompare)
-  const view = new URLSearchParams(search).get('view')
-  const selected = views.some(item => item.view === view) ? view : 'home'
-  const groups = [
-    { label: 'Overview', links: views.map(({ view, label }) => ({
-      path: view === 'home' ? '/insights' : '/insights?view=' + view, label, view,
-    })) },
-    { label: 'Operations', links: [
-      { path: '/', label: 'Site Entry' },
-      ...(isManager || isGM ? [
-        { path: '/employees', label: 'Employees' },
-        { path: '/weekly-labor-planner', label: 'Weekly Labor Planner' },
-      ] : []),
-      ...(canUseChecklists ? [{ path: '/checklists', label: 'Manager Checklists', children: ['/management-audits/monthly-site-assessment', '/management-audits/quarterly-safety-audit'] }] : []),
-      ...(isGM && active ? [{ path: '/am-entry/leadership', label: 'Leadership Briefings' }] : []),
-      ...(maintenance && !managerPreview ? [{ path: '/maintenance', label: 'Maintenance' }] : []),
-      ...(resourceAccess(profile) ? [{ path: '/resources', label: 'Resources', children: ['/resources/help'] }] : []),
-    ] },
-    { label: 'Management', links: [
-      ...(isManager || canCompare ? [{ path: '/reports', label: 'Reports', children: ['/pos-performance', '/checklist-compliance', '/reports/compliance/area-manager', '/customer-reviews'] }] : []),
-      ...(isManager && active ? [{ path: '/am-entry', label: 'Leadership Workspace' }] : []),
-      ...(isManager && active ? [{ path: '/pos-import-center', label: 'Import Center', children: ['/import-center/online-cancellations', '/import-center/monthly-budget', '/import-center/weekly-payroll', '/import-center/official-dvt', '/daily-pos-import', '/sales-reconciliation'] }] : []),
-      ...(isManager ? [{ path: '/admin', label: 'Administration', children: ['/admin/area-manager-compliance'] }] : []),
-    ] },
-  ]
+  const account = !managerPreview && user?.id
+  const [saved, setSaved] = useState(() => savedEntryLocation(locations, account))
+  useEffect(() => { if (entry) setSaved(entry.id) }, [entry])
+  const site = locations.find(row => row.id === (entry ? entry.id : saved)) ||
+    (locations.length === 1 ? locations[0] : null)
+  const canPick = isManager && active && locations.length > 1
+  const canSetDefault = !['/', '/employees', '/weekly-labor-planner', '/checklists'].includes(pathname)
+  const searchable = !!active && (isManager || isGM)
+  const [finding, setFinding] = useState(false)
+  const permissions = useComplianceAccess(!amAccess && isManager && active && (finding || openGroup === 'Leadership'))
+  const payroll = usePayrollAccess((finding || ['Import Center','Reports','Workforce'].includes(openGroup)) &&
+    !managerPreview && active ? profile.id : null)
+  const dvt = useOfficialDvtAccess(isManager && active && (finding || openGroup === 'Import Center') ? profile.id : null)
+  const available = isManager || canCompare ? reports?.sections ?? sectionsFor({
+    profile, managerPreview, maintenance, payrollScope: payroll,
+    locations: locations.filter(row => !row.exclude_from_reporting),
+  }) : []
+  const meetings = [{ label: 'AM Entry', path: '/am-entry' },
+    ...Object.entries(sections).map(([id, label]) => ({ label, path: sectionPath(id) }))]
+  const groups = workspaceGroups({
+    manager: isManager, gm: isGM, active, preview: managerPreview, maintenance,
+    checklists: canUseChecklists, resources: resourceAccess(profile), reports: available,
+    meetings, review: (amAccess ?? permissions).visible && { label: 'Area Manager Daily Market Review', path: reviewPath },
+    weekDate: workspace?.date ?? state?.weekDate, locked: workspace?.locked,
+    payroll: payroll === 'super', dvt, site,
+  })
+  const reportId = reports?.selected || ({ '/customer-reviews': 'customer_reviews',
+    '/checklist-compliance': 'checklist_compliance', '/reports/compliance/area-manager': 'checklist_compliance',
+  })[pathname]
+  function isSelected(item) {
+    if (item.report) return item.report === reportId
+    if (item.board) return item.board === (state?.board || 'To do')
+    if (item.tab) return item.tab === entry?.tab
+    if (dashboard) return item.path === '/insights?view=' + query.get('view')
+    if (pathname === '/am-entry/leadership' && isManager)
+      return item.path === sectionPath(workspace?.tab ?? sectionFor(search))
+    if (pathname === '/admin' && query.has('category')) return item.path === '/admin?category=' + query.get('category')
+    return item.path === pathname && !(pathname === '/' && entry?.tab)
+  }
+  const group = groups.find(row => row.label === current)
+  const title = group?.items.find(isSelected)?.label || group?.label || 'Home'
+  const results = finding ? searchWorkspace([
+    { label: 'Workspace', items: [{ label: 'Home', path: '/insights' }] }, ...groups,
+  ], term) : []
+  function closeNavigation() {
+    drawer.current?.close()
+    finder.current?.close()
+  }
+  useEffect(() => {
+    if (!finding) return
+    const results = finder.current?.querySelector('.tm-find-list')
+    if (results) results.scrollTop = 0
+  }, [term, finding])
+
+  function openSearch() {
+    closeMenu()
+    drawer.current?.close()
+    setTerm('')
+    setFinding(true)
+    finder.current.showModal()
+    finder.current.querySelector('input').focus()
+  }
+  useEffect(() => {
+    if (!searchable || typeof window === 'undefined') return
+    function shortcut(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' &&
+        !event.defaultPrevented && !document.querySelector('dialog[open]:not(.tm-rail)')) {
+        event.preventDefault()
+        openSearch()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [searchable])
+
+  function destination(item, selected = false) {
+    const key = (item.group || '') + item.label
+    const text = <span>{item.label}{item.group && <small>{item.group}</small>}</span>
+    const props = { className: 'tm-rail-link', 'aria-current': selected ? 'page' : undefined }
+    if (item.disabled) return <span key={key} {...props} aria-disabled="true">{text}</span>
+    if ((item.report && reports) || (item.tab && entry?.choose && pathname === '/')) {
+      return <button type="button" key={key} {...props} onClick={() => {
+        closeNavigation()
+        if (item.tab) entry.choose(item.tab)
+        else reports.choose(item.report)
+      }}>{text}</button>
+    }
+    return <Link key={key} {...props} to={item.path} state={item.state} onClick={closeNavigation}>{text}</Link>
+  }
+
+  function category(row) {
+    const expanded = !iconOnly && openGroup === row.label
+    const id = 'nav-' + row.label.replaceAll(' ', '-')
+    return <div key={row.label} ref={expanded ? expandedGroup : null}>
+      <button type="button" className="tm-rail-link tm-am-parent" aria-label={row.label}
+        title={iconOnly ? row.label : undefined} aria-expanded={expanded}
+        aria-current={current === row.label ? 'location' : undefined}
+        aria-controls={expanded ? id : undefined} onClick={() => {
+          if (iconOnly) toggleRail()
+          setOpenGroup(expanded ? '' : row.label)
+        }}>
+        <DashboardIcon path={sectionIcons[row.icon]} /><span>{row.label}</span>
+        {!iconOnly && <span aria-hidden="true" className="tm-chevron">›</span>}
+      </button>
+      {expanded && <div id={id}>
+        {row.label === 'Reports' ?
+          <ReportMenu key={profile?.id} account={profile?.id} sections={available} selected={reportId}
+            reports={reports} close={closeNavigation} /> :
+          <div className="tm-am-links" role="group" aria-label={row.label + ' sections'}>
+            {row.items.map(item => destination(item, current === row.label && isSelected(item)))}
+            {row.label === 'Leadership' && workspace?.locked && <p>Finish your current task to switch sections.</p>}
+          </div>}
+      </div>}
+    </div>
+  }
+
+  function actionLink(count, open) {
+    if (!actionSlot || !searchable || managerPreview) return null
+    return createPortal(<button type="button" className="tm-rail-link" title="Action Center"
+      aria-label={'Action Center, ' + count + ' notifications'} onClick={() => { closeNavigation(); open() }}>
+      <DashboardIcon path="M3 14L6 4H18L21 14V20H3ZM3 14H9L10 16H14L15 14H21" />
+      <span>Action Center</span>{count > 0 && <span className="tm-action-count">{count}</span>}
+    </button>, actionSlot)
+  }
 
   const toggleLabel = mobile ? 'Open navigation' : compact ? 'Expand navigation' : 'Collapse navigation'
   const themeLabel = dark ? 'Switch to light mode' : 'Switch to dark mode'
@@ -170,41 +269,34 @@ export default function NavBar({ workspace, amAccess, reports } = {}) {
       </button>}
     </div>
     <nav aria-label="Primary sections" className="tm-rail-sections">
-      {groups.filter(group => group.links.length).map(group => <div role="group" aria-label={group.label} key={group.label}>
-        <h2>{group.label}</h2>
-        {group.links.map(({ path, label, children, view }) => {
-          const current = view ? dashboard && view === selected : pathname === path
-          if (path === '/am-entry' || path === '/reports') {
-            const isReports = path === '/reports'
-            const groupId = isReports ? 'report-sections' : 'am-entry-sections'
-            const iconOnly = compact && !mobile
-            const expanded = (isReports ? reportsOpen : amOpen) && !iconOnly
-            return <div key={path} ref={isReports ? reportGroup : amGroup}>
-              <button type="button" className="tm-rail-link tm-am-parent" aria-label={label}
-                title={iconOnly ? label : undefined} aria-expanded={expanded}
-                aria-current={(isReports ? inReports : inAmEntry) ? 'location' : undefined}
-                aria-controls={expanded ? groupId : undefined}
-                onClick={() => {
-                  if (iconOnly) toggleRail()
-                  setOpenGroup(expanded ? null : isReports ? 'reports' : 'am')
-                }}>
-                <DashboardIcon path={sectionIcons[path]} /><span>{label}</span>
-                {!iconOnly && <svg className="ml-auto shrink-0" width="16" height="16" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d={expanded ? 'M5 12l5-5 5 5' : 'M5 8l5 5 5-5'} />
-                </svg>}
-              </button>
-              {expanded && (isReports
-                ? <ReportLinks reports={reports} close={() => drawer.current?.close()} />
-                : <AmEntryLinks workspace={workspace} access={amAccess} close={() => drawer.current?.close()} />)}
-            </div>
-          }
-          return <Link key={path} to={path} className="tm-rail-link" title={!mobile && compact ? label : undefined}
-            onClick={() => drawer.current?.close()} aria-label={label}
-            aria-current={current ? 'page' : children?.includes(pathname) ? 'location' : undefined}>
-            <DashboardIcon path={sectionIcons[view || path]} /><span>{label}</span>
-          </Link>
-        })}
-      </div>)}
+      {!iconOnly && locations.length > 0 && (entry || canSetDefault) && <div className="tm-entry-choice">
+        {canPick ? <label>{entry ? 'Location' : 'Site Entry location'}
+          <select value={site?.id || ''} onChange={event => {
+            const next = locations.find(row => row.id === event.target.value)
+            if (!next) return
+            if (entry) entry.change(next.id)
+            else {
+              rememberEntryLocation(account, next)
+              setSaved(next.id)
+            }
+          }}>
+            {!site && <option value="" disabled>Choose location</option>}
+            {locations.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </select>
+        </label> : site?.name}
+      </div>}
+      <Link to="/insights" className="tm-rail-link" title="Home" aria-label="Home"
+        aria-current={dashboard && !current ? 'page' : undefined} onClick={closeNavigation}>
+        <DashboardIcon path={sectionIcons.home} /><span>Home</span>
+      </Link>
+      <div ref={setActionSlot} />
+      {[false, true].map(manage => {
+        const rows = groups.filter(row => row.manage === manage)
+        const label = manage ? 'Manage' : 'Workspace'
+        return rows.length > 0 && <div role="group" key={label} aria-label={label}>
+          <h2>{label}</h2>{rows.map(category)}
+        </div>
+      })}
     </nav>
     <div className="tm-rail-footer">
       <button type="button" className="tm-rail-link" aria-label="Sign Out" title={compact ? 'Sign Out' : undefined} onClick={() => {
@@ -225,15 +317,20 @@ export default function NavBar({ workspace, amAccess, reports } = {}) {
             title={toggleLabel} onClick={toggleRail}>
             <DashboardIcon path={sectionIcons.menu} />
           </button>
-          {mobile ? logo : <strong>Trademark Car Wash</strong>}
+          {mobile ? logo : <div className="tm-crumb">{current && title !== current && <span>{current} › </span>}<strong>{title}</strong></div>}
+          {searchable && <button className="tm-find" type="button" aria-label="Search workspace"
+            title="Search workspace (Ctrl or Command + K)" onClick={openSearch}>
+            <DashboardIcon path="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6" />
+            <span>Search workspace</span>
+          </button>}
           <span className="tm-account-name">{managerPreview ? 'Manager View · Read-only' : profile?.name}</span>
           <div className="tm-nav-account">
             <button className="tm-nav-icon" type="button" aria-label={themeLabel} title={themeLabel}
               onClick={() => setAppearance(dark ? 'light' : 'dark')}>
               <DashboardIcon path={dark ? sectionIcons.sun : sectionIcons.moon} />
             </button>
-            {isManager && <TargetsBell />}
-            {!isManager && <BriefingBell />}
+            {isManager && <TargetsBell actionLink={actionLink} />}
+            {!isManager && <BriefingBell actionLink={actionLink} />}
             <details ref={menu} className="relative" onKeyDown={event => {
               if (event.key === 'Escape' && !showHelp && !showSettings) {
                 event.preventDefault()
@@ -275,6 +372,24 @@ export default function NavBar({ workspace, amAccess, reports } = {}) {
             </details>
           </div>
         </div>
+        {searchable && <dialog ref={finder} className="tm-finder" aria-label="Search workspace"
+          onClose={() => setFinding(false)} onClick={event => {
+            if (event.target === event.currentTarget) event.currentTarget.close()
+          }}>
+          <div>
+            <div className="tm-find-head">
+              <input type="search" value={term} placeholder="Find a page or report" aria-label="Find a page or report"
+                onChange={event => setTerm(event.target.value)} onKeyDown={event => {
+                  if (event.key === 'Enter') finder.current.querySelector('.tm-rail-link:not([aria-disabled])')?.click()
+                }} />
+              <button type="button" onClick={closeNavigation}>Close</button>
+            </div>
+            {finding && <div className="tm-find-list">
+              {results.map(item => destination(item))}
+              {!results.length && <p role="status">No matching pages</p>}
+            </div>}
+          </div>
+        </dialog>}
         {mobile ?
           <dialog id="tm-dashboard-links" aria-label="Main navigation" className="tm-rail" ref={drawer}
             onClose={() => setDrawerOpen(false)} onClick={event => {

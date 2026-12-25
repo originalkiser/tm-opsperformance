@@ -35,9 +35,9 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
     if (!retainedSite || !/^\d{4}-\d{2}-\d{2}$/.test(returning.date)) return ''
     try { return returning.date <= localChecklistDate(retainedSite.timezone) ? returning.date : '' } catch { return '' }
   }), [form, setForm] = useState(null)
-  useRememberLocation(site, authorized && !audit)
   const comments = useCommentCounts(rows, authorized && !managerPreview && !form && user.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  useRememberLocation(site, authorized && !audit, busy || form ? null : { change: setSite })
   const [weeklyPeriods, setWeeklyPeriods] = useState([])
   const [exception, setException] = useState(null)
   const [siteStatus, setSiteStatus] = useState(null)

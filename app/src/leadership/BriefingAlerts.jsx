@@ -112,7 +112,7 @@ export function ZeroWashNotices({ inbox }) {
   </>
 }
 
-export function BriefingBell() {
+export function BriefingBell({ actionLink } = {}) {
   const inbox = useBriefings()
   const ref = useRef(null)
   const [open, setOpen] = useState(false)
@@ -131,6 +131,7 @@ export function BriefingBell() {
   return <div className="relative" ref={ref} onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); ref.current.querySelector('button').focus() }
   }}>
+    {actionLink?.(unread, () => { setOpen(true); ref.current?.querySelector('button')?.focus() })}
     <button aria-label={`Checklist comments and Leadership Briefings, ${comments.length} pending, ${briefings} unread briefings, ${washes.length} zero wash alerts, ${count} briefings awaiting acknowledgment`} aria-expanded={open}
       className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/10" onClick={() => setOpen(!open)}>
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

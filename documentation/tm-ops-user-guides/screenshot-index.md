@@ -205,3 +205,10 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 - [Daily loss, downtime exposure and separate weather coverage on desktop](admin/reports/impact-desktop.jpg)
 - [Revenue Impact and weather coverage on a phone](admin/reports/impact-mobile.jpg)
+
+## Workspace navigation
+
+- [Administrator desktop sidebar](navigation/admin-desktop.jpg) with Workforce expanded and the location selector visible.
+- [GM phone menu](navigation/gm-mobile.jpg) with Workforce expanded for an assigned location.
+
+Both examples use fictional locations.
