@@ -25,7 +25,7 @@ export default function Employees({ embedded = false } = {}) {
   const allowed = ['admin', 'store'].includes(profile?.role)
     && profile?.is_active === true && !profile?.deleted_at
   const locationId = locations.some(row => row.id === selected) ? selected : locations[0]?.id || ''
-  useRememberLocation(locationId, allowed)
+  useRememberLocation(locationId, allowed, { change: setSelected })
   return <div className="tm-bold-page tm-operations-page tm-employees-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-gray-800 dark:text-tm-dark-text">
     {!embedded && <NavBar />}
     <main className="max-w-5xl mx-auto p-4 space-y-4">

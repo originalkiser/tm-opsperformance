@@ -22,7 +22,7 @@ Return to Team Performance and choose **Refresh mappings** to reload roster, map
 
 **Checklist replies** — Open the bell and select a manager reply. Review the highlighted message and choose **Acknowledge reply**. Open **Recent checklist messages** from the bell or **Manager Checklists** to see each recipient’s status and acknowledgment time. Filter by **Status** or **Sent by me**.
 
-**Checklist feedback** — In **Operations → Manager Checklists**, open a submitted record. Choose **Comment on question** or **Comment on photo** under the numbered picture. Select **Send comment** to notify eligible managers at that site. If nobody has access, the message stays unsent.
+**Checklist feedback** — In **Compliance → Manager Checklists**, open a submitted record. Choose **Comment on question** or **Comment on photo** under the numbered picture. Select **Send comment** to notify eligible managers at that site. If nobody has access, the message stays unsent.
 
 **Weekly Labor Planner and TM Crew** — Choose the site and Sunday week. Select a weather chip to see hourly precipitation chances and assigned staff. Blue highlights start at 50% during operating hours. Check leadership and coverage warnings before adjusting shifts. Weather never changes staffing automatically. NWS updates every three hours while open. A dash means no forecast.
 
@@ -43,7 +43,7 @@ Hourly and combined scheduled hours turn red independently when they exceed thei
 
 **Weekly PM answer types** — As a Super Admin, open **Administration → Checklists & Audits → Checklist and audit templates → Weekly Preventive Maintenance Checklist**. Under a choice question, set **Answer type** to **Yes / No**, **Pass / Fail** or **Complete / Incomplete**. For Yes / No, choose which answer indicates a problem. Check the question wording and each follow-up trigger. For example, if Yes means a pump leaks, its follow-up moves to Fail. Written responses and repair verification prompts keep their formats. Save the unpublished draft, preview it, enter a revision note and publish. Only newly started checklists use the new choices.
 
-**Weekly item notes and photos** — Open either weekly checklist under **Operations → Manager Checklists**. Choose **Add note or photo** below an item to type a note, attach a photo or do both. For items with required photos, use **Add note** and the existing photo controls. Reviewers can read saved notes and open photos on the submission.
+**Weekly item notes and photos** — Open either weekly checklist under **Compliance → Manager Checklists**. Choose **Add note or photo** below an item to type a note, attach a photo or do both. For items with required photos, use **Add note** and the existing photo controls. Reviewers can read saved notes and open photos on the submission.
 
 **Weekly PM repairs** — Submitting **Fail** or **Failed** automatically creates a Maintenance ticket. For other answers, select **Request Service/Repair** when needed. Check outstanding repairs each week. When Maintenance marks a job completed, the next new Weekly PM for a later week asks you to test the fix. Select **Confirm and close** or **Still needs repair** and explain what remains. Submitting the signed checklist applies your decision. Existing drafts keep their original questions.
 
@@ -87,7 +87,7 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 Where available, **Site Health** shows the latest hourly update, the last save for a complete budget entry and the ownership submission in site-local time.
 
-**Choose a report** by expanding **Reports** under **Management** in the left sidebar. On a phone, open the navigation menu first. Select a report to open it. The active report is highlighted. Its tabs and filters stay above the results. Select **Reports** again to collapse the list. The choices depend on your account and site settings.
+**Choose a report** by expanding **Reports** under **Manage** in the left sidebar. On a phone, open the navigation menu first. Select a report to open it. The active report is highlighted. Its tabs and filters stay above the results. Select **Reports** again to collapse the list. The choices depend on your account and site settings.
 
 **Reorder reports** appears at the top of the expanded Reports list. Select it, then use the up and down arrows beside a report. Each move saves automatically for your account in this browser. Choose **Done** to return to the links or **Reset order** to restore the default sequence. Report access and the tabs within each report stay the same.
 
@@ -115,15 +115,15 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Primary navigation
 
-After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Use **Overview** for company, market or location dashboards and performance ratings. **Operations** groups Site Entry and daily tools. **Management** includes Reports and the tools available to your role. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
+After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your alerts. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
 
 | Workspace | Controls and purpose | Restrictions |
 |---|---|---|
 | Home | Select markets and sites. Use **Edit cards** for Today or MTD and **Customize** for whole sections. Select a KPI to compare locations and check coverage. Follow Site Health actions. Open **Area Manager Daily Market Review** to check your own daily review. Open **Compliance** to check site tasks in your assigned markets. Super Admins can check all AMs and all sites. | Compliance counts three daily checklists Tuesday–Sunday and includes both weekly checklists on Monday. Early weekly completions appear under Checklist details. Site Health shows the last manual hourly submission and elapsed time, Budget Entry, Ownership Post and MTD Conversion. Red indicates overdue operational work during the applicable schedule. Official DVT supplies authoritative performance reporting independently. Dashboard Site Health requires Admin view. |
-| Operations | Select Site Entry for Daily Entry and its five possible tabs. Open Employees, Weekly Labor Planner or Manager Checklists directly. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
+| Operations | Select Site Entry for Daily Entry and its five possible tabs. Open Employees and Weekly Labor Planner under Workforce. Find Manager Checklists under Compliance. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
 | Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
 | Reports | Expand Reports in the sidebar and choose a report, then select a subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
-| Leadership Workspace → AM Entry | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
+| Leadership → AM Entry | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
 | Import Center | Switch between POS Reports, Official DVT, and Monthly Budget & Goals. Upload, preview, review and confirm, or inspect history and related corrections. | Active Admin outside Manager Preview. Membership processing and reviewer tools require the separate reviewer entitlement. |
 | Menu | Switch views, choose appearance, view account information, open Settings or Help, sign out. The targets bell/banner leads to missing targets. | Restricted tools are gated independently of Administration navigation. |
 
@@ -209,7 +209,7 @@ The tab shows the latest successful import and completed business date. Expand *
 
 ## Leadership Workspace
 
-Expand **Leadership Workspace** in the sidebar. Choose a meeting section, or select **AM Entry** for scorecards, targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
+Expand **Leadership** in the sidebar. Choose a meeting section, or select **AM Entry** for scorecards, targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
 
 Open **Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
 
@@ -336,11 +336,11 @@ In **Operations → Site Entry → Daily Log**, open a time menu in Table View o
 
 ## Reviewing Manager Checklists
 
-**Market Admin approval** — Open **Operations → Manager Checklists** in Admin View. **Audits awaiting your approval** lists pending Monthly Site Assessments and Quarterly Safety Audits across your assigned markets, including earlier periods. Choose **Review audit**. Check the answers, evidence and signature, then choose **Approve audit** below the signature and confirm. You can approve your own submission. For questions, leave a checklist comment and keep the audit pending.
+**Market Admin approval** — Open **Compliance → Manager Checklists** in Admin View. **Audits awaiting your approval** lists pending Monthly Site Assessments and Quarterly Safety Audits across your assigned markets, including earlier periods. Choose **Review audit**. Check the answers, evidence and signature, then choose **Approve audit** below the signature and confirm. You can approve your own submission. For questions, leave a checklist comment and keep the audit pending.
 
 Approval requires an active Admin account assigned to the site’s market through **Area Manager Daily Market Review**. Super Admin privileges alone do not grant approval. If no reviewer is assigned, a Super Admin can use **Administration → Checklists & Audits → Area Manager Daily Market Review → Assign market**.
 
-Under **Operations → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
+Under **Compliance → Manager Checklists → Management Audits**, either the assigned GM or the AM can select **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. There is one official record per site and calendar month or quarter. Review a submitted record or coordinate with its original author if a draft is underway; the original author retains editing and signature responsibility. Open a saved checklist or management audit from **Manager Checklists**. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
 To attach review data to an existing publication, validate the same workbook again in **Import Center → Official DVT**. The workbook hash identifies the publication and the import stores site-date star counts.
 
@@ -463,7 +463,7 @@ During local operating hours, more than 0.01 inch of precipitation in an hour, a
 
 On a Pass/Fail question, choose **Fail** for an equipment problem. Explain the problem or answer the written follow-up. The signed submission sends the failed item to Maintenance automatically, even on older checklists labeled **Failed**. For other answers, including **No** and **Incomplete**, select **Request Service/Repair** when available if you need service. Add repair details or parts needed. This also works from the location QR checklist. **Save Draft** saves the request without sending it. Submit the checklist to send one job per failed or manually requested visible item to the shared **To do** list. Follow your site's immediate reporting procedures for urgent issues.
 
-All active Admins, including Super Admins, can open **Operations → Maintenance** across locations without a separate facilities assignment. If you are in Manager View, switch back to Admin View. Store accounts need a facilities assignment to open the board. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
+All active Admins, including Super Admins, can open **Maintenance** across locations without a separate facilities assignment. If you are in Manager View, switch back to Admin View. Store accounts need a facilities assignment to open the board. The facilities permission alone grants no administrative or Leadership rights. Select a location or keep all locations. Use **Refresh** to see new submissions.
 
 - **To do** includes open work from prior weeks. Choose **Edit repair**, record parts and work notes, update the status and choose **Save repair**. A correction that removes a request flags it for review. Check the work before marking it Completed.
 - On the repair you want to keep, choose **Group another repair under this one**. Select another open repair at the same site and confirm. The group keeps each original request. Mark the primary job completed after repair. Jobs linked to Weekly PM stay in To do until verified. A rejected repair returns to Open with the explanation.
@@ -526,7 +526,7 @@ In Monday and Friday drafts, **KPI locations** switches between **This market** 
 
 ### Choose who appears in hourly entry
 
-In **Operations → Employees → Roster**, select the wash and expand **ADP payroll names**. Select a payroll name and the matching active employee, then choose **Match employee**. Confirm the identity before replacing a nickname. For a match saved in an earlier planner version, use **Use existing match**. A confirmed ADP match updates the shared roster, planner and future hourly entries. Existing IDs, past sales and recorded Daily Log names stay intact. Use Historical name mapping to review older name-only activity separately.
+In **Workforce → Employees → Roster**, select the wash and expand **ADP payroll names**. Select a payroll name and the matching active employee, then choose **Match employee**. Confirm the identity before replacing a nickname. For a match saved in an earlier planner version, use **Use existing match**. A confirmed ADP match updates the shared roster, planner and future hourly entries. Existing IDs, past sales and recorded Daily Log names stay intact. Use Historical name mapping to review older name-only activity separately.
 
 If the person is missing, check inactive records first. Use **Add as new employee** and **Add to roster** only for a new employee at this wash. Leave names unmatched when they do not belong on the roster. New payroll additions start with **Show in hourly entry** unchecked. Existing employees retain their current setting.
 
@@ -544,7 +544,7 @@ Use **Add employee** to add a new hire to the site roster immediately. You can s
 
 ## Import an ADP weekly schedule
 
-In **Operations → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
+In **Workforce → Weekly Labor Planner**, select the location and the Sunday shown on the PDF. Choose **Import ADP schedule**. Use a one-page ADP Employee Schedules PDF with selectable text, one site, one shift per employee per day and visible totals. If ADP omits the department, confirm the selected location before applying the draft. A GM can work only at their assigned location. Manager View is read-only.
 
 Saved leadership names prefill new recommendations and matched ADP positions. Review each position before applying. A salaried GM counts toward combined hours only. An AGM counts toward hourly and combined hours. Only admins can change saved leadership assignments.
 

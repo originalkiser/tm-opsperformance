@@ -1,3 +1,6 @@
+import { currentGroup, workspaceGroups, searchWorkspace } from '../../src/utils/workspaceNavigation.js'
+import { sectionsFor } from '../../src/utils/reportNavigation.js'
+import { savedEntryLocation } from '../../src/utils/locationAccess.js'
 import { downtimeBySlot, entireSite, activeSite } from '../../src/utils/siteDowntime.js'
 import { dateAction } from '../../src/utils/hourlyDate.js'
 import { checkpointChanges, salesWithoutOpportunities } from '../../src/utils/sharedSales.js'
@@ -31,6 +34,10 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
   const mod = { exports: {} }
   const bindings = {
+    currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
+    sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
+    useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,
+    EntryControls: React.createContext(null), ReportMenu: () => null,
     useInitialLocation: () => null, useRememberLocation: () => {},
     downtimeBySlot, entireSite, activeSite, useSiteDowntime: () => ({ events: [] }),
     useLayoutEffect: (fn, deps) => deps ? useEffect(fn, deps) : fn(),

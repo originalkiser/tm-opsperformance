@@ -168,8 +168,8 @@ dialog.tm-rail {
   font-weight: 650;
 }
 .tm-rail-footer { margin-inline: .75rem; padding-block: .625rem; border-top: 1px solid var(--rail-line); }
-.tm-app-nav[data-rail="compact"] :is(.tm-rail-link span, .tm-rail-head .tm-nav-brand span, .tm-rail-sections h2) { display: none; }
-.tm-app-nav[data-rail="compact"] :is(.tm-rail-link, .tm-rail-head) { justify-content: center; padding-inline: 0; }
+.tm-app-nav[data-rail="compact"] .tm-rail :is(.tm-rail-link span, .tm-rail-head .tm-nav-brand span, .tm-rail-sections h2) { display: none; }
+.tm-app-nav[data-rail="compact"] .tm-rail :is(.tm-rail-link, .tm-rail-head) { justify-content: center; padding-inline: 0; }
 .tm-app-nav[data-rail="compact"] .tm-rail-sections > div + div { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--rail-line); }
 @media (max-width: 1023px) {
   .tm-top-bar { padding-inline: .375rem .75rem; gap: .375rem; }
@@ -199,4 +199,72 @@ dialog.tm-rail {
 .tm-am-links [aria-disabled] { opacity: .7; }
 @media (max-width: 1023px) {
   .tm-am-links .tm-rail-link { min-height: 44px; font-size: .875rem; }
+}
+
+/* The rail stays navy in both themes. Keep the header and dialogs theme-aware. */
+.tm-app-nav .tm-rail {
+  --rail-surface: #112338;
+  --rail-line: #32475e;
+  --rail-muted: #d3e1ef;
+  --rail-text: #fff;
+  --rail-hover: #213a52;
+  --rail-active: #08736d;
+  --rail-ink: white;
+  color-scheme: dark;
+}
+.tm-rail-sections h2 { color: #9db1c6; }
+.tm-app-nav .tm-rail-link { text-align: left; line-height: 1.35; }
+.tm-app-nav .tm-rail-link[aria-current="location"].tm-am-parent[aria-expanded="true"] { background: #1d3c53; }
+.tm-rail-link:is([aria-current],:hover) .tm-dashboard-icon { color: #92f6df; }
+.tm-chevron, .tm-action-count { margin-inline-start: auto; }
+.tm-chevron { font-size: 1.2rem; line-height: 1; }
+[aria-expanded="true"] .tm-chevron { transform: rotate(90deg); }
+.tm-action-count { background: #0b8079; color: white; padding: 2px 7px; border-radius: 1rem; }
+.tm-entry-choice {
+  padding: .65rem; margin: .25rem 0 .85rem;
+  border: 1px solid var(--rail-line); border-radius: .65rem;
+  background: #192e46; font-size: .8125rem; overflow-wrap: anywhere;
+}
+.tm-entry-choice label { display: block; font-size: .72rem; color: var(--rail-muted); }
+.tm-app-nav .tm-entry-choice select {
+  display: block; width: 100%; min-height: 32px; font-size: .84rem;
+  color: white; background: #192e46; border: 0; padding: 0; font-weight: 600;
+}
+.tm-rail :focus-visible, .tm-finder :focus-visible, .tm-find:focus-visible {
+  outline: 2px solid #1acbbd; outline-offset: -2px;
+}
+.tm-crumb { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tm-crumb span, .tm-finder small { color: var(--rail-muted); }
+.tm-find, .tm-find-head { display: flex; align-items: center; gap: .6rem; }
+.tm-find {
+  flex: none; color: var(--rail-muted); font-size: .8rem; margin-left: auto;
+  padding: .5rem .75rem; border-radius: .55rem; border: 1px solid var(--rail-line);
+}
+.tm-find:hover { background: var(--rail-hover); }
+.tm-find ~ .tm-nav-account { margin-inline-start: 0; }
+.tm-finder {
+  background: var(--rail-surface); color: var(--rail-text); padding: 0;
+  border: 1px solid var(--rail-line); border-radius: 14px; width: min(32rem, 94vw);
+  margin: 10dvh auto auto; box-shadow: 0 12px 50px #081c3533;
+}
+.tm-finder::backdrop { background: #081c3580; }
+.tm-find-head { padding: .75rem; border-bottom: 1px solid var(--rail-line); }
+.tm-find-head input { flex: 1; min-width: 0; color: inherit; background: transparent; border-radius: .4rem; padding: .75rem; }
+.tm-find-head button { padding: .65rem; }
+.tm-find-list { padding: .5rem; max-height: 60dvh; overflow: auto; overscroll-behavior: contain; }
+.tm-find-list small { display: block; margin-top: .18rem; font-weight: 400; }
+.tm-find-list p { padding: 1rem; }
+@media screen and (min-width: 1024px) {
+  .tm-rail-sections > div > div > .tm-rail-link, .tm-rail-sections > .tm-rail-link { min-height: 37px; }
+}
+@media screen and (max-width: 1150px) {
+  .tm-find span { display: none; }
+  .tm-find { width: 44px; height: 44px; padding: 0; justify-content: center; border: none; }
+}
+@media screen and (max-width: 480px) {
+  .tm-top-bar, .tm-nav-account { gap: 0; }
+  .tm-top-bar { padding: 0 .25rem; }
+  .tm-top-bar .tm-nav-brand img { width: 40px; }
+  .tm-nav-summary { padding: .25rem; }
+  .tm-nav-summary svg { display: none; }
 }

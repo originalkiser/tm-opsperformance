@@ -84,7 +84,7 @@ export default function WeeklyLaborPlanner({ embedded = false } = {}) {
     ? sunday(requestedWeek) : sunday(siteToday(location?.timezone || DEFAULT_TIMEZONE))
   const allowed = profile?.is_active === true && !profile?.deleted_at && ['admin', 'store'].includes(profile.role)
 
-  useRememberLocation(location?.id, allowed)
+  useRememberLocation(location?.id, allowed, { change: id => select(id, week) })
   function select(site, date, transfer = null) {
     if (pending.current) return
     if (dirty.current && !window.confirm('Leave this week? Use Save draft first to share changes with TM Ops.')) return

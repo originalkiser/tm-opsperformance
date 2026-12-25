@@ -111,6 +111,7 @@ test('navigation follows the active assigned-account access decision',()=>{
    useAuth:()=>({profile:{role:'store',is_active:true}}),useChecklistAccess:()=>allowed,
    useDarkModeCtx:()=>[false,()=>{}],resourceAccess:()=>true,Link:()=>null,tmLogo:'',
   })
+  h.find(n=>n.props?.['aria-label']==='Compliance')?.props.onClick()
   assert.equal(!!h.find(n=>n.props?.to==='/checklists'),allowed);h.unmount()
  }
 })

@@ -1,5 +1,45 @@
 [
   {
+    "title": "Find the Weekly Labor Planner",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "On a phone, open the menu at the top left.",
+      "Expand Workforce and choose Weekly Labor Planner.",
+      "You can also open Search workspace and type planner."
+    ],
+    "image": "navigation/gm-mobile.jpg",
+    "alt": "Workforce expanded to show Employees and Weekly Labor Planner.",
+    "notes": [
+      {
+        "x": 45,
+        "y": 45,
+        "label": "Weekly Labor Planner"
+      }
+    ]
+  },
+  {
+    "title": "Find the Weekly Labor Planner",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Choose a location if needed.",
+      "Expand Workforce and choose Weekly Labor Planner.",
+      "You can also open Search workspace and type planner."
+    ],
+    "image": "navigation/admin-desktop.jpg",
+    "alt": "Workforce expanded to show Employees and Weekly Labor Planner.",
+    "notes": [
+      {
+        "x": 45,
+        "y": 41,
+        "label": "Weekly Labor Planner"
+      }
+    ]
+  },
+  {
     "title": "See more names in Team Sales",
     "roles": [
       "admin"
