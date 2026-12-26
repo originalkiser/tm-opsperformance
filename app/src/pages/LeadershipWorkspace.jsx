@@ -1,4 +1,5 @@
 import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
+import MeetingSchedule from '../leadership/MeetingSchedule'
 import MasterTemplate from '../leadership/MasterTemplate'
 import { marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
 import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
@@ -221,7 +222,7 @@ export default function LeadershipWorkspace() {
   const date = query.get('date')
   const linked = profile?.role === 'store' && !managerPreview && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(Date.parse(date)) && query.get('briefing')
-  return <Workspace target={linked} initialDate={linked ? date : null} key={JSON.stringify([profile?.id, profile?.role, profile?.location_id, managerPreview, profile?.role === 'store' && route.key])} />
+  return <Workspace target={linked} initialDate={linked ? date : null} key={JSON.stringify([profile?.id, profile?.role, profile?.location_id, managerPreview, route.state?.openMeeting && route.key, profile?.role === 'store' && route.key])} />
 }
 
 function Workspace({ target, initialDate }) {
@@ -234,7 +235,8 @@ function Workspace({ target, initialDate }) {
   const allowed = profile?.is_active === true && !profile.deleted_at && ['admin','store'].includes(profile.role)
   const zone = locations[0]?.timezone
   const today = shiftDate(lastCompletedBusinessDate(zone), 1)
-  const [resume] = useState(() => meetingResume(window.history.state, profile?.id, allowed && admin))
+  const [resume] = useState(() => meetingResume(window.history.state, profile?.id, allowed && admin) ||
+    meetingResume({ tmMeeting: route.state?.openMeeting }, profile?.id, allowed && admin))
   const [restoring, setRestoring] = useState(!!resume)
   const weekDate = route.state?.weekDate
   const returningDate = admin && /^\d{4}-\d{2}-\d{2}$/.test(weekDate) && Number.isFinite(Date.parse(weekDate)) ? weekDate : null
@@ -320,16 +322,18 @@ function Workspace({ target, initialDate }) {
   const saveMeeting = useCallback(async value => {
     const saved = await withViewWrite(() => rpc('leadership_save_entry', { p_payload: value }))
     if (value.status !== 'draft') {
+      inbox?.reload()
       setDate(saved.meeting_date)
       setEditorKey(key => key + 1)
       setEntry(saved)
       setRefresh(count => count + 1)
     }
     return saved
-  }, [])
+  }, [inbox])
 
   async function deleteDraft(id) {
     await withViewWrite(() => rpc('leadership_delete_draft', { p_id: id }))
+    inbox?.reload()
     setData(current => ({ ...current, entries: current.entries.filter(row => row.id !== id) }))
     if (entry?.id === id || entry?.status === 'draft') setEntry(null)
     setError('')
@@ -349,7 +353,7 @@ function Workspace({ target, initialDate }) {
   const loading = !managerPreview && loadedWeek !== week
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar amAccess={compliance} workspace={{ tab, date, locked: !!entry || busy || restoring }} />
-    <main data-update-safe-view={!entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
+    <main data-update-safe-view={tab !== 'schedule' && !entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to AM Entry</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
@@ -357,9 +361,11 @@ function Workspace({ target, initialDate }) {
       </header>
       {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{error}</p>}
       {!allowed ? <p role="alert">An active account is required.</p> : restoring ? <p role="status">Reopening your saved meeting…</p> : entry ? (
-        <LeadershipEditor key={editorKey} entry={entry} sites={sites} data={data} viewer={profile}
+        <LeadershipEditor refreshWorkspace={() => setRefresh(n => n + 1)} key={editorKey} entry={entry} sites={sites} data={data} viewer={profile}
           today={today} busy={busy} close={saved => {
             if (saved?.meeting_date) setDate(saved.meeting_date)
+            inbox?.reload()
+            if (route.state?.openMeeting) navigate(sectionPath(tab), { replace:true, state:{ weekDate:saved?.meeting_date || date } })
             setEntry(null)
             setRefresh(count => count + 1)
           }}
@@ -370,11 +376,11 @@ function Workspace({ target, initialDate }) {
           deleteDraft={admin ? deleteDraft : undefined}
           save={saveMeeting} />
       ) : <>
-        <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
+        {tab !== 'schedule' && <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
           <input type="date" disabled={busy} className={field} value={date} onChange={event => {
             if (event.target.value) { setError(''); setDate(event.target.value) }
           }} />
-        </label>
+        </label>}
         {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
           {Object.entries(sections).map(([id, label]) => (
             <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} disabled={busy} onClick={() => navigate(sectionPath(id), { state: { weekDate: date } })}>{label}</button>
@@ -383,7 +389,9 @@ function Workspace({ target, initialDate }) {
         {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :
           <p role="status">Loading leadership records…</p>) : !admin ? (
           <StoreBriefings inbox={inbox} target={date === initialDate ? target : null} data={data} today={today} busy={busy} action={confirmAction} preview={managerPreview} />
-        ) : !sites.length ? <p role="status">No reporting locations are assigned to your leadership account.</p> : tab === 'accountability' ? (
+        ) : !sites.length ? <p role="status">No reporting locations are assigned to your leadership account.</p> : tab === 'schedule' ? (
+          <MeetingSchedule data={data} today={today} rpc={rpc} reload={() => inbox?.reload()} />
+        ) : tab === 'accountability' ? (
           <Accountability reload={() => setRefresh(n => n + 1)} data={data} today={today} week={week} busy={busy}
             complete={id => confirmAction('leadership_complete_action', id)} />
         ) : <section className={panel + ' space-y-3'}>
@@ -394,7 +402,7 @@ function Workspace({ target, initialDate }) {
           </div>
           {!listing.length && <p className="text-sm">No records for this week.</p>}
           <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">{listing.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} · {row.status}</span>
+            <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} {row.scheduled_time?.slice(0,5)} · {row.status}</span>
             <div className="flex flex-wrap gap-2">
               {row.can_open && <button className={button} disabled={busy} onClick={() => run(async () => show(await rpc('leadership_open_entry', { p_id: row.id })))}>
                 {row.status === 'draft' ? 'Resume draft' : 'View record'}

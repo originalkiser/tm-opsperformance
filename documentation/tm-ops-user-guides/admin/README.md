@@ -1,5 +1,11 @@
 # Administrator inventory
 
+## Set up weekly meetings
+
+Open **Leadership → Meeting Schedule**. Add each Monday Market Recap and Friday Weekend Push for your market and choose its time zone. Add a Weekly GM 1:1 for each location, select its active GM, then choose the day and site-local time. Select **Save schedule** for each meeting.
+
+Every Sunday at 6 AM in the meeting’s time zone, TM Ops prepares the following Monday through Sunday. Open **Action Center → My meetings** to review drafts. Use **Change one week** before preparation to skip a week or change a time. **Pause** stops future drafts. See [meeting schedules](../shared/workflows.md#recurring-meetings) for details.
+
 ## ADP names in Team Performance
 
 Team Sales combines entries at each site before calculating sales, conversion, P-Mix and rank. The employee label comes from ADP payroll first, then the imported ADP schedule. The report uses confirmed roster links, former names saved when ADP renamed a record, and unique full-name matches to recent payroll. A first name must point to one ADP identity at that site. The report never combines employees across locations.

@@ -29,7 +29,12 @@ export function BriefingProvider({ children }) {
       loading = true
       const comments = Promise.all([loadComments(), loadWash()])
       try {
-        if (admin) return
+        if (admin) {
+          const { data, error } = await supabase.rpc('leadership_meeting_inbox')
+          if (error) throw error
+          if (active) setState({ scope, meetings: data })
+          return
+        }
         const { data, error } = await supabase.rpc('leadership_inbox')
         if (error) throw error
         if (active) setState({ scope, items: data })
@@ -74,7 +79,7 @@ export function BriefingProvider({ children }) {
       refresh(n => n + 1)
     } catch { setWash(old => ({ ...old, failed:true })) }
   }
-  const value = scope ? { admin, items, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
+  const value = scope ? { admin, account: profile.id, items, meetings: state.scope === scope ? state.meetings : null, opened, pending: items?.filter(item => !item.acknowledged_at) ?? [],
     wash: wash.scope === scope ? wash.items || [] : [], washFailed: wash.scope === scope && wash.failed, markWashRead,
     comments: feedback.scope === scope ? feedback.items : null,
     commentsFailed: feedback.scope === scope && feedback.failed,

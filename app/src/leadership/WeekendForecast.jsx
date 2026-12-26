@@ -40,10 +40,10 @@ function ForecastDay({ day }) {
   </div>
 }
 
-export function useWeekendForecast(start, locations, enabled, monday = false) {
+export function useWeekendForecast(start, locations, enabled, monday = false, refreshId = 0) {
   const [result, setResult] = useState(null)
   const dates = useMemo(() => forecastDates(start, monday), [start, monday])
-  const scope = [start, ...locations.map(location => location.id)].join(':')
+  const scope = [refreshId, start, ...locations.map(location => location.id)].join(':')
   useEffect(() => {
     if (!enabled || !dates.length || !locations.length) return
     let current = true

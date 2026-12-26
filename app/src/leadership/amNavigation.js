@@ -1,6 +1,6 @@
 import { meetingTypes } from './meetingModel.js'
 
-export const sections = { accountability: 'Accountability', ...meetingTypes }
+export const sections = { accountability: 'Accountability', ...meetingTypes, schedule: 'Meeting Schedule' }
 export const workspacePath = '/am-entry/leadership'
 export const reviewPath = workspacePath + '/compliance'
 

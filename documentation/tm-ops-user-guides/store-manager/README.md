@@ -1,5 +1,9 @@
 # Store Manager inventory
 
+## Scheduled leadership meetings
+
+Your area manager can prepare recurring meetings in advance. Drafts are private to leadership. After sharing, open **Action Center** to read your market briefing or your own GM recap and acknowledge it. Scheduling a meeting does not send an invitation or require acknowledgment.
+
 ## ADP names in Team Performance
 
 Team Sales combines entries at each site before calculating sales, conversion, P-Mix and rank. The employee label comes from ADP payroll first, then the imported ADP schedule. The report uses confirmed roster links, former names saved when ADP renamed a record, and unique full-name matches to recent payroll. A first name must point to one ADP identity at that site. The report never combines employees across locations.

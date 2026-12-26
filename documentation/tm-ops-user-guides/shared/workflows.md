@@ -1,5 +1,13 @@
 # Shared workflows and control behavior
 
+## Recurring meetings
+
+- Active administrators schedule their own meetings for assigned locations and complete markets under **Leadership → Meeting Schedule**. Each market has one recap and one weekend push per week. Each location has one GM 1:1. The regular schedule starts with Sunday preparation. A schedule added later on Sunday can be picked up at the next hourly check.
+- Choose **Change one week** and select the Monday starting that week. Pick **Skip this week** or adjust the time and choose **Reschedule this week**. GM meetings can also move to a different day. Market meetings retain their Monday and Friday reporting days. **Restore regular time** removes an exception. **Pause** leaves existing drafts intact. **Review and resume** lets you check the details before you choose **Save and resume**.
+- After preparation, edit a single meeting in its draft. To skip an already prepared meeting, use **Delete draft** only if you intend to discard the work. The scheduler leaves deleted drafts alone. It keeps existing meetings and uses the current master template for new drafts. If a GM leaves, edit the schedule and select the new GM.
+- In **Action Center → My meetings**, upcoming drafts show **Ready for review**, then **Meeting today** and **Overdue** after the scheduled start. **Completed** meetings remain visible for a week from their meeting date and do not count toward the badge. Return to the workspace before opening another meeting.
+- Opening or reopening a draft loads the latest available KPIs for its reporting periods. **Refresh Data** reloads data while you work. The timestamp shows when the screen refreshed. Check the report dates and warnings for missing imports. Notes, attachments and coaching remain in the draft. **Finalize & Share** preserves the KPI snapshot and uses the normal GM sharing and acknowledgment process.
+
 [Contents](../README.md)
 
 ## GM 1:1 performance periods and attachments

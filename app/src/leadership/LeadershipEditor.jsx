@@ -61,10 +61,10 @@ function PrivateAgenda({ coaching, locked, set, support, interviews }) {
             <option value="">Not answered</option><option>Yes</option><option>No</option>
           </Input>
           : <Input label={label} type={type === 'count' ? 'number' : 'notes'} value={coaching[key]} change={value => set(key, value)} />}
-        {support && <MeetingSupport kind={supportForQuestion[key]} {...support} />}
+        {support && <MeetingSupport key={support.refreshId} kind={supportForQuestion[key]} {...support} />}
       </div>)}
       {title.startsWith('6.') && support && meetingRanges('one_on_one', support.date, support.sites).map(range =>
-        <OnlineCancellationReport key={range.label} label={range.label + ' online cancellation requests'}
+        <OnlineCancellationReport key={range.label + support.refreshId} label={range.label + ' online cancellation requests'}
           accountId={support.viewer.id} locations={support.sites} range={range} compact />)}
       {title.startsWith('7.') && support && <p className="text-sm">Use the site’s existing claim records to confirm each claim and corrective action with the GM.</p>}
       {title.startsWith('7.') && [1, 2, 3].map(index => <fieldset key={index} className="grid gap-2 sm:grid-cols-3">
@@ -96,10 +96,11 @@ export function ActionsList({ actions, people, today, complete, busy }) {
   </ul>
 }
 
-export default function LeadershipEditor({ entry, sites, data, viewer, today, busy, save, saveSiteNotes, close, recordRecap, completeAction, deleteDraft }) {
+export default function LeadershipEditor({ refreshWorkspace, entry, sites, data, viewer, today, busy, save, saveSiteNotes, close, recordRecap, completeAction, deleteDraft }) {
   const [draft, setDraft] = useState(entry)
   const [noteState, setNoteState] = useState('idle')
   const pendingNotes = noteState === 'dirty' || noteState === 'saving'
+  const [refreshId, refreshData] = useState(0)
   const [capture, setCapture] = useState(null)
   const [copyStatus, setCopyStatus] = useState('')
   const [uploadingBriefing, setUploadingBriefing] = useState(false)
@@ -117,11 +118,11 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
   const period = gmMeeting ? draft.coaching.performancePeriod || 'comparison' : null
   const meetingKey = [draft.kind, draft.meeting_date, draft.market, ...siteIds].join(':')
-  const scopeKey = gmMeeting ? meetingKey + ':' + period : meetingKey
+  const scopeKey = [meetingKey, period, refreshId].join(':')
   const snapshot = locked ? draft.snapshot : capture?.key === scopeKey ? capture.value : draft.id && draft.meeting_date === entry.meeting_date && draft.market === entry.market && draft.location_id === entry.location_id ? entry.snapshot : null
   const monday = draft.kind === 'monday'
   const showMonday = monday && (!locked || draft.snapshot?.mondayRecap)
-  const { forecast, loading: forecastLoading } = useWeekendForecast(draft.meeting_date, scoped, !locked && !gmMeeting && (draft.snapshot?.marketOrder?.includes('forecast') ?? true), monday)
+  const { forecast, loading: forecastLoading } = useWeekendForecast(draft.meeting_date, scoped, !locked && !gmMeeting && (draft.snapshot?.marketOrder?.includes('forecast') ?? true), monday, refreshId)
   const publishSnapshot = monday && snapshot
     ? { ...snapshot, mondayRecap: true, weekForecast: forecast }
     : draft.kind === 'friday' && forecast ? { ...snapshot, weekendForecast: forecast } : snapshot
@@ -140,7 +141,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   const safeToUpdate = noteState === 'idle' && meetingReady(savedDraft, autosave, busy, uploadingBriefing, photoSubmission)
   const scopeLocked = locked || !!entry.id || !!autosave.saved?.id || autosave.status === 'saving'
   const support = !locked && scoped.length === 1 && draft.meeting_date
-    ? { sites: scoped, date: draft.meeting_date, viewer } : null
+    ? { sites: scoped, date: draft.meeting_date, viewer, refreshId } : null
 
   const briefingContent = (section = 'briefing', review) => locked
     ? <FridayBriefingView body={draft.body} entryId={draft.id} section={section} />
@@ -185,7 +186,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   }
   const photoReview = <section className={panel + ' space-y-3'}>
     <h3 className="font-bold">Checklist Photo Review</h3>
-    {draft.market && draft.meeting_date && <FridayPhotoReview market={draft.market}
+    {draft.market && draft.meeting_date && <FridayPhotoReview key={refreshId} market={draft.market}
       range={meetingRanges(draft.kind, draft.meeting_date, scoped)[0]} userId={viewer.id}
       selected={selectedFlags} toggle={togglePhotoFlag} locked={locked} openSubmission={openPhotoSubmission} />}
     {photoError && <p role="alert">{photoError}</p>}
@@ -272,12 +273,12 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
     order={draft.coaching.sectionOrder} change={sectionOrder => set('coaching', { ...draft.coaching, sectionOrder })}
     sections={{
       previous: support && <section className={panel}>
-      <PreviousMeeting key={meetingKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
+      <PreviousMeeting key={scopeKey} date={draft.meeting_date} siteId={draft.location_id} gmId={draft.gm_id}
         carry={carry} people={data.people} today={today} ActionsList={ActionsList} complete={completeAction} busy={busy} />
     </section>,
       performance,
       photos: (support || locked) && media('photos', 'Flagged checklist photos', (include, blocks) =>
-        <FlaggedPhotos key={meetingKey} site={draft.location_id} viewer={viewer.id} busy={busy || uploadingBriefing}
+        <FlaggedPhotos key={scopeKey} site={draft.location_id} viewer={viewer.id} busy={busy || uploadingBriefing}
           include={include} blocks={blocks} start={meetingRanges(draft.kind, draft.meeting_date, scoped)[0].start}
           end={draft.meeting_date} />),
       coaching: <fieldset disabled={locked || busy} className="min-w-0">
@@ -320,7 +321,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         </select></label>
       </div>
       {locked && <p className="text-sm">Current cancellation report for the meeting dates.</p>}
-      <OnlineCancellationReport label="Online cancellation requests" accountId={viewer.id} meetingScope
+      <OnlineCancellationReport key={refreshId} label="Online cancellation requests" accountId={viewer.id} meetingScope
         locations={scoped} range={meetingRanges('friday', draft.meeting_date, scoped)[cancellationPeriod === 'MTD' ? 1 : 0]} />
     </section>
   const weekend = showFridaySections && <section className={panel + ' space-y-3'}>
@@ -341,7 +342,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
         change={locked ? null : body => set('body', body)} />
   const mondayCancellations = monday && <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       {!locked && draft.kind === 'monday' && scoped.length > 0 && draft.meeting_date &&
-        <OnlineCancellationReport label="Last Week online cancellation requests" accountId={viewer.id}
+        <OnlineCancellationReport key={refreshId} label="Last Week online cancellation requests" accountId={viewer.id}
           locations={scoped} range={meetingRanges('monday', draft.meeting_date, scoped)[0]} compact />}
     </fieldset>
   const renderMarket = (compliance, kpis) => <AgendaSections names={names} order={order}
@@ -400,6 +401,14 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
   }}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-bold">{meetingTypes[draft.kind]}</h2>
+      {!locked && !!scoped.length && draft.meeting_date && <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="status">{capture?.key === scopeKey && capture.value
+          ? capture.value.periods.some(p => p.sourceError) || capture.value.complianceError
+            ? 'Some data unavailable. Check the warnings below and retry.' : 'KPIs refreshed at ' + capture.at
+          : 'Loading meeting data…'}</span>
+        <button type="button" className={button} disabled={busy || uploadingBriefing || pendingNotes || autosave.status === 'saving'}
+          onClick={() => { setCapture(null); refreshData(n => n+1); refreshWorkspace?.() }}>Refresh Data</button>
+      </div>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={leave} disabled={busy || uploadingBriefing || autosave.status === 'saving' || noteState === 'saving'}>Back to workspace</button>
         {!locked && savedDraft.id && savedDraft.can_delete && deleteDraft && <DeleteDraftButton
@@ -427,6 +436,7 @@ export default function LeadershipEditor({ entry, sites, data, viewer, today, bu
           : data.markets.map(market => <option key={market}>{market}</option>)}
       </Input>
       <Input label={gmMeeting ? 'Meeting date' : 'Scheduled date'} type="date" required value={draft.meeting_date} change={value => set('meeting_date', value)} />
+      {!gmMeeting && draft.scheduled_time && <Input label="Scheduled time (market local)" type="time" required value={draft.scheduled_time} change={value => set('scheduled_time', value)} />}
       {gmMeeting && <>
         <Input label="Scheduled time (site local)" type="time" required value={draft.scheduled_time} change={value => set('scheduled_time', value)} />
         <Person label="General Manager" people={managers} value={draft.gm_id} change={value => set('gm_id', value)} />
@@ -454,6 +464,6 @@ function MeetingExtras({ compact, hasActions, locked, children }) {
 }
 
 function SnapshotCapture({ period, kind, date, locations, scopeKey, setCapture, between, renderMarket }) {
-  const receive = useMemo(() => value => setCapture({ key: scopeKey, value }), [scopeKey, setCapture])
+  const receive = useMemo(() => value => setCapture({ key: scopeKey, value, at: new Date().toLocaleTimeString() }), [scopeKey, setCapture])
   return <MeetingSnapshot period={period} kind={kind} date={date} locations={locations} onCapture={receive} renderMarket={renderMarket} between={between} />
 }
