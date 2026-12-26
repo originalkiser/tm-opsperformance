@@ -219,3 +219,10 @@ Both examples use fictional locations.
 - [Meeting Schedule on a phone](navigation/meeting-schedule-mobile.jpg)
 
 Both views show a fictional administrator’s market meetings and GM 1:1.
+
+## Daily Huddle
+
+- [Site Entry on desktop](huddle/desktop.jpg)
+- [Site Entry on a phone](huddle/phone.jpg)
+
+These examples use fictional site results, notes and weather.

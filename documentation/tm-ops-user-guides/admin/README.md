@@ -1,5 +1,11 @@
 # Administrator inventory
 
+## Daily Huddle
+
+At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Save the morning Budget Tracking entry before the team meets. Select **Refresh** to load the results. Check the local forecast and adjust expected nonmember cars for traffic or weather if needed.
+
+Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. **Print huddle** prints the current sheet, including unsaved text. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
+
 ## Set up weekly meetings
 
 Open **Leadership → Meeting Schedule**. Add each Monday Market Recap and Friday Weekend Push for your market and choose its time zone. Add a Weekly GM 1:1 for each location, select its active GM, then choose the day and site-local time. Select **Save schedule** for each meeting.
@@ -126,7 +132,7 @@ After signing in, open **Home → Customize** to set a welcome name and choose t
 | Workspace | Controls and purpose | Restrictions |
 |---|---|---|
 | Home | Select markets and sites. Use **Edit cards** for Today or MTD and **Customize** for whole sections. Select a KPI to compare locations and check coverage. Follow Site Health actions. Open **Area Manager Daily Market Review** to check your own daily review. Open **Compliance** to check site tasks in your assigned markets. Super Admins can check all AMs and all sites. | Compliance counts three daily checklists Tuesday–Sunday and includes both weekly checklists on Monday. Early weekly completions appear under Checklist details. Site Health shows the last manual hourly submission and elapsed time, Budget Entry, Ownership Post and MTD Conversion. Red indicates overdue operational work during the applicable schedule. Official DVT supplies authoritative performance reporting independently. Dashboard Site Health requires Admin view. |
-| Operations | Select Site Entry for Daily Entry and its five possible tabs. Open Employees and Weekly Labor Planner under Workforce. Find Manager Checklists under Compliance. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
+| Operations | Select Site Entry for Daily Entry and its six possible tabs. Open Employees and Weekly Labor Planner under Workforce. Find Manager Checklists under Compliance. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
 | Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
 | Reports | Expand Reports in the sidebar and choose a report, then select a subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
 | Leadership → AM Entry | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |

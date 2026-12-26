@@ -1,5 +1,31 @@
 [
   {
+    "title": "Lead the Daily Huddle",
+    "roles": [
+      "admin",
+      "store"
+    ],
+    "steps": [
+      "Open Operations → Daily Huddle and check the location and date.",
+      "Review yesterday and MTD. Check the weather and adjust expected nonmember cars for local traffic.",
+      "Record shift priorities and handoff notes. Select Save huddle and then Print huddle."
+    ],
+    "image": "huddle/desktop.jpg",
+    "alt": "Daily Huddle with a local forecast, results, shift goals and handoff notes.",
+    "notes": [
+      {
+        "x": 80,
+        "y": 24,
+        "label": "Membership goal"
+      },
+      {
+        "x": 15,
+        "y": 46,
+        "label": "Traffic adjustment"
+      }
+    ]
+  },
+  {
     "title": "Schedule weekly leadership drafts",
     "roles": [
       "admin"

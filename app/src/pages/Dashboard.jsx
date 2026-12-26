@@ -14,6 +14,7 @@ import LocationSelector from '../components/LocationSelector'
 import DailyLogTable from '../components/DailyLogTable'
 import EmployeeSummary from '../components/EmployeeSummary'
 import MonthlyRollup from '../components/MonthlyRollup'
+import DailyHuddle from '../components/DailyHuddle'
 import DailySnapshot from '../components/DailySnapshot'
 import BudgetTrackingSection from '../components/BudgetTrackingSection'
 import OwnershipLogSection from '../components/OwnershipLogSection'
@@ -65,7 +66,7 @@ export default function Dashboard({ embedded = false } = {}) {
 
   const requested = useLocation().state?.entryTab
   const [activeTab, setActiveTab] = useState(() =>
-    ['daily', 'monthly', 'snapshot', 'budget', 'ownership'].includes(requested)
+    ['daily', 'monthly', 'snapshot', 'huddle', 'budget', 'ownership'].includes(requested)
       ? requested : localStorage.getItem('tm_active_tab') || 'daily'
   )
   const [liveData, setLiveData] = useState({ scope: null, rows: [] })
@@ -139,7 +140,7 @@ export default function Dashboard({ embedded = false } = {}) {
   }
 
   const handleSelectedDateChange = (date) => {
-    if (date !== selectedDate && !canLeaveDailyLog()) return
+    if (!date || (date !== selectedDate && !canLeaveDailyLog())) return
     setSelectedDate(date)
     localStorage.setItem('tm_selected_date', date)
   }
@@ -178,7 +179,7 @@ export default function Dashboard({ embedded = false } = {}) {
 
   const location   = locations.find(l => l.id === selectedLocationId)
   useEffect(() => {
-    if (location && ((activeTab === 'budget' && !location.show_budget_tracking) ||
+    if (location && ((['budget','huddle'].includes(activeTab) && !location.show_budget_tracking) ||
       (activeTab === 'ownership' && !location.show_ownership_tools))) setActiveTab('daily')
   }, [location, activeTab])
   const budgetStatus    = location?.show_budget_tracking ? morningEntryStatus(hasBudgetToday, location.timezone, statusNow) : null
@@ -292,6 +293,7 @@ export default function Dashboard({ embedded = false } = {}) {
               {[
                 { key: 'daily',     label: 'Daily Log'       },
                 { key: 'snapshot',  label: 'Snapshot'        },
+                ...(location?.show_budget_tracking ? [{ key:'huddle', label:'Daily Huddle' }] : []),
                 { key: 'monthly',   label: 'Rollup'          },
                 ...(location?.show_budget_tracking ? [{ key: 'budget',    label: 'Budget Tracking', status: budgetStatus    }] : []),
                 ...(location?.show_ownership_tools ? [{ key: 'ownership', label: 'Ownership Log',   status: ownershipStatus }] : []),
@@ -361,6 +363,12 @@ export default function Dashboard({ embedded = false } = {}) {
                   metricThresholds={location?.metric_thresholds}
                 />
               </div>
+
+              {activeTab === 'huddle' && selectedDate && location?.show_budget_tracking &&
+                <DailyHuddle key={JSON.stringify([selectedLocationId, selectedDate, profile?.id, managerPreview])}
+                  location={location} date={selectedDate} today={todayStr(zone)}
+                  account={canEdit && !managerPreview ? profile?.id : null}
+                  goToday={() => handleDateRangeChange({ preset:'today' })} />}
 
               <div className={activeTab === 'monthly' ? 'block' : 'hidden'}>
                 <MonthlyRollup

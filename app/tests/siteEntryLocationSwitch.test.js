@@ -70,7 +70,7 @@ function hook(client, id, onSaved = () => {}) {
 }
 const Placeholder = () => null
 const PlannerLink = () => null
-const Daily = () => null, Budget = () => null, Ownership = () => null, Rollup = () => null, Snapshot = () => null, Summary = () => null, Picker = () => null
+const Huddle = () => null, Daily = () => null, Budget = () => null, Ownership = () => null, Rollup = () => null, Snapshot = () => null, Summary = () => null, Picker = () => null
 function dashboard(client = api().supabase, canLeaveDailyLog = () => true) {
   const stored = new Map([['tm_selected_location', sites[0].id], ['tm_active_tab', 'budget']])
   const h = harness('pages/Dashboard.jsx', 'default', {}, {
@@ -84,7 +84,7 @@ function dashboard(client = api().supabase, canLeaveDailyLog = () => true) {
     Link: PlannerLink, NavBar: Placeholder, LocationRepair: Placeholder, DateSelector: Placeholder, LocationSelector: Picker,
     PreviewReadOnly: ({ children }) => children,
     DailyLogTable: Daily, BudgetTrackingSection: Budget, OwnershipLogSection: Ownership,
-    MonthlyRollup: Rollup, DailySnapshot: Snapshot, EmployeeSummary: Summary,
+    MonthlyRollup: Rollup, DailySnapshot: Snapshot, DailyHuddle: Huddle, EmployeeSummary: Summary,
   })
   h.render()
   return h
@@ -117,6 +117,18 @@ test('Greenville → Cleveland → Batesville changes the mount boundary for eve
   const before = content(h).key
   h.find(n => n.type === 'button' && n.props.children?.[0] === 'Daily Log').props.onClick()
   assert.equal(content(h).key, before, 'switching tabs in one site preserves drafts')
+  h.unmount()
+})
+
+test('huddle moves with the selected site and isolates saved notes', () => {
+  const h = dashboard()
+  h.find(n => n.props['data-entry-view'] === 'huddle').props.onClick()
+  const first = h.find(n => n.type === Huddle)
+  assert.equal(first.props.location.id, 'Greenville')
+  h.find(n => n.type === Picker).props.onChange('Cleveland')
+  const second = h.find(n => n.type === Huddle)
+  assert.equal(second.props.location.id, 'Cleveland')
+  assert.notEqual(second.key, first.key)
   h.unmount()
 })
 

@@ -1,5 +1,11 @@
 # Store Manager inventory
 
+## Daily Huddle
+
+At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Save the morning Budget Tracking entry before the team meets. Select **Refresh** to load the results. Check the local forecast and adjust expected nonmember cars for traffic or weather if needed.
+
+Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. **Print huddle** prints the current sheet, including unsaved text. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
+
 ## Scheduled leadership meetings
 
 Your area manager can prepare recurring meetings in advance. Drafts are private to leadership. After sharing, open **Action Center** to read your market briefing or your own GM recap and acknowledge it. Scheduling a meeting does not send an invitation or require acknowledgment.
