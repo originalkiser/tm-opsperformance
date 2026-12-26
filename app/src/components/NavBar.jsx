@@ -329,7 +329,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
               onClick={() => setAppearance(dark ? 'light' : 'dark')}>
               <DashboardIcon path={dark ? sectionIcons.sun : sectionIcons.moon} />
             </button>
-            {isManager && <TargetsBell actionLink={actionLink} />}
+            {isManager && <TargetsBell actionLink={actionLink} locked={workspace?.locked} />}
             {!isManager && <BriefingBell actionLink={actionLink} />}
             <details ref={menu} className="relative" onKeyDown={event => {
               if (event.key === 'Escape' && !showHelp && !showSettings) {

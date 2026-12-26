@@ -1,15 +1,19 @@
+import { sectionPath } from '../leadership/amNavigation.js'
+import { meetingTypes } from '../leadership/meetingModel.js'
 import { Link } from 'react-router-dom'
 import { useBriefings, ZeroWashNotices } from '../leadership/BriefingAlerts'
 import { useState, useEffect, useRef } from 'react'
 import { useMissingTargets } from '../hooks/useMissingTargets'
 import SetTargetsModal from './SetTargetsModal'
 
-export default function TargetsBell({ actionLink } = {}) {
+export default function TargetsBell({ actionLink, locked } = {}) {
   const { missing, loading, refetch, scope } = useMissingTargets()
   const inbox = useBriefings()
   const replies = inbox?.comments || []
   const washes = inbox?.wash?.length || 0
-  const total = replies.length + washes + (loading ? 0 : missing.length)
+  const meetings = inbox?.meetings || []
+  const pending = meetings.filter(m => m.state !== 'Completed').length
+  const total = pending + replies.length + washes + (loading ? 0 : missing.length)
   const [open, setOpen] = useState(false)
   const [modalItems, setModalItems] = useState(null) // Keep the selected items stable while reminders refresh.
   const ref = useRef(null)
@@ -27,7 +31,7 @@ export default function TargetsBell({ actionLink } = {}) {
         <button
           onClick={() => setOpen(o => !o)}
           title={inbox?.admin ? 'Zero wash alerts, checklist messages and budget targets' : 'Sites needing budget targets'}
-          aria-expanded={open} aria-label={`Checklist messages, ${replies.length} pending, ${missing.length} sites needing budget targets, ${washes} zero wash alerts`}
+          aria-expanded={open} aria-label={`${pending} scheduled meetings, Checklist messages, ${replies.length} pending, ${missing.length} sites needing budget targets, ${washes} zero wash alerts`}
           className="relative grid min-h-11 min-w-11 place-items-center p-1.5 rounded-md text-tm-sky hover:text-white hover:bg-white/10 transition-colors"
         >
           <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -41,6 +45,21 @@ export default function TargetsBell({ actionLink } = {}) {
         {open && (
           <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg shadow-xl w-[min(20rem,78vw)] max-h-[65vh] overflow-y-auto py-1 text-tm-navy dark:text-tm-dark-text">
             {inbox?.admin && <ZeroWashNotices inbox={inbox} />}
+            {inbox?.admin && <section className="divide-y border-b text-sm">
+              <h3 className="p-3 font-bold">My meetings</h3>
+              {inbox.failed ? <button className="p-3 underline" onClick={inbox.reload}>Meetings unavailable. Retry</button>
+                : !meetings.length && <p className="px-3 py-2">{inbox.meetings ? 'No scheduled meetings.' : 'Loading meetings…'}</p>}
+              {locked && <p className="p-3">Return to the workspace before switching meetings.</p>}
+              {meetings.map(m => {
+                const label = <><strong className={m.state === 'Overdue' ? 'text-red-700 dark:text-red-300' : ''}>{m.state}</strong>
+                  <span className="block">{meetingTypes[m.kind]} · {m.name}</span>
+                  <span className="text-xs">{m.date} · {m.starts?.slice(0,5) || 'Time pending'} · {m.zone}</span></>
+                return locked ? <div key={m.id} className="p-3">{label}</div> :
+                  <Link key={m.id} className="block p-3 hover:underline" to={sectionPath(m.kind)}
+                    state={{ openMeeting: { id:m.id, date:m.date, kind:m.kind, account:inbox.account } }} onClick={() => setOpen(false)}>{label}</Link>
+              })}
+              {!locked && <Link className="block p-3 font-bold underline" to={sectionPath('schedule')} onClick={() => setOpen(false)}>Meeting Schedule</Link>}
+            </section>}
             {inbox?.admin && <div className="divide-y border-b text-sm">
               <Link className="block p-3 font-bold underline" to="/checklists/messages" onClick={() => setOpen(false)}>Recent checklist messages</Link>
               {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load replies. Retry</button> :

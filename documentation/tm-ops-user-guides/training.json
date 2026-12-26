@@ -1,5 +1,30 @@
 [
   {
+    "title": "Schedule weekly leadership drafts",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Leadership → Meeting Schedule. Choose the meeting, market or location and time. For a GM 1:1 choose the GM and day.",
+      "Select Save schedule. Use Change one week for an exception before Sunday preparation.",
+      "Open Action Center to review drafts. Refresh Data checks for newer KPIs."
+    ],
+    "image": "navigation/meeting-schedule.jpg",
+    "alt": "Weekly meetings with a market recap, GM 1:1 and weekend push.",
+    "notes": [
+      {
+        "x": 8,
+        "y": 48,
+        "label": "Save schedule"
+      },
+      {
+        "x": 87,
+        "y": 69,
+        "label": "Change one week"
+      }
+    ]
+  },
+  {
     "title": "Find the Weekly Labor Planner",
     "roles": [
       "store"

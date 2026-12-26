@@ -212,3 +212,10 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [GM phone menu](navigation/gm-mobile.jpg) with Workforce expanded for an assigned location.
 
 Both examples use fictional locations.
+
+## Recurring meetings
+
+- [Meeting Schedule on desktop](navigation/meeting-schedule.jpg)
+- [Meeting Schedule on a phone](navigation/meeting-schedule-mobile.jpg)
+
+Both views show a fictional administrator’s market meetings and GM 1:1.
