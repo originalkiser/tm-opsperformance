@@ -33,7 +33,37 @@
 .dh-band img {display:block;width:100%;height:100%;object-fit:cover}
 .dh-clean figcaption {text-align:center;font-weight:700;font-size:13px;margin-top:4px}
 .dh-clean p+p {margin-top:5px;font-size:13px}
+/* Keep section labels distinct even without printed background fills. */
+.dh {--dh-blue:#15558c;--dh-teal:#05675f;--dh-violet:#60439b;--dh-amber:#934800}
+.dh header {padding:14px 18px;background:#0c304b;color:#fff;border-left:6px solid #2bd3b1;border-radius:10px}
+.dh header p {color:#c4e7f7}
+.dh .dh-buttons button {color:var(--entry-text)}
+.dh .dh-buttons button:last-child {color:white}
+.dh .dh-top>section h3,.dh .dh-numbers>div:first-child h3 {color:var(--dh-blue)}
+.dh .dh-clean h3,.dh .dh-clean figcaption {color:var(--dh-amber)}
+.dh .dh-traffic h3,.dh .dh-traffic strong,.dh .dh-columns section+section h3 {color:var(--dh-teal)}
+.dh .dh-columns section:first-child h3 {color:var(--dh-violet)}
+.dh .dh-columns section {align-self:stretch}
+.dh .dh-columns section h3 {padding:5px 9px;background:#f1ecff;border-radius:5px}
+.dh .dh-columns section+section h3 {background:#d9f5ef}
+.dh>section:last-child>h3 {color:var(--dh-blue)}
+.dh-numbers>div:first-child thead {background:#e1eeff;color:var(--dh-blue)}
+.dh-numbers>div:first-child tr>:last-child {background:#d9f5ef;color:var(--dh-teal)}
+.dh-numbers>div:first-child tr>:first-child {padding-left:6px}
+.dh-numbers>div:first-child tr>:last-child {padding-right:6px}
+@media screen {
+  .dh .dh-traffic {border-radius:8px;background:#e0f7f2}
+  .dh .dh-clean {border-left:4px solid #ef9b32;background:#fff7e9}
+  .dark .dh {--dh-blue:#9dceff;--dh-teal:#7eebd9;--dh-violet:#d7c5ff;--dh-amber:#ffd088}
+  .dark .dh .dh-columns section h3 {background:#342d56}
+  .dark .dh .dh-columns section+section h3,.dark .dh .dh-traffic,.dark .dh-numbers>div:first-child tr>:last-child {background:#0b393e}
+  .dark .dh-numbers>div:first-child thead {background:#183854}
+  .dark .dh .dh-clean {background:#352c23}
+}
 @media screen and (max-width:640px) {
+  .dh header {padding:10px 12px}
+  .dh .dh-buttons {justify-content:flex-start;gap:5px}
+  .dh .dh-buttons button {font-size:13px;padding:8px 6px}
   .dh-clean {flex-direction:column;gap:10px;padding:10px}
 }
 @media screen and (max-width:850px) {
@@ -47,9 +77,21 @@
 @media print {
   body:has(.dh) *:not(:has(.dh),.dh,.dh *) {display:none!important}
   body:has(.dh) :has(.dh) {display:block!important;padding:0!important;margin:0!important;width:100%!important;height:auto!important;overflow:visible!important;border:none!important;box-shadow:none!important}
-  body:has(.dh),body:has(.dh) * {background:white!important;color:black!important}
+  body:has(.dh),body:has(.dh) :has(.dh) {background:white!important;color:#112d44!important}
   .dh .dh-buttons,.dh input,.dh textarea,.dh .dh-status {display:none!important}
-  .dh {display:block;font-size:9pt;line-height:1.2}
+  .dh {display:block;font-size:9pt;line-height:1.2;color:#142e45;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dh header {padding:5pt 9pt;border-radius:5pt;border-left-color:#0a958e;background:#e1f2fc;color:#0c304b}
+  .dh header>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:6pt;flex-wrap:wrap;width:100%}
+  .dh header p {color:#15558c;font-weight:700}
+  .dh .dh-top,.dh .dh-columns section,.dh .dh-numbers>div,.dh .dh-clean {color:#142e45;background:white;border-color:#bbcede}
+  .dh > .dh-top:has(section) {background:#f3f8ff}
+  .dh .dh-columns section h3 {margin:0;padding:3pt 5pt}
+  .dh .dh-clean {background:#fff7e9;border-left:3pt solid #e9942b}
+  .dh .dh-target {background:#e5f7f4;border:1px solid #8ecfc6}
+  .dh .dh-target>strong,.dh .dh-target h3,.dh .dh-target td:last-child {color:#00685f}
+  .dh .dh-target thead {background:#c7ece5}
+  .dh .dh-traffic {background:#eefaf7;border-color:#0c9689}
+  .dh .dh-paper {color:#19384f;border-color:#a2b8c8}
   .dh .dh-paper {display:block;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;min-height:17pt;border-bottom:1px solid #999}
   .dh-clean {border:1px solid #999;padding:4pt 6pt;gap:10pt}
   .dh-clean figure {width:108pt}
@@ -67,7 +109,7 @@
 .dh-traffic {padding:12px 16px;border-left:4px solid #119487;background:var(--entry-panel);break-inside:avoid}
 .dh-traffic p+p {margin-top:3px}
 @media print {
-  .dh-traffic {padding:2pt 6pt;border-color:#777}
+  .dh-traffic {padding:3pt 6pt}
   .dh-traffic p+p {margin-top:1pt}
   .dh .dh-paper {min-height:14pt}
   .dh-columns label {margin-top:2pt}
