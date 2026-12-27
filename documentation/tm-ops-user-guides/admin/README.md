@@ -6,7 +6,7 @@ At a location with Budget Tracking, open **Operations → Daily Huddle** or choo
 
 Review **Arch-A-Day** with the crew. Match the diagram to the site’s boundary markers and assign the work in **Staffing and assignments**. Sunday has no scheduled section.
 
-Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. The first same-day save with a wash forecast preserves it for comparison with later DVT results. **Print huddle** prints the current sheet, including unsaved text. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
+Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. The first same-day save with a wash forecast preserves it for comparison with later DVT results. **Print huddle** prints the current sheet, including unsaved text. For a single sheet, use Letter paper in portrait orientation with default margins and scale. The print layout shrinks longer notes automatically. Check that **Shift handoff** fits in the preview before printing. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
 
 ## Set up weekly meetings
 
