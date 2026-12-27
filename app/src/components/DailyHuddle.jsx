@@ -8,6 +8,8 @@ import { fetchSiteForecast } from '../leadership/weekendWeather.js'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
+import { tunnelCleaning } from '../utils/tunnelCleaning.js'
+import tunnelMap from '../assets/arch-a-day.png'
 import '../styles/dailyHuddle.css'
 
 const team = { promos:'Promotions and contests', service:'Guest service focus', training:'Training focus this week',
@@ -23,6 +25,29 @@ const read = async request => {
   const { data, error } = await request
   if (error) throw error
   return data
+}
+
+function TunnelCleaning({ date }) {
+  const section = tunnelCleaning(date)
+  if (!section) return <section className="dh-clean">
+    <div><h3>Arch-A-Day · Sunday</h3>No scheduled section. Continue routine housekeeping and address hazards immediately.</div>
+  </section>
+
+  const { number, title, bounds, task } = section
+  return <section className="dh-clean">
+    <figure>
+      <div className="dh-band">
+        <img src={tunnelMap} alt={`Overhead view of ${title}, ${bounds}, in vehicle travel direction`}
+          style={{ objectPosition: `center ${(number - 1) * 20}%` }} />
+      </div>
+      <figcaption>Section {number} of 6 · {bounds}</figcaption>
+    </figure>
+    <div>
+      <h3>Arch-A-Day · {title}</h3>
+      <p>{task}</p>
+      <p>Use your site’s markers. Include both walls, windows, equipment, floor and drains. Follow the Arch-A-Day safety steps in Resource Center before cleaning.</p>
+    </div>
+  </section>
 }
 
 function Weather({ day }) {
@@ -164,6 +189,7 @@ export default function DailyHuddle({ location, date, today, account, goToday })
         {input('traffic','Weather and traffic notes')}
       </div>
     </> : <p role="status">{failure || 'Loading Budget Tracking…'}</p>}
+    <TunnelCleaning date={date} />
     <div className="dh-columns">{[['Guest experience and team updates',team],['Site operations',ops]].map(([title,list]) =>
       <section key={title}><h3>{title}</h3>{Object.entries(list).map(([key,label])=>input(key,label))}</section>)}</div>
     <section><h3>Shift handoff</h3><div className="dh-top">{Object.entries(handoff).map(([key,label])=>input(key,label,key!=='follow'))}</div></section>

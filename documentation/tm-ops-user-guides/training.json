@@ -8,10 +8,11 @@
     "steps": [
       "Open Operations → Daily Huddle and check the location and date.",
       "Review yesterday and MTD. Check the weather and adjust expected nonmember cars for local traffic.",
+      "Match the Arch-A-Day diagram to your site markers and assign the section. Sunday has no scheduled section.",
       "Record shift priorities and handoff notes. Select Save huddle and then Print huddle."
     ],
     "image": "huddle/desktop.jpg",
-    "alt": "Daily Huddle with a local forecast, results, shift goals and handoff notes.",
+    "alt": "Daily Huddle with a local forecast, results, shift goals, the dryer section diagram and handoff notes.",
     "notes": [
       {
         "x": 80,
@@ -20,8 +21,13 @@
       },
       {
         "x": 15,
-        "y": 46,
+        "y": 42,
         "label": "Traffic adjustment"
+      },
+      {
+        "x": 11,
+        "y": 51,
+        "label": "Arch-A-Day"
       }
     ]
   },

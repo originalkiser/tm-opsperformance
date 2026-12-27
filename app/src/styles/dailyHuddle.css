@@ -27,6 +27,15 @@
 .dh input,.dh textarea {display:block;width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--entry-line);background:var(--entry-content);font-weight:400;font-size:15px;margin-top:4px;color:inherit}
 .dh input::placeholder {color:inherit;opacity:.7}
 .dh-paper {display:none}
+.dh-clean {display:flex;align-items:center;gap:18px;padding:14px 16px;border:1px solid var(--entry-line);border-radius:12px;background:var(--entry-panel);break-inside:avoid}
+.dh-clean figure {flex:none;width:196px;max-width:100%;margin:0}
+.dh-band {aspect-ratio:196/85}
+.dh-band img {display:block;width:100%;height:100%;object-fit:cover}
+.dh-clean figcaption {text-align:center;font-weight:700;font-size:13px;margin-top:4px}
+.dh-clean p+p {margin-top:5px;font-size:13px}
+@media screen and (max-width:640px) {
+  .dh-clean {flex-direction:column;gap:10px;padding:10px}
+}
 @media screen and (max-width:850px) {
   .dh-top,.dh-columns,.dh-numbers {grid-template-columns:minmax(0,1fr)}
   .dh-numbers>div,.dh-top,.dh-columns section {padding:10px}
@@ -42,6 +51,9 @@
   .dh .dh-buttons,.dh input,.dh textarea,.dh .dh-status {display:none!important}
   .dh {display:block;font-size:9pt;line-height:1.2}
   .dh .dh-paper {display:block;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;min-height:17pt;border-bottom:1px solid #999}
+  .dh-clean {border:1px solid #999;padding:4pt 6pt;gap:10pt}
+  .dh-clean figure {width:108pt}
+  .dh-clean figcaption,.dh-clean p+p {font-size:8pt;margin-top:2pt}
   .dh h2 {font-size:16pt}
   .dh h3 {font-size:11pt;margin:3pt 0}
   .dh-target>strong {font-size:18pt}
