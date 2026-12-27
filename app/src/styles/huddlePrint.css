@@ -1,0 +1,38 @@
+/* The same rules are used to measure the sheet before print preview opens. */
+.dh .dh-buttons,.dh input,.dh textarea,.dh .dh-status {display:none!important}
+.dh {display:block;zoom:var(--huddle-scale,1);font:9pt/1.16 Arial,sans-serif;overflow-wrap:anywhere;color:#142e45;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dh header {padding:5pt 9pt;border-radius:5pt;border-left-color:#0a958e;background:#e1f2fc;color:#0c304b}
+.dh header>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:6pt;flex-wrap:wrap;width:100%}
+.dh header p {color:#15558c;font-weight:700}
+.dh .dh-top,.dh .dh-columns section,.dh .dh-numbers>div,.dh .dh-clean {color:#142e45;background:white;border-color:#bbcede}
+.dh > .dh-top:has(section) {background:#f3f8ff}
+.dh .dh-columns section h3 {margin:0;padding:3pt 5pt}
+.dh .dh-clean {background:#fff7e9;border-left:3pt solid #e9942b}
+.dh .dh-target {background:#e5f7f4;border:1px solid #8ecfc6}
+.dh .dh-target>strong,.dh .dh-target h3,.dh .dh-target td:last-child {color:#00685f}
+.dh .dh-target thead {background:#c7ece5}
+.dh .dh-traffic {background:#eefaf7;border-color:#0c9689}
+.dh .dh-paper {color:#19384f}
+.dh .dh-paper {display:block;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;min-height:14pt;border-bottom:1px solid #a2b8c8}
+.dh-clean {border:1px solid #999;padding:4pt 6pt;gap:10pt}
+.dh-clean figure {width:108pt}
+.dh-clean figcaption,.dh-clean p+p {font-size:8pt;margin-top:2pt}
+.dh h2 {font-size:16pt}
+.dh h3 {font-size:11pt;margin:2pt 0}
+.dh-target>strong {font-size:18pt}
+.dh-top,.dh-columns,.dh-numbers {gap:5pt;margin:3pt 0}
+.dh-top,.dh-columns section,.dh-numbers>div {padding:4pt;border:1px solid #999}
+.dh th,.dh td {padding:1.5pt 3pt}
+.dh table,.dh-numbers p {font-size:9pt;margin-top:3pt}
+.dh-columns label {margin-top:2pt}
+.dh-columns {grid-template-columns:1fr 1fr}
+.dh-numbers {grid-template-columns:1.45fr 1fr}
+.dh-clean {flex-direction:row}
+.dh table {table-layout:auto}
+.dh th:first-child {width:auto}
+.dh-top {grid-template-columns:1.45fr 1fr 1.25fr}
+.dh > section:last-child {break-inside:avoid}
+.dh > section:last-child .dh-top {grid-template-columns:2fr 1fr 1fr}
+.dh label,.dh-numbers {break-inside:avoid}
+.dh-traffic {padding:3pt 6pt}
+.dh-traffic p+p {margin-top:1pt}
