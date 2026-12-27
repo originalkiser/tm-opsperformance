@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { huddleSources } from '../utils/huddleSources.js'
 import { huddlePlan, budFields } from '../utils/dailyHuddle.js'
@@ -12,6 +12,7 @@ import EntryDraftNotice from './EntryDraftNotice'
 import { tunnelCleaning } from '../utils/tunnelCleaning.js'
 import tunnelMap from '../assets/arch-a-day.png'
 import '../styles/dailyHuddle.css'
+import printLayout from '../styles/huddlePrint.css?inline'
 
 const team = { promos:'Promotions and contests', service:'Guest service focus', training:'Training focus this week',
   recognition:'Team member recognition', updates:'Home office and HR updates' }
@@ -116,6 +117,29 @@ function Numbers({ plan:p, date }) {
 }
 
 export default function DailyHuddle({ location, date, today, account, goToday }) {
+  const printStyle = useRef(null)
+  useEffect(() => {
+    const style = printStyle.current
+    const sheet = style.parentElement
+    function fitSheet() {
+      // beforeprint still uses screen media in Chromium. Measure the actual notes
+      // at Letter width with 0.4" margins and reserve a little vertical slack.
+      style.media = 'all'
+      try {
+        for (let percent = 100; percent >= 65; percent -= 5) {
+          const scale = percent / 100
+          sheet.style.setProperty('--huddle-scale', String(scale))
+          sheet.style.width = (7.7 / scale) + 'in'
+          if (sheet.getBoundingClientRect().height <= 10 * 96) break
+        }
+      } finally {
+        sheet.style.removeProperty('width')
+        style.media = 'print'
+      }
+    }
+    window.addEventListener('beforeprint', fitSheet)
+    return () => window.removeEventListener('beforeprint', fitSheet)
+  }, [])
   const [refresh, reload] = useState(0)
   const [data, setData] = useState(null)
   const [forecast, setForecast] = useState()
@@ -176,14 +200,16 @@ export default function DailyHuddle({ location, date, today, account, goToday })
         if (key==='expected' && !/^[0-9]{0,5}$/.test(value)) return
         setMessage(''); draft.change({ ...fields,[key]:value })
       } }
+    // Chromium can retain the initial disabled editing state on a textarea after loading.
     return <label key={key}>{label}
       {small ? <input {...props} inputMode={key==='expected'?'numeric':'text'} maxLength={key==='expected'?5:100}
         placeholder={key==='expected' && plan?.baseline!=null ? String(plan.baseline) : ''} /> :
-        <textarea {...props} maxLength={500} rows={2} />}
+        <textarea key={String(disabled)} {...props} maxLength={500} rows={2} />}
       <span className="dh-paper">{fields[key] || (key==='expected' ? show(plan?.baseline) : ' ')}</span>
     </label>
   }
   return <article className="dh" data-update-save={saving || undefined}>
+    <style ref={printStyle} media="print">{printLayout}</style>
     <header><div><h2>Daily Huddle</h2><p>{location.name} · {dayLabel(date,true)}</p></div>
       <div className="dh-buttons">
         {date!==today && <button onClick={goToday}>Today</button>}
