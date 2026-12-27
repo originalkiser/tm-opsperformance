@@ -81,7 +81,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
 - [Area Manager Daily Market Review administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
-### Am Entry
+### Manager Scorecard
 
 - [Area Manager Daily Market Review market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 

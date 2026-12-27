@@ -138,7 +138,7 @@ function EditModal({ location, onClose }) {
         </div>
         <div className="overflow-y-auto flex-1 p-5">
           <p className="text-[10px] text-gray-400 dark:text-tm-dark-muted mb-3">
-            Editing daily entries — monthly targets are managed on the <strong>AM Entry</strong> page.
+            Edit daily entries here. Manage monthly targets in <strong>Leadership → Manager Scorecard</strong>.
           </p>
           <DailyEntryPane location={location} />
         </div>

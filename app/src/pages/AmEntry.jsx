@@ -31,7 +31,7 @@ export default function AmEntry() {
       <NavBar />
 
       <div className="max-w-screen-2xl mx-auto px-4 py-6 space-y-6">
-        <header className="tm-operations-title"><h1 className="text-2xl font-brand font-bold tracking-wide">AM Entry</h1></header>
+        <header className="tm-operations-title"><h1 className="text-2xl font-brand font-bold tracking-wide">Manager Scorecard</h1></header>
         <Link to="/am-entry/leadership" className="inline-flex min-h-11 items-center rounded-md border border-tm-teal px-4 font-semibold text-tm-blue dark:text-tm-teal">Leadership Workspace</Link>
 
         <section data-section="scorecard" className="tm-am-section bg-white dark:bg-tm-dark-surface rounded-xl shadow-md dark:border dark:border-tm-dark-border p-5">
