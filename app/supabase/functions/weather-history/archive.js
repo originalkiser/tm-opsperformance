@@ -16,35 +16,37 @@ const skyEighths = new Map(Object.entries({CLR:0, SKC:0, FEW:1, SCT:3, BKN:5, OV
 
 export function parseObservations(csv) {
   const [header, ...lines] = csv.trim().split(/\r?\n/)
-  if (!/^station,valid,p01i,skyc1,skyc2,skyc3(,skyc4)?,wxcodes$/.test(header)) throw Error('Weather archive unavailable')
+  if (!/^station,valid,p01i,skyc1,skyc2,skyc3(,skyc4)?,wxcodes(,tmpf)?$/.test(header)) throw Error('Weather archive unavailable')
   const width=header.split(',').length
   const byStation = new Map()
   for (const line of lines) {
     const cells=line.split(',')
     if (cells.length!==width) continue
     const [station,stamp,rain] = cells
-    const codes=cells.at(-1)
+    const temp=header.endsWith(',tmpf')
+    const codes=cells.at(temp ? -2 : -1)
     const time = Date.parse(stamp?.replace(' ','T') + ':00Z')
     if (!Number.isFinite(time) || codes == null) continue
     if (!byStation.has(station)) byStation.set(station, [])
     const inches = number(rain)
     const hasRain = rain === 'T' || (inches != null && inches >= 0)
-    const eighths = Math.max(...cells.slice(3,-1).map(code=>skyEighths.get(code) ?? -1))
+    const eighths = Math.max(...cells.slice(3,temp ? -2 : -1).map(code=>skyEighths.get(code) ?? -1))
     const hasSky = eighths>=0
     const wet = inches > 0.01
     const storm = /TS|TORNADO|\+FC/.test(codes)
     const skyPct = hasSky ? eighths*12.5 : null
-    byStation.get(station).push({ time, wet, storm, skyPct,
+    byStation.get(station).push({ time, wet, storm, skyPct, ...(temp ? { temperature:number(cells.at(-1)) } : {}),
       hasRain, hasSky, known: hasRain && hasSky })
   }
   return byStation
 }
 
-export async function fetchArchive(ids, start, until, signal) {
+export async function fetchArchive(ids, start, until, signal, temperature = false) {
   const params = new URLSearchParams()
   for (const station of ids) params.append('station',station)
   if (!params.has('station')) return new Map()
   for (const key of ['p01i','skyc1','skyc2','skyc3','skyc4','wxcodes']) params.append('data',key)
+  if (temperature) params.append('data','tmpf')
   params.set('sts',start+'T00:00Z')
   params.set('ets',until+'T00:00Z')
   params.set('tz','Etc/UTC')

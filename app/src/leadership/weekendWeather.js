@@ -29,7 +29,7 @@ export function forecastDates(start, monday = false) {
   return Array.from({ length: monday ? 5 : 3 }, (_, index) => shiftDate(start, index))
 }
 
-export function summarizeForecast({ hourly, alerts, dates, location, settings, detail = false }) {
+export function summarizeForecast({ hourly, alerts, dates, location, settings, detail = false, huddle = false }) {
   const format = new Intl.DateTimeFormat('sv-SE', {
     timeZone: location.timezone || DEFAULT_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -61,13 +61,14 @@ export function summarizeForecast({ hourly, alerts, dates, location, settings, d
       return start && end && start <= date && date <= end
     }).map(({ properties: warning }) => warning.event?.slice(0, 100)).filter(Boolean))].slice(0, 8) : null
 
-    return { date, ...(detail ? { hours: open.map(p=>({time:p.local.slice(11,16),rain:p.probabilityOfPrecipitation?.value??null})) } : {}), high: temperatures.length ? Math.max(...temperatures) : null,
+    return { date, ...(detail ? { hours: open.map(p=>({time:p.local.slice(11,16),rain:p.probabilityOfPrecipitation?.value??null,
+      ...(huddle ? {temperature:p.temperatureUnit==='F' ? p.temperature : null,sky:p.shortForecast} : {})})) } : {}), high: temperatures.length ? Math.max(...temperatures) : null,
       low: temperatures.length ? Math.min(...temperatures) : null,
       rain: rain.length ? Math.max(...rain) : null, conditions, alerts: activeAlerts }
   })
 }
 
-export async function fetchSiteForecast(location, point, dates, settings, detail = false) {
+export async function fetchSiteForecast(location, point, dates, settings, detail = false, huddle = false) {
   const coords = point.join(',')
   const [hourly, alerts] = await Promise.allSettled([
     getWeather('/points/' + coords, 24 * 60 * 60_000).then(({ properties }) => {
@@ -84,6 +85,6 @@ export async function fetchSiteForecast(location, point, dates, settings, detail
     locationId: location.id, name: location.name,
     updated: forecast?.properties?.updateTime || forecast?.properties?.updated || null,
     days: summarizeForecast({ hourly: forecast, alerts: alerts.status === 'fulfilled' ? alerts.value : null,
-      dates, location, settings, detail }),
+      dates, location, settings, detail, huddle }),
   }
 }

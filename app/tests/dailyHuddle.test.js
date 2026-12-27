@@ -31,34 +31,45 @@ test('morning entry contains prior day and cumulative totals, never sums overlap
   assert.equal(plan({entries:[{...entry(1),mtd_best:null}]}).mtd,null)
 })
 
-test('median excludes the outlier effect, goals round up and split exactly',()=>{
+function siteDays(dates) {
+  return {cutoff:shiftDate(date,-1), periods:dates.map(d=>({
+    grain:'daily',date:shiftDate(date,-d),values:{H:'201',BF:'101',CR:'10',CO:'2',CP:'5'}
+  }))}
+}
+const site=siteDays([1,7,14,21,28])
+
+test('manual results are preliminary only and never train forecasts',()=>{
   const p=plan()
-  assert.equal(p.sample,4)
-  assert.equal(p.baseline,101)
-  assert.equal(p.sales,11)
-  assert.equal(p.premium,7)
-  assert.equal(p.am+p.pm,p.sales)
-  assert.equal(plan({expected:'0'}).sales,0)
-  assert.equal(plan({expected:'112',location:{metric_thresholds:{conv_yellow:12}}}).sales,14)
-  assert.equal(plan({entries:[]}).sales,null)
-  assert.equal(plan({entries:[entry(1),entry(2),entry(3)]}).sameDay,false)
+  assert.equal(p.baseline,null)
+  assert.equal(p.sales,null)
+  assert.equal(plan({entries:[],expected:'112',location:{metric_thresholds:{conv_yellow:12}}}).sales,14)
+  assert.equal(plan({site,expected:'0'}).sales,0)
+  assert.equal(plan({site:siteDays([2,3,4])}).yesterday,null)
+  assert.equal(plan({site:siteDays([2,3,4])}).model.sameDay,false)
+  assert.equal(plan({site:siteDays([2,3,4])}).baseline,101)
+  const official=plan({site,entries:[entry(1,9999)]})
+  assert.equal(official.yesterday.washes,201)
+  assert.equal(official.mtd,null)
+  assert.equal(official.am+official.pm,11)
+  assert.equal(official.premium,7)
 })
 
 test('special hours reduce the traffic forecast, closed days never get a goal',()=>{
   const short={specialHours:{a:{[date]:{open:'12:00',close:'18:00'}}}}
-  const p=plan({settings:short})
+  const p=plan({site,settings:short})
   assert.equal(p.baseline,47)
   assert.equal(p.am,0)
   assert.equal(p.pm,5)
   short.specialHours['*']={[date]:{open:'00:00',close:'00:00',closed:true}}
-  assert.equal(plan({settings:short,expected:130}).sales,0)
+  assert.equal(plan({site,settings:short,expected:130}).sales,0)
 })
 
-test('noon totals are cumulative and must agree with the budget tiers',()=>{
-  const logs=[{...values,time_slot:'12:00:00',best:1},{...values,time_slot:'17:00:00'}]
-  assert.deepEqual(plan({logs}).split,{am:6,pm:4})
-  logs[1].best=2
-  assert.equal(plan({logs}).split,null)
+const checkpoints=Array.from({length:13},(_,i)=>({...values,log_date:'2026-12-31',
+  time_slot:String(i+8).padStart(2,'0')+':00:00',total_washes:Math.round(201*(i+1)/13),best:i<=4?1:5}))
+test('noon totals require a verified traffic curve and matching final sales',()=>{
+  assert.deepEqual(plan({site,logs:checkpoints}).split,{am:6,pm:4})
+  assert.equal(plan({site,logs:checkpoints.slice(1)}).split,null)
+  assert.equal(plan({site,logs:checkpoints.map(r=>({...r,best:2}))}).split,null)
 })
 test('huddle shortcut uses Site Entry and respects the location flag',()=>{
   const shortcut=flag=>workspaceGroups({site:{show_budget_tracking:flag},reports:[]})[0].items.find(i=>i.tab==='huddle')
@@ -90,6 +101,13 @@ test('huddle notes are scoped, reject stale saves, and cannot change metrics',as
   await actor(2)
   assert.equal((await call()).fields.leader,'Sam')
   assert.equal((await call({leader:'Taylor'},1)).revision,2)
+  const today=(await db.query("select ((now() at time zone 'America/Chicago')::date)::text d")).rows[0].d
+  const capture=async(day,n,revision)=>(await db.query("select site_daily_huddle($1,$2,'{}',$3,$4) r",[site,day,revision,n])).rows[0].r
+  const startRevision=(await call(null,0,today))?.revision||0
+  assert.equal((await capture(today,215,startRevision)).original,215)
+  assert.equal((await capture(today,900,startRevision+1)).original,215)
+  assert.equal((await capture(shiftDate(today,-45),999,0)).original,null)
+  assert.deepEqual((await call(null,0,shiftDate(today,1))).records,[{day:today,washes:215}])
   await db.exec('reset role; set role anon')
   await assert.rejects(call(),/permission denied/)
 })

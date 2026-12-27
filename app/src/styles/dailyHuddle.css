@@ -57,10 +57,18 @@
   .dh h2 {font-size:16pt}
   .dh h3 {font-size:11pt;margin:3pt 0}
   .dh-target>strong {font-size:18pt}
-  .dh-top,.dh-columns,.dh-numbers {gap:6pt;margin:6pt 0}
-  .dh-top,.dh-columns section,.dh-numbers>div {padding:6pt;border:1px solid #999}
-  .dh th,.dh td {padding:3pt}
-  .dh table,.dh-numbers p {font-size:9pt}
+  .dh-top,.dh-columns,.dh-numbers {gap:6pt;margin:4pt 0}
+  .dh-top,.dh-columns section,.dh-numbers>div {padding:4pt;border:1px solid #999}
+  .dh th,.dh td {padding:2pt 3pt}
+  .dh table,.dh-numbers p {font-size:9pt;margin-top:3pt}
   .dh-columns label {margin-top:4pt}
   .dh label,.dh-numbers {break-inside:avoid}
+}
+.dh-traffic {padding:12px 16px;border-left:4px solid #119487;background:var(--entry-panel);break-inside:avoid}
+.dh-traffic p+p {margin-top:3px}
+@media print {
+  .dh-traffic {padding:2pt 6pt;border-color:#777}
+  .dh-traffic p+p {margin-top:1pt}
+  .dh .dh-paper {min-height:14pt}
+  .dh-columns label {margin-top:2pt}
 }

@@ -2,11 +2,11 @@
 
 ## Daily Huddle
 
-At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Save the morning Budget Tracking entry before the team meets. Select **Refresh** to load the results. Check the local forecast and adjust expected nonmember cars for traffic or weather if needed.
+At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Select **Refresh** after the DVT import. Until it arrives, morning Budget Tracking results are labeled preliminary. Review the weekday baseline, recent trend, weather adjustment and AM/PM traffic. Use **Expected opportunities** for a local adjustment such as roadwork. Clear the field to restore the estimate.
 
 Review **Arch-A-Day** with the crew. Match the diagram to the site’s boundary markers and assign the work in **Staffing and assignments**. Sunday has no scheduled section.
 
-Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. **Print huddle** prints the current sheet, including unsaved text. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
+Enter the leader, shift priority, talking points and handoff. **Save huddle** shares the notes with authorized users for that site and date. The first same-day save with a wash forecast preserves it for comparison with later DVT results. **Print huddle** prints the current sheet, including unsaved text. See [Daily Huddle figures and goals](../shared/workflows.md#daily-huddle-figures-and-goals).
 
 ## Set up weekly meetings
 
