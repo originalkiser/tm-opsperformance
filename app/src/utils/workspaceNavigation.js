@@ -12,7 +12,8 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
   const imports = manager && active
   const groups = [
     ['Operations', '/', [
-      link('Site Entry', '/'), entry('Daily Log', 'daily'), entry('Snapshot', 'snapshot'), entry('Rollup', 'monthly'),
+      link('Site Entry', '/'), entry('Daily Log', 'daily'), entry('Snapshot', 'snapshot'),
+      site?.show_budget_tracking && entry('Daily Huddle','huddle'), entry('Rollup', 'monthly'),
       site?.show_budget_tracking && entry('Budget Tracking', 'budget'),
       site?.show_ownership_tools && entry('Ownership Log', 'ownership'),
     ]],

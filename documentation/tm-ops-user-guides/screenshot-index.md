@@ -219,3 +219,10 @@ Both examples use fictional locations.
 - [Meeting Schedule on a phone](navigation/meeting-schedule-mobile.jpg)
 
 Both views show a fictional administrator’s market meetings and GM 1:1.
+
+## Daily Huddle
+
+- [Site Entry on desktop](huddle/desktop.jpg)
+- [Site Entry on a phone](huddle/phone.jpg)
+
+Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning and lavender identifies team updates. These examples show DVT results, weather-adjusted traffic, a saved forecast comparison and Saturday’s Arch-A-Day dryer and exit section with fictional site results, notes and weather.
