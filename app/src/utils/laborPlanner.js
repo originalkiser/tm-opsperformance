@@ -68,12 +68,10 @@ export function applyLeadership(shift, policy = {}) {
   const trainee = !!shift.employeeId && !!policy.trainees?.includes(shift.employeeId)
   return { ...shift, role: interim ? 'GM' : shift.role, interim, trainee }
 }
-export const breakLength = shift => shift.role === 'GM' && !shift.interim ? 0 : shift.end - shift.start > 360 ? 30 : 15
 const validShift = s => Number.isInteger(s.start) && Number.isInteger(s.end) && s.start >= 0 && s.end <= 1440 && s.end > s.start
 const inside = (time, start, end) => start != null && time >= start && time < end
 const adminAt = (shift, time) => shift.role === 'GM' && shift.day === 1 && inside(time, shift.adminStart, shift.adminStart + 210)
-const breakAt = (shift, time) => inside(time, shift.breakStart, shift.breakStart + breakLength(shift))
-export const shiftPaidMinutes = s => validShift(s) ? s.end - s.start - (breakLength(s) === 30 ? 30 : 0) : 0
+export const shiftPaidMinutes = s => validShift(s) ? s.end - s.start : 0
 
 function windowFor(hours, day, settings) {
   const window = hours.weekDays?.[day] ?? (day === 0 ? hours.sun : hours.monSat)
@@ -128,10 +126,7 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
       const label = days[day] + ' ' + s.role
       if (!validShift(s)) warnings.add(label + ': invalid shift times.')
       else if (s.end - s.start < 240) warnings.add(label + ': shift is shorter than four hours.')
-      if ((s.role !== 'GM' || s.interim) && (s.breakStart == null || s.breakStart < s.start || s.breakStart + breakLength(s) > s.end)) warnings.add(label + ': break must fit inside the shift.')
       if (s.role === 'GM' && day === 1 && (s.adminStart == null || s.adminStart < s.start || s.adminStart + 210 > s.end)) warnings.add(label + ': reserve 3.5 hours of admin time inside the shift.')
-      if (s.interim && day === 1 && s.breakStart != null && s.adminStart != null &&
-        s.breakStart < s.adminStart + 210 && s.adminStart < s.breakStart + breakLength(s)) warnings.add('Monday interim GM break overlaps admin time.')
       if (dayShifts.slice(index + 1).some(other => (s.role === other.role || (s.employeeId && s.employeeId === other.employeeId)) && s.start < other.end && other.start < s.end)) {
         warnings.add(label + ': overlapping shifts for the same employee or position.')
       }
@@ -146,7 +141,7 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
     for (let time = prep; time < finish; time++) {
       const required = time < start ? 1 : time < end && inside(time, settings.middayStart, settings.middayEnd) ? 3 : 2
       const present = dayShifts.filter(s => validShift(s) && inside(time, s.start, s.end))
-      const floor = present.filter(s => !adminAt(s, time) && !breakAt(s, time))
+      const floor = present.filter(s => !adminAt(s, time))
       const keys = new Set(floor.map(s => s.employeeId || s.role))
       if (time < Math.max(prep, start - 30) && present.length > 1) {
         warnings.add(days[day] + ': only one opening leader should be scheduled during early preparation.')
@@ -168,7 +163,6 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
       if (gap) {
         if (!lead) warnings.add(period + ': missing ' + (time < start ? 'opening' : time >= end ? 'closing' : 'floor') + ' leadership.')
         if (keys.size < required) warnings.add(period + ': ' + (time >= end ? 'inadequate closing coverage' : 'fewer than ' + required + ' on the floor') + '.')
-        if (present.some(s => breakAt(s, time))) warnings.add(period + ': a break contributes to a staffing gap.')
       }
       if (time >= start && time < end && !enoughSamples(sample)) warnings.add('Insufficient historical traffic for some hours. Minimum staffing applies there.')
     }
@@ -180,7 +174,7 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
       Math.max(0, available / 60).toFixed(2) + ' hourly hours after accounting for GM time, before scheduling CWAs.')
   }
   if (shifts.length && coverage.some(row => row.gap)) {
-    warnings.add('Mandatory coverage is incomplete. Review leadership, breaks, Monday GM admin time, and remaining labor hours before using this draft.')
+    warnings.add('Mandatory coverage is incomplete. Review leadership, Monday GM admin time, and remaining labor hours before using this draft.')
     if (leaderTargetMissed) warnings.add('The draft falls short of both mandatory coverage and AGM/TL hour targets. Review the available labor hours and shift placement.')
   }
   return { gmMinutes, hourly, combined, interimSpan, interimPaid, coverage, warnings: [...warnings] }
@@ -223,7 +217,7 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
   function score(shift, phase = 'mandatory') {
     let value = 0
     for (const slot of slots[shift.day]) {
-      if (!inside(slot.time, shift.start, shift.end) || breakAt(shift, slot.time) || adminAt(shift, slot.time)) continue
+      if (!inside(slot.time, shift.start, shift.end) || adminAt(shift, slot.time)) continue
       if (phase === 'leadership') value += !slot.lead ? 1 : 0
       else if (phase === 'traffic') value += slot.recommended > slot.required && slot.count < slot.recommended ? 1 : 0
       else {
@@ -237,7 +231,7 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
     for (const slot of slots[shift.day]) {
       if (!inside(slot.time, shift.start, shift.end)) continue
       slot.scheduled += direction
-      if (breakAt(shift, slot.time) || adminAt(shift, slot.time)) continue
+      if (adminAt(shift, slot.time)) continue
       slot.count += direction
       if (leaders.includes(shift.role)) slot.lead += direction
     }
@@ -247,8 +241,6 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
     if (shift.role !== 'GM') hourlyUsed += shiftPaidMinutes(shift)
     applyCoverage(shift, 1)
   }
-  const breakOptions = (role, start, end) => role === 'GM' ? [null]
-    : Array.from({ length: 11 }, (_, i) => 60 + 30 * i).filter(offset => offset + breakLength({ role, start, end }) <= end - start).map(offset => start + offset)
 
   function best(role, choices, lengths, phase = 'mandatory', replacingPaid = 0) {
     let winner = null, bestScore = -Infinity, bestUtility = -Infinity, bestPreference = -Infinity
@@ -269,25 +261,23 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
             slots[day].slice(start - prep, open - prep).some(slot => slot.scheduled >= 2))) continue
           if (role !== 'GM' && hourlyUsed - replacingPaid + shiftPaidMinutes({ role, start, end }) > limit) continue
           const overlap = leaders.includes(role) ? slots[day].filter(slot => slot.lead >= 2 && inside(slot.time, start, end)).length : 0
-          for (const breakStart of breakOptions(role, start, end)) {
-            const adminStarts = role === 'GM' && day === 1 ? [start, Math.min(end - 210, start + 180), end - 210] : [null]
-            for (const adminStart of adminStarts) {
-              const candidate = { day, role, start, end, breakStart, adminStart, employeeId: '' }
-              const opposite = role === 'AGM' && gm && ((start + end) / 2 < (prep + finish) / 2) !== ((gm.start + gm.end) / 2 < (prep + finish) / 2)
-              const value = score(candidate, phase)
-                const preference = (opposite ? 1 : 0) + (leaders.includes(role) && preferredDays.includes(day) ? 2 : 0)
-                - overlap / 720 - (role === 'GM' ? 0 : Math.abs(length - 360) / 360)
-                + (start === secondArrival && secondArrival < open ? 0.1 : 0)
-              const utility = value > 0 && role !== 'GM'
-                ? value - Math.abs(length - 360) / 2 - (role.startsWith('CWA') ? shiftPaidMinutes(candidate) / 5 : 0)
-                : value
-              if (!winner || (value > 0 && bestScore <= 0) ||
-                  ((value > 0) === (bestScore > 0) && (utility > bestUtility || (utility === bestUtility && preference > bestPreference)))) {
-                winner = candidate
-                bestScore = value
-                bestUtility = utility
-                bestPreference = preference
-              }
+          const adminStarts = role === 'GM' && day === 1 ? [start, Math.min(end - 210, start + 180), end - 210] : [null]
+          for (const adminStart of adminStarts) {
+            const candidate = { day, role, start, end, breakStart: null, adminStart, employeeId: '' }
+            const opposite = role === 'AGM' && gm && ((start + end) / 2 < (prep + finish) / 2) !== ((gm.start + gm.end) / 2 < (prep + finish) / 2)
+            const value = score(candidate, phase)
+            const preference = (opposite ? 1 : 0) + (leaders.includes(role) && preferredDays.includes(day) ? 2 : 0)
+              - overlap / 720 - (role === 'GM' ? 0 : Math.abs(length - 360) / 360)
+              + (start === secondArrival && secondArrival < open ? 0.1 : 0)
+            const utility = value > 0 && role !== 'GM'
+              ? value - Math.abs(length - 360) / 2 - (role.startsWith('CWA') ? shiftPaidMinutes(candidate) / 5 : 0)
+              : value
+            if (!winner || (value > 0 && bestScore <= 0) ||
+                ((value > 0) === (bestScore > 0) && (utility > bestUtility || (utility === bestUtility && preference > bestPreference)))) {
+              winner = candidate
+              bestScore = value
+              bestUtility = utility
+              bestPreference = preference
             }
           }
         }
@@ -310,7 +300,6 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
       applyCoverage(shift, -1)
       shift.employeeId = leadership.interim
       shift.interim = true
-      shift.breakStart = shift.adminStart != null && shift.adminStart > shift.start + 30 ? shift.start + 120 : shift.start + 240
       applyCoverage(shift, 1)
     }
     const used = shifts.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
@@ -342,7 +331,7 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
     applyCoverage(monday, 1)
   }
   // Refine each hourly leader's shift against the full leadership roster.
-  // Keep the same day and paid duration while closing gaps and staggering breaks.
+  // Keep the same day and paid duration while closing gaps.
   for (let pass = 0; pass < 2; pass++) {
     for (const shift of shifts.filter(s => s.role !== 'GM')) {
       applyCoverage(shift, -1)

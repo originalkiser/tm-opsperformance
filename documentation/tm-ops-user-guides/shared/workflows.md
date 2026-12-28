@@ -133,7 +133,7 @@ Roster controls use site scope and active/inactive status. Search/select an empl
 
 Weekly Labor Planner combines a site/week selector, approved cap and budget context, roster eligibility, staffing settings, schedule matrix and notices. Adjust staffing levels and time windows where enabled. Use **Generate** to propose staffing, edit permitted shifts, **Save draft** to persist, **Reload draft** to reload, and **Print schedule** for the print layout. Use the current approved cap when a newer cap is offered. Manager Preview displays the planner read-only.
 
-Choose **Import ADP schedule** for a one-page schedule matching the site and week. If **Review hours** appears, compare the listed times and leave against the printed ADP hours for each day and the week. Confirm only if the shift times are correct. A missing department requires separate location confirmation. **Apply to draft** keeps the listed times. Review estimated breaks and planned paid hours before **Save draft**.
+Choose **Import ADP schedule** for a one-page schedule matching the site and week. If **Review hours** appears, compare the listed times and leave against the printed ADP hours for each day and the week. Confirm only if the shift times are correct. A missing department requires separate location confirmation. **Apply to draft** keeps the listed times. Review full shift hours and Monday admin time before **Save draft**.
 
 ## Checklists and audits
 

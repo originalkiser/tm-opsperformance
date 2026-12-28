@@ -1,3 +1,5 @@
+import LaborScheduleMatrix from '../components/LaborScheduleMatrix'
+import Messages,{useInbox} from './Messages'
 import QRCode from 'qrcode'
 import React,{useState,useEffect,useRef} from 'react'
 import {supabase} from '../lib/supabase'
@@ -70,6 +72,12 @@ export function TeamAccess({site,employee,access,member,locked,button,refresh,pr
 export default function Manager({onPartnerBusy,site,week,revision,unsaved,locked,roster,plan,edit,warnings,button,tab,view,save,saveError,message,saving,block}){
  const [access,configure]=useState(null)
  const [board,set]=useState(null), [error,fail]=useState(''), [busy,wait]=useState(false)
+ const partner=roster?.find(e=>e.home)?.home
+ const inbox=useInbox(async payload=>{
+   const {data,error}=await supabase.rpc('crew_manager_messages',{p_site:site,p_data:payload})
+   if(error)throw error
+   return data
+ },tab==='Messages')
  const seq=useRef(0)
  async function provision(employee){
    wait(true);fail('')
@@ -136,16 +144,27 @@ export default function Manager({onPartnerBusy,site,week,revision,unsaved,locked
  <div className="crew-board planner-actions bg-white dark:bg-tm-dark-surface">
   <div className="flex flex-wrap items-center gap-2">
    {['Schedule','Requests','Team'].map(t=><button className={button} key={t} aria-pressed={tab===t} onClick={()=>view(t)}>{t}{t==='Requests'?' ('+pending+')':''}</button>)}
+   {partner&&<button className={button} aria-pressed={tab==='Shared'} disabled={busy} onClick={()=>{view('Shared');run()}}>Shared schedule · {partner}</button>}
+   <button className={button} aria-pressed={tab==='Messages'} onClick={()=>view('Messages')}>{inbox.label}</button>
    <button className={button} disabled={busy} onClick={()=>run()}>Refresh Crew</button>
-   <b role="status" className="ml-auto">{unsaved||!revision?'Unsaved':published?'Published':overlaps.length?'Check overlaps':'Draft saved'}</b>
+   {tab!=='Shared'&&tab!=='Messages'&&<><b role="status" className="ml-auto">{unsaved||!revision?'Unsaved':published?'Published':overlaps.length?'Check overlaps':'Draft saved'}</b>
    {saveButton}
-   <button disabled={!canPublish||published} className={button+' crew-publish'} data-next={canPublish&&!published} onClick={()=>release()}>Publish to TM Crew</button>
+   <button disabled={!canPublish||published} className={button+' crew-publish'} data-next={canPublish&&!published} onClick={()=>release()}>Publish to TM Crew</button></>}
   </div>
   {feedback}
   {!!board.revision&&tab==='Team'&&<p>Published revision {board.revision} · {board.members.filter(m=>m.ack).length}/{board.members.length} acknowledged</p>}
   {!!overlaps.length&&<p role="alert">Resolve partner draft or published overlaps before saving or publishing · {overlaps.map(s=>name(s.employeeId)+' '+days[s.day]).join(', ')}</p>}
  </div>
  <div className="crew-board">
+  {tab==='Messages'&&<Messages inbox={inbox} manager/>}
+  {tab==='Shared'&&partner&&<section>
+    <h3>Site {partner} · Published schedule · {week} through {addDays(week,6)} · View only</h3>
+    {busy?'Refreshing…':error?'Refresh Crew to reload the partner schedule.':board.partnerShifts?.length?
+      <LaborScheduleMatrix disabled week={week} roles={[]} shifts={board.partnerShifts}
+        roster={roster.filter(e=>board.partnerShifts.some(s=>s.employeeId===e.id))}
+        combined={board.partnerShifts.reduce((sum,s)=>sum+shiftPaidMinutes(s),0)}/>
+      :<p>No published shifts for this week.</p>}
+  </section>}
   {tab==='Schedule'&&conflicts.length>0&&<details className="crew-advisory">
     <summary className="cursor-pointer font-semibold">Outside availability ({conflicts.length}) · Advisory only</summary>
     {conflicts.map((s,i)=>{
