@@ -16,7 +16,7 @@ export const metrics = [
   ['hourlyLabor', 'Labor to Plan · without salary', '90% – 105%', .9, 'pct', 1.05],
   ['labor', 'Labor to Plan · with salary', '90% – 105%', .9, 'pct', 1.05],
   ['rating', 'Google Rating', '≥ 4.7', 4.7, 'number'],
-  ['rain', 'Rain Day Revenue Impact', '$0', 0, 'money', 0],
+  ['rain', 'Weather Revenue Impact', '$0', 0, 'money', 0],
   ['down', 'Total Downtime Revenue Impact', '$0', 0, 'money', 0],
 ]
 

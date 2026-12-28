@@ -127,13 +127,13 @@ export default function BloomGrowth({ profileId, locations, initialMarket, today
       <span>{group.length} {group.length === 1 ? 'site' : 'sites'}</span>
     </div>
     {!!failures.length && <p role="alert">Could not load {failures.join(', ')}. Select Refresh to retry.</p>}
-    {sources.checkingWeather && <p role="status">Checking rain history…</p>}
+    {sources.checkingWeather && <p role="status">Checking weather history…</p>}
     <BloomNumbers values={bloomValues(group,range,dvt.data,sources)} loading={loading}
       detail={selected && bloomValues([selected],range,dvt.data,sources)} siteName={selected?.name} />
     <p className="text-xs">— means pending or unavailable. Google ratings use retained Google reviews. Labor uses actual hours ÷ budgeted hours.</p>
     <details className="text-xs"><summary className="cursor-pointer font-semibold">Calculation details</summary>
       <p>Sales use weekly revenue ÷ daily goals summed for the week. Net new members use the change in total balances ÷ 7 days ÷ sites.</p>
-      <p>Rain and downtime use Revenue Impact’s estimated retail loss on weather days or days with operating downtime. Weather days have measured rain, a storm or at least 90% average cloud cover during open hours. A day can appear in both. Do not add them together.</p>
+      <p>Weather and downtime use Revenue Impact’s estimated retail loss on weather days or days with operating downtime. Weather days have measured rain, a storm or at least 90% average cloud cover during open hours. A day can appear in both. Do not add them together.</p>
     </details>
   </section>
 }

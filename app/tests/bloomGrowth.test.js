@@ -78,7 +78,7 @@ test('any impact loss misses the $0 goal',()=>{
     assert.deepEqual([goal,min,max],['$0',0,0])
   }
 })
-test('Rain Day impact counts storm and heavy cloud days like Revenue Impact',()=>{
+test('Weather impact counts storm and heavy cloud days like Revenue Impact',()=>{
   const dates=Array.from({length:7},(_,i)=>shiftDate(range.start,i))
   const sales=Object.fromEntries(Array.from({length:35},(_,i)=>[shiftDate(range.start,i-28),['100','0','100','10','0']]))
   const [cloudy,stormy]=[dates[1],dates[2]]
