@@ -34,6 +34,8 @@ function detail(key, a, b) {
   return number(a)+' / '+number(b)
 }
 
+export const MEASURES = measures.map(([key,label,max]) => ({key,label,max}))
+
 export function score(evidence, version = 1) {
   const legacy = version === 0
   const definitions = legacy ? CATEGORIES.map(({key,lines}, i) => [i, lines.join(' '), 10, 'Original manual rating · '+key.replaceAll('_',' ')]) : measures

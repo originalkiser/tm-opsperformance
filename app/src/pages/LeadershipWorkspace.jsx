@@ -356,7 +356,7 @@ function Workspace({ target, initialDate }) {
     <NavBar amAccess={compliance} workspace={{ tab, date, locked: !!entry || busy || restoring }} />
     <main data-update-safe-view={tab !== 'schedule' && tab !== 'photos' && !entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
-        {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to Manager Scorecard</Link>}
+        {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to Budget Targets</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
         {compliance.visible && <Link to="/am-entry/leadership/compliance" state={{ weekDate: date }} className="mt-2 inline-block py-2 text-sm font-semibold text-tm-teal underline">Area Manager Daily Market Review</Link>}
       </header>

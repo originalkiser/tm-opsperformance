@@ -34,6 +34,7 @@ import BudgetTrackingReport from '../components/BudgetTrackingReport'
 import { adminDestination } from '../utils/administration.js'
 import OwnershipLogReport from '../components/OwnershipLogReport'
 import OwnershipScorecardSection from '../components/OwnershipScorecardSection'
+import ManagerScorecardReport from '../components/ManagerScorecardReport'
 import { supabase as supabaseClient } from '../lib/supabase'
 
 const todayStr = () => {
@@ -48,6 +49,7 @@ const REPORTS = [
   { id: 'comparison', label: 'Performance Comparison', filterNeeds: {} },
   { id: 'revenue_impact', label: 'Revenue Impact', filterNeeds: { date: 'range' } },
   { id: 'customer_reviews', label: 'Customer Reviews', filterNeeds: {} },
+  { id: 'manager_scorecard', label: 'Manager Scorecard', filterNeeds: {} },
   { id: 'weekly_payroll', label: 'Weekly Payroll', filterNeeds: {} },
   { id: 'online_cancellations', label: 'Cancellations', filterNeeds: { date: 'range' } },
   {
@@ -208,7 +210,7 @@ function SingleShopSelect({ locations, value, onChange }) {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function Reports() {
-  const { locations: allLocations, profile, managerPreview, maintenance } = useAuth()
+  const { locations: allLocations, profile, managerPreview, impersonating, maintenance } = useAuth()
   const locations = useMemo(
     () => allLocations.filter(l => !l.exclude_from_reporting),
     [allLocations],
@@ -285,7 +287,6 @@ export default function Reports() {
   // Budget-Tracking / Ownership-Tools scoped location lists
   const budgetLocations    = locations.filter(l => l.show_budget_tracking)
   const ownershipLocations = locations.filter(l => l.show_ownership_tools)
-  const canManageTargets   = profile?.role === 'admin'
 
   const marketLocations = selectedMarkets === null
     ? locations
@@ -604,17 +605,15 @@ export default function Reports() {
 
             {/* Ownership Scorecard */}
             {activeReport === 'ownership_scorecard' && (
-              <div>
-                {canManageTargets && (
-                  <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-3">
-                    For data-backed scores and history, open <strong>Leadership → Manager Scorecard</strong>.
-                  </p>
-                )}
-                <OwnershipScorecardSection
-                  locations={ownershipLocations}
-                  canManage={false}
-                />
-              </div>
+              <OwnershipScorecardSection
+                locations={ownershipLocations}
+                canManage={false}
+              />
+            )}
+
+            {/* Manager Scorecard */}
+            {activeReport === 'manager_scorecard' && (
+              <ManagerScorecardReport key={profile.id} locations={locations} profile={profile} available={!managerPreview && !impersonating} />
             )}
           </div>
         </main>

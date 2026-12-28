@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 import { siteStamp } from '../utils/siteClock.js'
 import { scorecardMonths } from '../utils/scorecard.js'
 import { score } from '../utils/managerScore.js'
-import { readCard } from '../utils/readManagerScore.js'
+import { readCard, currentCard } from '../utils/readManagerScore.js'
 
 const control = 'rounded-lg border border-tm-teal px-3 min-h-11 bg-white dark:bg-tm-dark-surface disabled:opacity-50'
 const panel = 'rounded-xl bg-white shadow-sm dark:bg-tm-dark-surface border border-gray-200 dark:border-tm-dark-border p-4'
@@ -52,7 +52,7 @@ function Breakdown({card,history}) {
   </>
 }
 
-function Review({site,profile,month,admin}) {
+export function Review({site,profile,month,admin,onPublished}) {
   const [manager,setManager] = useState('')
   const [selection,setSelection] = useState('')
   const [revision,refresh] = useState(0)
@@ -75,12 +75,11 @@ function Review({site,profile,month,admin}) {
   }
   const history = data?.history ?? []
   const selected = history.find(h => cardId(h)===selection)
-  const final = history.find(h => h.site===site.id && h.month===month && h.version===1)
   const linked = history.some(h => h.site===site.id && h.month===month && h.version===0)
   const person = data?.people.find(p => p.id===data.manager)
-  const live = data?.inputs && {site:site.id,location:site.name,month,manager:data.manager,name:person?.name || profile.name,
-    version:1,end:data.end,through:data.through,evidence:{...data.inputs,...data.facts}}
-  const card = selected || final || live
+  const active = data && currentCard(data,site,month,profile.name)
+  const live = active && !active.published ? active : null
+  const card = selected || active
   const trend = history.filter(h => h.version===1 && (!admin || h.manager===card?.manager)).slice(0,12).reverse()
 
   async function publish(legacy) {
@@ -90,6 +89,7 @@ function Review({site,profile,month,admin}) {
     try {
       await readCard(supabase,site,month,person.id,legacy ? {p_legacy:data.legacy} : {p_publish:data.inputs})
       reload(person.id)
+      onPublished?.()
     } catch (err) { setError(err.message) }
     finally { setSaving(false) }
   }
@@ -111,7 +111,7 @@ function Review({site,profile,month,admin}) {
       {card ? <Breakdown card={card} history={history}/> : <p>{!data.manager ?
         'A unique GM account is needed for live scoring. Published scores are available below.' : 'Waiting for the first completed day.'}</p>}
       {admin && person && !selected && <div className={panel+' space-y-3'}>
-        {live && !final && <div>
+        {live && <div>
           <p>Verify the manager, source reports and month before publishing. Only closed months with complete data can be finalized.</p>
           <button className={control} disabled={saving || month.slice(0,7)===data.today.slice(0,7) || calculate(live).pending || !calculate(live).available}
             onClick={() => publish(false)}>Finalize scorecard</button>
@@ -140,7 +140,7 @@ function Review({site,profile,month,admin}) {
   </>
 }
 
-export default function ManagerScorecard({embedded=false}) {
+export default function ManagerScorecard() {
   const {profile,locations,managerPreview,impersonating} = useDisplayAuth()
   const [params,setParams] = useSearchParams()
   const initial = useInitialLocation()
@@ -152,11 +152,10 @@ export default function ManagerScorecard({embedded=false}) {
   const month = admin && /^\d{4}-(0[1-9]|1[012])$/.test(requested) && requested<=current ? requested : current
   const allowed = !!site && !managerPreview && !impersonating && profile.is_active && !profile.deleted_at
   useRememberLocation(site?.id,allowed)
-  const Heading = embedded ? 'h2' : 'h1'
-  return <div className={embedded ? '' : "min-h-screen bg-tm-cream dark:bg-tm-dark-bg dark:text-tm-dark-text"}>
-    {!embedded && <NavBar/>}
+  return <div className="min-h-screen bg-tm-cream dark:bg-tm-dark-bg dark:text-tm-dark-text">
+    <NavBar/>
     <main className="max-w-5xl mx-auto p-4 space-y-4">
-      <Heading id="manager-score-title" tabIndex={-1} className="text-2xl font-bold">{admin ? (embedded ? 'Monthly score and history' : 'Manager Scorecard') : 'My Scorecard'}</Heading>
+      <h1 id="manager-score-title" tabIndex={-1} className="text-2xl font-bold">{admin ? 'Manager Scorecard' : 'My Scorecard'}</h1>
       {!allowed ? <p>Sign in with your assigned account to see scores.</p> : <>
         {admin && <div className="flex flex-wrap gap-3">
           <label>Location <select className={control} value={site.id} onChange={e => setParams({site:e.target.value,month})}>

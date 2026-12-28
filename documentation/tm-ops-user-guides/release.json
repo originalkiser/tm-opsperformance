@@ -1,8 +1,9 @@
 {
-  "version": "1.97",
-  "applicationRelease": "Team Sales report height",
+  "version": "1.98",
+  "applicationRelease": "Manager Scorecard for all locations",
   "applicationCommit": null,
   "whatsNew": [
+    "Manager Scorecard now compares every location in one sortable table under Reports → Ownership Scorecard. Select a site for scoring rules, history and finalization. Budget Targets and Recent edits stay under Leadership → Budget Targets.",
     "Team Sales now fits the available window height. Admins can choose Show all rows to expand the entire employee list.",
     "Weekly GM 1:1 meetings now offer a choice of KPI periods, show actual hours without salary against budget and support shared PDF attachments in Text and images.",
     "Save draft and Publish to TM Crew stay together as you scroll. Schedule, Requests and Team now open separately. PTO and sick hours appear directly on the schedule. Open ADP & settings for imports and payroll matches.",

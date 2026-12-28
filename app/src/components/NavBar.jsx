@@ -148,7 +148,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     profile, managerPreview, maintenance, payrollScope: payroll,
     locations: locations.filter(row => !row.exclude_from_reporting),
   }) : []
-  const meetings = [{ label: 'Manager Scorecard', path: '/am-entry' },
+  const meetings = [{ label: 'Budget Targets', path: '/am-entry' },
     ...Object.entries(sections).map(([id, label]) => ({ label, path: sectionPath(id) }))]
   const groups = workspaceGroups({
     manager: isManager, gm: isGM, active, preview: managerPreview, maintenance,

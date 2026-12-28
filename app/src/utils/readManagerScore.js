@@ -1,3 +1,4 @@
+import { score } from './managerScore.js'
 import { readSitePerformanceDvt, sitePerformanceDvtMetrics, completedDvtRange } from './dvtMetricAuthority.js'
 import { readPosTargets, buildPosPerformance } from './posPerformance.js'
 import { fetchChecklistCompliance, buildComplianceRows, addChecklistDays } from './checklistCompliance.js'
@@ -40,20 +41,33 @@ export function performanceInputs(authority, site, range, days, budget) {
   }
 }
 
-export async function readCard(client,site,month,manager,write={}) {
+async function readScore(client,site,month,manager,write={}) {
   const {data,error} = await client.rpc('manager_scorecard',{
     p_site:site.id,p_month:month,p_manager:manager||null,...write,
   })
   if (error) throw new Error(error.code==='42501' ? 'This scorecard is outside your access.' : error.message)
-  if (!data.facts || data.history.some(h => h.month===month && h.version===1 && h.site===site.id)) return data
+  return data
+}
+
+const finalCard = (data,site,month) => data.history.find(h => h.month===month && h.version===1 && h.site===site.id)
+const needsReports = (data,site,month) => data.facts && !finalCard(data,site,month)
+
+function readReports(client,sites,month,end) {
+  const range = {start:month,end}
+  return Promise.all([
+    readSitePerformanceDvt(client,sites.map(s => s.id),range),
+    readPosTargets(client,sites,month,end),
+    fetchChecklistCompliance(client,{...range,start:addChecklistDays(month,-7)}),
+    fetchDailyEntryCompliance(client,sites,range),
+  ])
+}
+
+// `reports` may cover several sites. Only this site's records reach its score.
+async function addReports(data,site,month,reports) {
   const range = {start:month,end:data.end}
   try {
-    const [official,goals,checks,logs] = await Promise.all([
-      readSitePerformanceDvt(client,[site.id],range),
-      readPosTargets(client,[site],month,data.end),
-      fetchChecklistCompliance(client,{...range,start:addChecklistDays(month,-7)}),
-      fetchDailyEntryCompliance(client,[site],range),
-    ])
+    const [official,goals,checks,allLogs] = await reports
+    const logs = {...allLogs,locations:allLogs.locations.filter(l => l.id===site.id)}
     const {daily,weekly,entries} = complianceInputs(checks,logs,site,range)
     // Live previews can use the last published date. Never seal a partial month.
     const period = data.today.slice(0,7)===month.slice(0,7) ? completedDvtRange(range,official) : range
@@ -67,4 +81,56 @@ export async function readCard(client,site,month,manager,write={}) {
   } catch (err) {
     return {...data,warning:err.message,inputs:{facts:data.facts}}
   }
+}
+
+export async function readCard(client,site,month,manager,write) {
+  const data = await readScore(client,site,month,manager,write)
+  return needsReports(data,site,month) ? addReports(data,site,month,readReports(client,[site],month,data.end)) : data
+}
+
+// One private score read per site, five at a time. The shared reports load once
+// for each cutoff date, since sites in different time zones can end on different days.
+export async function readCards(client,sites,month) {
+  const results = new Map()
+  const queue = [...sites]
+  await Promise.all(Array.from({length:5},async () => {
+    for (let site; (site = queue.shift());) {
+      try { results.set(site.id,{data:await readScore(client,site,month)}) }
+      catch (err) { results.set(site.id,{error:err.message}) }
+    }
+  }))
+  const byEnd = new Map()
+  for (const site of sites) {
+    const {data} = results.get(site.id)
+    if (data && needsReports(data,site,month)) byEnd.set(data.end,[...byEnd.get(data.end) ?? [],site])
+  }
+  await Promise.all([...byEnd].map(async ([end,group]) => {
+    const reports = readReports(client,group,month,end)
+    await Promise.all(group.map(async site => {
+      results.set(site.id,{data:await addReports(results.get(site.id).data,site,month,reports)})
+    }))
+  }))
+  return results
+}
+
+// The finalized score wins. Otherwise use the live preview when one is available.
+export function currentCard(data,site,month,fallbackName) {
+  const final = finalCard(data,site,month)
+  if (final) return final
+  const person = data.people.find(p => p.id===data.manager)
+  return data.inputs ? {site:site.id,location:site.name,month,manager:data.manager,name:person?.name || fallbackName,
+    version:1,end:data.end,through:data.through,evidence:{...data.inputs,...data.facts}} : null
+}
+
+export function scorecardRow(loc,result,month) {
+  const {data,error} = result ?? {}
+  if (!data) return {loc,cells:{},total:null,status:error ? 'Could not load' : '—'}
+  const card = currentCard(data,loc,month)
+  // GM accounts are usually named after the site. The monthly rating has the person's name.
+  const manager = data.legacy?.name || card?.name || data.people.find(p => p.id===data.manager)?.name
+  if (!card) return {loc,manager,cells:{},total:null,status:data.manager ? 'Awaiting first day'
+    : data.people.length ? 'Choose GM account' : 'No GM account'}
+  const {rows,total,band,pending} = score(card.evidence,card.version)
+  return {loc,manager,cells:Object.fromEntries(rows.map(r => [r.key,r])),total,
+    status:band+(card.published || pending ? '' : ' · Preview')}
 }

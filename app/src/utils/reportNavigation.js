@@ -5,7 +5,7 @@ const reportSections = [
   { id: 'daily', label: 'Performance Trends', views: ['daily', 'dow', 'snapshot', 'network'] },
   { id: 'downtime', label: 'Downtime', views: ['downtime'] },
   { id: 'revenue_impact', label: 'Revenue Impact', icon: '$', views: ['revenue_impact'] },
-  { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'ownership_log'] },
+  { id: 'ownership_scorecard', label: 'Ownership Scorecard', views: ['ownership_scorecard', 'manager_scorecard', 'ownership_log'] },
   { id: 'customer_reviews', label: 'Customer Reviews', views: ['customer_reviews'], icon: '★' },
   { id: 'weekly_payroll', label: 'Weekly Payroll', icon: '◷', views: ['weekly_payroll'] },
   { id: 'online_cancellations', label: 'Cancellations', views: ['online_cancellations'] },
@@ -19,7 +19,7 @@ export function reportAllowed(id, { profile, managerPreview, maintenance, payrol
   if (store) return ['sites', 'comparison', 'online_cancellations', 'customer_reviews'].includes(id)
     || (id === 'revenue_impact' && maintenance && !managerPreview)
   if (profile?.role !== 'admin') return false
-  if (id === 'ownership_scorecard' || id === 'ownership_log') return locations.some(site => site.show_ownership_tools)
+  if (['ownership_scorecard', 'manager_scorecard', 'ownership_log'].includes(id)) return locations.some(site => site.show_ownership_tools)
   if (id === 'bloom') return !!profile.is_active && !profile.deleted_at && !managerPreview && locations.some(site => site.market)
   if (id === 'budget') return locations.some(site => site.show_budget_tracking)
   return true
