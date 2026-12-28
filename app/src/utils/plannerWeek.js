@@ -66,7 +66,7 @@ export function moveShift(plan, index, row, day, roster, policy) {
     throw Error('This move conflicts with the leadership assignments.')
   }
   if ((source.role === 'GM') !== (next.role === 'GM') || source.interim !== next.interim) {
-    throw Error('Use the shift editor to change GM status and review break and admin time.')
+    throw Error('Use the shift editor to change GM status and review admin time.')
   }
   if (employeeId && plan.pto?.some(p => p.employeeId === employeeId && p.day === day)) {
     throw Error('This employee has leave that day. Review the leave before assigning a shift.')
@@ -78,8 +78,8 @@ export function moveShift(plan, index, row, day, roster, policy) {
   }
   if (next.day !== source.day && next.role === 'GM') {
     next.adminStart = day === 1 ? next.start : null
-    if (day === 1 && (next.start + 210 > next.end || (next.interim && next.breakStart < next.start + 210))) {
-      throw Error('Use the shift editor to fit Monday admin time around this shift and break.')
+    if (day === 1 && next.start + 210 > next.end) {
+      throw Error('Use the shift editor to fit Monday admin time around this shift.')
     }
   }
   return { ...plan, shifts: plan.shifts.map((shift, i) => i === index ? next : shift) }

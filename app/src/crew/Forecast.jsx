@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react'
 import {fetchSiteForecast} from '../leadership/weekendWeather'
 import {weatherCoordinates} from '../leadership/weatherCoordinates'
-import {addDays, days, minutes, breakLength} from '../utils/laborPlanner'
+import {addDays, days, minutes} from '../utils/laborPlanner'
 import './forecast.css'
 
 const interval = 3 * 3600000
@@ -59,13 +59,12 @@ export function ForecastInfo({inline=false,forecast:f,selected,close,shifts,cove
     {day && <section><button type="button" style={{float:'right'}} onClick={close}>Close</button>
       <strong>{days[selected]} · {day.date} · {day.conditions.join(', ')}</strong>
       {day.alerts?.length>0 && <p>{day.alerts.join(', ')}</p>}
-      <p>Site time · Chance of precipitation · Assigned staff at the hour, excluding scheduled breaks</p>
+      <p>Site time · Chance of precipitation · Assigned staff at the hour</p>
       {coverage&&<p>Minimums follow planner rules. A gap flags staffing or leadership at any point in that hour.</p>}
       <div className="wx-hours">{day.hours.map(({time,rain})=>{
         const t=minutes(time)
         const bucket=coverage?.find(row=>row.day===selected&&row.hour===t)
-        const people=new Set(shifts.filter(s=>s.day===selected && s.employeeId && s.start<=t && t<s.end &&
-          !(s.breakStart!=null && s.breakStart<=t && t<s.breakStart+breakLength(s))).map(s=>s.employeeId))
+        const people=new Set(shifts.filter(s=>s.day===selected && s.employeeId && s.start<=t && t<s.end).map(s=>s.employeeId))
         return <div key={time} className={rain>=50?'wx-wet':''}>{Math.floor(t/60)%12||12}{t<720?' AM':' PM'}<b>{rain==null?'—':rain+'%'}</b>{people.size} staff
           {bucket&&<small>{bucket.required} min. {bucket.gap?'⚠ Gap':''}</small>}</div>
       })}</div>{!day.hours.length&&'No operating-hour forecast available.'}

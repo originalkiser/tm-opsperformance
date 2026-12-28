@@ -1,4 +1,4 @@
-import { addDays, days, sunday, breakLength } from './laborPlanner.js'
+import { addDays, days, sunday } from './laborPlanner.js'
 
 const key = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 const display = name => name.includes(',') ? name.split(',').reverse().map(x => x.trim()).join(' ') : name
@@ -152,11 +152,6 @@ export function buildShifts(rows, roster, leadership) {
       const shift = { ...slot, employeeId, role: position, breakStart: null, adminStart: null }
       const length = slot.end - slot.start
       if (position === 'GM' && slot.day === 1 && length >= 210) shift.adminStart = slot.start
-      if (interim || position !== 'GM') {
-        const duration = breakLength({ ...shift, role: 'CWA' })
-        const first = shift.adminStart == null ? slot.start : slot.start + 210
-        if (slot.end - first >= duration) shift.breakStart = Math.max(first, slot.start + Math.floor((length - duration) / 30) * 15)
-      }
       return shift
     })
   })

@@ -76,7 +76,7 @@ function HoursReview({ report }) {
   }
   return <section aria-label="Review hours" className="space-y-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-gray-900 dark:bg-amber-950/30 dark:text-tm-dark-text">
     <h3 role="alert" className="font-bold">Review hours · Listed times differ from ADP totals</h3>
-    <p>Compare hours before applying. TM Ops keeps the listed start and end times and calculates paid hours separately using planner break rules.</p>
+    <p>Compare hours before applying. TM Ops keeps the listed start and end times and counts all scheduled minutes.</p>
     <table aria-label="Listed and ADP hours" className="w-full max-w-lg text-right text-xs tabular-nums sm:text-sm">
       <thead><tr><th scope="col" className="py-1 text-left">Day</th><th scope="col">Listed</th>
         <th scope="col">ADP</th><th scope="col">Difference</th></tr></thead>
@@ -136,7 +136,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, ha
         <input type="checkbox" checked={!!report.confirmed} onChange={e => setReport({ ...report, confirmed: e.target.checked })} />
         {' '}ADP lists no department. I confirm this schedule belongs to {location.name} ({location.site_code}).
       </label>}
-      <p>Check each name and position. Proposed breaks and Monday admin time are estimates. Edit them in the draft.</p>
+      <p>Check each name and position. Monday admin time is estimated. Edit it in the draft.</p>
       {report.rows.map(({ name, employeeId, role, slots }, i) => <div key={i} className="grid gap-2 border-t py-2 sm:grid-cols-3">
         <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
         <Employee label={'Match ' + name} roster={roster} id={employeeId} blank="Select employee"

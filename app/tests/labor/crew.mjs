@@ -18,7 +18,7 @@ create function auth.uid() returns uuid language sql as $$select '${a}'::uuid$$;
 create table locations(id uuid primary key,timezone text,operating_hours_override jsonb,site_code text,name text);
 create table user_profiles(id uuid,role text,location_id uuid,is_active boolean,deleted_at timestamptz);
 create table employees(id uuid primary key default gen_random_uuid(),location_id uuid,is_active boolean,name text);
-create function public.can_maintain_employee_roster(loc uuid) returns boolean language sql as $$ select loc=auth.uid() $$;
+create function public.can_maintain_employee_roster(loc uuid) returns boolean language sql security definer as $$ select exists(select from public.user_profiles where id=auth.uid() and is_active and location_id=loc) $$;
 create table app_settings(key text,value jsonb);
 create table budget_targets(location_id uuid,target_month date,labor_hours_non_salary numeric,labor_hours_with_salary numeric,full_service_labor_percentage numeric);
 insert into locations(id) values('${a}'),('${b}');
@@ -41,7 +41,7 @@ await db.exec(`
  begin insert into public.user_profiles(id,role) values(new.id,'store'); return new; end $$;
  create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 `)
-for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql','20261223193000_crew_shared_auth.sql','20261224140000_crew_password.sql'])
+for(const file of ['20261123001213_weekly_labor_planner.sql','20261223160000_crew_schedule.sql','20261223193000_crew_shared_auth.sql','20261224140000_crew_password.sql','20261228190000_crew_messages.sql'])
  await db.exec(fs.readFileSync(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'))
 const query=(s,args=[])=>db.query(s,args).then(r=>r.rows[0]?.v)
 const w=await query("select (date_trunc('week',now())::date+13)::text v")
@@ -95,10 +95,12 @@ assert.deepEqual((await send(login)).data,{changeRequired:true})
 assert.equal((await send({...login,replacement:'short'})).status,422)
 const first=(await send({...login,replacement:pass})).data.token
 assert.equal(first.length,64)
+assert.equal((await send({action:'messages',data:{summary:true}},first)).data.contacts[0].id,'team')
 assert.equal((await send({action:'read'},first)).data.id,a)
 assert.equal((await send({action:'read'},first,'https://other.example')).status,401)
 assert.equal((await send(login)).status,401)
 assert.equal((await send({action:'logout'},first)).status,200)
+assert.equal((await send({action:'messages',data:{body:'blocked'}},first)).status,401)
 assert.equal((await send({action:'read'},first)).status,401)
 const second=(await send({...login,password:pass})).data.token
 const hours=Array(7).fill([540,1020])
@@ -191,6 +193,23 @@ await assert.rejects(manage('publish',{revision:0}),/reload/)
 await manage('publish',{revision:1})
 await db.exec('set role service_role')
 const board=await crew(a)
+await crew(b)
+const chat=(id,data)=>crew(id,"messages",data)
+assert.equal((await chat(a,{to:b,body:"Private"})).items.length,1)
+assert.equal((await chat(b,{to:a})).contacts.find(c=>c.id===a).unread,true)
+assert.equal((await chat(b,{to:a,seen:"1"})).contacts.find(c=>c.id===a).unread,false)
+await assert.rejects(chat(a,{to:subject(a),body:"No"}))
+await assert.rejects(chat(a,{body:"  "}))
+await chat(a,{to:"managers",body:"Manager only"})
+assert.equal((await chat(b,{to:"managers"})).items.length,0)
+await db.exec("set role authenticated")
+const inbox=(site,data)=>query("select public.crew_manager_messages($1,$2) v",[site,data])
+await assert.rejects(inbox(b,{}))
+assert.equal((await inbox(a,{to:a})).items[0].body,"Manager only")
+assert.equal((await inbox(a,{})).items.length,0)
+await inbox(a,{body:"Everyone"})
+await db.exec("set role service_role")
+assert.equal((await chat(b,{site:b})).items[0].body,"Everyone")
 assert.equal(board.shifts.length,2)
 assert.ok(!JSON.stringify(board).match(/budget|@example|private|traffic/))
 await assert.rejects(crew(a,'availability',{hours:[[1,2]]}))
@@ -228,14 +247,68 @@ await db.exec("update user_profiles set location_id='"+b+"';set role authenticat
 const partners=site=>query('select public.crew_partner_roster($1) v',[site])
 assert.equal((await partners(b)).length,2)
 assert.deepEqual(await partners(a),[])
+await assert.rejects(inbox(a,{}))
+assert.deepEqual((await inbox(b,{})).items,[])
+// No schedule or shift is required for a member of the paired roster.
+const c='cccccccc-cccc-4ccc-accc-cccccccccccc'
+await db.exec('reset role')
+await query("insert into employees(id,location_id,name,is_active) values($1,$2,'Riley',true)",[c,b])
+await db.exec('set role authenticated')
+await manage('invite',{employee:c,email:c+'@example.org'},b)
+await db.exec('reset role')
+await onboard(subject(c),c+'@example.org','crew_employee',{crew_employee_id:c})
+await query('insert into auth.sessions(id,user_id) values ($1,$2)',[c,subject(c)])
+await db.exec("update auth.users set email_confirmed_at=now() where email_confirmed_at is null;set role service_role")
+const directory=await chat(a,{summary:true})
+const shared=directory.contacts.find(x=>x.id.startsWith('shared:')).id
+assert.ok(directory.contacts.some(x=>x.name==='Shared team · 1528 + 1529'))
+assert.ok(directory.contacts.some(x=>x.id===c&&x.name==='Riley [1529]'))
+await chat(a,{to:c,body:'Private across sites'})
+assert.equal((await chat(c,{to:a})).items[0].body,'Private across sites')
+assert.equal((await chat(c,{summary:true})).contacts.find(x=>x.id===a).unread,true)
+assert.equal((await chat(c,{to: a,body:'Reply'})).items.length,2)
+assert.equal((await chat(a,{to:c})).items[1].body,'Reply')
+assert.deepEqual((await chat(c,{to:'team'})).items,[])
+await chat(c,{to:shared,body:'Both teams'})
+assert.equal((await chat(a,{to:shared})).items[0].body,'Both teams')
+assert.equal((await chat(b,{to:shared})).items.length,1)
+assert.deepEqual((await chat(c,{to:'managers:'+a})).items,[])
+await db.exec('set role authenticated')
+assert.equal((await inbox(b,{to:shared})).items.length,1)
+assert.deepEqual((await inbox(b,{to:a})).items,[])
+await inbox(b,{to:a,body:'Largo managers'})
+await db.exec('set role service_role')
+assert.equal((await chat(a,{to:'managers:'+b})).items[0].body,'Largo managers')
+assert.equal((await chat(a,{to:'managers'})).items[0].body,'Manager only')
+// Exercise the configurable production pair lookup and toggle in the isolated database.
+await db.exec(`reset role;
+ alter table public.locations add column exclude_from_reporting boolean default false;
+ create schema pos_import_private;
+ create function pos_import_private.require_admin() returns void language plpgsql as $$ begin
+   if not exists(select from public.user_profiles where id=auth.uid() and role='admin') then raise insufficient_privilege; end if;
+ end $$;
+ update public.user_profiles set role='admin' where id='${a}';`)
+await db.exec(fs.readFileSync(new URL('../../supabase/migrations/20261224160000_shared_scheduling.sql',import.meta.url),'utf8'))
+const share=enabled=>query('select public.set_employee_sharing($1,$2,$3) v',[a,b,enabled])
+await db.exec('set role authenticated')
+assert.equal((await share(false))[a],undefined)
+await db.exec('set role service_role')
+await assert.rejects(chat(a,{to:c,site:b}))
+await assert.rejects(chat(c,{to:shared}))
+await assert.rejects(chat(a,{to:'managers:'+b,body:'Denied'}))
+assert.ok(!(await chat(a,{})).contacts.some(x=>x.id===c))
+await db.exec('set role authenticated')
+assert.equal((await share(true))[a],b)
+await db.exec("reset role;update user_profiles set role='store' where id='"+a+"';set role authenticated")
+assert.equal((await inbox(b,{to:shared})).items[0].body,'Both teams')
 await assert.rejects(manage('revoke',{employee:a},b))
 const visiting=revision=>query('select public.save_weekly_labor_plan($1,$2,$3,$4) v',[b,w,revision,{inputs,shifts:[shifts[0]]}])
 // The earlier exchange moved Pat to 13:00. An adjacent shift is valid, an overlap is not.
 shifts[0].end=840
-await visiting(0)
-await assert.rejects(manage('publish',{revision:1},b),/partner location/)
+await assert.rejects(visiting(0),/Overlapping shift/)
 shifts[0].end=780
 shifts[0].day=2
+await visiting(0)
 await visiting(1)
 await manage('publish',{revision:2},b)
 await db.exec('set role service_role')

@@ -1,3 +1,4 @@
+import Messages,{useInbox} from './Messages'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {createClient} from '@supabase/supabase-js'
@@ -54,9 +55,10 @@ function Availability({initial,save}){
 }
 const wash=<svg aria-hidden="true" className="scene" viewBox="0 0 190 170"><circle cx="117" cy="109" r="90" fill="#387c90"/><path fill="#56bfbd" d="M34 170V79l74-34 75 34v91"/><path fill="#16455c" d="M55 170V95h106v75"/><path fill="#105269" stroke="#b9f6ec" strokeWidth="7" d="M27 81l81-37 79 37"/><path stroke="#4fc0bb" strokeWidth="4" strokeDasharray="6 4" d="M65 101v39m14-39v20m57-20v19m14-19v38"/><g fill="#b4f8e7"><circle cx="49" cy="118" r="7"/><circle cx="163" cy="105" r="4"/><circle cx="31" cy="130" r="4"/><path d="M47 165v-23l13-6 15-23h58l14 23 12 5v24Z"/></g><path fill="#123955" d="M70 135l10-17h49l10 17Zm12 14h43v8H82z"/><path stroke="white" strokeWidth="7" d="M53 148h19m62 0h19"/><path stroke="#071e35" strokeWidth="8" d="M48 166h20m69 0h20"/><path fill="#ffd370" d="M105 61l4 10 11 1-9 6 3 11-9-6-10 6 3-11-8-6 11-1Z"/></svg>
 
-function Board({board:b,run}){
+function Board({board:b,run,requestMessages}){
  const [tab,select]=useState('Home'),[day,pick]=useState(null),[team,all]=useState(false)
  const [idx,index]=useState(Math.max(0,days.findIndex((_,i)=>addDays(b.week,i)>=b.today))),[kind,type]=useState('Time off')
+ const inbox=useInbox(requestMessages,tab==='Messages')
  const loc=b.location,tz=loc.timezone||DEFAULT_TIMEZONE
  const f=useForecast(loc.code,tz,getEffectiveSchedule(b.network,loc),b.week)
  const name=id=>b.team.find(e=>e.id===id)?.name||'Former employee'
@@ -73,7 +75,7 @@ function Board({board:b,run}){
  }
  return <>
  <div className="between"><div><h2>{name(b.id)}</h2><small>{loc.name} · {tz}</small></div><button onClick={()=>run('read')}>Refresh</button></div>
- {b.sites?.length>1&&<section className="card">
+ {tab!=='Messages'&&b.sites?.length>1&&<section className="card">
   <b>My shifts at both locations</b>
   {b.sites.map(site=><div key={site.id} style={{marginTop:8}}>
    <button aria-pressed={site.id===loc.id} onClick={()=>run('read',{site:site.id})}>{site.name} {site.id===loc.id?'✓':'→'} {site.pending>0&&(' · '+site.pending+' offers')}</button>
@@ -82,11 +84,11 @@ function Board({board:b,run}){
   </div>)}
   <small>Choose a location to view its week and requests. Availability applies to both.</small>
  </section>}
- <nav>{['Home','Schedule','Requests','Availability'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>select(t)}>{t}</button>)}</nav>
- <div className="between week"><button aria-label="Previous week" onClick={()=>run('read',{},date(-7))}>‹</button><b>{date(0).slice(5)} – {date(6).slice(5)} · {date(6).slice(0,4)}</b><button aria-label="Next week" onClick={()=>run('read',{},date(7))}>›</button><button onClick={()=>run('read',{},null)}>Today</button></div>
+ <nav>{['Home','Schedule','Requests','Availability','Messages'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>select(t)}>{t==='Messages'?inbox.label:t}</button>)}</nav>
+ {tab==='Messages'?<Messages inbox={inbox}/>:<div className="between week"><button aria-label="Previous week" onClick={()=>run('read',{},date(-7))}>‹</button><b>{date(0).slice(5)} – {date(6).slice(5)} · {date(6).slice(0,4)}</b><button aria-label="Next week" onClick={()=>run('read',{},date(7))}>›</button><button onClick={()=>run('read',{},null)}>Today</button></div>}
  {tab==='Home'&&<section className="hero">{wash}<small>{next?'Upcoming shift · '+days[next.day]:'My week'}</small>
  <h1>{!b.revision?'Not published yet':next?span([next.start,next.end]):'No upcoming shifts'}</h1>
- {b.revision&&<><p>{+(mine.reduce((a,s)=>a+shiftPaidMinutes(s),0)/60).toFixed(2)} hours after unpaid breaks<br/>Published {published}</p>
+ {b.revision&&<><p>{+(mine.reduce((a,s)=>a+shiftPaidMinutes(s),0)/60).toFixed(2)} scheduled hours<br/>Published {published}</p>
  <button disabled={b.ack} onClick={()=>run('ack',{revision:b.revision})}>{b.ack?'Acknowledged ✓':'Acknowledge schedule'}</button></>}</section>}
  {(tab==='Schedule'||tab==='Home')&&<section className="card">
  <div className="between"><h2>{team?'Team schedule':'My schedule'}</h2><button onClick={()=>all(!team)}>{team?'My shifts':'Team shifts'}</button></div>
@@ -121,6 +123,15 @@ function Board({board:b,run}){
 }
 function Session({session,expired}){
  const [b,set]=useState(null),[message,msg]=useState(''),[busy,wait]=useState(false)
+ async function requestMessages(data){
+   const res=await fetch(session.password?passwordGateway:gateway,{
+     method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),
+     headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({action:'messages',data})
+   })
+   if(!res.ok)throw Error()
+   return res.json()
+ }
  const guard=useRef(false)
  async function run(action='read',data={},week=b?.week,quiet=false){
    if(guard.current)return
@@ -143,7 +154,7 @@ function Session({session,expired}){
    document.addEventListener('visibilitychange',refresh)
    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
  },[session,b?.week,b?.location.id])
- return <><p role="status">{message}</p><fieldset disabled={busy}>{b?<Board key={b.week+b.location.id} board={b} run={run}/>:<button onClick={()=>run()}>Reload schedule</button>}</fieldset></>
+ return <><p role="status">{message}</p><fieldset disabled={busy}>{b?<Board key={b.week+b.location.id} board={b} run={run} requestMessages={requestMessages}/>:<button onClick={()=>run()}>Reload schedule</button>}</fieldset></>
 }
 function App(){
  const [emailSession,set]=useState(null),[password,remember]=useState(null)

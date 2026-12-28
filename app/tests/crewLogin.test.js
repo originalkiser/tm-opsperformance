@@ -1,3 +1,5 @@
+import {shiftPaidMinutes} from "../src/utils/laborPlanner.js"
+import {partnerConflict} from "../src/crew/schedule.js"
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {locationHelpHarness as ui} from './helpers/locationHelpHarness.js'
@@ -30,7 +32,7 @@ test('home manager can display once and hide, visitor cannot issue and email sta
  const employee={name:'Test',id:'employee'}
  const props={site:'site',employee,access:{url:'https://pilot.example'},refresh:async()=>{}}
  let request
- const client=ui('crew/Manager',{window:{confirm:()=>true},document:{addEventListener(){},removeEventListener(){}},
+ const client=ui('crew/Manager',{partnerConflict,useInbox:()=>({label:'Messages'}),window:{confirm:()=>true},document:{addEventListener(){},removeEventListener(){}},
    supabase:{rpc:async(name,args)=>{
      request={name,args}
      return {data:{username:'sample',temporary:'synthetic'}}
@@ -58,7 +60,7 @@ test('planner separates saving and posting, using the saved revision even with a
    roster:[{id:'e',name:'Example'}],plan:{shifts:[{employeeId:'e',day:5,start:450,end:900}]},
    warnings:[],save:()=>calls.push('save'),view:t=>calls.push(t)}
  const board={members:[{id:'e',availability:{5:[480,1200]}}],requests:[]}
- const client=ui('crew/Manager',{days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],span:h=>h.join('-'),
+ const client=ui('crew/Manager',{partnerConflict,useInbox:()=>({label:'Messages'}),days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],span:h=>h.join('-'),
    window:{confirm:()=>true},supabase:{rpc:async(n,a)=>{
      if(a.p_action==='publish')calls.push(a.p_data.revision)
      return {data:board}
@@ -84,9 +86,25 @@ test('planner separates saving and posting, using the saved revision even with a
 })
 test('draft save remains available when the Crew status read fails',async()=>{
  let saved=false
- const client=ui('crew/Manager',{supabase:{rpc:async()=>({error:{message:'offline'}})}},{save:()=>{saved=true}})
+ const client=ui('crew/Manager',{partnerConflict,useInbox:()=>({label:'Messages'}),supabase:{rpc:async()=>({error:{message:'offline'}})}},{save:()=>{saved=true}})
  await client.flush()
  client.find(n=>n.props.children==='Save draft').props.onClick()
  assert.ok(saved)
  assert.ok(client.find(n=>n.props.children==='Retry'))
+})
+
+test('paired managers see a read-only published week without draft actions',async()=>{
+ const props={site:'home',week:'2026-12-20',revision:2,tab:'Shared',plan:{shifts:[]},
+   roster:[{id:'p',home:'1529',name:'Partner'},{id:'local',name:'Local'}]}
+ const board={members:[],requests:[],partnerShifts:[{day:2,start:480,end:960,employeeId:'p'}]}
+ const client=ui('crew/Manager',{partnerConflict,useInbox:()=>({label:'Messages'}),
+   shiftPaidMinutes,LaborScheduleMatrix:'matrix',addDays:()=> '2026-12-26',supabase:{rpc:async()=>({data:board})}},props)
+ await client.flush()
+ const matrix=client.find(n=>n.type==='matrix')
+ assert.equal(matrix.props.disabled,true)
+ assert.equal(matrix.props.combined,480)
+ assert.deepEqual(matrix.props.roster.map(e=>e.id),['p'])
+ assert.ok(!client.find(n=>n.props.children==='Publish to TM Crew'))
+ client.props({...props,roster:[props.roster[1]]})
+ assert.ok(!client.find(n=>n.type==='matrix'))
 })
