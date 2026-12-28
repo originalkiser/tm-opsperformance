@@ -81,7 +81,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
 - [Area Manager Daily Market Review administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
-### Am Entry
+### Manager Scorecard
 
 - [Area Manager Daily Market Review market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
@@ -226,3 +226,8 @@ Both views show a fictional administrator’s market meetings and GM 1:1.
 - [Site Entry on a phone](huddle/phone.jpg)
 
 Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning and lavender identifies team updates. These examples show DVT results, weather-adjusted traffic, a saved forecast comparison and Saturday’s Arch-A-Day dryer and exit section with fictional site results, notes and weather.
+
+## Site Manager Scorecard
+
+- [Administrator review and finalization on desktop](admin/scorecard.jpg)
+- [My Scorecard and history on a phone](store-manager/scorecard.jpg)

@@ -2,6 +2,7 @@ import '../styles/operationsColors.css'
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
+import ManagerScorecard from './ManagerScorecard'
 import NavBar from '../components/NavBar'
 import OwnershipScorecardSection from '../components/OwnershipScorecardSection'
 import BudgetTargetsTable from '../components/BudgetTargetsTable'
@@ -31,17 +32,18 @@ export default function AmEntry() {
       <NavBar />
 
       <div className="max-w-screen-2xl mx-auto px-4 py-6 space-y-6">
-        <header className="tm-operations-title"><h1 className="text-2xl font-brand font-bold tracking-wide">AM Entry</h1></header>
+        <header className="tm-operations-title"><h1 className="text-2xl font-brand font-bold tracking-wide">Manager Scorecard</h1></header>
         <Link to="/am-entry/leadership" className="inline-flex min-h-11 items-center rounded-md border border-tm-teal px-4 font-semibold text-tm-blue dark:text-tm-teal">Leadership Workspace</Link>
 
+        <ManagerScorecard embedded />
         <section data-section="scorecard" className="tm-am-section bg-white dark:bg-tm-dark-surface rounded-xl shadow-md dark:border dark:border-tm-dark-border p-5">
           <div className="tm-am-heading flex flex-wrap items-center gap-3 mb-4">
             <span className="text-white text-xs font-brand font-bold px-2 py-1 rounded tracking-widest bg-purple-700">SCORECARD</span>
-            <span className="text-sm text-gray-500 dark:text-tm-dark-muted">Ownership Scorecard — score your sites' managers</span>
+            <span className="text-sm text-gray-500 dark:text-tm-dark-muted">Legacy Ownership Scorecard ratings (read only)</span>
           </div>
           <OwnershipScorecardSection
             locations={scorecardLocations}
-            canManage
+            canManage={false}
             profile={profile}
             onSaved={bumpAudit}
           />

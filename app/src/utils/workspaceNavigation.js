@@ -36,6 +36,7 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
       report('checklist_compliance'),
     ]],
     ['Leadership', '/am-entry/leadership', [
+      gm && active && !preview && link('My Scorecard', '/manager-scorecard'),
       gm && active && link('Leadership Briefings', '/am-entry/leadership'),
       ...(imports ? [...meetings, ...(review ? [review] : [])].map(item => ({
         ...item, disabled: locked, state: { weekDate },
@@ -70,7 +71,7 @@ export function currentGroup(path, query) {
   if (path === '/') return 'Operations'
   if (['/employees', '/weekly-labor-planner'].includes(path)) return 'Workforce'
   if (path.startsWith('/management-audits/') || path.startsWith('/checklists')) return 'Compliance'
-  if (path.startsWith('/am-entry')) return 'Leadership'
+  if (path === '/manager-scorecard' || path.startsWith('/am-entry')) return 'Leadership'
   if (path === '/maintenance') return 'Maintenance'
   if (path.startsWith('/admin')) return 'Administration'
   if (path.startsWith('/resources')) return 'Resources'

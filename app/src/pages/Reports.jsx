@@ -607,7 +607,7 @@ export default function Reports() {
               <div>
                 {canManageTargets && (
                   <p className="text-xs text-gray-400 dark:text-tm-dark-muted mb-3">
-                    View only here — scores are entered on the <strong>AM Entry</strong> page.
+                    For data-backed scores and history, open <strong>Leadership → Manager Scorecard</strong>.
                   </p>
                 )}
                 <OwnershipScorecardSection
