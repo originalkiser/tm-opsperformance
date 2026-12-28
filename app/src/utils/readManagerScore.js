@@ -15,8 +15,8 @@ export function complianceInputs(data, entries, site, range) {
     .filter(row => row.weeklyTiming?.due_date >= range.start && row.weeklyTiming.due_date <= range.end)
   return {
     days:days.size,
-    daily:fraction(open.filter(r => !r.isPilot),r => required([r]).every(c => c.displayStatus==='submitted')),
-    weekly:fraction(required(weeks),c => c.displayStatus==='submitted_on_time'),
+    daily:fraction(open.filter(r => !r.isPilot && r.score !== null), r => r.score === 100),
+    weekly:fraction(required(weeks.filter(r => !r.pending)),c => c.displayStatus==='submitted_on_time'),
     entries:fraction(required(dailyEntryRows(entries,range).filter(r => days.has(r.period))),c => c.status==='submitted'),
   }
 }

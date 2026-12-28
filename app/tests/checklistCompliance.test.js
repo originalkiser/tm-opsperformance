@@ -14,9 +14,9 @@ test('daily uses all-or-nothing 3/3 and includes every site/date with missing an
   assert.equal(rows.length, 6)
   assert.deepEqual(rows.map(row => row.score), [100, 0, 0, 0, 0, 0])
   assert.deepEqual(rows[1].inProgress, ['Mid-Day', 'Closing'])
-  assert.deepEqual(rows[2].missing, ['Opening', 'Mid-Day', 'Closing'])
+  assert.deepEqual(rows[2].missing, ['Opening'])
   assert.equal(rows[2].current, true)
-  assert.deepEqual(summarizeCompliance(rows), { total: 6, complete: 1, incomplete: 5, percent: 17, missing: 12, inProgress: 2, future: 0 })
+  assert.deepEqual(summarizeCompliance(rows), { total: 6, complete: 1, incomplete: 5, percent: 17, missing: 8, inProgress: 2, future: 0 })
 })
 
 test('weekly uses both checklists within Monday-Sunday and never grants partial credit', () => {
@@ -142,4 +142,29 @@ test('daily timestamps survive the scoped read and late work earns full report a
   const today = buildComplianceRows(saved, 'daily', range)[2]
   assert.equal(compliancePeriodLabel(today), 'Overdue')
   assert.deepEqual(today.overdue, ['Opening'])
+})
+
+test('site deadlines exclude pending checks, charge only overdue work and restore late completion credit', () => {
+  const day = site.local_today
+  const input = { locations: [site], submissions: [] }
+  const at = time => buildComplianceRows({ ...input, generated_at: time }, 'daily', { start: day, end: day })[0]
+  const onTime = at(day + 'T14:00:00Z')
+  assert.equal(onTime.pending, true)
+  assert.equal(onTime.score, null)
+  assert.deepEqual(onTime.missing, [])
+  assert.equal(summarizeCompliance([onTime]).percent, null)
+  const missed = at(day + 'T14:00:00.001Z')
+  assert.equal(missed.score, 0)
+  assert.deepEqual(missed.missing, ['Opening'])
+  assert.deepEqual(checklistComplianceTotals([missed], complianceTemplates.daily).applicable, [1,0,0])
+  input.submissions.push({ ...submission('opening','submitted',day), submitted_at:day+'T14:15Z' }, submission('midday','draft',day))
+  assert.equal(at(day + 'T20:00Z').score, null)
+  assert.deepEqual(at(day + 'T20:01Z').overdue, ['Mid-Day'])
+  input.submissions[1] = { ...submission('midday','submitted',day), submitted_at:day+'T20:05Z' }
+  assert.equal(at('2026-11-12T02:00Z').score, null)
+  assert.deepEqual(at('2026-11-12T02:01Z').missing,['Closing'])
+  input.submissions.push({ ...submission('closing','submitted',day), submitted_at:'2026-11-12T02:05Z' })
+  const completed = at('2026-11-12T02:06Z')
+  assert.equal(completed.score, 100)
+  assert.deepEqual(completed.late,['Opening','Mid-Day','Closing'])
 })

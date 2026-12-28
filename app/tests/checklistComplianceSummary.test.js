@@ -18,12 +18,12 @@ test('one request covers site-local Saturday/Sunday rollover, without adding wro
   const sites = [site('1', 'America/New_York', '2026-11-29'), site('2', 'America/Phoenix', '2026-11-28')]
   const range = complianceShortcutRequest('wtd', sites, new Date('2026-11-29T05:30Z'))
   assert.deepEqual(range, { start: '2026-11-22', end: '2026-11-29' })
-  const rows = selectedComplianceRows({ locations: sites, submissions: [] }, 'daily', range, 'wtd')
+  const rows = selectedComplianceRows({ locations: sites, submissions: [], generated_at: '2026-11-29T05:30Z' }, 'daily', range, 'wtd')
   assert.equal(rows.filter(r => r.site.id === '1').length, 1)
   assert.equal(rows.filter(r => r.site.id === '2').length, 7)
   assert.ok(rows.every(r => r.period <= r.site.local_today))
   const groups = groupComplianceLocations(rows)
-  assert.deepEqual(groups.map(g => g.summary.total), [1, 7])
+  assert.deepEqual(groups.map(g => g.summary.total), [0, 7])
 })
 
 test('MTD weekly rows include whole intersecting weeks, including the prior-month Monday', () => {
@@ -34,20 +34,20 @@ test('MTD weekly rows include whole intersecting weeks, including the prior-mont
 })
 
 test('location summaries reuse binary period scores, preserve all 20 sites, and do not average checklist completion', () => {
-  const input = { locations: Array.from({ length: 20 }, (_, i) => site(String(i + 1))), submissions: [] }
+  const input = { generated_at: '2026-11-30T15:00Z', locations: Array.from({ length: 20 }, (_, i) => site(String(i + 1))), submissions: [] }
   input.submissions = ['opening', 'midday', 'closing'].map(key => occurrence('1', key, '2026-11-29'))
   input.submissions.push(occurrence('1', 'opening', '2026-11-30'))
   const rows = selectedComplianceRows(input, 'daily', { start: '2026-11-29', end: '2026-11-30' })
   const groups = groupComplianceLocations(rows)
   assert.equal(groups.length, 20)
-  assert.equal(groups[0].summary.percent, 50)
+  assert.equal(groups[0].summary.percent, 100)
   assert.equal(groups[0].summary.complete, 1)
-  assert.equal(groups[0].summary.total, 2)
+  assert.equal(groups[0].summary.total, 1)
   assert.equal(groups[0].pending, 1)
   const filtered = groupComplianceLocations(rows, rows.filter(r => r.score === 100))
   assert.equal(filtered.length, 1)
   assert.equal(filtered[0].rows.length, 1)
-  assert.equal(filtered[0].summary.percent, 50, 'status filters cannot inflate site percentage')
+  assert.equal(filtered[0].summary.percent, 100, 'pending days do not lower compliance')
   assert.match(complianceCsv(rows, 'daily', '2026-11-30T15:00Z'), /Fictional 20/)
 })
 
@@ -65,11 +65,11 @@ test('mixed historical/new weekly periods retain historical completion and autho
   assert.equal(groupComplianceLocations(selectedComplianceRows(input, 'weekly', { start: '2026-11-16', end: '2026-11-29' }))[0].summary.percent, 100)
 })
 
-test('Pending, overdue, completed-late and future presentation does not change eligibility or scores', () => {
+test('Pending weekly timing stays out of scores even if the server supplied a provisional zero', () => {
   const input = { locations: [site('1')], submissions: [], weekly_periods: [{ location_id: '1', period_date: '2026-11-23', weekly_timing: timing('not_started'), score: 0 }] }
   let rows = selectedComplianceRows(input, 'weekly', { start: '2026-11-23', end: '2026-12-06' })
   assert.equal(compliancePeriodLabel(rows[0]), 'Pending')
-  assert.equal(groupComplianceLocations(rows)[0].summary.total, 2)
+  assert.equal(groupComplianceLocations(rows)[0].summary.total, 1)
   input.weekly_periods[0].weekly_timing = timing('overdue')
   rows = selectedComplianceRows(input, 'weekly', { start: '2026-11-23', end: '2026-12-13' })
   assert.equal(compliancePeriodLabel(rows[0]), 'Overdue')
