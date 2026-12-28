@@ -30,8 +30,8 @@ export function bloomFormat(value, type) {
 
 export function impactTotal(days, rain) {
   if (days?.length !== 7) return null
-  // A closed day has no hours to measure and no sales to lose.
-  const open = days.filter(day => !day.closed)
+  // A holiday has no sales to lose. A weather closure loses the whole day.
+  const open = days.filter(day => !day.closed || day.weatherClosure)
   if (open.some(day => day.retail == null)) return null
   // Revenue Impact totals the confirmed weather days and labels gaps partial. Blank only without any readings.
   if (rain && open.length && open.every(day => day.weather == null)) return null

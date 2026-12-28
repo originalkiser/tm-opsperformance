@@ -70,6 +70,9 @@ test('a closed day never blanks weekly impact, while an open day with missing sa
     assert.equal(impactTotal([...week,closed],false),0)
   }
   assert.equal(impactTotal([...week,{...open,retail:null}],true),null)
+  const weatherClosure={closed:true,weatherClosure:true,retail:0,weather:true,minutes:0,loss:100}
+  assert.equal(impactTotal([...week,weatherClosure],true),500)
+  assert.equal(impactTotal([...week,weatherClosure],false),0)
   assert.equal(impactTotal(week,true),null)
 })
 test('any impact loss misses the $0 goal',()=>{
