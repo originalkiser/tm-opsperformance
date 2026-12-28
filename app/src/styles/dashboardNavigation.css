@@ -268,3 +268,21 @@ dialog.tm-rail {
   .tm-nav-summary { padding: .25rem; }
   .tm-nav-summary svg { display: none; }
 }
+
+.tm-top-bar .tm-previous {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  gap: .4rem; min-height: 44px; min-width: 44px; padding-inline: .65rem;
+  border: 1px solid var(--rail-line); border-radius: .55rem;
+  font-size: .8125rem; font-weight: 600; color: var(--rail-text); white-space: nowrap;
+}
+.tm-previous:disabled { opacity: .45; cursor: default; }
+.tm-previous:not(:disabled):hover { background: var(--rail-hover); }
+.tm-previous:focus-visible { outline: 2px solid #1acbbd; outline-offset: -2px; }
+@media (max-width: 1023px) {
+  .tm-top-bar .tm-previous { padding: 0; border: none; }
+  .tm-previous span { display: none; }
+}
+@media (max-width: 380px) {
+  .tm-top-bar .tm-nav-brand { display: none; }
+  .tm-top-bar .tm-account-name { display: none; }
+}

@@ -1,3 +1,4 @@
+import { PageHistory } from './components/PreviousPage'
 import ChecklistMessages from './pages/ChecklistMessages'
 import ChecklistNotification from './pages/ChecklistNotification'
 import { BriefingProvider } from './leadership/BriefingAlerts'
@@ -105,8 +106,11 @@ function GuestUpdates() {
 }
 
 function ViewPages({ children }) {
-  const { managerPreview, previewSiteId } = useAuth()
-  return <div key={managerPreview ? `preview:${previewSiteId}` : 'normal'}>{children}</div>
+  const { user, profile, managerPreview, previewSiteId } = useAuth()
+  const scope = managerPreview ? `preview:${previewSiteId}` : 'normal'
+  return <div key={scope}>
+    <PageHistory key={JSON.stringify([user?.id, profile?.role, profile?.location_id])}>{children}</PageHistory>
+  </div>
 }
 
 function AccountApp() {

@@ -34,7 +34,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
   const mod = { exports: {} }
   const bindings = {
-    currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
+    PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
     sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
     useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,
     EntryControls: React.createContext(null), ReportMenu: () => null,

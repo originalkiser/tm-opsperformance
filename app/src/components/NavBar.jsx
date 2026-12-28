@@ -1,3 +1,4 @@
+import PreviousPage from './PreviousPage'
 import { createPortal } from 'react-dom'
 import { ReportMenu } from './ReportLinks'
 import { usePayrollAccess } from './WeeklyPayroll'
@@ -318,6 +319,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
             title={toggleLabel} onClick={toggleRail}>
             <DashboardIcon path={sectionIcons.menu} />
           </button>
+          <PreviousPage entry={entry} reports={reports} workspace={workspace} />
           {mobile ? logo : <div className="tm-crumb">{current && title !== current && <span>{current} › </span>}<strong>{title}</strong></div>}
           {searchable && <button className="tm-find" type="button" aria-label="Search workspace"
             title="Search workspace (Ctrl or Command + K)" onClick={openSearch}>
