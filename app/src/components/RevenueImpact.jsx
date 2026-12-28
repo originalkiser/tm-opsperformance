@@ -78,7 +78,7 @@ function ImpactResults({data,initialSite,initialTab}) {
   const empty=(data.empty||[]).filter(id=>relevant.has(id))
   const retained=(data.retained||[]).filter(id=>relevant.has(id))
   const reasons=[...new Set(failed.map(id=>data.errors?.get(id)).filter(Boolean))]
-  const gaps=visible.filter(r=>!r.complete)
+  const gaps=visible.filter(r=>!r.complete && !r.closed)
   const incomplete=gaps.length
   const expected=sum(visible,'expectedHours')
   const covered=sum(visible,'coveredHours')
@@ -139,7 +139,7 @@ function ImpactResults({data,initialSite,initialTab}) {
     {tab!=='Weather' && events.some(r=>r.minutes>0) && <p className="text-sm"><strong>Retail at risk</strong> estimates typical sales during downtime, even on strong days. Keep it separate from daily loss. Select a location to see local times. A dash on a downtime day means history is insufficient.</p>}
     {data.loadingWeather ? <p role="status" className="text-sm">Checking weather… Sales and downtime are available now. {data.observations.size>0 && 'Showing previous readings while refreshing.'}</p> :
       expected>0 && !covered && !data.grid && <p role="status" className="text-sm">Rain or cloud readings are missing. Use NOAA to check rainfall.</p>}
-    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays (3 if one had downtime) · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
+    <p className="text-sm">Official DVT sales through {data.through || '—'} · Completed dates only · Prior 4 matching weekdays (3 if one had downtime or was closed) · Retail drop ≥ {cutoff}% · Combined counts each location and date once.</p>
     {pending>0 && <p className="text-sm">{pending} location-days awaiting sales. Revenue and plan totals exclude these dates. Recorded downtime is still shown.</p>}
     {data.unavailable && <p role="status" className="text-sm">Shared weather history is incomplete. Using available readings.</p>}
     {expected>0 && (!data.loadingWeather || data.grid || data.observations.size>0) && <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -172,7 +172,7 @@ function ImpactResults({data,initialSite,initialTab}) {
               <div key={label}><dt>{label}</dt><dd className="font-semibold">{money(amount)} · {count} {count===1?'location-day':'location-days'}</dd></div>)}
         </dl>
       </section>}
-      <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. If one date had downtime during operating hours, TM Ops averages the other three. Two or more downtime dates or missing retail sales on any remaining date leave the estimate blank. A reported zero counts. The average must be positive to estimate a loss. Older dates never replace missing ones.</p>
+      <p>Each location uses its average retail sales on the same day of the week in the previous four weeks, including rainy and overcast days. If one date had downtime during operating hours or was a saved closure, TM Ops averages the other three. Two or more of these dates or missing retail sales on any remaining date leave the estimate blank. A reported zero counts. The average must be positive to estimate a loss. Older dates never replace missing ones.</p>
       <p>On event days at least {cutoff}% below average, estimated retail loss is the full shortfall. Other measured event days show $0. Gaps for new membership revenue, signups and retail washes use the same dates and are shown separately. Potential revenue adds only estimated retail loss to actual period revenue to avoid double counting. These are associations, not proven causes.</p>
       <p>For 8–9 AM local time we use the change in running totals through 9 AM, starting from zero if the 8 AM opening reading is absent. For each comparison date, we subtract member washes from total washes for each affected Daily Log hour and prorate by the minutes down. We multiply that volume by the date’s DVT retail sales per retail wash, then average across dates. Missing checkpoints or unavailable prices leave the affected estimate blank, including location totals. Retail at risk assumes typical traffic and cannot tell whether customers returned later. It never increases potential revenue.</p>
       <p>Downtime combines overlapping intervals for each location during its configured local hours. Hours appear regardless of the cutoff and do not change bonus records. Weather and Downtime can include the same day. Use Combined for the unduplicated estimate.</p>
@@ -196,7 +196,7 @@ function withRain(data,grid) {
   const rows=sites.flatMap(s=>impactRows(s,{start,end},observations.get(stations[s.code]),now,observations.get(backupStations[stations[s.code]]),grid))
         .map(r=>({...r,pending:!through||r.date>through,
           status:!through||r.date>through?'Sales pending':r.status,hours:r.minutes/60,
-          coverage:r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
+          coverage:r.closed?'Closed':r.complete?'Complete':r.weather===null?'Incomplete':'Partial',
           rain:r.complete||r.rain?r.rain:null,storm:r.complete||r.storm?r.storm:null,cloud:r.complete||r.cloud?r.cloud:null}))
   return {...data,grid,rows}
 }

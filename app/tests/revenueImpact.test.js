@@ -313,3 +313,20 @@ test('network failure retries small station groups and preserves public readings
   assert.equal((await loadObservations(sites,range)).retained.length,23)
   assert.equal((await loadObservations(sites,{...range,end:'2026-12-08'})).retained.length,0)
 })
+
+test('a saved closure is excluded from the baseline like one downtime date',()=>{
+  const closure={closed:true,open:'00:00',close:'00:00'}
+  const closed=(...dates)=>({specialHours:{'*':Object.fromEntries(dates.map(d=>[d,closure]))}})
+  for(const retail of ['0',null]) {
+    const f=fixture(60)
+    f.sales['2026-11-30'][0]=retail
+    f.hours=closed('2026-11-30')
+    const d=day(f)
+    assert.deepEqual([d.sample,d.expected,d.loss,d.basis],[3,100,40,'3 days · closed 2026-11-30'])
+    f.hours=closed('2026-11-30','2026-11-23')
+    assert.equal(day(f).loss,null)
+  }
+  const f={...fixture(0),hours:closed(start)}
+  const d=day(f)
+  assert.deepEqual([d.closed,d.status,d.minutes,d.event,d.loss],[true,'Closed',0,false,null])
+})

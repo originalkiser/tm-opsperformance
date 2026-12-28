@@ -170,7 +170,7 @@ function calendar(site, observations, now, backup, grid) {
     const cloudPct = skyMinutes>0 && skyMinutes===close-open ? weightedCover/skyMinutes : null
     const weather = rain>0 || storm>0 || (cloudPct!=null && cloudPct>=90) ? true : complete ? false : null
     const [retail,club,total,washes,sales] = (site.sales?.[date] || Array(5).fill(null)).map(number)
-    return { date, minutes, open, close, windowsList, skyHours, aviationHours, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
+    return { date, closed:!!window.closed, minutes, open, close, windowsList, skyHours, aviationHours, noaaHours, stationHours, weather, cloudPct, complete, coveredHours, expectedHours, backupHours,
       backupStation:backupStations[stations[site.code]], missingHours:gaps.join(', ') || (expectedHours ? null : window.closed ? 'Closed' : 'Check schedule'),
       rainCoverage:expectedHours ? 100*(noaaHours+stationHours)/expectedHours : null,
       skyCoverage:expectedHours ? 100*skyHours/expectedHours : null,
@@ -218,11 +218,11 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[],g
     if (date<range.start) continue
     // Fixed local weekdays. Never replace an excluded date with a more distant week.
     const comparisons = Array.from({length:comparisonWeeks},(_,i)=>days.get(shiftDate(date,-7*(i+1))))
-    const baseline = comparisons.filter(d=>d.retail!=null && !d.minutes)
-    const excluded = comparisons.find(d=>d.minutes>0)
+    const baseline = comparisons.filter(d=>d.retail!=null && !d.minutes && !d.closed)
+    const excluded = comparisons.find(d=>d.minutes>0 || d.closed)
     const useThree = baseline.length===comparisonWeeks-1 && !!excluded
     const usable = baseline.length===comparisonWeeks || useThree
-    const basis = useThree ? '3 days · downtime '+excluded.date :
+    const basis = useThree ? '3 days · '+(excluded.closed ? 'closed ' : 'downtime ')+excluded.date :
       usable ? 'Same day · 4 weeks' : baseline.length+' of 4 available'
     const average = key => usable && baseline.every(d=>d[key]!=null)
       ? baseline.reduce((sum,d)=>sum+d[key],0)/baseline.length : null
