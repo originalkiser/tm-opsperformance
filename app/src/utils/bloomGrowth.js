@@ -31,8 +31,8 @@ export function impactTotal(days, rain) {
   if (days?.length !== 7) return null
   // A closed day has no hours to measure and no sales to lose.
   const open = days.filter(day => !day.closed)
-  if (open.some(day => day.retail == null || (rain && !day.complete && !day.rain))) return null
-  const events = open.filter(day => rain ? day.rain > 0 : day.minutes > 0)
+  if (open.some(day => day.retail == null || (rain && day.weather == null))) return null
+  const events = open.filter(day => rain ? day.weather : day.minutes > 0)
   return events.every(day => Number.isFinite(day.loss)) ? events.reduce((n, day) => n + day.loss, 0) : null
 }
 

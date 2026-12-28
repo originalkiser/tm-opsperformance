@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { shiftDate } from '../src/utils/budgetRevenue.js'
 import { bloomFormat, bloomValues, bloomWeek, impactTotal, metrics } from '../src/utils/bloomGrowth.js'
+import { impactRows } from '../src/utils/revenueImpact.js'
 import { combineSitePerformanceDvtMetrics, sitePerformanceDvtMetrics } from '../src/utils/dvtMetricAuthority.js'
 import { SITE_PREFERENCE_COLUMNS, normalizePreferences } from '../src/utils/performanceColumns.js'
 
@@ -46,7 +47,7 @@ test('old preferences insert opening before active, retaining other choices',()=
 test('market weights rates, payroll and Google stars, and separates impact events',()=>{
   const group=[{id:'a'},{id:'b'}]
   const official={byId:new Map([['a',site(50,14)],['b',site(100,7,7,3)]])}
-  const days=Array.from({length:7},(_,i)=>({retail:100,complete:true,rain:i===0?1:0,minutes:i===1?60:0,loss:i===0?40:20}))
+  const days=Array.from({length:7},(_,i)=>({retail:100,complete:true,weather:i===0,minutes:i===1?60:0,loss:i===0?40:20}))
   const sources={
     goals:new Map(group.map(l=>[l.id,{target:700,targets:Array(7),targetComplete:true}])),
     labor:{a:{hours:80,budget:100,hourlyHours:45,hourlyBudget:50},b:{hours:220,budget:200,hourlyHours:135,hourlyBudget:150}},
@@ -61,14 +62,14 @@ test('market weights rates, payroll and Google stars, and separates impact event
   assert.equal(impactTotal(days.map(d=>({...d,loss:null})),false),null)
 })
 test('a closed day never blanks weekly impact, while an open day with missing weather does',()=>{
-  const open={retail:100,complete:true,rain:0,minutes:0,loss:0}
-  const week=[{...open,rain:2,loss:400},...Array(5).fill(open)]
+  const open={retail:100,weather:false,minutes:0,loss:0}
+  const week=[{...open,weather:true,loss:400},...Array(5).fill(open)]
   for(const retail of [0,null]) {
-    const closed={closed:true,retail,complete:false,rain:0,minutes:0,loss:null}
+    const closed={closed:true,retail,weather:null,minutes:0,loss:null}
     assert.equal(impactTotal([...week,closed],true),400)
     assert.equal(impactTotal([...week,closed],false),0)
   }
-  assert.equal(impactTotal([...week,{...open,complete:false}],true),null)
+  assert.equal(impactTotal([...week,{...open,weather:null}],true),null)
   assert.equal(impactTotal(week,true),null)
 })
 test('any impact loss misses the $0 goal',()=>{
@@ -76,4 +77,17 @@ test('any impact loss misses the $0 goal',()=>{
     const [,,goal,min,,max]=metrics.find(m=>m[0]===id)
     assert.deepEqual([goal,min,max],['$0',0,0])
   }
+})
+test('Rain Day impact counts storm and heavy cloud days like Revenue Impact',()=>{
+  const dates=Array.from({length:7},(_,i)=>shiftDate(range.start,i))
+  const sales=Object.fromEntries(Array.from({length:35},(_,i)=>[shiftDate(range.start,i-28),['100','0','100','10','0']]))
+  const [cloudy,stormy]=[dates[1],dates[2]]
+  sales[cloudy][0]='60'
+  sales[stormy][0]='70'
+  const observations=dates.flatMap(date=>Array.from({length:14},(_,h)=>({time:Date.parse(date+'T12:30Z')+h*3600000,
+    known:true,wet:false,storm:date===stormy && h===6,skyPct:date===cloudy?100:0})))
+  const rows=impactRows({id:'a',code:'1511',timezone:'America/Chicago',sales,events:[]},range,observations,Date.parse('2026-12-28T12:00Z'))
+  assert.ok(rows.every(row=>row.rain===0))
+  assert.equal(impactTotal(rows,true),70)
+  assert.equal(impactTotal(rows,true),rows.reduce((n,row)=>n+row.loss,0))
 })

@@ -133,7 +133,7 @@ export default function BloomGrowth({ profileId, locations, initialMarket, today
     <p className="text-xs">— means pending or unavailable. Google ratings use retained Google reviews. Labor uses actual hours ÷ budgeted hours.</p>
     <details className="text-xs"><summary className="cursor-pointer font-semibold">Calculation details</summary>
       <p>Sales use weekly revenue ÷ daily goals summed for the week. Net new members use the change in total balances ÷ 7 days ÷ sites.</p>
-      <p>Rain and downtime use Revenue Impact’s estimated retail loss on days with recorded rain or operating downtime. A day can appear in both. Do not add them together.</p>
+      <p>Rain and downtime use Revenue Impact’s estimated retail loss on weather days or days with operating downtime. Weather days have measured rain, a storm or at least 90% average cloud cover during open hours. A day can appear in both. Do not add them together.</p>
     </details>
   </section>
 }
