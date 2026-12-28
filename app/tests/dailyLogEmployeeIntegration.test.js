@@ -22,12 +22,12 @@ function log(view='table',formula='simple', clock={day:'2025-01-15'}) {
   then(resolve){return Promise.resolve({data:table==='daily_logs'?structuredClone(db):active,count:table==='employees'?active.length:undefined,error:null}).then(resolve)},
  };return q}}
  const h=locationHelpHarness('components/DailyLogTable',{
-  siteDay:()=>clock.day, useSiteDowntime:()=>clock.downtime ?? { events: [] },
+  DailyLogComparison:()=>null, siteDay:()=>clock.day, useSiteDowntime:()=>clock.downtime ?? { events: [] },
   ...membership,...employeeHelpers,netMemberStyle,netMembersCls,shopTotals,fmtNum,supabase:client,
   useCallback:f=>f,useAuth:()=>({updateProfileSettings(){}}),EmployeeSelect:Picker,PlansLostInput:()=>null,TmLoader:()=>null,DowntimeModal:()=>null,
   pmixCls:()=>'',convCls:()=>'',pmixTotalsCls:()=>'',convTotalsCls:()=>'',localStorage:{getItem:()=>view,setItem(){}},
   window:{confirm:()=>clock.confirm,addEventListener(type,fn){if(type==='keydown')keydown=fn},removeEventListener(){}},clearTimeout(){},setTimeout(fn,ms){if(ms===2500)timer=fn},
- },{onToday:day=>{clock.advanced=day},locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,siteZone:'America/Chicago',profile:{role:clock.role ?? 'store'},onRowsChange:r=>{live=r}})
+ },{reviewDay:clock.reviewDay,onReview:day=>{clock.reviewDay=day},dateGuard:clock.guard,onToday:day=>{clock.advanced=day},locationId:'a',selectedDate:'2025-01-15',canEdit:true,opportunitiesFormula:formula,siteZone:'America/Chicago',profile:{role:clock.role ?? 'store'},onRowsChange:r=>{live=r}})
  return Object.assign(h,{db,writes,undo(){keydown({ctrlKey:true,key:'z',target:{closest:()=>false},preventDefault(){}})},live:()=>live,async save(){await timer();await h.flush()},picker:()=>h.find(n=>n.type===Picker)})
 }
 for(const view of ['table','card'])for(const formula of ['simple','detailed'])test(`${view}/${formula}: backdated edits preserve historical name/ID and formulas; explicit replacement saves name only`,async()=>{
@@ -151,4 +151,21 @@ test('a typed zero is saved as an explicit checkpoint while employee-only entrie
  const pickers=h.all(n=>n.type===Picker)
  pickers[2].props.onChange('Cam'); await h.save()
  assert.ok(!h.db.find(r=>r.time_slot==='10:00:00').wash_total_entered)
+})
+
+test('a new past log inherits approval for this local day only and blocks switching during autosave', async () => {
+ const clock = { day: '2025-01-17', reviewDay: '2025-01-17', guard: {} }
+ const h = log('table', 'simple', clock)
+ await h.flush()
+ const locked = () => h.find(n => n.props.inert === '')
+ assert.equal(locked(), undefined)
+ h.find(n => n.type === 'input' && n.props.type === 'number' && n.props.min === 0 && !n.props.disabled)
+  .props.onChange({ target: { value: '30' } })
+ assert.match(clock.guard.current(), /saving/)
+ await h.save()
+ assert.equal(clock.guard.current(), undefined)
+ h.find(n => n.props.children === 'Finish editing past dates').props.onClick()
+ assert.ok(locked())
+ assert.equal(clock.reviewDay, null)
+ h.unmount()
 })

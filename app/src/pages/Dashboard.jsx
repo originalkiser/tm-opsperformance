@@ -1,3 +1,4 @@
+import { shiftDate } from '../utils/budgetRevenue.js'
 import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { Link, useLocation } from 'react-router-dom'
 import { canLeaveDailyLog } from '../utils/dailyLogValidation.js'
@@ -125,8 +126,30 @@ export default function Dashboard({ embedded = false } = {}) {
     }
   }, [dateRange])
 
+  const [review, setReview] = useState(null)
+  const dateGuard = useRef(null)
+  useEffect(() => {
+    setReview(null)
+  }, [activeTab, selectedLocationId, profile?.id, managerPreview, zone])
+
+  const canChangeDay = () => {
+    const reason = activeTab === 'daily' && dateGuard.current?.()
+    if (reason) { window.alert(reason); return false }
+    return canLeaveDailyLog()
+  }
+
+  const stepDay = offset => {
+    const day = shiftDate(selectedDate, offset)
+    const today = todayStr(zone)
+    if ((offset > 0 && day > today) || !canChangeDay()) return
+    if (day < dateRange.start || day > dateRange.end || dateRange.preset === 'today') {
+      setDateRange({ preset: day === today ? 'today' : 'custom', start: day, end: day })
+    }
+    setSelectedDate(day)
+  }
+
   const handleDateRangeChange = (newRange) => {
-    if (!canLeaveDailyLog()) return
+    if (!canChangeDay()) return
     const today = todayStr(zone)
     if (newRange.preset==='today') newRange={preset:'today',start:today,end:today}
     setDateRange(newRange)
@@ -140,7 +163,7 @@ export default function Dashboard({ embedded = false } = {}) {
   }
 
   const handleSelectedDateChange = (date) => {
-    if (!date || (date !== selectedDate && !canLeaveDailyLog())) return
+    if (!date || (date !== selectedDate && !canChangeDay())) return
     setSelectedDate(date)
     localStorage.setItem('tm_selected_date', date)
   }
@@ -191,6 +214,15 @@ export default function Dashboard({ embedded = false } = {}) {
 
   const opportunitiesFormula = location?.opportunities_formula ?? 'detailed'
   const isManager = profile?.role === 'admin'
+
+  const dayArrow = offset => activeTab === 'daily' && selectedLocationId && (
+    <button type="button" aria-label={offset < 0 ? 'Previous day' : 'Next day'}
+      disabled={!selectedDate || (offset > 0 && selectedDate >= todayStr(zone))}
+      onClick={() => stepDay(offset)}
+      className="h-10 w-10 shrink-0 rounded-md border border-slate-400 text-xl font-bold hover:bg-teal-600 hover:text-white disabled:opacity-40">
+      {offset < 0 ? '←' : '→'}
+    </button>
+  )
 
   const headerDateLabel = activeTab === 'monthly'
     ? fmtDateRange(dateRange.start, dateRange.end)
@@ -244,14 +276,16 @@ export default function Dashboard({ embedded = false } = {}) {
           {activeTab !== 'monthly' && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-gray-500 dark:text-tm-dark-muted font-brand hidden sm:block">Day:</span>
+              {dayArrow(-1)}
               <input
                 type="date"
                 value={selectedDate}
                 min={dateRange.start}
                 max={dateRange.end}
                 onChange={e => handleSelectedDateChange(e.target.value)}
-                className="border border-gray-300 dark:border-tm-dark-border rounded-md px-2 py-1.5 text-xs bg-white dark:bg-tm-dark-card text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 focus:ring-tm-teal font-brand"
+                className="min-w-0 border border-gray-300 dark:border-tm-dark-border rounded-md px-2 py-1.5 text-xs bg-white dark:bg-tm-dark-card text-gray-800 dark:text-tm-dark-text focus:outline-none focus:ring-2 focus:ring-tm-teal font-brand"
               />
+              {dayArrow(1)}
             </div>
           )}
         </div>
@@ -328,6 +362,9 @@ export default function Dashboard({ embedded = false } = {}) {
                   locationName={location?.name}
                   locationEmail={location?.site_email}
                   siteZone={location?.timezone}
+                  dateGuard={dateGuard}
+                  reviewDay={review?.site === selectedLocationId && review?.user === profile?.id && !managerPreview && canEdit ? review.day : null}
+                  onReview={day => setReview(day ? { day, site: selectedLocationId, user: profile?.id } : null)}
                   dailyVisible={activeTab === 'daily'}
                   onToday={day => {
                     setDateRange({ preset: 'today', start: day, end: day })

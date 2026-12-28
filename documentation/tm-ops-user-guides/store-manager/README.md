@@ -217,6 +217,14 @@ Checks use today's local operating hours, including special hours, and skip reco
 
 Open **Zero wash history** on the log date to review flagged intervals, recorded totals, responses, names and local times. Prior unanswered alerts also appear on today's log. Correcting a count leaves the original alert and response in place.
 
+## Reviewing past Daily Logs
+
+In **Site Entry → Daily Log**, use **←** and **→** beside the day to move one calendar day at a time, up to today at the site. Stepping outside the selected range switches to a single day. Let edits finish saving before switching days.
+
+If you have edit access, choose **Edit selected date** and confirm once. Check the date in the banner before each correction. **Finish editing past dates** locks past entries again. Changing locations, leaving Daily Log, reloading or reaching local midnight also ends the session.
+
+A red flag shows differences for the selected past day. **Log − DVT** is positive when Daily Log is higher. Review the running totals and correct the appropriate checkpoint. The comparison never overwrites entries. It checks available verified counts for total washes, member washes, memberships sold, membership tiers and, where tracked, reactivations. Opportunities and conversion use different formulas. Missing or provisional DVT data cannot confirm a match.
+
 ## Daily Log handoffs and shared sales
 
 In **Operations → Site Entry → Daily Log**, open a time menu in Table View or **Time options** in Card View.

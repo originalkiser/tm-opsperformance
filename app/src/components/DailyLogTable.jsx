@@ -1,3 +1,4 @@
+import DailyLogComparison from './DailyLogComparison'
 import ZeroWashAlerts from './ZeroWashAlerts'
 import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
 import { downtimeBySlot, entireSite } from '../utils/siteDowntime.js'
@@ -220,7 +221,7 @@ export default function DailyLogTable({
   locationId,
   locationName,
   locationEmail,
-  siteZone, dailyVisible = true, onToday,
+  siteZone, dailyVisible = true, onToday, reviewDay, onReview, dateGuard,
   selectedDate,
   canEdit,
   opportunitiesFormula = 'detailed',
@@ -232,7 +233,8 @@ export default function DailyLogTable({
   const editor = useRef(null)
   const checkDate = useRef(() => false)
   const [today, setToday] = useState(() => siteDay(siteZone))
-  const [approved, setApproved] = useState(null)
+  const [approved, setApproved] = useState(() =>
+    dailyVisible && canEdit && selectedDate < today && reviewDay === today ? today : null)
   const [sharing, setSharing] = useState(null)
   const [validationSaveWarning, setValidationSaveWarning] = useState(false)
   const cumulativeWarningsRef = useRef([])
@@ -1191,6 +1193,14 @@ export default function DailyLogTable({
     pendingVerification || showDowntimeModal || reorderMode || (lossDraft != null && parsePlansLost(lossDraft) === null)
 
   useLayoutEffect(() => {
+    if (dateGuard) dateGuard.current = () => {
+      if (dirtySet.current.size || pendingWrites.current || saveStatus === 'saving' || lossStatus === 'Saving…')
+        return 'Daily Log is saving. Please try again when it finishes.'
+      if (saveError || (logLoaded && lossError) || (lossDraft != null && parsePlansLost(lossDraft) === null))
+        return 'Resolve the Daily Log save error before switching days.'
+      if (sharing != null || showPasteModal || showDowntimeModal || reorderMode || (pendingVerification && !locked))
+        return 'Finish the open Daily Log task before switching days.'
+    }
     checkDate.current = () => {
       if (!dailyVisible) return false
       const day = siteDay(siteZone)
@@ -1199,12 +1209,13 @@ export default function DailyLogTable({
       if (day !== today) {
         setToday(day)
         setApproved(null)
+        onReview?.(null)
         if (action === 'advance') onToday(day)
         return false
       }
       return action === 'current' || action === 'confirmed'
     }
-    if (!dailyVisible) setApproved(null)
+    if (!dailyVisible || !canEdit) setApproved(null)
     else checkDate.current()
   })
   useLayoutEffect(() => watchHourlyDate(editor.current, () => checkDate.current()), [])
@@ -1231,10 +1242,26 @@ export default function DailyLogTable({
             onClick={() => { if (!unfinished()) onToday(siteDay(siteZone)) }}>Go to today</button>}
         {locked && selectedDate && <button type="button" className="mt-2 rounded border border-amber-900 px-3 py-2 font-bold"
           onClick={() => {
-            if (today === siteDay(siteZone) && window.confirm(`Edit the Daily Log for ${selectedDate} at ${locationName}? Changes will save to that date. Today is ${today}.`)) setApproved(today)
+            if (today === siteDay(siteZone) && window.confirm(`Edit the Daily Log for ${selectedDate} at ${locationName}? Changes save to the displayed date. Editing stays on for past dates at this site until you finish, leave Daily Log or the local day changes. Today is ${today}.`)) {
+              setApproved(today)
+              if (selectedDate < today) onReview?.(today)
+            }
           }}>Edit selected date</button>}
+        {!locked && canEdit && onReview && selectedDate < today &&
+          <button type="button" className="mt-2 rounded border border-amber-900 px-3 py-2 font-bold"
+            onClick={() => {
+              const reason = dateGuard?.current?.()
+              if (reason) return window.alert(reason)
+              setApproved(null)
+              onReview(null)
+            }}>Finish editing past dates</button>}
       </div>
     )}
+    {dailyVisible && selectedDate && selectedDate < today && logLoaded &&
+      <DailyLogComparison locationId={locationId} date={selectedDate} profileId={profile?.id}
+        includeReactivations={opportunitiesFormula !== 'simple'}
+        counts={reportRows.some(row => row.wash_total_entered || ALL_KEYS.some(key => key !== 'net_members' && toInt(row[key]) > 0))
+          ? { ...[...reportCounts.values()].at(-1), memberships_sold: totComputed.memberships_sold ?? 0 } : null} />}
     <div ref={editor} className={locked ? 'isolate' : undefined} inert={locked ? '' : undefined} data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
       data-update-block={pendingVerification || sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
