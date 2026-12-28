@@ -60,3 +60,20 @@ test('market weights rates, payroll and Google stars, and separates impact event
   assert.equal(impactTotal(days.slice(1),true),null)
   assert.equal(impactTotal(days.map(d=>({...d,loss:null})),false),null)
 })
+test('a closed day never blanks weekly impact, while an open day with missing weather does',()=>{
+  const open={retail:100,complete:true,rain:0,minutes:0,loss:0}
+  const week=[{...open,rain:2,loss:400},...Array(5).fill(open)]
+  for(const retail of [0,null]) {
+    const closed={closed:true,retail,complete:false,rain:0,minutes:0,loss:null}
+    assert.equal(impactTotal([...week,closed],true),400)
+    assert.equal(impactTotal([...week,closed],false),0)
+  }
+  assert.equal(impactTotal([...week,{...open,complete:false}],true),null)
+  assert.equal(impactTotal(week,true),null)
+})
+test('any impact loss misses the $0 goal',()=>{
+  for(const id of ['rain','down']) {
+    const [,,goal,min,,max]=metrics.find(m=>m[0]===id)
+    assert.deepEqual([goal,min,max],['$0',0,0])
+  }
+})

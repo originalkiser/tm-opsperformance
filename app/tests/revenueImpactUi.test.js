@@ -52,3 +52,14 @@ test('Dallas rain-only coverage is visibly separate from sky coverage',()=>{
   const html=renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data,initialTab:'Weather'}))
   for(const label of ['Rainfall coverage 100.0%','Cloud coverage 0.0%','Both rain and cloud readings 0.0%']) assert.ok(html.includes(label))
 })
+
+test('closed days are not weather gaps and do not mark totals partial',()=>{
+  const base={name:'First',id:'a',station:'GWO',minutes:0,hours:0,backupHours:0}
+  const event={...base,date:'2026-12-24',complete:true,expectedHours:8,coveredHours:8,event:true,weather:true,
+    qualifies:true,loss:40,total:100,plan:100}
+  const closed={...base,date:'2026-12-25',closed:true,complete:false,expectedHours:0,coveredHours:0,total:0,plan:0,loss:null}
+  const view=rows=>renderToStaticMarkup(React.createElement(mod.exports.ImpactResults,{data:{sites:[],observations:new Map(),rows},initialTab:'Combined'}))
+  const html=view([event,closed])
+  assert.ok(!html.includes('Weather gaps') && !html.includes('· partial'))
+  assert.ok(view([event,{...closed,closed:false}]).includes('Weather gaps'))
+})

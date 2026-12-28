@@ -16,8 +16,8 @@ export const metrics = [
   ['hourlyLabor', 'Labor to Plan · without salary', '90% – 105%', .9, 'pct', 1.05],
   ['labor', 'Labor to Plan · with salary', '90% – 105%', .9, 'pct', 1.05],
   ['rating', 'Google Rating', '≥ 4.7', 4.7, 'number'],
-  ['rain', 'Rain Day Revenue Impact', '≥ $0', 0, 'money'],
-  ['down', 'Total Downtime Revenue Impact', '≥ $0', 0, 'money'],
+  ['rain', 'Rain Day Revenue Impact', '$0', 0, 'money', 0],
+  ['down', 'Total Downtime Revenue Impact', '$0', 0, 'money', 0],
 ]
 
 export function bloomFormat(value, type) {
@@ -28,8 +28,11 @@ export function bloomFormat(value, type) {
 }
 
 export function impactTotal(days, rain) {
-  if (days?.length !== 7 || days.some(day => day.retail == null || (rain && !day.complete && !day.rain))) return null
-  const events = days.filter(day => rain ? day.rain > 0 : day.minutes > 0)
+  if (days?.length !== 7) return null
+  // A closed day has no hours to measure and no sales to lose.
+  const open = days.filter(day => !day.closed)
+  if (open.some(day => day.retail == null || (rain && !day.complete && !day.rain))) return null
+  const events = open.filter(day => rain ? day.rain > 0 : day.minutes > 0)
   return events.every(day => Number.isFinite(day.loss)) ? events.reduce((n, day) => n + day.loss, 0) : null
 }
 
