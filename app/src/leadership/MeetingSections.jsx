@@ -127,7 +127,7 @@ export function PublishedSiteNotes({ entry, sites, busy, saveSiteNotes, onState 
   </SiteNotes>
 }
 
-function Evidence({ row, viewer, include, added, busy }) {
+export function Evidence({ row, viewer, include, added, busy, remove }) {
   const [photo, setPhoto] = useState(null)
   const ref = useRef(null)
   useEffect(() => {
@@ -148,13 +148,17 @@ function Evidence({ row, viewer, include, added, busy }) {
   }, [row, viewer])
   const label = row.period_date + ' · ' + row.question
   return <article ref={ref} className="grid content-start gap-2 rounded border p-2 text-sm">
+    {remove && <><strong>{row.location_name} · {row.template_key}</strong>
+      <p>{row.reviewer_name || 'Reviewer unavailable'} · {new Date(row.flagged_at).toLocaleString()}</p></>}
     <strong>{label}</strong>
     {photo?.url ? <img src={photo.url} alt={label} className="max-h-64 w-full object-contain" /> :
       <p>{photo?.error ? 'Photo unavailable.' : 'Loading photo…'}</p>}
     <p>{row.reason} · {row.addressed_at ? 'Addressed' : 'Outstanding'}</p>
     {row.notes && <p className="whitespace-pre-wrap break-words">Private notes · {row.notes}</p>}
+    {remove ? <button type="button" className={control + ' text-red-700 dark:text-red-300'} disabled={busy}
+      onClick={() => remove(row)}>Remove flag</button> :
     <button type="button" className={control} disabled={!photo?.url || busy || added}
-      onClick={() => include(photo.blob, row.evidence_id, label.slice(0,500))}>{added ? 'Included' : 'Include photo in shared 1:1'}</button>
+      onClick={() => include(photo.blob, row.evidence_id, label.slice(0,500))}>{added ? 'Included' : 'Include photo in shared 1:1'}</button>}
   </article>
 }
 

@@ -3,13 +3,13 @@ import { meetingTypes, leadershipWeek } from './meetingModel.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
 
-const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 const field = 'block mt-1 min-h-10 rounded-lg border w-full bg-white px-2 dark:bg-tm-dark-card dark:border-tm-dark-border'
 const secondary = 'rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50'
 const primary = 'rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
 const clock = time => time.slice(0,5)
 const blank = { kind:'monday', weekday:1, starts:'09:00', zone:'America/Chicago' }
-const when = row => days[row.weekday-1] + ' · ' + clock(row.starts)
+const when = row => days[row.weekday % 7] + ' · ' + clock(row.starts)
 
 export default function MeetingSchedule({ data, today, rpc, reload }) {
   const [rows, setRows] = useState(null)
@@ -50,13 +50,13 @@ export default function MeetingSchedule({ data, today, rpc, reload }) {
     finally { setBusy(false) }
   }
   function edit(row, week) {
-    const exception = row.exceptions.find(x => x.monday === week)
+    const exception = row.exceptions.find(x => x.sunday === week)
     setForm({ ...row, week, starts:clock(exception?.starts || row.starts), weekday:exception?.weekday || row.weekday })
     setError(''); setNotice('')
   }
   return <section className="space-y-4">
     <h2 className="text-xl font-bold">Meeting Schedule</h2>
-    <p className="text-sm">Each Sunday at 6 AM local time, TM Ops prepares the coming Monday through Sunday. Open drafts from Action Center. Existing meetings keep their dates and times.</p>
+    <p className="text-sm">Each Sunday at 6 AM local time, TM Ops prepares meetings for that Sunday through Saturday. Open drafts from Action Center. Existing meetings keep their dates and times.</p>
     {error && <p role="alert" className="text-red-700 dark:text-red-300">{error} {!rows && <button className={secondary} onClick={() => retry(n => n+1)}>Retry</button>}</p>}
     {notice && <p role="status">{notice}</p>}
     {!rows ? !error && <p>Loading schedule…</p> : <>
@@ -80,14 +80,14 @@ export default function MeetingSchedule({ data, today, rpc, reload }) {
               </select></label>
               <label>Time zone<select disabled={single} className={field} value={form.zone} onChange={e => change({zone:e.target.value})}>{zones.map(z => <option key={z}>{z}</option>)}</select></label>
             </>}
-            <label>Day<select className={field} disabled={!gm} value={form.weekday} onChange={e => change({weekday:Number(e.target.value)})}>{days.map((d,i) => <option key={d} value={i+1}>{d}</option>)}</select></label>
+            <label>Day<select className={field} disabled={!gm} value={form.weekday} onChange={e => change({weekday:Number(e.target.value)})}>{days.map((d,i) => <option key={d} value={i || 7}>{d}</option>)}</select></label>
             <label>Time {gm && (site?.timezone || '(site local)')}<input className={field} type="time" required value={form.starts} onChange={e => change({starts:e.target.value})} /></label>
-            {single && <label>Week of Monday<select className={field} value={form.week} onChange={e => edit(selected,e.target.value)}>{weeks.map(w => <option key={w}>{w}</option>)}</select></label>}
+            {single && <label>Week of Sunday<select className={field} value={form.week} onChange={e => edit(selected,e.target.value)}>{weeks.map(w => <option key={w} value={w}>{w} – {shiftDate(w,6)}</option>)}</select></label>}
           </div>
           <div className="flex flex-wrap gap-2">
             <button className={primary}>{single ? 'Reschedule this week' : form.id && !form.enabled ? 'Save and resume' : 'Save schedule'}</button>
             {single && <button className={secondary} type="button" onClick={() => save('skip')}>Skip this week</button>}
-            {single && selected.exceptions.some(x => x.monday===form.week) && <button className={secondary} type="button" onClick={() => save('reset')}>Restore regular time</button>}
+            {single && selected.exceptions.some(x => x.sunday===form.week) && <button className={secondary} type="button" onClick={() => save('reset')}>Restore regular time</button>}
             {form.id && <button className={secondary} type="button" onClick={() => setForm(blank)}>Cancel</button>}
           </div>
         </fieldset>
@@ -98,7 +98,7 @@ export default function MeetingSchedule({ data, today, rpc, reload }) {
         <div><strong>{meetingTypes[row.kind]} · {row.market || data.sites.find(s => s.id===row.location_id)?.name}</strong>
           <p>{!row.enabled && 'Paused · '}{when(row)} · {row.zone}</p>
           {row.gm_id && <p>{data.people.find(p => p.id===row.gm_id && p.location_id===row.location_id)?.name || 'Choose an active GM to resume drafts'}</p>}
-          {row.exceptions.map(x => <p key={x.monday}>Week of {x.monday} · {x.skip ? 'Skipped' : when(x)}</p>)}
+          {row.exceptions.map(x => <p key={x.sunday}>Week of {x.sunday} · {x.skip ? 'Skipped' : when(x)}</p>)}
         </div>
         <div className="flex flex-wrap gap-2">
           <button className={secondary} disabled={busy} onClick={() => edit(row)}>{row.enabled ? 'Edit' : 'Review and resume'}</button>

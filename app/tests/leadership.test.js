@@ -13,7 +13,7 @@ test('the weekly agenda retains every numbered section and three meeting standar
 test('market reporting uses Sunday boundaries and the Thursday cutoff for Friday', () => {
   const locations = [{timezone:'America/Chicago'},{timezone:'America/Los_Angeles'}]
   const now = new Date('2026-12-03T07:00:00Z')
-  assert.equal(leadershipWeek('2026-12-06'),'2026-11-30')
+  assert.equal(leadershipWeek('2026-12-06'),'2026-12-06')
   assert.deepEqual(meetingRanges('friday','2026-12-11',locations,now), [
     {label:'WTD',start:'2026-12-06',end:'2026-12-10'},
     {label:'MTD',start:'2026-12-01',end:'2026-12-10'},
@@ -87,4 +87,14 @@ test('Team Member Sales uses 14 site-local calendar days ending yesterday, inclu
   assert.deepEqual(gmTeamSalesRange('America/Chicago', nearMidnight), {start:'2026-12-17',end:'2026-12-30'})
   assert.deepEqual(gmTeamSalesRange('America/Chicago', new Date('2026-03-09T13:00:00Z')),
     {start:'2026-02-23',end:'2026-03-08'})
+})
+
+test('the Dec 27 week includes Dec 28 recap and Jan 1 push, through Saturday Jan 2', () => {
+  for (const day of ['2026-12-27','2026-12-28','2027-01-01','2027-01-02'])
+    assert.equal(leadershipWeek(day), '2026-12-27')
+  assert.equal(leadershipWeek('2027-01-03'), '2027-01-03')
+  assert.deepEqual(meetingRanges('monday','2026-12-28',[])[0],
+    { label:'Last Week', start:'2026-12-20', end:'2026-12-26' })
+  assert.deepEqual(meetingRanges('friday','2027-01-01',[])[0],
+    { label:'WTD', start:'2026-12-27', end:'2026-12-31' })
 })

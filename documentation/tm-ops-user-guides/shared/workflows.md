@@ -3,7 +3,7 @@
 ## Recurring meetings
 
 - Active administrators schedule their own meetings for assigned locations and complete markets under **Leadership → Meeting Schedule**. Each market has one recap and one weekend push per week. Each location has one GM 1:1. The regular schedule starts with Sunday preparation. A schedule added later on Sunday can be picked up at the next hourly check.
-- Choose **Change one week** and select the Monday starting that week. Pick **Skip this week** or adjust the time and choose **Reschedule this week**. GM meetings can also move to a different day. Market meetings retain their Monday and Friday reporting days. **Restore regular time** removes an exception. **Pause** leaves existing drafts intact. **Review and resume** lets you check the details before you choose **Save and resume**.
+- Choose **Change one week** and select the Sunday starting that week. Pick **Skip this week** or adjust the time and choose **Reschedule this week**. GM meetings can also move to a different day. Market meetings retain their Monday and Friday reporting days. **Restore regular time** removes an exception. **Pause** leaves existing drafts intact. **Review and resume** lets you check the details before you choose **Save and resume**.
 - After preparation, edit a single meeting in its draft. To skip an already prepared meeting, use **Delete draft** only if you intend to discard the work. The scheduler leaves deleted drafts alone. It keeps existing meetings and uses the current master template for new drafts. If a GM leaves, edit the schedule and select the new GM.
 - In **Action Center → My meetings**, upcoming drafts show **Ready for review**, then **Meeting today** and **Overdue** after the scheduled start. **Completed** meetings remain visible for a week from their meeting date and do not count toward the badge. Return to the workspace before opening another meeting.
 - Opening or reopening a draft loads the latest available KPIs for its reporting periods. **Refresh Data** reloads data while you work. The timestamp shows when the screen refreshed. Check the report dates and warnings for missing imports. Notes, attachments and coaching remain in the draft. **Finalize & Share** preserves the KPI snapshot and uses the normal GM sharing and acknowledgment process.
@@ -64,6 +64,8 @@ In Admin View, open **Maintenance → To do** to review repairs across locations
 **Fail** and **Failed** send a repair request when you submit. Saving a draft sends nothing. If you correct a failed answer, clear any separate manual request that no longer applies. Maintenance retains the repair history and can review withdrawn requests.
 
 ## Reviewing checklist photos
+
+In Admin View, open **Leadership → Flagged Photos** for outstanding photos across all dates. Filter by location to see the checklist, question, reviewer, reason and coaching notes. Choose **Remove flag** and confirm to clear the active flag. The checklist, original evidence and content already included in meetings stay intact. Use **Refresh flags** to see changes from other reviewers.
 
 Choose **View saved photo** under a question or section heading. The selected photo opens directly below its links. For example, the weekly Communications Board photo opens under that heading. Opening another photo replaces the preview. **Close evidence** hides the preview and keeps the saved photo. Reviewers with meeting permissions can use **Flag for meeting review** for the open photo. Daily checklist flags go only to the next Monday Market Recap or Friday Weekend Push.
 
@@ -154,7 +156,7 @@ Search, open a category or folder, select a published document, watch the viewer
 
 GM 1:1 and Site Performance KPI colors run from red through orange, yellow and light green to muted green. Period comparison tables color actual values. The daily net membership target scales with the number of sites. Color thresholds do not change scores or ranks.
 
-Report date presets include Today, Yesterday when enabled, Monday-based Current Week/Last Week/Two Weeks Ago, Month to Date, Last Month and a custom range. Site Performance also has explicitly labeled Sunday-based POS week presets. Choose markets/sites where supported. A single-site report uses its site picker, and single-day views use the selected range end. Sorting changes display order. Column filters and visibility affect display, while the report explains which totals still represent the selected site/market scope. See [metric conventions](metrics-and-dates.md).
+Report date presets include Today, Yesterday when enabled, Sunday–Saturday Current Week/Last Week/Two Weeks Ago, Month to Date, Last Month and a custom range. Site Performance also has explicitly labeled Sunday-based POS week presets. Choose markets/sites where supported. A single-site report uses its site picker, and single-day views use the selected range end. Sorting changes display order. Column filters and visibility affect display, while the report explains which totals still represent the selected site/market scope. See [metric conventions](metrics-and-dates.md).
 
 ## Common errors and troubleshooting
 

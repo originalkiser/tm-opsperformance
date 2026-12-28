@@ -30,7 +30,7 @@ Enter the leader, shift priority, talking points and handoff. **Save huddle** sh
 
 Open **Leadership → Meeting Schedule**. Add each Monday Market Recap and Friday Weekend Push for your market and choose its time zone. Add a Weekly GM 1:1 for each location, select its active GM, then choose the day and site-local time. Select **Save schedule** for each meeting.
 
-Every Sunday at 6 AM in the meeting’s time zone, TM Ops prepares the following Monday through Sunday. Open **Action Center → My meetings** to review drafts. Use **Change one week** before preparation to skip a week or change a time. **Pause** stops future drafts. See [meeting schedules](../shared/workflows.md#recurring-meetings) for details.
+Every Sunday at 6 AM in the meeting’s time zone, TM Ops prepares that Sunday through Saturday. Open **Action Center → My meetings** to review drafts. Use **Change one week** before preparation to skip a week or change a time. **Pause** stops future drafts. See [meeting schedules](../shared/workflows.md#recurring-meetings) for details.
 
 ## ADP names in Team Performance
 
@@ -118,6 +118,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 **Daily deadlines** follow the site clock. Submit Opening by **9:00 AM**, Mid-Day by **3:00 PM** and Closing by **9:00 PM**. On Home, expand **Compliance** to see due times and submission times. An unfinished task becomes **Overdue** after its deadline. **Complete · Submitted late** still earns full daily completion credit. Weekly rules stay the same.
 
 Where available, **Site Health** shows the latest hourly update, the last save for a complete budget entry and the ownership submission in site-local time.
+
+**Reporting weeks** run Sunday through Saturday, including meetings. Weekly Administrative and Preventive Maintenance checklists are still due by 11:59 p.m. Monday at the site.
 
 **Choose a report** by expanding **Reports** under **Manage** in the left sidebar. On a phone, open the navigation menu first. Select a report to open it. The active report is highlighted. Its tabs and filters stay above the results. Select **Reports** again to collapse the list. The choices depend on your account and site settings.
 
@@ -245,7 +247,7 @@ The tab shows the latest successful import and completed business date. Expand *
 
 Expand **Leadership** in the sidebar. Choose a meeting section, or select **Manager Scorecard** for scorecards, targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
 
-Open **Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to Manager Scorecard** returns to Ownership Scorecard, Budget Targets and Recent edits.
+Open **Leadership Workspace**. Choose **Week containing** to review that Sunday–Saturday week. The sections include **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push**, **Meeting Schedule** and **Flagged Photos**. Open **Flagged Photos** to review outstanding checklist photos by location across all dates and choose **Remove flag** to clear one without deleting evidence. **Back to Manager Scorecard** returns to Ownership Scorecard, Budget Targets and Recent edits.
 
 ### Area Manager Daily Market Review
 

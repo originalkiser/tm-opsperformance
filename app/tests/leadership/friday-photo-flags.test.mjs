@@ -50,6 +50,9 @@ test('Daily photo flags go to one Market meeting while other flags retain GM and
     assert.equal((await list('North',[attachment]))[0].object_path,'synthetic/original')
     await db.exec('reset role')
     await db.exec(await readFile(new URL('../../supabase/migrations/20261223010000_daily_photo_market_only.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261228150100_flagged_photo_review.sql', import.meta.url), 'utf8'))
+    const queue = async () => (await db.query('select public.outstanding_photos() as flags')).rows[0].flags
+    const remove = stamp => db.query('select public.remove_photo_flag($1,$2)', [attachment,stamp])
     const gm = async () => (await db.query(
       "select public.gm_meeting_photos('10000000-0000-4000-8000-000000000003','2026-12-06','2026-12-14') as flags")).rows[0].flags
     const monday = async () => (await db.query(
@@ -87,8 +90,18 @@ test('Daily photo flags go to one Market meeting while other flags retain GM and
     await actor(3)
     assert.deepEqual(await list('North'),[])
     assert.equal((await monday()).length,1)
+    const [pending] = await queue()
+    assert.equal(pending.evidence_id,attachment)
     await actor(4)
+    assert.deepEqual(await queue(),[])
+    await assert.rejects(remove(pending.flagged_at), /unavailable/)
     assert.deepEqual(await monday(),[])
+    await actor(3)
+    await assert.rejects(remove('2020-01-01T00:00Z'), /changed/)
+    await remove(pending.flagged_at)
+    assert.deepEqual(await queue(),[])
+    assert.deepEqual(await monday(),[])
+    assert.equal((await list('North',[attachment]))[0].object_path,'synthetic/original')
     await db.exec('reset role')
     const state = (await db.query('select status from public.checklist_submissions')).rows[0]
     assert.equal(state.status,'submitted')

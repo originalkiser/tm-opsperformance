@@ -12,7 +12,7 @@ import test from 'node:test'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 
 import { hourlyDeltasByDay, employeeDeltasByDay } from '../src/utils/logMath.js'
-const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 test('market tables score the full per-site average once and preserve historical units', () => {
   const stub = () => null
@@ -62,7 +62,7 @@ test('the meeting Day of Week view renders all seven existing hourly chart cards
   const logs = [['08:15', 4], ['09:00', 12], ['09:30', 16], ['10:00', 22], ['20:00', 24]]
     .map(([time, total_washes]) => ({ location_id: 'site-a', log_date: '2026-11-09', time_slot: time + ':00', total_washes }))
   const history = locationHelpHarness('components/DayOfWeekSection', globals, { ...props, logs, showAllHourlyDays: true })
-  const monday = history.all(node => node.type === HourlyStackedChart)[0]
+  const monday = history.find(node => node.type === HourlyStackedChart && node.props.title === 'Monday — Avg')
   assert.deepEqual(monday.props.data.map(r => [r.label, r.tw]), [
     ['7 AM–8 AM', 0], ['8 AM–9 AM', 12], ['9 AM–10 AM', 10], ['11 AM–12 PM', 0], ['7 PM–8 PM', 2],
   ])
