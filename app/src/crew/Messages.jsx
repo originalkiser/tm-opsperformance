@@ -52,6 +52,7 @@ export default function Messages({inbox,manager=false}){
  const list=useRef(null)
  const latest=box?.items.at(-1)?.id
  useEffect(()=>{if(list.current)list.current.scrollTop=list.current.scrollHeight},[latest,to])
+ const shared=box?.contacts.find(c=>c.id.startsWith('shared:'))
  const contact=box?.contacts.find(c=>c.id===to)
  async function submit(e){
    e.preventDefault()
@@ -60,7 +61,8 @@ export default function Messages({inbox,manager=false}){
  return <section className="crew-inbox card">
   <h2>Messages · {box?.site||'Home site'}</h2>
   <div className="inbox-tools">
-   <button type="button" disabled={busy} onClick={()=>{choose('team');setDraft('');if(to==='team')load()}}>Team chat</button>
+   <button type="button" disabled={busy} onClick={()=>{choose('team');setDraft('');if(to==='team')load()}}>Site team</button>
+   {shared&&<button type="button" disabled={busy} onClick={()=>{choose(shared.id);setDraft('')}}>Shared team{shared.unread?' • New':''}</button>}
    <button type="button" disabled={busy} onClick={()=>load()}>Refresh</button>
    {typeof Notification!=='undefined'&&<button type="button" disabled={busy} onClick={async()=>{
      if(alerts){enable(false);say('');return}
@@ -75,7 +77,10 @@ export default function Messages({inbox,manager=false}){
      {box.contacts.map(c=><option key={c.id} value={c.id}>{c.name}{c.unread?' • New':''}</option>)}
     </select>
    </label>
-   <small>{to==='team'?'Everyone at this site can read this chat.':manager||to==='managers'?(manager?'Shared with this site’s managers and the selected employee.':'Only you and your site’s managers can read this conversation in Crew.'):'Only you and this coworker can read this conversation in Crew.'}</small>
+   <small>{to==='team'?'Only this site’s crew and managers can read this chat.':
+    to===shared?.id?'Everyone on both rosters with Crew access and both sites’ managers can read this chat.':
+    to.startsWith('managers')?(manager?'Both sites’ managers can read this conversation.':'Only you and the selected site’s managers can read this conversation.'):
+    manager?'Shared with this site’s managers and the selected employee.':'Only you and this coworker can read this conversation in Crew.'}</small>
    <div className="inbox-log" ref={list} role="log" aria-label="Recent messages">
     {!latest&&<p>No messages yet.</p>}
     {box.items.map(m=><div className={m.mine?'outgoing':''} key={m.id}>
@@ -86,7 +91,7 @@ export default function Messages({inbox,manager=false}){
    {latest&&contact?.unread&&<button type="button" disabled={busy} onClick={()=>load({seen:latest})}>Mark read</button>}
    <form onSubmit={submit}>
     <textarea aria-label="Message" maxLength={500} rows={2} placeholder="Write a message…" disabled={busy} value={draft} onChange={e=>setDraft(e.target.value)}/>
-    <button className="primary" disabled={busy||!draft.trim()}>Send to {contact?.name}</button>
+    <button className="primary" disabled={busy||!draft.trim()}>Send to {to===shared?.id?'shared team':contact?.name}</button>
    </form>
   </>}
  </section>

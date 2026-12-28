@@ -65,7 +65,7 @@ Hourly and combined scheduled hours turn red independently when they exceed thei
 
 **Shared schedule** opens the paired location’s published week in view-only mode when a partner roster is available. Use **Refresh Crew** for changes. Return to **Schedule** to edit your own week. Partner drafts still block conflicting shifts.
 
-**Messages** opens your site’s team chat. Choose a connected employee to use the shared site manager inbox. Employees can choose a coworker for a direct conversation or **Site managers** to reach management. Managers cannot browse employee-to-employee conversations. Sharing schedules keeps each site’s inbox separate.
+**Messages** opens **Site team** for your location. With employee sharing enabled, choose **Shared team** to reach both rosters and both manager teams. All active employees with TM Crew access appear, even without shifts that week. Roster labels show each employee’s home site. Choose a coworker for a direct message or select the managers for either location. Only the chosen site’s managers see that manager conversation. Managers can also contact each other. Employee direct messages remain private to the two employees. Turning off sharing removes access to cross-site conversations.
 
 The count shows unread conversations. Choose **Mark read** after reviewing a thread. The last 100 messages appear in each conversation. Use **Enable browser alerts** for a generic notification while this page remains open in the background on supported devices. Re-enable after reloading or changing sites. Check Messages directly if your browser suspends the page.
 

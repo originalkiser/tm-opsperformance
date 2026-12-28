@@ -3,7 +3,7 @@
   "applicationRelease": "Weekly scheduling and Crew messages",
   "applicationCommit": null,
   "whatsNew": [
-    "Weekly Labor Planner counts full shifts without break deductions. Paired managers can view published partner schedules. Open Messages for site chat and direct conversations with optional browser alerts.",
+    "Weekly Labor Planner counts full shifts without break deductions. Paired managers can view published partner schedules. In Messages, choose Site team for one location or Shared team for both paired rosters. Contact coworkers and managers at either site even without a scheduled shift.",
     "Manager Scorecard now compares every location in one sortable table under Reports → Ownership Scorecard. Select a site for scoring rules, history and finalization. Budget Targets and Recent edits stay under Leadership → Budget Targets.",
     "Team Sales now fits the available window height. Admins can choose Show all rows to expand the entire employee list.",
     "Weekly GM 1:1 meetings now offer a choice of KPI periods, show actual hours without salary against budget and support shared PDF attachments in Text and images.",

@@ -20,7 +20,9 @@ revoke all on crew_private.messages,crew_private.message_reads from public,anon,
 create function crew_private.inbox(loc uuid, emp uuid, args jsonb) returns jsonb
 language plpgsql set search_path=crew_private,pg_catalog,pg_temp as $$
 declare
- actor text:=coalesce(emp::text,'managers');
+ partner uuid:=crew_private.peer(loc);
+ actor text:=coalesce(emp::text,'managers:'||loc::text);
+ thread_site uuid;
  writer uuid:=coalesce(emp,auth.uid());
  reader_key text:=coalesce(emp::text,'manager/'||auth.uid()::text);
  target text:=coalesce(args->>'to','team');
@@ -34,15 +36,33 @@ begin
    select m.invited_at into strict floor_time from members m join public.employees e on e.id=m.employee
     where m.site=loc and m.employee=emp and e.is_active and e.location_id=loc;
  end if;
- select jsonb_object_agg(k,jsonb_build_object('name',label,'key',
-   case when k='team' then k else least(actor,k)||'/'||greatest(actor,k) end))
- into contacts from (
-   select 'team' k,'Site team' label
-   union all select 'managers','Site managers' where emp is not null
-   union all select e.id::text,e.name from members m join public.employees e on e.id=m.employee
-    where m.site=loc and e.location_id=loc and e.is_active and m.identity_id is not null and e.id is distinct from emp
- ) people;
+ -- Derive the audience from current roster membership, never the selected
+ -- schedule, the requested week or a caller-supplied location. Cross-site
+ -- threads use the same pair namespace in either direction.
+ with directory(k,label,home,participant) as (
+   select 'team','Site team',loc,'team'
+   union all select 'shared:'||least(loc,partner)||':'||greatest(loc,partner),
+     'Shared team · '||string_agg(left(l.site_code,4),' + ' order by l.site_code),partner,'shared'
+     from public.locations l where l.id in (loc,partner) having partner is not null and count(*)=2
+   union all select case when l.id=loc then 'managers' else 'managers:'||l.id end,
+     case when partner is null then 'Site managers' else l.site_code||' managers' end,
+     l.id,'managers:'||l.id
+     from public.locations l where l.id in (loc,partner) and (emp is not null or l.id<>loc)
+   union all select e.id::text,e.name||case when partner is null then '' else ' ['||left(l.site_code,4)||']' end,
+     m.site,e.id::text
+     from members m join public.employees e on e.id=m.employee and e.location_id=m.site
+     join public.locations l on l.id=m.site
+     where m.site in (loc,partner) and e.is_active and e.id is distinct from emp
+ ), routes as (
+   select *,case when home=loc then '' else 'pair/'||least(loc,home)||'/'||greatest(loc,home)||'/' end prefix
+   from directory
+ )
+ select jsonb_object_agg(k,jsonb_build_object('name',label,'site',least(loc,home),'key',
+   prefix||case when participant in ('team','shared') then participant
+     else least(actor,participant)||'/'||greatest(actor,participant) end))
+ into contacts from routes;
  channel_key:=contacts->target->>'key';
+ thread_site:=(contacts->target->>'site')::uuid;
  if channel_key is null then raise insufficient_privilege; end if;
  if args ? 'body' then
    if jsonb_typeof(args->'body')<>'string' or coalesce(content,'')='' then raise exception 'Invalid message'; end if;
@@ -50,25 +70,25 @@ begin
    if (select count(*) from messages where author=writer and sent>now()-interval '1 minute')>=20 then
      raise exception 'Too many messages';
    end if;
-   insert into messages(site,channel,sender,author,body) values(loc,channel_key,actor,writer,content);
+   insert into messages(site,channel,sender,author,body) values(thread_site,channel_key,actor,writer,content);
  end if;
  if args ? 'seen' then
    insert into message_reads as r(site,channel,reader,through_id)
-   select loc,channel_key,reader_key,id from messages
-    where site=loc and channel=channel_key and id=(args->>'seen')::bigint and sent>=floor_time
+   select thread_site,channel_key,reader_key,id from messages
+    where site=thread_site and channel=channel_key and id=(args->>'seen')::bigint and sent>=floor_time
    on conflict(site,channel,reader) do update set through_id=greatest(r.through_id,excluded.through_id);
  end if;
  return jsonb_build_object('site',(select site_code from public.locations where id=loc),
    'contacts',(select jsonb_agg(jsonb_build_object('id',c.key,'name',c.value->>'name','latest',
-     (select max(x.id)::text from messages x where x.site=loc and x.channel=c.value->>'key' and x.sender<>actor and x.sent>=floor_time),'unread',
-     exists(select from messages x where x.site=loc and x.channel=c.value->>'key' and x.sender<>actor
-       and x.sent>=floor_time and x.id>coalesce(r.through_id,0))) order by c.key<>'team',c.key<>'managers',c.value->>'name')
-     from jsonb_each(contacts) c left join message_reads r on r.site=loc and r.channel=c.value->>'key' and r.reader=reader_key),
+     (select max(x.id)::text from messages x where x.site=(c.value->>'site')::uuid and x.channel=c.value->>'key' and x.sender<>actor and x.sent>=floor_time),'unread',
+     exists(select from messages x where x.site=(c.value->>'site')::uuid and x.channel=c.value->>'key' and x.sender<>actor
+       and x.sent>=floor_time and x.id>coalesce(r.through_id,0))) order by c.key<>'team',c.key not like 'shared:%',c.key not like 'managers%',c.value->>'name')
+     from jsonb_each(contacts) c left join message_reads r on r.site=(c.value->>'site')::uuid and r.channel=c.value->>'key' and r.reader=reader_key),
    'items',case when args->>'summary'='true' then '[]'::jsonb else coalesce((
      select jsonb_agg(jsonb_build_object('id',x.id::text,'body',x.body,'sent',x.sent,'mine',x.sender=actor,
-      'name',case when x.sender='managers' then 'Site managers' else coalesce(contacts->x.sender->>'name','Former teammate') end)
+      'name',case when x.sender='managers:'||loc then 'Site managers' else coalesce(contacts->x.sender->>'name','Former teammate') end)
       order by x.id)
-     from (select * from messages where site=loc and channel=channel_key and sent>=floor_time order by id desc limit 100) x
+     from (select * from messages where site=thread_site and channel=channel_key and sent>=floor_time order by id desc limit 100) x
    ),'[]') end);
 end $$;
 revoke all on function crew_private.inbox(uuid,uuid,jsonb) from public,anon,authenticated,service_role;
