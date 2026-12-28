@@ -90,16 +90,15 @@ export const sharedFields = {
 }
 
 export function leadershipWeek(date) {
-  const weekday = new Date(date + 'T00:00:00Z').getUTCDay()
-  return shiftDate(date, -(weekday + 6) % 7)
+  return sunday(date)
 }
 
 export function meetingRanges(kind, date, locations, now = new Date()) {
   if (kind === 'monday' || kind === 'friday') {
-    const monday = leadershipWeek(date)
+    const start = leadershipWeek(date)
     const primary = kind === 'monday'
-      ? { label: 'Last Week', start: shiftDate(monday, -8), end: shiftDate(monday, -2) }
-      : { label: 'WTD', start: shiftDate(monday, -1), end: shiftDate(date, -1) }
+      ? { label: 'Last Week', start: shiftDate(start, -7), end: shiftDate(start, -1) }
+      : { label: 'WTD', start, end: shiftDate(date, -1) }
     return [primary, { label: 'MTD', start: (kind === 'friday' ? date : primary.end).slice(0, 7) + '-01', end: primary.end }]
   }
   const lastComplete = locations.reduce((earliest, location) => {

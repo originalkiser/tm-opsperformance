@@ -105,6 +105,8 @@ Dashboard MTD Performance uses completed business dates and your reporting scope
 
 Where available, **Site Health** shows the latest hourly update, the last save for a complete budget entry and the ownership submission in site-local time.
 
+**Reporting weeks** run Sunday through Saturday, including meetings. Weekly Administrative and Preventive Maintenance checklists are still due by 11:59 p.m. Monday at the site.
+
 **Choose a report** by expanding **Reports** under **Manage** in the left sidebar. On a phone, open the navigation menu first. Select a report to open it. The active report is highlighted. Its tabs and filters stay above the results. Select **Reports** again to collapse the list. The choices depend on your account and site settings.
 
 **Reorder reports** appears at the top of the expanded Reports list. Select it, then use the up and down arrows beside a report. Each move saves automatically for your account in this browser. Choose **Done** to return to the links or **Reset order** to restore the default sequence. Report access and the tabs within each report stay the same.

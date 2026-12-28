@@ -1,4 +1,5 @@
 import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
+import FlaggedPhotoQueue from '../leadership/FlaggedPhotoQueue'
 import MeetingSchedule from '../leadership/MeetingSchedule'
 import MasterTemplate from '../leadership/MasterTemplate'
 import { marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
@@ -312,7 +313,7 @@ function Workspace({ target, initialDate }) {
   }
 
   function newEntry() {
-    const start = fields => show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? week : tab === 'friday' ? shiftDate(week, 4) : date,
+    const start = fields => show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? shiftDate(week, 1) : tab === 'friday' ? shiftDate(week, 5) : date,
       reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, ...fields, actions: [] })
     if (tab !== 'one_on_one') return run(async () =>
       start(marketFields(tab, await rpc('market_meeting_template', { p_kind: tab }))))
@@ -353,7 +354,7 @@ function Workspace({ target, initialDate }) {
   const loading = !managerPreview && loadedWeek !== week
   return <div className="min-h-screen bg-tm-cream text-tm-navy dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar amAccess={compliance} workspace={{ tab, date, locked: !!entry || busy || restoring }} />
-    <main data-update-safe-view={tab !== 'schedule' && !entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
+    <main data-update-safe-view={tab !== 'schedule' && tab !== 'photos' && !entry && !busy && !loading && !restoring || undefined} className="w-full min-w-0 space-y-4 p-4 sm:p-6">
       <header className="rounded-xl bg-tm-navy p-5 text-white">
         {admin && <Link to="/am-entry" className="text-sm font-semibold text-tm-teal underline">Back to Manager Scorecard</Link>}
         <h1 className="mt-1 font-brand text-2xl font-bold">Leadership Workspace</h1>
@@ -376,10 +377,11 @@ function Workspace({ target, initialDate }) {
           deleteDraft={admin ? deleteDraft : undefined}
           save={saveMeeting} />
       ) : <>
-        {tab !== 'schedule' && <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
+        {tab !== 'schedule' && tab !== 'photos' && <label className="grid max-w-xs gap-1 text-sm font-semibold">Week containing
           <input type="date" disabled={busy} className={field} value={date} onChange={event => {
             if (event.target.value) { setError(''); setDate(event.target.value) }
           }} />
+          <span>Sun {week} – Sat {shiftDate(week, 6)}</span>
         </label>}
         {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
           {Object.entries(sections).map(([id, label]) => (
@@ -391,6 +393,8 @@ function Workspace({ target, initialDate }) {
           <StoreBriefings inbox={inbox} target={date === initialDate ? target : null} data={data} today={today} busy={busy} action={confirmAction} preview={managerPreview} />
         ) : !sites.length ? <p role="status">No reporting locations are assigned to your leadership account.</p> : tab === 'schedule' ? (
           <MeetingSchedule data={data} today={today} rpc={rpc} reload={() => inbox?.reload()} />
+        ) : tab === 'photos' ? (
+          <FlaggedPhotoQueue key={profile.id} viewer={profile.id} />
         ) : tab === 'accountability' ? (
           <Accountability reload={() => setRefresh(n => n + 1)} data={data} today={today} week={week} busy={busy}
             complete={id => confirmAction('leadership_complete_action', id)} />

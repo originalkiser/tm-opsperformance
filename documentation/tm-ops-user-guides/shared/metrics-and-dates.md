@@ -71,7 +71,7 @@ The active official DVT publication supplies completed site metrics. The report 
 
 ## Leadership reporting dates
 
-Meeting accountability uses a Monday week key. Monday market recaps use the previous Sunday through Saturday and MTD through that Saturday. Friday WTD starts Sunday. MTD starts on the first of the month. Both use completed Official DVT dates through Thursday.
+Reporting and meeting accountability use Sunday through Saturday. Sunday begins the new week. Weekly Administrative and PM checklists retain their Monday end-of-day deadline in local time. Monday market recaps use the previous Sunday through Saturday and MTD through that Saturday. Friday WTD starts Sunday. MTD starts on the first of the month. Both use completed Official DVT dates through Thursday.
 
 In new Monday and Friday market tables, the **Net New / Day** subtotal averages each site’s daily change in active members. A zero counts. Filtering rows keeps the same subtotal. Published meetings keep their saved dates and values. For example, three locations with daily changes of +3, −1 and +2 average +1.33 members per site per day. TM Ops averages before rounding. If official opening or closing balances do not cover comparable dates across sites, the membership change subtotal is unavailable.
 

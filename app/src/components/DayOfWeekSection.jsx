@@ -24,7 +24,7 @@ function hourRange(slot) {
 
 const DOW_FULL  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0] // Mon–Sun display order
+const DOW_ORDER = [0, 1, 2, 3, 4, 5, 6] // Sunday through Saturday
 
 const TEAL   = '#8ECFCB'
 const ORANGE = '#ea580c'
