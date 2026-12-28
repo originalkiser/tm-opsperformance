@@ -1,5 +1,23 @@
 # Administrator inventory
 
+## Site Manager Scorecard
+
+Open **Leadership → Manager Scorecard**. Choose an authorized location, month and GM account. Check the assigned account and all source reports before choosing **Finalize scorecard**. Only complete, closed months can be published. Confirm the account and month carefully. Publication is permanent and follows the manager after a transfer.
+
+For a previous manual score, choose its original site and month. Expand **Verify legacy score**, check all ratings and match the typed name to the active GM account at that site before selecting **Share verified legacy score**. Leave ambiguous or incomplete records unshared.
+
+Each month starts with 100 possible points. Expand any measure to see its source, target and scoring rule. Most measures earn their share of the target, capped at full credit with a minimum of zero. The live preview runs through yesterday at the site and shows the latest completed DVT date. The total scales available points to 100. A missing import or assessment shows **Pending data** and prevents finalization. No applicable requirement, such as no assigned actions, removes that weight. A verified zero still counts.
+
+- Official DVT revenue vs daily budget goals earns up to 5, conversion at 10% earns 10, sold P-Mix at 60% earns 5 and two net new members per open day earn 10. Google ratings at 4.8 and two new reviews per open day earn 5 each. With no reviews, volume earns zero and rating is inapplicable.
+- Regular and overtime payroll hours for weeks ending in the month count against the holiday-adjusted hourly budget. Salary is excluded. Through 100%, 102%, 105% and 110% earn 15, 13, 10 and 5 points respectively. Higher usage earns zero. Percentage-only labor sites have no hourly comparison.
+- Daily checklists earn 10 for all required checks on time each day. Weekly PM and Administrative checks earn 5 by deadline. Existing closure and early-close exceptions apply. The latest approved Monthly Site Assessment earns up to 10. Budget Tracker and Ownership Log completion earn 5 together. Assigned meeting actions completed by their deadline earn 5.
+- Operating uptime earns 5 at 100%, 4.5 at 99.5%, 4 at 99%, 3 at 98%, 2 at 97%, 1 at 95% and zero below. Only whole-site downtime within operating hours counts. Overlapping minutes count once. Weather, utility and planned outages are excluded.
+- Reporting earns 5 based on the share of timely reports and responses. Log outages within 60 minutes of the start. Respond to zero-wash prompts within 60 minutes of detection. Down requires an overlapping site outage and Partially operational requires an overlapping downtime log. A quiet hour alone never reduces uptime. Historical events without a recorded creation time have no timeliness test.
+
+**Refresh scorecard** reloads the reports. Under **Score history**, select a published month or a bar in the last 12 finalized scores. Use **Back to** to return to the selected month. The change compares the previous calendar month at the same site for the same account and scoring version. Legacy ratings remain separate.
+
+[Administrator example](scorecard.jpg)
+
 ## Daily Huddle
 
 At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Select **Refresh** after the DVT import. Until it arrives, morning Budget Tracking results are labeled preliminary. Review the weekday baseline, recent trend, weather adjustment and AM/PM traffic. Use **Expected opportunities** for a local adjustment such as roadwork. Clear the field to restore the estimate.
@@ -137,7 +155,7 @@ After signing in, open **Home → Customize** to set a welcome name and choose t
 | Operations | Select Site Entry for Daily Entry and its six possible tabs. Open Employees and Weekly Labor Planner under Workforce. Find Manager Checklists under Compliance. Assigned management audits appear in Manager Checklists. | Some entry or correction actions require eligible sites, configured features, active accounts or explicit confirmation. |
 | Resources | Browse or search, open PDFs and use Admin upload, catalog editing, publication, archive and ordering controls. | Publishing and catalog changes require Admin access. |
 | Reports | Expand Reports in the sidebar and choose a report, then select a subview, period, markets and sites as supported. See below for controls and the [metric reference](../shared/metrics-and-dates.md). | Admin view. Direct Checklist Compliance is also available from Manager Checklists to assigned Store users. |
-| Leadership → Manager Scorecard | Enter Ownership Scorecard values, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
+| Leadership → Manager Scorecard | Review monthly scores, publish completed evaluations, open monthly Budget Targets, change month, edit targets and review Recent edits. | Ownership and budget site switches determine eligible lists. Budget workbook import is also available in Import Center. |
 | Import Center | Switch between POS Reports, Official DVT, and Monthly Budget & Goals. Upload, preview, review and confirm, or inspect history and related corrections. | Active Admin outside Manager Preview. Membership processing and reviewer tools require the separate reviewer entitlement. |
 | Menu | Switch views, choose appearance, view account information, open Settings or Help, sign out. The targets bell/banner leads to missing targets. | Restricted tools are gated independently of Administration navigation. |
 
@@ -153,7 +171,7 @@ Scroll inside the report table to keep column headings visible. On wide tables, 
 | Team Performance | Team Sales adjusts to the window height and report zoom. In Combined or By Site, choose **Show all rows** to scroll the page through the full list, then **Fit to window** to restore automatic sizing. Sort team rows, inspect attribution and reconciliation notes, refresh mappings when available, review POS verified counts separately. Monthly Rollup has one site and a date range. |
 | Performance Trends | Daily Trends, Day of Week, Daily Snapshot and Network Day View. Trend selectors toggle shops and series where available, charts expose hover values, and Snapshot uses one site and the end date. Network Day View uses selected locations and a single day. |
 | Downtime | Date/market/site filters, sorting and expandable details. Admin actions on eligible records support corrections and refresh. Distinguish report viewing from the Site Entry add/edit workflow and Administration reason settings. |
-| Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Edit scores in Manager Scorecard, with site-level entry in Site Entry. |
+| Ownership Scorecard | Choose available monthly scorecard data and open Ownership Log history where Ownership Tools is enabled. Review legacy ratings in Manager Scorecard, with site-level entry in Site Entry. |
 | Compliance → Checklist Compliance | Daily/Weekly, LW/WTD/MTD shortcuts, **Dates and filters** and **Report Information** disclosures, manual dates or containing week, market/site/status, excluded-date controls, site-detail disclosures, reload/export controls. |
 | Compliance → Daily Entry | Review completion for Budget Tracker and Ownership Log by site and date. Expand a site to see saved entries, drafts and overdue work. Disabled tools show N/A. Use the same date and status filters, detailed CSV and Excel workbook format as Checklist Compliance. In Excel, you can exclude selected dates from the summary and site sheets. |
 | Compliance → Area Manager Daily Market Review | Filter by date range, frequency, market, Area Manager and status. Expand periods to inspect responses, corrective actions, signatures and audit history. Export filtered details as CSV or Excel. |
@@ -506,7 +524,7 @@ Enter a revision note, choose **Save unpublished draft**, then **Preview complet
 
 ## Compare Site Manager Scorecards
 
-In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Compare the ten ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
+In a GM 1:1 draft, open **Staffing and Coaching → Site Manager Scorecard**. Open the monthly score and history, or expand Legacy ratings to compare the ten manual ratings and totals for the meeting month and the previous calendar month. A dash marks a missing rating. A missing month never pulls in an older scorecard.
 
 ## Weekly Payroll
 

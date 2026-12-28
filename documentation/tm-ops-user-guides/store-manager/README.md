@@ -1,5 +1,21 @@
 # Store Manager inventory
 
+## My Scorecard
+
+Open **Leadership → My Scorecard** to review your assigned site’s current month. Only your own published scores appear in history, including after you change sites. Older manual ratings appear when an administrator verifies and shares them. Ask your area manager about corrections before finalization. You cannot edit or publish scores.
+
+Each month starts with 100 possible points. Expand any measure to see its source, target and scoring rule. Most measures earn their share of the target, capped at full credit with a minimum of zero. The live preview runs through yesterday at the site and shows the latest completed DVT date. The total scales available points to 100. A missing import or assessment shows **Pending data** and prevents finalization. No applicable requirement, such as no assigned actions, removes that weight. A verified zero still counts.
+
+- Official DVT revenue vs daily budget goals earns up to 5, conversion at 10% earns 10, sold P-Mix at 60% earns 5 and two net new members per open day earn 10. Google ratings at 4.8 and two new reviews per open day earn 5 each. With no reviews, volume earns zero and rating is inapplicable.
+- Regular and overtime payroll hours for weeks ending in the month count against the holiday-adjusted hourly budget. Salary is excluded. Through 100%, 102%, 105% and 110% earn 15, 13, 10 and 5 points respectively. Higher usage earns zero. Percentage-only labor sites have no hourly comparison.
+- Daily checklists earn 10 for all required checks on time each day. Weekly PM and Administrative checks earn 5 by deadline. Existing closure and early-close exceptions apply. The latest approved Monthly Site Assessment earns up to 10. Budget Tracker and Ownership Log completion earn 5 together. Assigned meeting actions completed by their deadline earn 5.
+- Operating uptime earns 5 at 100%, 4.5 at 99.5%, 4 at 99%, 3 at 98%, 2 at 97%, 1 at 95% and zero below. Only whole-site downtime within operating hours counts. Overlapping minutes count once. Weather, utility and planned outages are excluded.
+- Reporting earns 5 based on the share of timely reports and responses. Log outages within 60 minutes of the start. Respond to zero-wash prompts within 60 minutes of detection. Down requires an overlapping site outage and Partially operational requires an overlapping downtime log. A quiet hour alone never reduces uptime. Historical events without a recorded creation time have no timeliness test.
+
+**Refresh scorecard** reloads the reports. Under **Score history**, select a published month or a bar in the last 12 finalized scores. Use **Back to** to return to the selected month. The change compares the previous calendar month at the same site for the same account and scoring version. Legacy ratings remain separate.
+
+[Phone example](scorecard.jpg)
+
 ## Daily Huddle
 
 At a location with Budget Tracking, open **Operations → Daily Huddle** or choose **Daily Huddle** beside **Snapshot** in Site Entry. Verify the site and date. Select **Refresh** after the DVT import. Until it arrives, morning Budget Tracking results are labeled preliminary. Review the weekday baseline, recent trend, weather adjustment and AM/PM traffic. Use **Expected opportunities** for a local adjustment such as roadwork. Clear the field to restore the estimate.
@@ -122,7 +138,7 @@ After signing in, open **Home → Customize** to set a welcome name and choose t
 
 ## Leadership Briefings
 
-**Manager Scorecard** is the administrator page for monthly ratings and budget targets. Continue to submit your daily **Ownership Log** under **Operations → Site Entry** when enabled for your site.
+Use **My Scorecard** for your own scores. Administrators use **Manager Scorecard** for monthly ratings and budget targets. Continue to submit your daily **Ownership Log** under **Operations → Site Entry** when enabled for your site.
 
 Open **Leadership → Leadership Briefings**. Choose **Week containing** and expand a dated **Monday Market Recap** or **My weekly GM 1:1**. Market meetings include completed Monday recaps and published Friday briefings for your current market when your location was included. Only your own completed 1:1 at your assigned site appears, with its shared summary, support commitments and saved performance and compliance figures. Drafts and private coaching notes are hidden. Meeting content is view only. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. When the meeting leader selects **Finalize & Share**, the shared 1:1 recap appears for the selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 

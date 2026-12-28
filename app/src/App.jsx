@@ -26,6 +26,7 @@ import CustomerReviews from './pages/CustomerReviews'
 import ImportCenter from './pages/ImportCenter'
 import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
+import ManagerScorecard from './pages/ManagerScorecard'
 import AmEntry from './pages/AmEntry'
 import LeadershipWorkspace from './pages/LeadershipWorkspace'
 import { AreaManagerCompliancePage } from './pages/AreaManagerCompliance'
@@ -126,6 +127,7 @@ function AccountApp() {
               <Route path="/checklists/review/:id" element={<ChecklistNotification />} />
               <Route path="/checklists" element={<ManagerChecklists embedded />} />
             </Route>
+            <Route path="/manager-scorecard" element={<ProtectedRoute><ManagerScorecard /></ProtectedRoute>} />
             <Route
               path="/insights"
               element={<ProtectedRoute><Insights /></ProtectedRoute>}

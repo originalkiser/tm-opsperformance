@@ -226,3 +226,8 @@ Both views show a fictional administrator’s market meetings and GM 1:1.
 - [Site Entry on a phone](huddle/phone.jpg)
 
 Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning and lavender identifies team updates. These examples show DVT results, weather-adjusted traffic, a saved forecast comparison and Saturday’s Arch-A-Day dryer and exit section with fictional site results, notes and weather.
+
+## Site Manager Scorecard
+
+- [Administrator review and finalization on desktop](admin/scorecard.jpg)
+- [My Scorecard and history on a phone](store-manager/scorecard.jpg)

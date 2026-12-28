@@ -41,6 +41,7 @@ const sectionIcons = {
   '/maintenance': 'M14 4a6 6 0 0 0-4 7l-7 7a2.2 2.2 0 0 0 3 3l7-7a6 6 0 0 0 7-8l-4 4-3-3 3-4z',
   '/resources': 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18',
   '/reports': 'M3 3v18h18 M8 16v-5 M13 16V5 M18 16V8',
+  '/manager-scorecard': 'M4 20V4h16v16z M8 15v-3 M12 15V8 M16 15v-5',
   '/am-entry': 'M3 21v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2 M13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7 M18 15a4 4 0 0 1 3 4v2',
   '/pos-import-center': 'M12 16V3 M7 8l5-5 5 5 M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5',
 }
