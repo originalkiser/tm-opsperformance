@@ -103,8 +103,7 @@ function calendar(site, observations, now, backup, grid) {
     if (!byDate.has(date)) byDate.set(date,[])
     byDate.get(date).push({ ...obs, source, at:minute(stamp.slice(11)) })
   }
-  return { today:local(now).slice(0,10), day(date) {
-    const window = scheduleOn(hours, date)
+  function measure(date, window) {
     const open = minute(window.open), close = minute(window.close)
     const intervals = events.filter(([a,b]) => a.slice(0,10)<=date && b.slice(0,10)>=date)
       .map(([a,b]) => [a.slice(0,10)<date ? open : Math.max(open,minute(a.slice(11))),
@@ -176,6 +175,13 @@ function calendar(site, observations, now, backup, grid) {
       skyCoverage:expectedHours ? 100*skyHours/expectedHours : null,
       coveragePct:expectedHours ? 100*coveredHours/expectedHours : null, rain, storm, cloud, retail, club, total, washes, sales,
       plan:number(site.plans?.[date]) }
+  }
+  return { today:local(now).slice(0,10), day(date) {
+    const day = measure(date, scheduleOn(hours, date))
+    // Network closures are holidays. A location closed on its own counts when its regular hours had weather.
+    if (!day.closed || site.hours?.specialHours?.['*']?.[date]) return day
+    const { weather, rain, storm, cloud, cloudPct } = measure(date, scheduleOn({ monSat:hours.monSat, sun:hours.sun }, date))
+    return weather ? { ...day, weatherClosure:true, weather, rain, storm, cloud, cloudPct } : day
   }}
 }
 
@@ -238,7 +244,7 @@ export function impactRows(site,range,observations=[],now=Date.now(),backup=[],g
     rows.push({ ...day, ...windowRisk(day,usable ? baseline : null,site.hourly), id:site.id, name:site.name, market:site.market, station:stations[site.code],
       cause:day.minutes ? day.weather ? 'Both' : 'Downtime' : day.weather ? 'Weather' : day.weather==null ? 'Weather unknown' : 'Neither',
       event, qualifies, expected, drop, sample:baseline.length, basis,
-      status:day.open===day.close ? 'Closed' : day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :
+      status:day.weatherClosure ? 'Closed for weather' : day.open===day.close ? 'Closed' : day.retail==null ? 'Sales missing' : expected==null ? 'Insufficient history' : expected<=0 ? 'No baseline' :
         !event ? day.weather==null ? 'Weather missing' : 'No event' : qualifies ? 'Estimated' : 'Below '+cutoff+'%',
       // Isolate the effect of raising the cutoff without changing the baseline.
       excludedByCutoff:event && !qualifies && drop!=null && drop>=5-1e-9 ? round(expected-day.retail) : null,

@@ -330,3 +330,15 @@ test('a saved closure is excluded from the baseline like one downtime date',()=>
   const d=day(f)
   assert.deepEqual([d.closed,d.status,d.minutes,d.event,d.loss],[true,'Closed',0,false,null])
 })
+
+test('a location closed in qualifying weather loses its average day, while holidays and dry closures lose nothing',()=>{
+  const closure={[start]:{closed:true,open:'00:00',close:'00:00'}}
+  const readings=wet=>Array.from({length:14},(_,h)=>({time:Date.parse(start+'T12:30Z')+h*3600000,known:true,wet:wet && h===5,skyPct:0}))
+  const closed=(specialHours,wet=true)=>day({...fixture(0),hours:{specialHours}},readings(wet))
+  const weather=closed({a:closure})
+  assert.deepEqual([weather.weatherClosure,weather.event,weather.cause,weather.status,weather.loss,weather.minutes,weather.expectedHours],
+    [true,true,'Weather','Closed for weather',100,0,0])
+  for(const other of [closed({'*':closure}),closed({a:closure,'*':closure}),closed({a:closure},false),closed({b:closure,'*':closure})]) {
+    assert.deepEqual([other.weatherClosure,other.event,other.status,other.loss],[undefined,false,'Closed',null])
+  }
+})
