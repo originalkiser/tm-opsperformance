@@ -147,6 +147,8 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 ## Primary navigation
 
+Use **← Previous Page** beside the menu to retrace your recent pages, including Site Entry tabs and individual reports. On smaller screens, use the left arrow. Press it repeatedly to go back several pages. It stops at the first page in this tab. Refreshing, signing out or switching Manager View clears the history. To change the Daily Log date, use the arrows beside the date.
+
 After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your alerts. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
 
 | Workspace | Controls and purpose | Restrictions |
