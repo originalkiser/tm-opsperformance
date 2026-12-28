@@ -14,7 +14,7 @@ const measures = [
   ['mix', 'Membership sold P-Mix', 5, 'Better and Best share of memberships sold. Target 60%.'],
   ['growth', 'Net membership growth', 10, 'Change in active members. Target 2 net new members per operating day.'],
   ['labor', 'Hourly labor', 15, 'Regular plus overtime hours for payroll weeks ending this month. Salary excluded. Adjusted budget tiers through 100%, 102%, 105% and 110% earn 15, 13, 10 and 5 points. Above 110% earns 0.'],
-  ['daily', 'Daily checklists', 10, 'Days with all required checklists on time. Closed days and excused Mid-Day checks are excluded.'],
+  ['daily', 'Daily checklists', 10, 'Days with all required checklists submitted, including late submissions. Pending days do not count. Closed days and excused Mid-Day checks are excluded.'],
   ['weekly', 'Weekly checklists', 5, 'On-time PM and Administrative checklists by due date, excluding excused deadlines.'],
   ['audit', 'Site appearance and operations', 10, 'Passed items on the latest approved Monthly Site Assessment. N/A items excluded.'],
   ['entries', 'Administrative reporting', 5, 'Completed Budget Tracker and submitted Ownership Log entries on open days.'],

@@ -53,3 +53,17 @@ test('early close excuses Mid-Day only, closure excludes day, weekly checks foll
   assert.deepEqual(read().daily,[0,1])
   assert.deepEqual(complianceInputs(data,logs,site,{start,end:'2026-12-28'}).weekly,[0,2])
 })
+
+test('full daily credit survives late submissions and an unfinished day before its deadline',()=>{
+  const start='2026-12-27',end='2026-12-28'
+  const site={id:'x',site_code:'1520',timezone:'America/Chicago',local_today:end}
+  const data={locations:[site],generated_at:end+'T14:30Z',weekly_cycle_start:'2026-12-08',
+    weekly_periods:[{location_id:'x',period_date:'2026-12-22',score:null,weekly_timing:{due_date:end,phase:'not_started'}}],
+    submissions:['opening','midday','closing'].map(template_key=>({location_id:'x',template_key,period_date:start,status:'submitted',submitted_at:end+'T04:00Z'}))}
+  const read=()=>complianceInputs(data,{...data,budget:[],ownership:[]},site,{start,end})
+  assert.deepEqual(read().daily,[1,1])
+  assert.equal(score(read()).rows.find(r=>r.key==='daily').points,10)
+  assert.deepEqual(read().weekly,[0,0])
+  data.generated_at=end+'T15:01Z'
+  assert.deepEqual(read().daily,[1,2])
+})

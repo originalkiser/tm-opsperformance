@@ -43,12 +43,12 @@ test('early close excuses Mid-Day only, preserving all-or-nothing credit and sit
   const row = rows.find(r => r.site.id === site.id)
   assert.equal(row.score, 100)
   assert.equal(row.cells[1].displayStatus, 'early_close')
-  assert.deepEqual(checklistComplianceTotals(rows, complianceTemplates.daily).applicable, [2,1,2])
+  assert.deepEqual(checklistComplianceTotals(rows, complianceTemplates.daily).applicable, [2,1,1])
   const home = dashboardComplianceRows([site,other], { checklist, closures: [] }, new Date(generated_at))
   assert.deepEqual(home.map(r => [r.completed, r.expected]), [[2,2],[0,3]])
   for (const submission of checklist.submissions) {
     const partial = buildComplianceRows({ ...checklist, submissions: [submission] }, 'daily', range)
-    assert.equal(partial.find(r => r.site.id === site.id).score, 0)
+    assert.equal(partial.find(r => r.site.id === site.id).score, submission.template_key === 'opening' ? null : 0)
   }
 })
 

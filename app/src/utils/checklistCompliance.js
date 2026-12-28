@@ -128,13 +128,19 @@ export function buildComplianceRows(data, cadence, range) {
         const pastDue = afterDailyDeadline(template.key, period, site.timezone, submitted ? record.submitted_at : data.generated_at)
         const displayStatus = pastDue ? (submitted ? 'submitted_late' : 'overdue')
           : status === 'missing' && period === site.local_today ? 'pending' : status
-        return { ...template, status, displayStatus, isPilot: !!record?.is_pilot }
+        const pending = !submitted && period === site.local_today && !pastDue
+        return { ...template, status, displayStatus, isPilot: false, ...(pending ? { pending: true } : {}) }
       }
       const timing = record?.weekly_timing || weeklyPeriod?.weekly_timing
       if (deadlineClosed && timing.phase !== 'submitted_on_time') {
         return { ...template, status: 'not_applicable', displayStatus: 'excused', isPilot: !!record?.is_pilot }
       }
-      return { ...template, status: future ? 'future' : record?.status || 'missing', isPilot: record?.is_pilot || false, ...(timing ? { timing, displayStatus: future ? 'future' : timing.phase === 'submitted_on_time' ? 'submitted_on_time' : timing.phase === 'completed_late' ? 'completed_late' : timing.phase === 'overdue' ? 'overdue' : record?.status || 'missing' } : {}) }
+      const status = future ? 'future' : record?.status || 'missing'
+      const cell = { ...template, status, isPilot: !!record?.is_pilot }
+      if (!timing) return cell
+      const pending = !future && ['not_started', 'in_progress'].includes(timing.phase)
+      const displayStatus = future ? 'future' : pending ? (status === 'missing' ? 'pending' : status) : timing.phase
+      return { ...cell, timing, displayStatus, ...(pending ? { pending: true } : {}) }
     })
     if (deadlineClosed) {
       const credit = cells.some(cell => cell.displayStatus === 'submitted_on_time')
@@ -143,11 +149,17 @@ export function buildComplianceRows(data, cadence, range) {
         missing: [], overdue: [], late: [], inProgress: [], isPilot: cells.some(cell => cell.isPilot) }
     }
     const complete = cells.every(cell => cell.status === 'submitted' || cell.status === 'not_applicable')
-    return { site, period, end, cells, pending: !future && !!weeklyPeriod && weeklyPeriod.score === null, score: future ? null : weeklyPeriod ? weeklyPeriod.score : complete ? 100 : 0, current: !future && (weeklyPeriod ? weeklyPeriod.weekly_timing.phase !== 'overdue' : end >= site.local_today),
+    // A missed deadline counts immediately. Other unfinished checks stay pending
+    // until their own deadline, even on a day with an earlier miss.
+    const waiting = cells.some(cell => cell.pending)
+    const missed = cells.some(cell => cell.displayStatus === 'overdue' || cell.displayStatus === 'completed_late')
+    const pending = !future && (weeklyPeriod?.score === null || (waiting && !missed && weeklyPeriod?.score !== 100))
+    const score = future || pending ? null : weeklyPeriod ? weeklyPeriod.score : complete ? 100 : 0
+    return { site, period, end, cells, pending, score, current: !future && (weeklyPeriod ? weeklyPeriod.weekly_timing.phase !== 'overdue' : end >= site.local_today),
       ...(cadence === 'daily' ? { overdue: cells.filter(cell => cell.displayStatus === 'overdue').map(cell => cell.label),
         late: cells.filter(cell => cell.displayStatus === 'submitted_late').map(cell => cell.label) } : {}),
       ...(weeklyPeriod ? { weeklyTiming: weeklyPeriod.weekly_timing, overdue: cells.filter(cell => cell.timing?.phase === 'overdue').map(cell => cell.label), late: cells.filter(cell => cell.timing?.phase === 'completed_late').map(cell => cell.label) } : {}),
-      missing: cells.filter(cell => cell.status === 'missing').map(cell => cell.label),
+      missing: cells.filter(cell => cell.status === 'missing' && !cell.pending).map(cell => cell.label),
       inProgress: cells.filter(cell => ['draft', 'discarding'].includes(cell.status)).map(cell => cell.label),
       isPilot: cells.some(cell => cell.isPilot),
     }
@@ -173,8 +185,8 @@ export function checklistComplianceTotals(rows, templates) {
   const counts = templates.map(({ key }) => eligible.filter(row => row.cells.some(cell =>
     cell.key === key && ['submitted', 'submitted_on_time', 'submitted_late'].includes(cell.displayStatus || cell.status))).length)
   const applicable = templates.map(({ key }) => eligible.filter(row => row.cells.some(cell =>
-    cell.key === key && cell.status !== 'not_applicable')).length)
-  return { total, complete, incomplete, missing, counts, ...(rows.some(row => row.cells.some(cell => cell.status === 'not_applicable')) ? { applicable } : {}), percent: total ? complete / total : null }
+    cell.key === key && cell.status !== 'not_applicable' && !cell.pending)).length)
+  return { total, complete, incomplete, missing, counts, ...(eligible.some(row => row.cells.some(cell => cell.status === 'not_applicable' || cell.pending)) ? { applicable } : {}), percent: total ? complete / total : null }
 }
 
 function csvCell(value) {

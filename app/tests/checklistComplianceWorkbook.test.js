@@ -79,3 +79,12 @@ test('closed Monday exempts only that site and retains credit for on-time weekly
   assert.deepEqual(buildComplianceRows(data,'weekly',range).map(r=>r.score),[0,0,0])
   assert.deepEqual(buildComplianceRows(data,'daily',range).map(r=>r.score),[null,null,null])
 })
+
+test('Excel shows a pending day without listing future checks as missed', async () => {
+  const site = {...locations[1], timezone:'America/Chicago'}
+  const dailyRows = buildComplianceRows({locations:[site], submissions, generated_at:'2026-11-02T13:00Z'},'daily',range)
+  const book = await buildChecklistComplianceWorkbook({dailyRows,weeklyRows:[],locations:[site],range})
+  const [summary,detail] = book.worksheets
+  assert.deepEqual(summary.getRow(8).values.slice(2,6),[1,1,0,1])
+  assert.deepEqual(detail.getRow(11).values.slice(5),['Pending','—',0])
+})
