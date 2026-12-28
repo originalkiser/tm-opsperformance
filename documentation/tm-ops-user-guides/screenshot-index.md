@@ -81,11 +81,11 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Directory desktop](admin/administration/directory-desktop.jpg)
 - [Area Manager Daily Market Review administration desktop](leadership/area-manager-compliance-admin-desktop.jpg)
 
-### Manager Scorecard
+### Budget Targets
 
 - [Area Manager Daily Market Review market and assignee on desktop](leadership/area-manager-compliance-desktop.jpg)
 
-- [Scorecard and targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
+- [Budget Targets desktop](admin/am-entry/scorecard-and-targets-desktop.jpg)
 - [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
 - [Editing published Friday site notes on a phone](leadership/friday-site-notes-mobile.jpg)
 - [Friday WTD and MTD with per-site daily membership averages (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
@@ -126,6 +126,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Expanded Reports sidebar and Compliance tabs on desktop](admin/reports/checklist-compliance-desktop.jpg)
 - [Downtime desktop](admin/reports/downtime-desktop.jpg)
 - [Ownership scorecard desktop](admin/reports/ownership-scorecard-desktop.jpg)
+- [Manager Scorecard for all locations on desktop](admin/reports/manager-scorecard-desktop.jpg)
 - [Performance trends desktop](admin/reports/performance-trends-desktop.jpg)
 - [Performance Comparison in Reports](admin/reports/performance-comparison.jpg)
 - [Move reports up or down](admin/reports/reorder-reports.jpg)

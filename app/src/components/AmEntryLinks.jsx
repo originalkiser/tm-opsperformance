@@ -8,7 +8,7 @@ export default function AmEntryLinks({ workspace, access, close }) {
   const permissions = useComplianceAccess(!access)
   const selected = pathname === '/am-entry' ? 'entry' : pathname === reviewPath ? 'review'
     : pathname === workspacePath ? workspace?.tab ?? sectionFor(search) : null
-  const links = [['entry', 'Manager Scorecard'], ...Object.entries(sections)]
+  const links = [['entry', 'Budget Targets'], ...Object.entries(sections)]
   const visible = (access ?? permissions).visible
   const group = useRef(null)
   useLayoutEffect(() => {

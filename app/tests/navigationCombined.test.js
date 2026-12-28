@@ -26,7 +26,7 @@ function reports(initial, location = {}, role = 'admin', maintenance = false) {
     loadSavedDateRange: () => ({ start: '2026-12-01', end: '2026-12-01' }),
     fmtDateRange: () => 'December 1',
     CustomerReviews, OnlineCancellationReport: noop, NavBar: noop, DateSelector: noop, SitePerformanceReport, SitePeriodComparison, Link: noop,
-    BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop,
+    BudgetTrackingReport: noop, OwnershipLogReport: noop, OwnershipScorecardSection: noop, ManagerScorecardReport: noop,
     adminDestination: () => '/admin', ChecklistCompliance: noop, AreaManagerCompliance: noop, NetworkDayView: noop,
     TeamSalesTable: noop, DailyTrendsSection: noop, DayOfWeekSection: noop, MonthlyRollup: noop,
     TmLoader: noop, supabaseClient: {
@@ -49,7 +49,7 @@ test('Reports preserves the requested hierarchy and groups legacy views under it
     ['daily', 'Network Day View', ['Daily Trends', 'Day of Week', 'Daily Snapshot', 'Network Day View']],
     ['team', 'Team Sales', ['Team Sales', 'Monthly Rollup']],
     ['sites', 'Site Performance', ['Site Performance', 'Budget Tracking']],
-    ['ownership_scorecard', 'Ownership Scorecard', ['Ownership Scorecard', 'Ownership Log']],
+    ['ownership_scorecard', 'Ownership Scorecard', ['Ownership Scorecard', 'Manager Scorecard', 'Ownership Log']],
   ]) {
     if (section !== 'daily') choose(report, section)
     const group = report.find(node => node.props.role === 'group')

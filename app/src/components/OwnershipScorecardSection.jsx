@@ -14,7 +14,7 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-const monthLabel = (monthStr) =>
+export const monthLabel = (monthStr) =>
   new Date(monthStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
 const emptyForm = () => ({ manager_name: '', ...Object.fromEntries(CATEGORIES.map(c => [c.key, ''])) })
@@ -125,7 +125,7 @@ function ScoreModal({ location, month, existing, profile, onClose, onSaved }) {
 
 // ── Top / Bottom performers summary ───────────────────────────────────────────
 
-function PerformerList({ title, badgeCls, rows, tone, onToggle, expandedId }) {
+export function PerformerList({ title, badgeCls, rows, tone, onToggle, expandedId }) {
   return (
     <div className="bg-white dark:bg-tm-dark-surface rounded-xl border border-gray-100 dark:border-tm-dark-border p-4">
       <div className="flex items-center gap-2 mb-3">
@@ -133,8 +133,7 @@ function PerformerList({ title, badgeCls, rows, tone, onToggle, expandedId }) {
       </div>
       <div className="space-y-1.5">
         {rows.map((r, i) => {
-          const extremes = categoryExtremes(r.entry)
-          const callout = tone === 'top' ? extremes?.best : extremes?.worst
+          const callout = tone === 'top' ? r.best : r.worst
           const expanded = expandedId === r.loc.id
           return (
             <div key={r.loc.id}>
@@ -146,14 +145,14 @@ function PerformerList({ title, badgeCls, rows, tone, onToggle, expandedId }) {
                   <span className="text-gray-400 dark:text-tm-dark-muted w-4 text-right">{i + 1}.</span>
                   <span className="font-semibold text-gray-700 dark:text-tm-dark-text">{r.loc.name}</span>
                 </span>
-                <span className="font-bold text-tm-blue dark:text-tm-teal">{pctLabel(r.entry)}</span>
+                <span className="font-bold text-tm-blue dark:text-tm-teal">{r.score}</span>
               </button>
               {expanded && callout && (
                 <div className={`ml-6 mb-1 text-[10px] px-2 py-1 rounded-lg ${
                   tone === 'top' ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
                 }`}>
-                  {tone === 'top' ? 'Strongest' : 'Needs improvement'}: {callout.label} ({callout.value}/10)
+                  {tone === 'top' ? 'Strongest' : 'Needs improvement'}: {callout.label} ({callout.value}/{callout.max ?? 10})
                 </div>
               )}
             </div>
@@ -208,6 +207,7 @@ export default function OwnershipScorecardSection({ locations, canManage, profil
       .map(loc => ({ loc, entry: entries.find(e => e.location_id === loc.id) }))
       .filter(r => r.entry)
       .sort((a, b) => totalScore(b.entry) - totalScore(a.entry))
+      .map(r => ({ ...r, score: pctLabel(r.entry), ...categoryExtremes(r.entry) }))
   }, [locations, entries])
 
   const top5    = scored.slice(0, 5)

@@ -2,7 +2,7 @@ export const BUILD_ID = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : nul
 export const UPDATE_PARAM = 'tm-update'
 
 const safeReports = new Set(['network', 'sites', 'team', 'daily', 'dow', 'snapshot', 'monthly', 'downtime', 'budget', 'customer_reviews',
-  'revenue_impact', 'online_cancellations', 'ownership_scorecard', 'ownership_log'])
+  'revenue_impact', 'online_cancellations', 'ownership_scorecard', 'manager_scorecard', 'ownership_log'])
 
 // These views have no page-level readiness check. Other screens report readiness
 // from the mounted editor. All screens must also pass the shared save guards.
