@@ -5,7 +5,7 @@ import { ReportLayoutColumns, ReportLayoutHeader, useReportTableLayout } from '.
 import { activeFilter, filterRows, visibleColumns } from '../utils/performanceColumns.js'
 import { orderReportRows } from '../utils/reportLayoutSort.js'
 import { marketColumns } from './marketSnapshot.js'
-import { marketBand, marketTargets } from './marketTargets.js'
+import { laborLimits, marketBand, marketTargets } from './marketTargets.js'
 import './marketTables.css'
 
 const names = { retailMix: 'Retail P-Mix', p_mix: 'Membership Sold P-Mix', growth: 'Member Growth %' }
@@ -25,7 +25,9 @@ const laborColumns = [...baseColumns, { key: 'laborUsed', label: 'Labor % with s
 const bands = ['Red', 'Orange', 'Yellow', 'Light green', 'Green']
 const button = 'rounded-md border px-2 py-1.5 font-semibold disabled:opacity-40 dark:border-tm-dark-border'
 
-function TargetKey() {
+const limitPercent = value => Number((value * 100).toFixed(1)) + '%'
+
+function TargetKey({ labor }) {
   return <details className="text-xs">
     <summary className="cursor-pointer font-semibold">Color guide</summary>
     <div className="my-2 overflow-x-auto">
@@ -34,10 +36,14 @@ function TargetKey() {
           <th key={band} className="whitespace-nowrap px-2 py-1" data-band={i}>{band}</th>)}</tr></thead>
         <tbody>{baseColumns.filter(c => marketTargets[c.key]).map(({ key, label, ratio }) => {
           const limits = marketTargets[key]
-          const format = value => ratio ? Number((value * 100).toFixed(1)) + '%' : value
+          const format = value => ratio ? limitPercent(value) : value
           return <tr key={key}><th className="pr-3 text-left">{label}</th><td className="px-2">&lt; {format(limits[0])}</td>
             {limits.map((value, i) => <td className="px-2" key={i}>{i === 3 && value === 0 ? '>' : '≥'} {format(value)}</td>)}</tr>
-        })}</tbody>
+        })}
+        {labor && <tr><th className="pr-3 text-left">Labor % without salary</th>
+          <td className="px-2">&gt; {limitPercent(laborLimits.yellow)}</td><td className="px-2">—</td>
+          <td className="px-2">≤ {limitPercent(laborLimits.yellow)}</td><td className="px-2">—</td>
+          <td className="px-2">≤ {limitPercent(laborLimits.green)}</td></tr>}</tbody>
       </table>
       <p className="mt-1">Colors use unrounded figures. Net new daily targets are per location. N/A is uncolored.</p>
     </div>
@@ -110,7 +116,7 @@ export default function MarketKpis({ period, legacy, display }) {
       <button type="button" className={button} onClick={reset}>Reset Layout</button>
     </div>
     <KpiTableControls columns={columns} config={config} update={update} reset={reset} resetLabel="Reset Layout" unsaved={layout.unsaved} />
-    <TargetKey />
+    <TargetKey labor={columns.some(c => c.key === 'hourlyUsed')} />
     {filtering && <p role="status" className="text-xs font-semibold">Showing {sorted.length} of {sites.length} locations. Subtotal includes all sites.
       <button className="ml-2 underline" type="button" onClick={() => update(p => ({ ...p, filters: {} }))}>Clear filters</button></p>}
     <div ref={container} role="region" aria-label={label} tabIndex={0} className="report-table-scroll rounded-md">

@@ -3,6 +3,7 @@
   "applicationRelease": "Manager Scorecard for all locations",
   "applicationCommit": null,
   "whatsNew": [
+    "Market meetings now color Labor % without salary: green through 100% of budget, yellow through 102%, and red above 102%.",
     "Manager Scorecard now compares every location in one sortable table under Reports → Ownership Scorecard. Select a site for scoring rules, history and finalization. Budget Targets and Recent edits stay under Leadership → Budget Targets.",
     "Team Sales now fits the available window height. Admins can choose Show all rows to expand the entire employee list.",
     "Weekly GM 1:1 meetings now offer a choice of KPI periods, show actual hours without salary against budget and support shared PDF attachments in Text and images.",

@@ -3,7 +3,7 @@ import { gmTeamSalesRange, meetingRanges } from '../src/leadership/meetingModel.
 import { pct1 } from '../src/utils/budgetMath.js'
 import { formatGmKpi, gmKpiChange, gmKpiRanges, gmKpiReadRange, gmKpiPeriod } from '../src/leadership/gmPerformance.js'
 import { budgetUsed } from '../src/leadership/meetingAgendaTools.js'
-import { marketBand, marketTargets, performanceBand } from '../src/leadership/marketTargets.js'
+import { laborLimits, marketBand, marketTargets, performanceBand } from '../src/leadership/marketTargets.js'
 import { marketColumns } from '../src/leadership/marketSnapshot.js'
 import { activeFilter, filterRows, visibleColumns } from '../src/utils/performanceColumns.js'
 import { orderReportRows } from '../src/utils/reportLayoutSort.js'
@@ -23,7 +23,7 @@ test('market tables score the full per-site average once and preserve historical
     const props = locationHelpHarness('leadership/MarketSnapshotTables', { marketColumns, MarketKpis: stub },
       { period, legacy }, 'MarketPerformance').find(node => node.type === stub).props
     return renderToStaticMarkup(locationHelpHarness('leadership/MarketKpis', {
-      marketColumns, marketBand, marketTargets, activeFilter, filterRows, visibleColumns, orderReportRows,
+      marketColumns, laborLimits, marketBand, marketTargets, activeFilter, filterRows, visibleColumns, orderReportRows,
       useDisplayAuth: () => ({}), useLayoutEffect: stub, KpiTableControls: stub,
       ReportLayoutColumns: stub, ReportLayoutHeader: stub,
       useReportTableLayout: () => ({ config: { order: ['name','netDaily'], hidden: [], filters },
@@ -39,6 +39,23 @@ test('market tables score the full per-site average once and preserve historical
   assert.match(render({ ...current, partial: ['netDaily'] }), /Subtotal.*<td data-report-number="true">2\.00 \*/)
   assert.match(render({ values: { netDaily: 2 } }), /Subtotal.*data-band="2"[^>]*>2\.00<\/td>/)
   assert.match(render({ values: { netDaily: 2 } }, true), /Subtotal.*data-band="4"[^>]*>2\.00<\/td>/)
+})
+
+test('market tables color labor without salary only where the column exists', () => {
+  const stub = () => null
+  const render = laborWeek => renderToStaticMarkup(locationHelpHarness('leadership/MarketKpis', {
+    marketColumns, laborLimits, marketBand, marketTargets, activeFilter, filterRows, visibleColumns, orderReportRows,
+    useDisplayAuth: () => ({}), useLayoutEffect: stub, KpiTableControls: stub,
+    ReportLayoutColumns: stub, ReportLayoutHeader: stub,
+    useReportTableLayout: () => ({ config: { order: ['name', 'laborUsed', 'hourlyUsed'], hidden: [], filters: {} },
+      sort: { col: 'name', dir: 'asc' }, width: c => c.width }),
+  }, { display: value => String(value), period: { label: 'Last Week', laborWeek, warnings: [],
+    rows: [.97, 1.01, 1.03].map((hourlyUsed, i) => ({ label: 'Site ' + i, values: { laborUsed: 1.3, hourlyUsed } })) } }).render())
+  const html = render({ start: '2026-12-20', end: '2026-12-26' })
+  for (const [value, band] of [[.97, 4], [1.01, 2], [1.03, 0]]) assert.match(html, new RegExp(`data-band="${band}"[^>]*>${value}<`))
+  assert.doesNotMatch(html, /data-band[^>]*>1\.3</)
+  assert.match(html, /Labor % without salary<\/th><td[^>]*>&gt; 102%/)
+  assert.doesNotMatch(render(null), /Labor % without salary/)
 })
 
 test('the meeting Day of Week view renders all seven existing hourly chart cards without inventing data', () => {

@@ -32,3 +32,9 @@ test('site and GM metric aliases share the meeting scale without coloring raw me
   assert.equal(performanceBand('netNewDaily', 11, 6), 3)
   assert.equal(performanceBand('netNewDaily', 12, 6), 4)
 })
+
+test('labor without salary is green through 100%, yellow through 102% and red above', () => {
+  assert.deepEqual([0, .9, 1, 1.0001, 102 / 100, 1.0201, 1.3].map(value => marketBand('hourlyUsed', value)), [4,4,4,2,2,0,0])
+  assert.equal(marketBand('hourlyUsed', null), null)
+  assert.equal(marketBand('laborUsed', 1.3), null)
+})
