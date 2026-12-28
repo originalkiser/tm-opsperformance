@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { shiftDate } from '../src/utils/budgetRevenue.js'
-import { bloomFormat, bloomValues, bloomWeek, impactTotal, metrics } from '../src/utils/bloomGrowth.js'
+import { bloomFormat, bloomValues, bloomWeek, impactTotal, metrics, weatherGaps } from '../src/utils/bloomGrowth.js'
 import { impactRows } from '../src/utils/revenueImpact.js'
 import { combineSitePerformanceDvtMetrics, sitePerformanceDvtMetrics } from '../src/utils/dvtMetricAuthority.js'
 import { SITE_PREFERENCE_COLUMNS, normalizePreferences } from '../src/utils/performanceColumns.js'
@@ -61,7 +61,7 @@ test('market weights rates, payroll and Google stars, and separates impact event
   assert.equal(impactTotal(days.slice(1),true),null)
   assert.equal(impactTotal(days.map(d=>({...d,loss:null})),false),null)
 })
-test('a closed day never blanks weekly impact, while an open day with missing weather does',()=>{
+test('a closed day never blanks weekly impact, while an open day with missing sales does',()=>{
   const open={retail:100,weather:false,minutes:0,loss:0}
   const week=[{...open,weather:true,loss:400},...Array(5).fill(open)]
   for(const retail of [0,null]) {
@@ -69,7 +69,7 @@ test('a closed day never blanks weekly impact, while an open day with missing we
     assert.equal(impactTotal([...week,closed],true),400)
     assert.equal(impactTotal([...week,closed],false),0)
   }
-  assert.equal(impactTotal([...week,{...open,weather:null}],true),null)
+  assert.equal(impactTotal([...week,{...open,retail:null}],true),null)
   assert.equal(impactTotal(week,true),null)
 })
 test('any impact loss misses the $0 goal',()=>{
@@ -90,4 +90,14 @@ test('Weather impact counts storm and heavy cloud days like Revenue Impact',()=>
   assert.ok(rows.every(row=>row.rain===0))
   assert.equal(impactTotal(rows,true),70)
   assert.equal(impactTotal(rows,true),rows.reduce((n,row)=>n+row.loss,0))
+})
+test('missing readings leave a partial weather total and count only days that could hide a loss',()=>{
+  const open={retail:100,weather:false,minutes:0,loss:0,drop:0}
+  const unknown={...open,weather:null,loss:null}
+  const week=[{...open,weather:true,loss:400,drop:40},...Array(4).fill(open),{...unknown,drop:50},{...unknown,drop:5}]
+  assert.equal(impactTotal(week,true),400)
+  assert.equal(weatherGaps(week),1)
+  assert.equal(weatherGaps([{...unknown,drop:null},{...unknown,closed:true}]),1)
+  assert.equal(weatherGaps(undefined),0)
+  assert.equal(impactTotal(Array(7).fill(unknown),true),null)
 })

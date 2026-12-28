@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { buildPosPerformance, readPosTargets } from '../utils/posPerformance'
 import { backupStations, impactRows, stations } from '../utils/revenueImpact'
-import { bloomFormat, bloomValues, bloomWeek, metrics } from '../utils/bloomGrowth'
+import { bloomFormat, bloomValues, bloomWeek, metrics, weatherGaps } from '../utils/bloomGrowth'
 import { fmtDateRange } from './DateSelector'
 import { InteractiveReportTable } from './ReportTableLayout'
 
@@ -105,6 +105,7 @@ export default function BloomGrowth({ profileId, locations, initialMarket, today
   const sources = useWeeklySources(group, range, revision)
   if (!market || !group.length) return <p>No assigned markets available.</p>
   const loading = (!dvt.data && !dvt.error) || ['goals','google','labor','impact'].some(k => sources[k] === undefined)
+  const gaps = group.reduce((n,l) => n + weatherGaps(sources.impact?.get(l.id)), 0)
   const failures = [dvt.error && 'DVT', sources.goals === null && 'sales goals', sources.google === null && 'Google reviews',
     sources.labor === null && 'labor', sources.impact === null && 'revenue impact'].filter(Boolean)
   return <section className="tm-report-card min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm dark:bg-tm-dark-surface">
@@ -130,6 +131,7 @@ export default function BloomGrowth({ profileId, locations, initialMarket, today
     {sources.checkingWeather && <p role="status">Checking weather history…</p>}
     <BloomNumbers values={bloomValues(group,range,dvt.data,sources)} loading={loading}
       detail={selected && bloomValues([selected],range,dvt.data,sources)} siteName={selected?.name} />
+    {!sources.checkingWeather && gaps > 0 && <p role="status">Weather Revenue Impact is partial. {gaps} {gaps === 1 ? 'location-day has' : 'location-days have'} missing weather readings and low or unscored sales.</p>}
     <p className="text-xs">— means pending or unavailable. Google ratings use retained Google reviews. Labor uses actual hours ÷ budgeted hours.</p>
     <details className="text-xs"><summary className="cursor-pointer font-semibold">Calculation details</summary>
       <p>Sales use weekly revenue ÷ daily goals summed for the week. Net new members use the change in total balances ÷ 7 days ÷ sites.</p>

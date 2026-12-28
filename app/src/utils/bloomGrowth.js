@@ -1,5 +1,6 @@
 import { shiftDate } from './budgetRevenue.js'
 import { combineSitePerformanceDvtMetrics, sitePerformanceDvtMetrics, sitePerformanceDvtPeriodTarget } from './dvtMetricAuthority.js'
+import { cutoff } from './revenueImpact.js'
 import { budgetUsed } from '../leadership/meetingAgendaTools.js'
 
 export function bloomWeek(today, offset = 0) {
@@ -31,10 +32,15 @@ export function impactTotal(days, rain) {
   if (days?.length !== 7) return null
   // A closed day has no hours to measure and no sales to lose.
   const open = days.filter(day => !day.closed)
-  if (open.some(day => day.retail == null || (rain && day.weather == null))) return null
+  if (open.some(day => day.retail == null)) return null
+  // Revenue Impact totals the confirmed weather days and labels gaps partial. Blank only without any readings.
+  if (rain && open.length && open.every(day => day.weather == null)) return null
   const events = open.filter(day => rain ? day.weather : day.minutes > 0)
   return events.every(day => Number.isFinite(day.loss)) ? events.reduce((n, day) => n + day.loss, 0) : null
 }
+
+// Open days whose missing readings could still hide a weather loss.
+export const weatherGaps = days => (days || []).filter(day => !day.closed && day.weather == null && (day.drop == null || day.drop >= cutoff - 1e-9)).length
 
 const sum = values => values.length && values.every(Number.isFinite) ? values.reduce((a,b) => a+b,0) : null
 
