@@ -1,8 +1,9 @@
 {
-  "version": "1.104",
-  "applicationRelease": "Allow scheduling while payroll matches are pending",
+  "version": "1.105",
+  "applicationRelease": "Super Admins can add Super Admins",
   "applicationCommit": null,
   "whatsNew": [
+    "Super Admins can make another active Admin a Super Admin. Open Administration → User accounts and choose Make Super Admin.",
     "Weekly Labor Planner can save drafts and publish schedules when a roster employee’s payroll name is missing. Leave Awaiting payroll selected and review the pending match when the correct payroll record becomes available. Existing identity and payroll safeguards remain in place.",
     "Admins can approve extra hourly hours for a site and week, such as GM PTO coverage. In Weekly Labor Planner, expand Approve extra hourly hours. The planner, payroll, new meetings and live Manager Scorecards use the higher hourly budget.",
     "TM Crew employees can choose a unique password of at least 8 characters with six different characters on first sign-in or after a manager reset. Common passwords remain blocked; existing passwords are unchanged.",

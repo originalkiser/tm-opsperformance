@@ -201,8 +201,18 @@ Search matches tool names, descriptions and aliases. Choose a category, then a t
 | Locations & Cash Management | **Location settings** edits site identity, email, market, time zone, operating-hour overrides, reporting exclusion, feature switches, opportunity formula and thresholds. **Cash on Hand** sets the verified amount and effective business date and exposes history. **Operating hours** maintains shared standard and winter hours. **Holiday & Special Hours** manages individual dates and closures. |
 | Budget & Performance Configuration | **Historical MTD Starting Balances** selects site/month, records approved opening revenue and cutoff, and shows change history. **Budget Tracker Labels** edits or restores display/help text with restricted configuration access. **Location performance settings** opens the relevant site controls. **Budget targets and workbook import** opens Budget Targets. |
 | Checklists & Audits | **Checklist QR access** checks, creates, replaces or revokes site guest links. **Management Audit QR codes** views/downloads/prints both sign-in QR codes. **Checklist and audit templates** edits draft items, order, prompts/rules/evidence and previews, publishes and reviews versions, with restricted configuration access. **Area Manager Daily Market Review** manages market assignments and publishes future question and deadline versions for Super Admins. |
-| People & Access | **User accounts** searches and updates role, assignments, email, temporary password and active/deleted state, with confirmation for sensitive changes. **Add user** creates an account. **Employee roster administration** adds, edits or activates/deactivates eligible site employees. **Historical employee name mapping** opens the audited Employees workflow for legacy names. |
+| People & Access | **User accounts** searches and updates role, assignments, email, temporary password and active/deleted state, with confirmation for sensitive changes. Super Admins also see who else is a Super Admin and can choose **Make Super Admin** beside an active Admin. **Add user** creates an account. **Employee roster administration** adds, edits or activates/deactivates eligible site employees. **Historical employee name mapping** opens the audited Employees workflow for legacy names. |
 | System Settings | **Downtime reasons and history** manages reason categories and event history. The anonymous Power BI feed is retired. Signed-in operational access and the Maintenance board remain available. **Jotform integration** maintains form settings and column mappings. **Resource library administration** opens the Resources catalog tools. |
+
+### Add a Super Admin
+
+Only Super Admins can do this.
+
+1. If the person has no account, create one with **Administration → People & Access → Add user**.
+2. Open **User accounts** and set their **Role** to **Admin**.
+3. Choose **Make Super Admin** and confirm. A **Super Admin** label appears beside their name. They see the new tools after reloading TM Ops.
+
+The new Super Admin can add others. Ordinary Admins can no longer change that account or reset its password. To take the access away, a Super Admin can set the person’s role to **Store** or deactivate the account; making them an active Admin again restores it. Access to other people’s private GM 1:1s is granted separately and is not included. The button is unavailable while impersonating another account.
 
 ## Official DVT workbook imports
 

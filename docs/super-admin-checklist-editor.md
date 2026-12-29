@@ -4,6 +4,8 @@ Local implementation on `codex/super-admin-checklist-editor`, based on `origin/m
 
 ## Capability and account verification
 
+> Updated 2026-12-29: `20261229180000_super_admin_grants.sql` lets an active Super Admin grant the capability to an existing active Admin from Administration → User accounts. `granted_by` records who did it. There is still no revoke UI, and direct table access stays closed.
+
 Super Admin is an additional private capability on existing Admin profiles. The Admin/Store role hierarchy, location assignments and unrelated functionality are unchanged. The migration creates an EMPTY capability table. Neither ordinary Admins nor Super Admins have a grant-management API or direct access to that table. A trusted database operator must provision verified accounts separately after explicit release authorization.
 
 The user initially approved two accounts and subsequently added Steven. Three existing active Admin Auth/profile pairs were verified read-only through the existing authenticated production SQL Editor. The requester and additional account matched exact user-supplied login addresses and consistent profile emails. Kiser's profile lacked an email; a unique linked Auth record was retrieved privately and the user confirmed the masked login address. Account identifiers, addresses, UUID fingerprints and credentials are intentionally absent from repository artifacts and reports. Freshly verify the same identities before any grant; stop on ambiguity. Do not identify people solely by display name or create replacements.
