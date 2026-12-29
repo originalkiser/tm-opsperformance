@@ -1,0 +1,41 @@
+Synthetic case,Budget method,Version,Overall,Available,Revenue vs budget,Membership conversion,Membership sold P-Mix,Net membership growth,Hourly labor,Daily checklists,Weekly checklists,Site appearance and operations,Administrative reporting,Google rating,Google reviews,Leadership follow-through,Operational uptime,Downtime reporting,Reason
+Example 1,Hourly,Before,98.71,85,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 1,Hourly,After,96.96,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,3.21,5.00,5.00,5.00,Review feed through Dec 21
+Example 2,Hourly,Before,96.21,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,2.50,5.00,5.00,5.00,Control
+Example 2,Hourly,After,96.21,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,2.50,5.00,5.00,5.00,Control
+Example 3,Hourly,Before,98.71,85,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 3,Hourly,After,94.58,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,3.45,2.50,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 4,Percentage,Before,95.72,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,2.68,5.00,5.00,5.00,Control
+Example 4,Percentage,After,95.72,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,2.68,5.00,5.00,5.00,Control
+Example 5,Hourly,Before,98.71,85,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 5,Hourly,After,97.46,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,3.69,5.00,5.00,5.00,Review feed through Dec 21
+Example 6,Hourly,Before,96.59,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,2.86,5.00,5.00,5.00,One overdue Friday assignment
+Example 6,Hourly,After,93.95,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,2.86,2.50,5.00,5.00,One overdue Friday assignment
+Example 7,Hourly,Before,98.71,85,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 7,Hourly,After,97.71,95,4.90,10.00,5.00,10.00,15.00,10.00,5.00,9.00,N/A,5.00,3.93,5.00,5.00,5.00,Review feed through Dec 21
+Example 8,Percentage,Before,96.17,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.04,5.00,5.00,5.00,Control
+Example 8,Percentage,After,96.17,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.04,5.00,5.00,5.00,Control
+Example 9,Hourly,Before,96.35,85,4.90,10.00,5.00,10.00,13.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 9,Hourly,After,93.23,95,4.90,10.00,5.00,10.00,13.00,10.00,5.00,9.00,N/A,5.00,4.17,2.50,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 10,Hourly,Before,94.86,95,4.90,10.00,5.00,10.00,13.00,10.00,5.00,9.00,N/A,5.00,3.21,5.00,5.00,5.00,Control
+Example 10,Hourly,After,94.86,95,4.90,10.00,5.00,10.00,13.00,10.00,5.00,9.00,N/A,5.00,3.21,5.00,5.00,5.00,Control
+Example 11,Hourly,Before,92.82,85,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 11,Hourly,After,92.95,95,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,5.00,4.40,5.00,5.00,5.00,Review feed through Dec 21
+Example 12,Percentage,Before,96.62,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.39,5.00,5.00,5.00,One overdue Friday assignment
+Example 12,Percentage,After,93.49,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.39,2.50,5.00,5.00,One overdue Friday assignment
+Example 13,Hourly,Before,92.82,85,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 13,Hourly,After,93.2,95,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,5.00,4.64,5.00,5.00,5.00,Review feed through Dec 21
+Example 14,Hourly,Before,92.08,95,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,5.00,3.57,5.00,5.00,5.00,Control
+Example 14,Hourly,After,92.08,95,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,5.00,3.57,5.00,5.00,5.00,Control
+Example 15,Hourly,Before,92.82,85,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 15,Hourly,After,90.82,95,4.90,10.00,5.00,10.00,10.00,10.00,5.00,9.00,N/A,5.00,4.88,2.50,5.00,5.00,Review feed through Dec 21 + One overdue Friday assignment
+Example 16,Percentage,Before,97.06,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.75,5.00,5.00,5.00,Control
+Example 16,Percentage,After,97.06,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,3.75,5.00,5.00,5.00,Control
+Example 17,Hourly,Before,86.94,85,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 17,Hourly,After,88.32,95,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,5.00,5.00,5.00,5.00,5.00,Review feed through Dec 21
+Example 18,Hourly,Before,87.19,95,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,5.00,3.93,5.00,5.00,5.00,One overdue Friday assignment
+Example 18,Hourly,After,84.56,95,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,5.00,3.93,2.50,5.00,5.00,One overdue Friday assignment
+Example 19,Hourly,Before,86.94,85,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,Pending,Pending,5.00,5.00,5.00,Review feed through Dec 21
+Example 19,Hourly,After,88.32,95,4.90,10.00,5.00,10.00,5.00,10.00,5.00,9.00,N/A,5.00,5.00,5.00,5.00,5.00,Review feed through Dec 21
+Example 20,Percentage,Before,97.51,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,4.11,5.00,5.00,5.00,Control
+Example 20,Percentage,After,97.51,80,4.90,10.00,5.00,10.00,N/A,10.00,5.00,9.00,N/A,5.00,4.11,5.00,5.00,5.00,Control

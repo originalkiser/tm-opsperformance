@@ -1,5 +1,19 @@
 # Administrator inventory
 
+## Meeting actions and scorecard evidence
+
+In a GM 1:1 use **GM assignments → Add action**. For Monday Market Recap or Friday Weekend Push, open **Action items**. Use Arrange sections to restore it if needed. Enter the expected behavior, description or target, owner, priority and due date. Text or screenshots in New Action Items alone do not assign a task. Finalizing or publishing activates the assignment for the owner and the leader who finalized it.
+
+In **Reports → Ownership Scorecard → Manager Scorecard**, narrow Comparison view by market or location. Select a site and use **Previous location** or **Next location** to follow the filtered sort order. Return to **All locations** to change filters.
+
+Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link. Review activity and select Send feedback. Use Reopen to restore the original deadline. Excuse or Cancel action excludes it from live scoring. Use Refresh to check updates. Open panels also refresh every 30 seconds.
+
+Leadership follow-through counts actions due through the last completed site day. On-time completions earn credit. Late completions stay in history and miss the same credit as overdue actions. No due actions means no weight. Reopening updates live scores. Published scores stay fixed.
+
+Expand Hourly labor to check ADP hours at the worked site and budgets adjusted for closures, short days and approved extra hours. Missing payroll keeps the measure pending. A percentage-only budget has no hourly score. Expand Google rating for the Site Performance review dates. A partial live window uses only covered days and remains provisional. No verified reviews makes the rating inapplicable. Missing coverage stays pending.
+
+Weekly Administrative and PM deadlines appear in the Sunday–Saturday reporting week containing their Monday deadline. The checklist submission cycle remains Tuesday through Monday. Quarterly Safety Audit status appears with the Monthly Site Assessment and has no separate points.
+
 ## Site Manager Scorecard
 
 Open **Reports → Ownership Scorecard** and choose **Manager Scorecard**. The table lists every reporting location for the month, with points earned for each measure, the overall score and its status. Use the arrows to change month. Select a column heading to sort, or drag its edge to resize. **Reset Layout** restores the original order and widths. Top and bottom performers appear above the table. Provisional scores are ranked on the points available so far. A dash means data is pending and N/A means the measure does not apply. Hover over a score to see the figures behind it. The manager name comes from that month's Ownership Scorecard when one was entered, otherwise from the GM account.

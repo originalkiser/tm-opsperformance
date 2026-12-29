@@ -50,6 +50,7 @@ test('GM comparison finalizes existing drafts without weakening legacy and marke
     const hours = await readFile(new URL('20261216010000_meeting_hours.sql', migrations), 'utf8')
     await db.exec('begin;'+hours.slice(hours.indexOf('-- Project only')))
     await install('_gm_periods_and_pdfs.sql')
+    await install('_meeting_accountability.sql')
     assert.deepEqual(await functionProperties(), before)
     await actor(3)
     for (const invalid of [{ layout: snapshot.layout }, {...snapshot, periods: {}}, legacy.periods,
@@ -76,7 +77,17 @@ test('GM comparison finalizes existing drafts without weakening legacy and marke
     const friday = {kind:'friday', meeting_date:'2026-12-18', market:'North', status:'published', body:{expectations:'Prepare'}}
     for (const meeting of [monday,friday]) {
       await assert.rejects(() => save({...meeting,snapshot}), /Capture the performance periods/)
-      assert.equal((await save({...meeting,snapshot:legacy})).status,meeting.status)
+      const shared=await save({...meeting,snapshot:legacy,actions:[{...initial.actions[0],priority:'High'}]})
+      assert.equal(shared.status,meeting.status)
+      const inbox=async()=> (await db.query('select public.meeting_actions() tasks')).rows[0].tasks.find(t=>t.entry_id===shared.id)
+      const task=await inbox()
+      assert.equal(task.priority,'High')
+      assert.equal(task.assigned_site,location(1))
+      await actor(4)
+      assert.equal((await inbox()).id,task.id)
+      await actor(6)
+      assert.equal(await inbox(),undefined)
+      await actor(3)
     }
     const pdfDraft = await save({...initial,meeting_date:'2026-12-23'})
     const block = {kind:'pdf',id:user(9),section:'content',caption:'Sample.pdf'}

@@ -1,5 +1,55 @@
 [
   {
+    "title": "Update a meeting action",
+    "roles": [
+      "store"
+    ],
+    "steps": [
+      "Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link.",
+      "Enter progress or completion notes. Optionally paste an HTTPS evidence link accessible to the leader. Choose Save progress or Mark complete.",
+      "Use Refresh to check updates. Open panels also refresh every 30 seconds."
+    ],
+    "image": "store-manager/meeting-action.jpg",
+    "alt": "Example meeting assignment, activity history and available controls.",
+    "notes": [
+      {
+        "x": 30,
+        "y": 16,
+        "label": "Due date"
+      },
+      {
+        "x": 35,
+        "y": 62,
+        "label": "Notes"
+      }
+    ]
+  },
+  {
+    "title": "Review a meeting action",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link.",
+      "Review activity and select Send feedback. Use Reopen to restore the original deadline. Excuse or Cancel action excludes it from live scoring.",
+      "Use Refresh to check updates. Open panels also refresh every 30 seconds."
+    ],
+    "image": "admin/meeting-action.jpg",
+    "alt": "Example meeting assignment, activity history and available controls.",
+    "notes": [
+      {
+        "x": 30,
+        "y": 16,
+        "label": "Due date"
+      },
+      {
+        "x": 35,
+        "y": 62,
+        "label": "Notes"
+      }
+    ]
+  },
+  {
     "title": "Lead the Daily Huddle",
     "roles": [
       "admin",

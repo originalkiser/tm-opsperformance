@@ -89,9 +89,9 @@ export function ActionsList({ actions, people, today, complete, busy }) {
       <div className="min-w-0 break-words"><p className="font-semibold">{action.action}</p>
         <p>{action.target} · {names.get(action.owner_id) || 'Assigned owner'} · Due {action.due_date}</p>
         <p className={action.completed_at || action.due_date >= today ? '' : 'font-semibold text-red-700 dark:text-red-300'}>
-          {action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}
+          {action.disposition || (action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding')}
         </p></div>
-      {complete && !action.completed_at && <button type="button" className={button} disabled={busy} onClick={() => complete(action.id)}>Mark complete</button>}
+      {complete && !action.disposition && !action.completed_at && <button type="button" className={button} disabled={busy} onClick={() => complete(action.id)}>Mark complete</button>}
     </li>)}
   </ul>
 }
@@ -242,19 +242,21 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
           setCapture={setCapture} scopeKey={scopeKey} between={splitMarket ? photoReview : null} />}
     </section>
   const assignments = <>
-    {(!gmMeeting || draft.actions.length > 0) && <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
+    {(!locked || draft.actions.length > 0) && <fieldset disabled={locked || busy} className="min-w-0 space-y-4">
       <section className={panel + ' space-y-3'}>
-        <h3 className="font-bold">{gmMeeting ? 'Existing assignments' : 'Action items'}</h3>
+        <h3 className="font-bold">{gmMeeting ? 'GM assignments' : 'Action items'}</h3>
         {draft.actions.map((action, index) => <fieldset className="grid gap-2 rounded-md border p-3 sm:grid-cols-2" key={action.id || index}>
           <legend className="px-1 text-sm font-semibold">Action {index + 1}</legend>
           <Input label="Action Item / Direct Behavior Expected" required value={action.action} change={value => updateAction(index, 'action', value)} />
-          <Input label="Target / Metric" required value={action.target} change={value => updateAction(index, 'target', value)} />
-          <Person label="Responsible party" people={people} value={action.owner_id} change={value => updateAction(index, 'owner_id', value)} />
+          <Input label="Description / Target / Metric" required value={action.target} change={value => updateAction(index, 'target', value)} />
+          <Person label="Responsible party" people={gmMeeting ? people.filter(p=>p.role!=='store' || p.id===draft.gm_id) : people} value={action.owner_id} change={value => updateAction(index, 'owner_id', value)} />
+          <label>Priority <select className={field} value={action.priority || 'Normal'} onChange={e=>updateAction(index,'priority',e.target.value)}>
+            {['Low','Normal','High'].map(value=><option key={value}>{value}</option>)}</select></label>
           <Input label="Due date" required type="date" value={action.due_date} change={value => updateAction(index, 'due_date', value)} />
-          {locked ? <p className="text-sm">{action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding'}</p> :
+          {locked ? <p className="text-sm">{action.disposition || (action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding')}</p> :
             <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
         </fieldset>)}
-        {!gmMeeting && !locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, {}])}>Add action</button>}
+        {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, gmMeeting ? {owner_id:draft.gm_id} : {}])}>Add action</button>}
       </section>
     </fieldset>}
     {!!carry.length && (!gmMeeting || !support) && <section className={panel}><h3 className="font-bold">Carried-forward actions</h3>

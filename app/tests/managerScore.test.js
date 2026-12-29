@@ -37,6 +37,9 @@ test('DVT rates, balances, review coverage, confirmed zero and provisional perio
   source.reviews.days={}
   assert.deepEqual(read().reviews,[0,2])
   assert.deepEqual(read().rating,[0,0])
+  delete source.reviews
+  assert.equal(read().reviews,null)
+  assert.equal(read().rating,null)
   authority.enabled=false
   assert.deepEqual(read(),{})
 })
@@ -66,4 +69,17 @@ test('full daily credit survives late submissions and an unfinished day before i
   assert.deepEqual(read().weekly,[0,0])
   data.generated_at=end+'T15:01Z'
   assert.deepEqual(read().daily,[1,2])
+})
+
+test('both weekly submissions earn five points, a missing deadline feed stays pending',()=>{
+  const site={id:'x',site_code:'1',timezone:'UTC',local_today:'2026-12-29'}
+  const range={start:'2026-12-22',end:'2026-12-28'}
+  const weekly_timing={due_date:range.end,phase:'submitted_on_time'}
+  const period={location_id:site.id,period_date:range.start,weekly_timing}
+  const data={locations:[site],weekly_cycle_start:'2026-12-08',generated_at:'2026-12-29T10:00Z',
+    weekly_periods:[{...period,score:100}],submissions:['weekly','weekly_pm'].map(template_key=>({...period,template_key,status:'submitted'}))}
+  const read=()=>score(complianceInputs(data,null,site,range)).rows.find(r=>r.key==='weekly')
+  assert.equal(read().points,5)
+  data.weekly_periods=[]
+  assert.equal(read().pending,true)
 })

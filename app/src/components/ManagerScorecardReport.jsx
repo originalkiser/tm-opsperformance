@@ -1,3 +1,5 @@
+import { REPORT_STATUS_CLS } from '../utils/metricColors.js'
+import { useRememberLocation } from '../hooks/useEntryLocation'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Review } from '../pages/ManagerScorecard'
@@ -59,7 +61,14 @@ export default function ManagerScorecardReport({ locations, profile, available }
     return () => { active = false }
   }, [locations, month, revision, available])
 
-  const rows = useMemo(() => loaded && locations.map(loc => scorecardRow(loc, loaded.get(loc.id), month)), [loaded])
+  const [market,setMarket] = useState('')
+  const [location,setLocation] = useState('')
+  const choices=locations.filter(site=>!market || site.market===market)
+  const visible=choices.filter(site=>!location || site.id===location)
+  const rows=loaded && visible.map(loc=>scorecardRow(loc,loaded.get(loc.id),month))
+  const ordered=rows ? orderReportRows(rows,columns,layout.sort) : []
+  const index=ordered.findIndex(row=>row.loc.id===openId)
+  useRememberLocation(openId,!!openId && available)
 
   if (!available) return <p className="py-6 text-sm">Sign in with your own account to see scores.</p>
   if (!month) return <p className="py-6 text-sm">No reporting locations are available.</p>
@@ -67,6 +76,12 @@ export default function ManagerScorecardReport({ locations, profile, available }
   const open = locations.find(site => site.id === openId)
   if (open) return <div className="mx-auto max-w-5xl space-y-4 py-2 dark:text-tm-dark-text">
     <button type="button" className="min-h-11 rounded-lg border border-tm-teal px-3 text-sm font-semibold" onClick={() => setOpenId(null)}>← All locations</button>
+    <div className="flex flex-wrap gap-2 items-center">
+      <strong>Individual scorecard</strong>
+      {[-1,1].map(step=><button key={step} className="min-h-11 rounded-lg border px-3 disabled:opacity-40"
+        disabled={index<0 || !ordered[index+step]} onClick={()=>setOpenId(ordered[index+step].loc.id)}>
+        {step<0?'Previous location':'Next location'}</button>)}
+    </div>
     <h2 id="manager-score-title" tabIndex={-1} className="text-xl font-bold">{open.name} · {monthLabel(month)}</h2>
     <Review key={open.id + month} site={open} profile={profile} month={month} admin onPublished={refresh} />
   </div>
@@ -78,6 +93,19 @@ export default function ManagerScorecardReport({ locations, profile, available }
   const toggle = id => setExpandedId(value => value === id ? null : id)
 
   return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <strong>Comparison view</strong>
+      <label>Market <select className="bg-inherit border rounded p-2" value={market}
+        onChange={e=>{setMarket(e.target.value);setLocation('')}}>
+        <option value="">All markets</option>
+        {[...new Set(locations.map(s=>s.market).filter(Boolean))].sort().map(m=><option key={m}>{m}</option>)}
+      </select></label>
+      <label className="max-w-full">Location <select className="max-w-full bg-inherit border rounded p-2" value={location}
+        onChange={e=>setLocation(e.target.value)}>
+        <option value="">All locations</option>
+        {choices.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+      </select></label>
+    </div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Previous month" className={step} onClick={() => setMonth(scorecardMonths(month)[1])}>‹</button>
@@ -104,14 +132,15 @@ export default function ManagerScorecardReport({ locations, profile, available }
             </tr>
           </thead>
           <tbody>
-            {orderReportRows(rows, columns, layout.sort).map((row, i) => (
+            {ordered.map((row, i) => (
               <tr key={row.loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                 <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">
                   <button type="button" className="text-left hover:underline" onClick={() => setOpenId(row.loc.id)}>{row.loc.name}</button>
                 </th>
                 <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text report-detail">{row.manager || '—'}</td>
                 {MEASURES.map(({ key }) => <td key={key} title={row.cells[key]?.detail}
-                  className="px-1 py-2 report-number text-gray-600 dark:text-tm-dark-text">{cellText(row.cells[key])}</td>)}
+                  className={'px-1 py-2 report-number '+REPORT_STATUS_CLS[row.cells[key]?.points==null ? 'neutral'
+                    : row.cells[key].lost>0 ? 'red' : 'green']}>{cellText(row.cells[key])}</td>)}
                 <td className="px-3 py-2 report-number font-bold text-tm-blue dark:text-tm-teal">{row.total == null ? '—' : row.total + '%'}</td>
                 <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-text report-detail">{row.status}</td>
               </tr>

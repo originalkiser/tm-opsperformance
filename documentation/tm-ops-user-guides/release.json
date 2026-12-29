@@ -1,8 +1,9 @@
 {
-  "version": "1.105",
-  "applicationRelease": "Super Admins can add Super Admins",
+  "version": "1.106",
+  "applicationRelease": "Manager Scorecard and meeting actions",
   "applicationCommit": null,
   "whatsNew": [
+    "Filter Manager Scorecard by market or location. Open a score to check review dates, weekly payroll and deadlines. Managers and assigning leaders share one activity history in Action Center → Meeting actions.",
     "Super Admins can make another active Admin a Super Admin. Open Administration → User accounts and choose Make Super Admin.",
     "Weekly Labor Planner can save drafts and publish schedules when a roster employee’s payroll name is missing. Leave Awaiting payroll selected and review the pending match when the correct payroll record becomes available. Existing identity and payroll safeguards remain in place.",
     "Admins can approve extra hourly hours for a site and week, such as GM PTO coverage. In Weekly Labor Planner, expand Approve extra hourly hours. The planner, payroll, new meetings and live Manager Scorecards use the higher hourly budget.",

@@ -234,3 +234,6 @@ Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning a
 
 - [Administrator review and finalization on desktop](admin/scorecard.jpg)
 - [My Scorecard and history on a phone](store-manager/scorecard.jpg)
+
+- [Review a meeting action](admin/meeting-action.jpg)
+- [Update an assigned action](store-manager/meeting-action.jpg)

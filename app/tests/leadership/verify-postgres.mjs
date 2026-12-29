@@ -11,6 +11,8 @@ await db.exec(await readFile(new URL('../../supabase/migrations/20261208010236_l
 
 await db.exec(await readFile(new URL('../../supabase/migrations/20261208133749_leadership_delete_drafts.sql', path), 'utf8'))
 
+await db.exec(await readFile(new URL('../../supabase/migrations/20261230100000_meeting_accountability.sql', path), 'utf8'))
+const inbox = async () => (await db.query('select public.meeting_actions() items')).rows[0].items
 const user = n => `00000000-0000-4000-8000-00000000000${n}`
 const location = n => `10000000-0000-4000-8000-00000000000${n}`
 const week = '2026-11-30'
@@ -40,6 +42,7 @@ await assert.rejects(() => save({...draft,snapshot,status:'complete'}), /outside
 const updated = await save({...draft, save_token:user(9), actions:[{action:'Schedule coaching',target:'One session',owner_id:user(4),due_date:'2026-12-07'}]})
 assert.equal(updated.revision,draft.revision + 1)
 await assert.rejects(() => save({...draft,save_token:null}), /draft changed/)
+await assert.rejects(() => save({...updated,snapshot,status:'complete',actions:[...updated.actions,...updated.actions]}),/Duplicate/)
 const approved = await save({...updated,snapshot,status:'complete'})
 assert.equal(approved.status,'complete')
 await assert.rejects(() => save({...approved,status:'draft'}), /finalized/)
@@ -66,7 +69,33 @@ await assert.rejects(() => open(approved.id), /unavailable/)
 await assert.rejects(() => save({kind:'friday',meeting_date:'2026-12-04',market:'North',status:'published',snapshot}), /scope/)
 await call('leadership_acknowledge',friday.id)
 await call('leadership_acknowledge',friday.id)
-await call('leadership_complete_action',gm.actions[0].id)
+const task=gm.actions[0].id
+const update=op=>db.query("select public.update_meeting_action($1,$2,'test','https://example.com/photo')",[task,op])
+assert.equal((await inbox())[0].id,task)
+await update('progress')
+await assert.rejects(update('excused'))
+await actor(5)
+assert.deepEqual(await inbox(),[])
+await assert.rejects(update('complete'))
+await actor(2)
+assert.equal((await inbox())[0].started,true)
+await update('feedback')
+for(const op of ['excused','canceled']){
+  await update(op)
+  await actor(4)
+  assert.equal((await inbox())[0].disposition,op)
+  await assert.rejects(update('complete'))
+  await actor(2)
+  await update('reopen')
+}
+await actor(4)
+await update('complete')
+await actor(2)
+assert.ok((await inbox())[0].completed_at)
+await update('reopen')
+await actor(4)
+assert.equal((await inbox())[0].history.length,8)
+await call('leadership_complete_action',task)
 assert.ok((await read()).actions[0].completed_at)
 await actor(3)
 assert.equal((await read()).entries.find(row=>row.id===friday.id).recipients.filter(row=>row.acknowledged_at).length,1)

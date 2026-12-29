@@ -133,7 +133,7 @@ export function recapEmail(entry, { gm, site, reviewer }, actions) {
 }
 
 export function openActionsForMeeting(actions, { kind, location_id: site, market, meeting_date: date }) {
-  return actions.filter(action => !action.completed_at && action.meeting_date <= date &&
+  return actions.filter(action => !action.disposition && !action.completed_at && action.meeting_date <= date &&
     (kind === 'one_on_one' ? action.site_ids.includes(site) : action.market === market))
 }
 

@@ -27,7 +27,7 @@ create table public.app_settings(key text,value jsonb);
 create table public.budget_targets(location_id uuid,target_month date,full_service_labor_percentage numeric,labor_hours_non_salary numeric,labor_hours_with_salary numeric);
 create table public.downtime_logs(id uuid,location_id uuid,started_at timestamptz,ended_at timestamptz,scope text,status text,downtime_type text,created_at timestamptz);
 create table public.checklist_submissions(location_id uuid,template_key text,period_date date,status text,submitted_at timestamptz,template_snapshot jsonb,answers jsonb,audit_approval jsonb);
-create table leadership_private.actions(entry_id uuid,owner_id uuid,due_date date,completed_at timestamptz);
+create table leadership_private.actions(entry_id uuid,owner_id uuid,due_date date,completed_at timestamptz,id uuid,action text,disposition text,assigned_site uuid);
 create table leadership_private.entries(id uuid,status text,location_id uuid,site_ids uuid[]);
 create table zero_wash_private.alerts(id uuid,site uuid,day date,until_time time,detected_at timestamptz);
 create table zero_wash_private.responses(alert uuid,answer text,answered_at timestamptz);
@@ -49,6 +49,7 @@ for(const name of ['20261123001213_weekly_labor_planner','20261215090000_weekly_
   '20261216040000_gm_hour_budgets','20261221233000_local_reporting_labor']) await db.exec(file(name+'.sql').replace(/create function public\.gm_meeting_photos[\s\S]*$/,'commit;')) // Photos are unrelated.
 await db.exec('begin;'+file('20261224150000_holiday_hours.sql').split('-- Each calendar day owns')[1].replace(/^/,'--'))
 await db.exec(file('20261224200000_manager_scorecards.sql'))
+await db.exec(file('20261230101000_manager_evidence.sql'))
 const before={}
 const budget=salary=>one('select labor_planner_private.holiday_budget($1,$2,185,230,$3)',[site,week,salary])
 before.hourly=await budget(false)
@@ -111,6 +112,20 @@ await approve(0)
 assert.equal((await planner()).overage,null)
 await db.exec('reset role')
 assert.equal(+await budget(false),159); assert.equal(+await budget(true),204)
+// Same person, second worked site. Exclude salary and oil, and prorate a half day.
+await db.exec(`insert into payroll_private.lines values
+  ('${ending}','${full}','1521-2','P1','Regular',8,1,1),
+  ('${ending}','${site}','1520-1','P1','Regular',4,1,1),
+  ('${ending}','${site}','1520-0','GM','Salary Regular Hours',45,1,1);
+  insert into configuration_private.short_days values('2025-01-09','${site}',600,'08:00','13:00');`)
+assert.equal(+await budget(false),145)
+await asUser(admin)
+assert.deepEqual(await labor(),[780,700])
+await db.exec('reset role')
+await db.exec("delete from payroll_private.lines where ending='2025-01-25'")
+await asUser(admin)
+assert.equal(await labor(),null)
+await db.exec('reset role')
 const log=(await db.query('select summary,changed_by_name from public.edit_audit_log order by changed_at')).rows
 assert.deepEqual(log.map(r=>r.summary.replace(/^.*: /,'')),['0 → 40 (GM PTO)','40 → 60.5 (GM PTO and training)','60.5 → 40 (GM PTO)','40 → 0 (GM PTO)'])
 assert.equal(log[0].changed_by_name,'Admin')

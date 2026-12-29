@@ -1,5 +1,17 @@
 # Store Manager inventory
 
+## Meeting actions and scorecard evidence
+
+In **My Scorecard**, expand a measure to see its rule, actual result and deductions. Use **Score history** for your published months. Check the source meeting and requirements before reporting completion.
+
+Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link. Enter progress or completion notes. Optionally paste an HTTPS evidence link accessible to the leader. Choose Save progress or Mark complete. Use Refresh to check updates. Open panels also refresh every 30 seconds.
+
+Leadership follow-through counts actions due through the last completed site day. On-time completions earn credit. Late completions stay in history and miss the same credit as overdue actions. No due actions means no weight. Reopening updates live scores. Published scores stay fixed.
+
+Expand Hourly labor to check ADP hours at the worked site and budgets adjusted for closures, short days and approved extra hours. Missing payroll keeps the measure pending. A percentage-only budget has no hourly score. Expand Google rating for the Site Performance review dates. A partial live window uses only covered days and remains provisional. No verified reviews makes the rating inapplicable. Missing coverage stays pending.
+
+Weekly Administrative and PM deadlines appear in the Sunday–Saturday reporting week containing their Monday deadline. The checklist submission cycle remains Tuesday through Monday. Quarterly Safety Audit status appears with the Monthly Site Assessment and has no separate points.
+
 ## My Scorecard
 
 Open **Leadership → My Scorecard** to review your assigned site’s current month. Only your own published scores appear in history, including after you change sites. Older manual ratings appear when an administrator verifies and shares them. Ask your area manager about corrections before finalization. You cannot edit or publish scores.

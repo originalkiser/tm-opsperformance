@@ -43,12 +43,28 @@ insert into leadership_private.entries values ('${gm}','complete','${s}',null);
 insert into leadership_private.actions values ('${gm}','${gm}','2025-01-02','2025-01-02 18:00Z');
 `)
 await db.exec(readFileSync('supabase/migrations/20261224200000_manager_scorecards.sql','utf8'))
+await db.exec(`
+alter table leadership_private.actions add column id uuid default gen_random_uuid(),add column action text,
+  add column assigned_site uuid,add column disposition text;
+insert into leadership_private.entries values ('${other}','published',null,array['${s}'::uuid]);
+insert into leadership_private.actions(entry_id,owner_id,due_date,completed_at,disposition,assigned_site) values
+ ('${other}','${gm}','2025-01-03',null,null,'${s}'),
+ ('${other}','${gm}','2025-01-03','2025-01-06',null,'${s}'),
+ ('${other}','${gm}','2025-01-03',null,'excused','${s}'),
+ ('${other}','${gm}','2025-01-03',null,'canceled','${s}'),
+ ('${other}','${gm}','2025-01-03',null,null,'${t}');
+`)
+await db.exec(readFileSync('supabase/migrations/20261230101000_manager_evidence.sql','utf8'))
+const partial=async()=> (await db.query("select manager_scores.facts($1,$2,'2025-01-01','2025-01-02','UTC') facts",[s,gm])).rows[0].facts
+assert.deepEqual((await partial()).actions,[1,1])
+assert.equal((await partial()).labor,null)
+assert.equal((await partial()).actionDetails.filter(a=>a.status==='Not yet due').length,1)
 const get=async(site=s,manager=null,write=null,legacy=null)=>(await db.query("select public.manager_scorecard($1,'2025-01-01',$2,$3,$4) card",[site,manager,write,legacy])).rows[0].card
 await asUser(admin)
 const data=await get()
 console.log(data.facts)
 assert.deepEqual(data.facts.labor,[403,740])
-assert.deepEqual(data.facts.actions,[1,1])
+assert.deepEqual(data.facts.actions,[1,3])
 assert.deepEqual(data.facts.audit,[1,1])
 assert.deepEqual(data.facts.reporting,[3,5])
 assert.equal(data.facts.uptime[0],150)

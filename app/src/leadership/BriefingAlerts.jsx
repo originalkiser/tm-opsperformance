@@ -1,3 +1,4 @@
+import ActionInbox from '../leadership/ActionInbox'
 import { watchBudgetReport } from '../utils/budgetReportRefresh.js'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -145,6 +146,7 @@ export function BriefingBell({ actionLink } = {}) {
       {(count > 0 || unread || inbox.washFailed || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.washFailed || inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
+      {inbox?.account && <ActionInbox key={inbox.account} account={inbox.account} close={()=>setOpen(false)}  />}
       <ZeroWashNotices inbox={inbox} />
       <p className="p-3 font-bold">Checklist comments</p>
       {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load comments. Retry</button> :

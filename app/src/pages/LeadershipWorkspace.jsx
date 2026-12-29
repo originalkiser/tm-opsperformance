@@ -33,7 +33,7 @@ async function rpc(name, args) {
 function Accountability({ reload, data, week, today, complete, busy }) {
   const result = leadershipAccountability(data)
   const reviewers = [...new Map(result.rows.flatMap(row => row.reviewers).map(person => [person.reviewer_id, person.name]))]
-  const outstanding = data.actions.filter(action => !action.completed_at)
+  const outstanding = data.actions.filter(action => !action.disposition && !action.completed_at)
   return <div className="space-y-4">
     <section className={panel + ' space-y-3'}>
       <h2 className="text-lg font-bold">Weekly accountability</h2>
