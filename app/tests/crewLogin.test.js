@@ -18,8 +18,12 @@ test('Crew first login requires a matching new password and keeps credentials ou
  const submit=()=>client.render().props.onSubmit({preventDefault(){},currentTarget:{elements:fields}})
  await submit()
  assert.equal(signed,undefined)
- assert.ok(client.find(n=>n.props.name==='replacement'))
- fields.replacement={value:'A private phrase for testing'}
+ assert.equal(client.find(n=>n.props.name==='replacement').props.minLength,8)
+ fields.replacement={value:'Z7m!pQ2'}
+ fields.confirmation={value:fields.replacement.value}
+ await submit()
+ assert.equal(calls.length,1)
+ fields.replacement.value='Z7m!pQ2x'
  fields.confirmation={value:'Mismatch'}
  await submit()
  assert.equal(calls.length,1)

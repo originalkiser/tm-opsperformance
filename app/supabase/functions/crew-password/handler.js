@@ -8,9 +8,9 @@ async function derive(password,salt) {
   const key=await crypto.subtle.importKey('raw',bytes(password),'PBKDF2',false,['deriveBits'])
   return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes(salt),iterations:600000},key,256))
 }
-const validNew = p => typeof p==='string' && [...p].length>=15 && p.length<=128 &&
-  p.trim().length>=15 && new Set(p.toLowerCase()).size>=6 &&
-  !/^(password|trademark|tmcrew|123456789|qwerty|letmein|carwash)[\W\d]*$/i.test(p)
+const validNew = p => typeof p==='string' && p.length<=128 &&
+  [...p.trim()].length>=8 && new Set(p.trim().toLowerCase()).size>=6 &&
+  !/^(password|trademark|tmcrew|12345678|87654321|abcdefgh|qwerty|letmein|carwash|iloveyou|welcome|admin|abc123|football)[\W\d]*$/i.test(p.trim())
 
 // CORS is not authentication. SQL requires a pilot site matching this exact origin,
 // a current roster link, and either a verified login or an unexpired session.
