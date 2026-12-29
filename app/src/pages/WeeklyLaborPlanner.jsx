@@ -7,14 +7,14 @@ import { AdpSchedule, LeadershipSettings } from '../components/AdpSchedule'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
 import { InteractiveReportTable } from '../components/ReportTableLayout'
+import LaborOverage from '../components/LaborOverage'
 import LaborScheduleMatrix, { LaborShiftEditor, ScheduledHours } from '../components/LaborScheduleMatrix'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import { useDisplayAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
-import { read, paged, readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
-import { laborBudget } from '../utils/laborBudget'
+import { read, paged, plannerBudget, readWeeklyLaborPlan, readWeeklyLaborRoster } from '../utils/weeklyLaborPlannerData'
 import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from '../utils/operatingHours'
 import {
   addDays, analyzePlan, applyLeadership, clock, currentStaffingSettings, days, defaults, leaders, minutes,
@@ -46,7 +46,6 @@ async function loadPlanner(location, week) {
       .eq('location_id', location.id).gte('log_date', addDays(trafficEnd, -28)).lt('log_date', trafficEnd)
       .order('log_date').order('time_slot').order('split_index').order('id')),
   ])
-  const target = laborBudget(data.target)
   const schedule = getEffectiveSchedule(data.network, { ...data.location, id: location.id })
   const dates = days.map((_, day) => addDays(week, day))
   const hours = { monSat: schedule.monSat, sun: schedule.sun,
@@ -56,17 +55,12 @@ async function loadPlanner(location, week) {
     timezone,
     season: data.network?.active === 'winter' ? 'winter' : 'standard',
     hours,
-    budget: {
-      method: target.method,
-      hourly: target.hours == null ? null : Number(target.hours),
-      combined: target.method === 'percentage' ? (data.cap == null ? null : Number(data.cap)) : target.hoursWithManager == null ? null : Number(target.hoursWithManager),
-      percentage: target.percentage,
-    },
+    budget: plannerBudget(data),
     settings: defaults,
     traffic: summarizeTraffic(trafficRows, trafficEnd, schedule),
     trafficEnd,
   }
-  return { leadership, roster, names, inputs, draft: data.draft, regularHourly: data.target?.regular_hourly }
+  return { leadership, roster, names, inputs, draft: data.draft, regularHourly: data.target?.regular_hourly, overage: data.overage }
 }
 
 export default function WeeklyLaborPlanner({ embedded = false } = {}) {
@@ -312,6 +306,12 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
       }
     })
   }
+  // Budgets only. Unsaved schedule edits stay in place.
+  const refreshBudget = async () => {
+    const data = await readWeeklyLaborPlan(supabase, location.id, week)
+    setSource(previous => ({ ...previous, overage: data.overage,
+      inputs: { ...previous.inputs, budget: plannerBudget(data) } }))
+  }
   const unsaved = !!recovery.info && recovery.info.status !== 'unavailable'
   const block = recovery.conflict ? 'Restore or discard the conflicting tab draft below.'
     : importing ? 'Finish or cancel the ADP import.' : editor ? 'Finish editing the shift first.' : ''
@@ -337,9 +337,11 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
           {budget.method === 'hours' && source.regularHourly > 0 && Object.keys(inputs.hours.dates || {}).length > 0 &&
             <section className="rounded-lg border p-3 text-sm">
               <h3 className="font-bold">Special hours · weekly labor budget</h3>
-              <p>Without salary: {source.regularHourly} → <strong>{budget.hourly} h</strong> · With salary: {budget.combined} h including 45 manager hours.</p>
+              <p>Without salary: {source.regularHourly} → <strong>{budget.hourly - (source.overage?.hours ?? 0)} h</strong> · With salary: {budget.combined} h including 45 manager hours.</p>
               <p className="text-sm">Each day has one seventh of the hourly budget. Shortened days keep the portion open. The weekly result is rounded once.</p>
             </section>}
+          {budget.method === 'hours' && budget.hourly > 0 && <LaborOverage key={location.id + week} site={location} week={week} budget={budget}
+            overage={source.overage} canApprove={admin && !preview} disabled={busy} control={control} button={button} onSaved={refreshBudget} />}
       <section className={panel + ' planner-grid min-w-0 space-y-1'}>
         <div className="planner-tools flex flex-wrap items-center gap-2">
           {!preview && <>

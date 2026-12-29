@@ -38,6 +38,7 @@ export async function logEdit({ tableName, locationId, period, profile, oldValue
 const TABLE_LABEL = {
   budget_targets: 'Budget Target',
   ownership_scorecard_entries: 'Ownership Scorecard',
+  hourly_overages: 'Approved Extra Hours',
 }
 
 export function auditTableLabel(tableName) {
