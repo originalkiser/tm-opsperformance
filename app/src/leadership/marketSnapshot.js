@@ -68,8 +68,9 @@ export function marketPerformanceRows(sites, range, authority) {
     }
     return {
       label, total, values, ...(!total ? { siteId: group[0].location.id } : {}),
-      partial: Object.keys(values).filter(key => official && Object.hasOwn(officialKeys, key)
-        ? official[officialKeys[key]].status !== 'complete' : values[key] != null && (key === 'members'
+      // Official plan variance uses DVT revenue, so its marker must too.
+      partial: Object.keys(values).filter(key => official && (key === 'comparison' || Object.hasOwn(officialKeys, key))
+        ? official[officialKeys[key] ?? 'revenue'].status !== 'complete' : values[key] != null && (key === 'members'
         ? availableBalances.length < group.length || availableBalances.some(site => site.membersThrough < range.end)
         : report.coverage[keys[key] ?? key]?.days < report.coverage[keys[key] ?? key]?.expected)),
       provisional: !official && group.some(site => site.provisionalFinancial),
