@@ -75,5 +75,35 @@ assert.deepEqual(await employee(b),{name:'Jo West',show_hourly:false})
 await db.exec('reset role')
 await assert.rejects(db.query('update employees set name=$1 where id=$2',['Oops',b]),/linked to ADP/)
 assert.equal((await db.query('select count(*)::int n from labor_planner_private.roster_renames')).rows[0].n,2)
+// Apply the new migration to a populated database, exercising existing links.
+await db.exec(fs.readFileSync(new URL('../../supabase/migrations/20261229140000_remember_adp_schedule_assignments.sql', import.meta.url),'utf8'))
+await db.exec('set role authenticated')
+assert.deepEqual((await names()).links[a].aliases,['Pat J Lane'])
+await assert.rejects(db.query('select * from labor_planner_private.schedule_aliases'),/permission denied/)
+await assert.rejects(names(b),/access denied/)
+const before=(await names()).links[a]
+await save('2027-01-17',{[a]:{revision:before.revision,alias:'Pat Lane',aliasOwner:null,role:'CWA'}})
+let linked=(await names()).links[a]
+assert.deepEqual(linked.aliases,['Pat J Lane','Pat Lane'])
+assert.equal(linked.payroll,'Lane, Pat')
+await save('2027-01-24',{[a]:{revision:linked.revision,alias:'PAT J. LANE',aliasOwner:a,role:'CWA'}})
+linked=(await names()).links[a]
+assert.deepEqual(linked.aliases,['PAT J. LANE','Pat Lane'])
+// A later week and different session can apply the saved employee without changes.
+await save('2027-01-31',{})
+const jo=(await names()).links[b]
+await assert.rejects(save('2027-02-07',{[b]:{revision:jo.revision,alias:'Pat J Lane',aliasOwner:null}},0,b),/matches changed/)
+assert.deepEqual((await names()).links[a].aliases,linked.aliases)
+await save('2027-02-07',{[b]:{revision:jo.revision,alias:'Pat J Lane',aliasOwner:a,role:'CWA'}},0,b)
+const corrected=(await names()).links
+assert.deepEqual(corrected[a].aliases,['Pat Lane'])
+assert.equal(corrected[a].payroll,'Lane, Pat')
+assert.equal(corrected[b].payroll,'West, Jo')
+assert.deepEqual(corrected[b].aliases,['Pat J Lane'])
+assert.equal(corrected[b].role,'CWA')
+await assert.rejects(save('2027-02-14',{[a]:{revision:linked.revision,alias:'Pat J Lane',aliasOwner:a}},0,a),/matches changed/)
+await db.exec('reset role')
+assert.equal((await db.query("select plan->'shifts'->0->>'employeeId' id from labor_planner_private.drafts where week_start='2027-01-24'")).rows[0].id,a)
+assert.equal((await db.query("select count(*)::int n from labor_planner_private.drafts where plan ? 'nameChanges'")).rows[0].n,0)
 console.log('Planner and shared payroll roster passed')
 } finally { await db.close() }

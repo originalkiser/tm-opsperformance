@@ -66,8 +66,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [TM Crew messages, desktop](shared/crew-messages-desktop.jpg)
 - [TM Crew messages, mobile](shared/crew-messages-mobile.jpg)
 
-- [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
-- [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)
+- [Review ADP hour differences and saved employee assignments, desktop](shared/adp-review-desktop.jpg)
+- [Review ADP hour differences and saved employee assignments, mobile](shared/adp-review-mobile.jpg)
 
 ## Administrator
 

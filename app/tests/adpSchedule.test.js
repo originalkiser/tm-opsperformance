@@ -198,3 +198,20 @@ test('only sick time cannot replace a draft and a missing first name stays inval
   missing[13].str = 'Example,'
   assert.throws(() => parseSchedule(missing,site,week))
 })
+
+test('saved import assignments are collapsed but editable; a rejected apply stays open', () => {
+  const parsed = parseSchedule(cells(),site,week)
+  let report={...parsed, rows:parsed.rows.map((row,i)=>({...row,employeeId:roster[i].id,role:'CWA',remembered:i===0}))}
+  const preview=locationHelpHarness('components/AdpSchedule',{
+    analyzePlan,buildShifts,clock,days,leaders,
+    useState: initial=>initial===null?[report,value=>{report=value}]:[initial,()=>{}],
+  },{ location:site,week,roster,inputs,policy,shifts:[],onOpen:()=>{},apply:()=>false },'AdpSchedule')
+  const markup=renderToStaticMarkup(preview.render())
+  assert.match(markup,/1 of 2 saved assignments/)
+  assert.match(markup,/<details[^>]*><summary[^>]*>Review or edit 1 saved assignment/)
+  assert.match(markup,/aria-label="Match Alex Jordan Demo"/)
+  const apply=preview.find(node=>node.props?.children==='Apply to draft')
+  assert.equal(apply.props.disabled,false)
+  apply.props.onClick()
+  assert.notEqual(report,null)
+})

@@ -722,25 +722,30 @@
     "steps": [
       "Under Operations, open Weekly Labor Planner. Select the location and Sunday, then choose Import ADP schedule.",
       "If Review hours appears, compare each day and the week with the PDF. Cancel if shifts are missing or incorrect.",
-      "Match employees and positions. Confirm the site if needed and accept the listed shift times only after checking them.",
-      "Choose Apply to draft. Check planned paid hours, breaks and coverage before choosing Save draft."
+      "Review employees and positions that need attention. Expand Review or edit saved assignments if a remembered name or position needs correcting. Confirm the site and listed times when prompted.",
+      "Choose Apply to draft. Check planned paid hours, leave and coverage, then choose Save draft to remember assignments for future weeks."
     ],
     "image": "shared/adp-review-desktop.jpg",
-    "alt": "Example schedule with 125 listed hours and 124.50 printed ADP hours. Thursday accounts for the half-hour difference.",
+    "alt": "Example schedule with 22 listed hours, 21.50 printed ADP hours, and two saved employee assignments. Thursday accounts for the half-hour difference.",
     "notes": [
       {
-        "x": 59,
-        "y": 37,
+        "x": 52,
+        "y": 43,
         "label": "Thursday and weekly differences"
       },
       {
-        "x": 80,
-        "y": 50,
+        "x": 8,
+        "y": 57,
         "label": "Separate site confirmation when ADP omits the department"
       },
       {
-        "x": 71,
-        "y": 86,
+        "x": 8,
+        "y": 75,
+        "label": "Review or edit saved assignments"
+      },
+      {
+        "x": 8,
+        "y": 87,
         "label": "Confirm the listed times before applying shifts"
       }
     ]

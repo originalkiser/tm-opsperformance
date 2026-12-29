@@ -293,7 +293,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     try {
       const [names, refreshed] = await Promise.all([readNames(location.id), readWeeklyLaborRoster(supabase, location.id)])
       setSource(previous => ({ ...previous, names, roster: refreshed }))
-      setMessage('Draft saved.')
+      setMessage(Object.keys(nameChanges || {}).length ? 'Draft saved. Confirmed employee assignments remembered.' : 'Draft saved.')
     } catch { setError('Draft saved. Reload to refresh employee matches.') }
   })
   const changeSettingCap = combined => edit(previous => ({
@@ -410,12 +410,13 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
                 setMessage('Employee added to the site roster. Match to ADP by the next schedule.')
                 return true
               })} />}
-            {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={homeRoster}
+            {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={homeRoster} names={source.names}
               shifts={shifts} hasLeave={!!pto.length} disabled={busy || !!recovery.conflict} onOpen={setImporting}
               apply={(replacement, timeOff, rows) => {
                 if (!edit(previous => ({ ...previous, shifts: replacement, pto: timeOff,
-                  nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))) return
-                setMessage('ADP schedule applied locally. Review warnings, then Save draft.')
+                  nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))) return false
+                setMessage('ADP schedule applied locally. Save draft to remember employee assignments for future weeks.')
+                return true
               }} />}
             {preview && <p>Manager View is read-only.</p>}
           </details>
