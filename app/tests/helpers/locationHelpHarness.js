@@ -31,7 +31,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     if (!old || deps.some((value, j) => !Object.is(value, old.deps[j]))) queue.push(() => { old?.cleanup?.(); hooks[i] = { deps, cleanup: effect() } })
   }
   const source = readFileSync(new URL(`../../src/${path}.jsx`, import.meta.url), 'utf8').replace(/^import .*\n/gm, '')
-    + (exportName === 'ProtectedRoute' ? '\nexport { ProtectedRoute }' : '')
+    + (['ProtectedRoute', 'AdminEditor'].includes(exportName) ? `\nexport { ${exportName} }` : '')
   const mod = { exports: {} }
   const bindings = {
     PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,

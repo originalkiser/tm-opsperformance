@@ -38,7 +38,7 @@ function daysLeft(deletedAt) {
   return Math.max(0, diff)
 }
 
-function AdminEditor({ tab, site }) {
+function AdminEditor({ tab, site, canGrantSuperAdmin = false }) {
   const { profile: currentProfile, locations: myLocations, impersonating } = useAuth()
   const isAdmin   = currentProfile?.role === 'admin'
 
@@ -51,6 +51,32 @@ function AdminEditor({ tab, site }) {
     })
     return () => { active = false }
   }, [currentProfile?.id, isAdmin, impersonating, tab])
+
+  // Loaded only for Super Admins; the database rejects everyone else.
+  const [superAdmins, setSuperAdmins] = useState(null)
+  const [grantingId, setGrantingId] = useState(null)
+  const [superAdminStatus, setSuperAdminStatus] = useState(null)
+  const manageSuperAdmins = canGrantSuperAdmin && !impersonating && tab === 'users'
+  const fetchSuperAdmins = async () => {
+    const { data, error } = await supabase.rpc('super_admin_accounts')
+    if (error) setSuperAdminStatus({ error: `Couldn't load Super Admins: ${error.message}` })
+    setSuperAdmins(error ? null : data || [])
+  }
+  useEffect(() => {
+    if (manageSuperAdmins) fetchSuperAdmins()
+    else setSuperAdmins(null)
+  }, [manageSuperAdmins])
+
+  const makeSuperAdmin = async (account) => {
+    const label = account.name || account.email
+    if (!window.confirm(`Make ${label} a Super Admin? They will be able to edit checklist templates, import DVT data, manage other Super Admins' accounts and add more Super Admins.`)) return
+    setGrantingId(account.id)
+    setSuperAdminStatus(null)
+    const { error } = await supabase.rpc('grant_super_admin', { p_target: account.id })
+    setSuperAdminStatus(error ? { error: error.message } : { message: `${label} is now a Super Admin.` })
+    if (!error) await fetchSuperAdmins()
+    setGrantingId(null)
+  }
 
   const [locations,    setLocations]    = useState([])
   const [users,        setUsers]        = useState([])
@@ -294,6 +320,10 @@ function AdminEditor({ tab, site }) {
                   ? 'Manage roles, locations, passwords, and account status.'
                   : 'Reset passwords for users at your assigned locations.'}
               </p>
+              {superAdminStatus && <p role={superAdminStatus.error ? 'alert' : 'status'}
+                className={`mb-3 text-sm ${superAdminStatus.error ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-300'}`}>
+                {superAdminStatus.error || superAdminStatus.message}
+              </p>}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -331,6 +361,8 @@ function AdminEditor({ tab, site }) {
                               <div className="flex items-center gap-1">
                                 <div className="font-medium text-gray-700 dark:text-tm-dark-text">{u.name || '—'}</div>
                                 {isInactive && <span className="text-[10px] bg-yellow-100 text-yellow-700 px-1 rounded">Inactive</span>}
+                                {manageSuperAdmins && u.role === 'admin' && superAdmins?.includes(u.id) &&
+                                  <span className="text-[10px] bg-tm-blue text-white px-1 rounded">Super Admin</span>}
                               </div>
                             )}
                             <div className="flex items-center gap-1">
@@ -382,6 +414,16 @@ function AdminEditor({ tab, site }) {
                             <div className="flex flex-wrap gap-1 items-start">
                               {isAdmin && owner === currentProfile.id && u.id !== owner && u.is_active &&
                                 ['admin', 'store'].includes(u.role) && <ImpersonateButton account={u} />}
+                              {manageSuperAdmins && superAdmins && !superAdmins.includes(u.id) && u.role === 'admin' && u.is_active && (
+                                <button
+                                  type="button"
+                                  onClick={() => makeSuperAdmin(u)}
+                                  disabled={grantingId !== null}
+                                  className="text-xs bg-tm-blue text-white hover:bg-[#0E1D33] px-2 py-0.5 rounded transition-colors disabled:opacity-50"
+                                >
+                                  {grantingId === u.id ? 'Saving…' : 'Make Super Admin'}
+                                </button>
+                              )}
                               {canResetUser(u) && (
                                 <div className="flex flex-col gap-1">
                                   <button
@@ -737,7 +779,7 @@ export default function Admin() {
         content = <JotFormSection />
         break
       default:
-        content = <AdminEditor key={tool.id} tab={tool.id} site={site} />
+        content = <AdminEditor key={tool.id} tab={tool.id} site={site} canGrantSuperAdmin={canEditConfiguration} />
     }
   }
 

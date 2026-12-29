@@ -124,3 +124,61 @@ test('the moved Budget Tracker Labels editor still sends audited save and restor
   assert.deepEqual(events, ['tm-budget-labels-updated', 'tm-budget-labels-updated'])
   h.unmount()
 })
+
+test('only Super Admins see Make Super Admin, and only beside active Admins without it', async () => {
+  const rows = [
+    { id: 'fictional-admin', name: 'Me', role: 'admin', is_active: true },
+    { id: 'next', name: 'Next', role: 'admin', is_active: true },
+    { id: 'off', name: 'Off', role: 'admin', is_active: false },
+    { id: 'shop', name: 'Shop', role: 'store', is_active: true },
+  ]
+  const open = async ({ allowed, impersonating = false, confirm = true, grantError = null }) => {
+    const calls = [], granted = ['fictional-admin']
+    const query = data => { const q = { select: () => q, is: () => q, not: () => q, order: () => q, eq: () => q, then: done => Promise.resolve({ data }).then(done) }; return q }
+    const h = locationHelpHarness('pages/Admin', {
+      useAuth: () => ({ profile: { id: 'fictional-admin', role: 'admin' }, locations: [], impersonating }),
+      window: { confirm: () => confirm, alert() {} }, ImpersonateButton: () => null, TmLoader: () => null,
+      supabase: {
+        from: table => query(table === 'user_profiles' ? rows : []),
+        async rpc(name, args) {
+          calls.push([name, args])
+          if (name === 'super_admin_accounts') return { data: [...granted] }
+          if (name === 'grant_super_admin') { if (grantError) return { error: { message: grantError } }; granted.push(args.p_target) }
+          return { data: null }
+        },
+      },
+    }, { tab: 'users', site: '', canGrantSuperAdmin: allowed }, 'AdminEditor')
+    await h.flush()
+    return { h, calls, buttons: () => h.all(n => n.type === 'button' && n.props.children === 'Make Super Admin'),
+      badges: () => h.all(n => n.type === 'span' && n.props.children === 'Super Admin') }
+  }
+
+  for (const options of [{ allowed: false }, { allowed: true, impersonating: true }]) {
+    const { h, calls, buttons, badges } = await open(options)
+    assert.ok(h.find(n => n.props.children === 'Reset Pw'))
+    assert.equal(buttons().length + badges().length, 0)
+    assert.ok(!calls.some(([name]) => name === 'super_admin_accounts'))
+    h.unmount()
+  }
+
+  const cancelled = await open({ allowed: true, confirm: false })
+  assert.equal(cancelled.buttons().length, 1)
+  await cancelled.buttons()[0].props.onClick()
+  assert.ok(!cancelled.calls.some(([name]) => name === 'grant_super_admin'))
+  cancelled.h.unmount()
+
+  const failed = await open({ allowed: true, grantError: 'Super Admin required' })
+  await failed.buttons()[0].props.onClick()
+  await failed.h.flush()
+  assert.equal(failed.h.find(n => n.props.role === 'alert').props.children, 'Super Admin required')
+  assert.equal(failed.buttons().length, 1)
+  failed.h.unmount()
+
+  const ok = await open({ allowed: true })
+  await ok.buttons()[0].props.onClick()
+  await ok.h.flush()
+  assert.deepEqual(ok.calls.find(([name]) => name === 'grant_super_admin')[1], { p_target: 'next' })
+  assert.equal(ok.buttons().length, 0)
+  assert.equal(ok.badges().length, 2)
+  ok.h.unmount()
+})
