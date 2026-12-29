@@ -1,6 +1,6 @@
 import { InteractiveReportTable } from './ReportTableLayout'
 import { useEffect, useRef, useState } from 'react'
-import { addDays, applyLeadership, breakLength, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
+import { addDays, applyLeadership, clock, days, leaders, minutes, shiftPaidMinutes } from '../utils/laborPlanner'
 
 export function scheduleRows(shifts, roster, roles, assigned = {}, includeRoster = false) {
   const byKey = new Map()
@@ -198,7 +198,7 @@ export function LaborShiftEditor({ policy, row, day, entries, roster, roles, con
   const position = [...row.positions][0]
   const positions = [...new Set([...roles, ...row.positions])]
   const initialShift = () => ({ day, role: position, employeeId: row.employeeId, start: 480, end: 840,
-    breakStart: position === 'GM' ? null : 720, adminStart: day === 1 && position === 'GM' ? 480 : null })
+    breakStart: null, adminStart: day === 1 && position === 'GM' ? 480 : null })
   const [draft, setDraft] = useState(() => entries.length ? entries.map(entry => entry.shift) : [initialShift()])
   useEffect(() => { dialog.current.showModal() }, [])
   const warning = checkPartner?.(draft)
@@ -223,12 +223,11 @@ export function LaborShiftEditor({ policy, row, day, entries, roster, roles, con
             {roster.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </label>
-        {['start', 'end', ...(shift.role === 'GM' && day === 1 ? ['adminStart'] : []), ...(shift.role !== 'GM' || shift.interim ? ['breakStart'] : [])].map(key =>
-          <label key={key} className="grid min-w-0 gap-1 text-sm">{({ adminStart: 'Admin starts', breakStart: 'Break starts', start: 'Start', end: 'End' })[key]}
+        {['start', 'end', ...(shift.role === 'GM' && day === 1 ? ['adminStart'] : [])].map(key =>
+          <label key={key} className="grid min-w-0 gap-1 text-sm">{({ adminStart: 'Admin starts', start: 'Start', end: 'End' })[key]}
             <input type="time" className={control + ' min-w-0'} value={key === 'end' && shift.end === 1440 ? '00:00' : clock(shift[key])}
               onChange={e => patch(index, { [key]: key === 'end' && e.target.value === '00:00' ? 1440 : minutes(e.target.value) })} />
           </label>)}
-        {(shift.role !== 'GM' || shift.interim) && <p className="self-center text-xs">{breakLength(shift)} min {breakLength(shift) === 30 ? 'unpaid' : 'paid'}</p>}
         <button type="button" className={button + ' col-span-2'} onClick={() => setDraft(previous => previous.filter((_, i) => i !== index))}>Remove shift</button>
       </fieldset>)}
       <div className="flex flex-wrap gap-2">

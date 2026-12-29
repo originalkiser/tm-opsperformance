@@ -63,6 +63,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 - [ADP settings and payroll matching, desktop](shared/planner-desktop.jpg)
 - [ADP settings and payroll matching, mobile](shared/planner-mobile.jpg)
+- [TM Crew messages, desktop](shared/crew-messages-desktop.jpg)
+- [TM Crew messages, mobile](shared/crew-messages-mobile.jpg)
 
 - [Review daily and weekly ADP hour differences, desktop](shared/adp-review-desktop.jpg)
 - [Review daily and weekly ADP hour differences, mobile](shared/adp-review-mobile.jpg)

@@ -72,8 +72,14 @@ Hourly and combined scheduled hours turn red independently when they exceed thei
 
    Once email sign-in is enabled, verify the address and choose **Switch to email** for an existing password account or **Link email** for a new employee. Switching ends password access immediately. Keep the same employee record. If provisioning fails, use **Check sign-in** to retry. The employee must enter the code from their inbox. An existing TM Ops address cannot be used.
 2. Switch between **Schedule**, **Requests** and **Team** without losing edits. Use **Generate schedule** and **Print schedule** above the grid. Expand **ADP & settings** for payroll matching, import, reload and clear. Open **Forecast details** for rain alerts and refresh. The highlighted action changes from **Save draft** to **Publish to TM Crew** after a successful save. Expand **Copy or paste week** for transfers. Use **Save draft** in the pinned toolbar and wait for **Draft saved**. A tab recovery copy alone cannot be published. Resolve any save error shown beside the controls. Outside availability is advisory. Check the times and resolve partner overlaps before posting. **Publish to TM Crew** asks you to confirm release of the entire saved week. In Crew, employees sign in with the method their manager set up, view the team schedule and acknowledge the published week.
-3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime, breaks and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
+3. Review **Requests** for the selected week. A coworker accepts a swap or coverage request first. Use **Apply to draft** for an eligible exchange or manually adjust shifts for time off, leadership changes or other requests. Check availability, overtime and coverage. Save the draft and choose **Approve & publish** to publish the entire week and record the decision together. Employees keep their current assignments until approval. Time off does not add payroll leave.
 4. Use **Refresh Crew** to see recent acknowledgments or requests. Manager View remains read-only.
+
+**Shared schedule** opens the paired location’s published week in view-only mode when a partner roster is available. Use **Refresh Crew** for changes. Return to **Schedule** to edit your own week. Partner drafts still block conflicting shifts.
+
+**Messages** opens **Site team** for your location. With employee sharing enabled, choose **Shared team** to reach both rosters and both manager teams. All active employees with TM Crew access appear, even without shifts that week. Roster labels show each employee’s home site. Choose a coworker for a direct message or select the managers for either location. Only the chosen site’s managers see that manager conversation. Managers can also contact each other. Employee direct messages remain private to the two employees. Turning off sharing removes access to cross-site conversations.
+
+The count shows unread conversations. Choose **Mark read** after reviewing a thread. The last 100 messages appear in each conversation. Use **Enable browser alerts** for a generic notification while this page remains open in the background on supported devices. Re-enable after reloading or changing sites. Check Messages directly if your browser suspends the page.
 
 **Weekly PM answer types** — As a Super Admin, open **Administration → Checklists & Audits → Checklist and audit templates → Weekly Preventive Maintenance Checklist**. Under a choice question, set **Answer type** to **Yes / No**, **Pass / Fail** or **Complete / Incomplete**. For Yes / No, choose which answer indicates a problem. Check the question wording and each follow-up trigger. For example, if Yes means a pump leaks, its follow-up moves to Fail. Written responses and repair verification prompts keep their formats. Save the unpublished draft, preview it, enter a revision note and publish. Only newly started checklists use the new choices.
 
@@ -87,7 +93,7 @@ Hourly and combined scheduled hours turn red independently when they exceed thei
 
 **Checklist signatures** — Enter your full name under **Checklist completed by:** and draw and save your signature at the end. Weekly PM requires one signature from the employee completing the checklist. Answer the arch bolt and booster pump filter questions as usual. No separate auditor signature is needed for Weekly PM.
 
-**Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and break and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.
+**Weekly Labor Planner** — Drag a shift to another day or employee in the same week. On a phone, tap the grip beside the time and then tap a destination. Choose **Cancel move** to stop. The shift keeps its hours and uses the destination row’s position. Tap the time to edit a shift. Review any overlap, leave or leadership warning before saving.
 
 **Clear schedule** — Open **ADP & settings**. Check the site, dates and counts before confirming. This removes all shifts and leave for the selected week from the local draft. The roster, payroll matches, staffing settings and budget stay in place. Use **Undo clear** or **Undo move** before your next edit or save. Select **Save draft** to share changes.
 
@@ -566,9 +572,9 @@ In Monday and Friday drafts, **KPI locations** switches between **This market** 
 
 1. Save your draft, then choose **Entire schedule** or one employee under **Weekly schedule**.
 2. Choose **Copy to next week**. Review the destination before selecting **Paste schedule**. Existing shifts and leave in the selected scope require confirmation before replacement. An individual paste keeps everyone else’s shifts. **Cancel copy** leaves the destination unchanged.
-3. Check leave, coverage, leadership and breaks. The destination keeps its own budget and settings. Choose **Save draft** to share changes.
+3. Check leave, coverage and leadership. The destination keeps its own budget and settings. Choose **Save draft** to share changes.
 
-**Print schedule** prints only the landscape table. The footer shows daily and weekly hours for the whole wash. Printed totals use listed shift lengths plus leave, matching the ADP schedule format. The on-screen paid hours account for breaks and exclude leave.
+**Print schedule** prints only the landscape table. The footer shows daily and weekly hours for the whole wash. Printed totals use listed shift lengths plus leave, matching the ADP schedule format. The on-screen scheduled hours exclude leave.
 
 ### Choose who appears in hourly entry
 
@@ -598,9 +604,9 @@ The listed hours include **Paid Time Off** and **Sick**. The preview shows each 
 
 If **Review hours** appears, compare each day and the week with the PDF. **Listed** adds the time from each shift’s start to its end plus any leave. **ADP** shows the printed totals. **Difference** is Listed minus ADP. If any shift is missing or incorrect, choose **Cancel** to keep the current draft. If the times are correct, check **I reviewed the hours and want to use the listed shift times.** Confirm the location separately if prompted. Matching totals skip the hours confirmation.
 
-Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, cancel the preview and check **Employees** or use **Add employee** before importing again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust estimated breaks and Monday admin time, then choose **Save draft**. The PDF stays on your device.
+Check the seven daily totals, names and shift times. Match every scheduled person to a distinct active employee. If someone is missing, cancel the preview and check **Employees** or use **Add employee** before importing again. Choose the schedule positions. **Apply to draft** replaces shifts after confirmation. Review the coverage warnings, adjust Monday admin time, then choose **Save draft**. The PDF stays on your device.
 
-TM Ops keeps the listed shift times and calculates paid hours separately. The planner deducts a 30-minute unpaid break from hourly shifts longer than six hours. Shorter hourly shifts include a paid 15-minute break. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
+TM Ops counts the full interval from start to end. An 8 AM to 4 PM shift counts as eight hours. Saved, generated and imported schedules have no automatic break deductions or gaps in floor coverage. Hourly interim GMs count toward leadership coverage, hourly labor and the combined total once. The planner flags more than 45 scheduled hours and shows planned paid hours over 40 separately. Trainees do not satisfy leadership coverage. Vacancies remove position targets while leaving coverage warnings active.
 
 ### Set leadership assignments
 

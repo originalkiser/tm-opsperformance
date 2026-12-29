@@ -1,0 +1,11 @@
+.crew-inbox{max-width:44rem;width:100%;margin:1rem auto;display:grid;gap:.65rem;min-width:0;grid-template-columns:minmax(0,1fr)}
+.crew-inbox :is(button,select,textarea){border:1px solid #879eae;border-radius:.55rem;padding:.55rem;background:inherit;color:inherit}
+.crew-inbox :is(select,textarea){display:block;width:100%;margin:.3rem 0}
+.crew-inbox option{color:#102b46;background:white}
+.crew-inbox button.primary{background:#00776d;color:white}
+.crew-inbox button:disabled{opacity:.55}
+.inbox-tools{display:flex;gap:.5rem;flex-wrap:wrap}
+.inbox-log{max-height:38vh;overflow:auto;overscroll-behavior:contain}
+.inbox-log>div{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:.8rem;background:#839db326;margin:.4rem 0;padding:.65rem;max-width:90%;width:fit-content}
+.inbox-log>div.outgoing{margin-left:auto;background:#15b8a329}
+.crew-inbox textarea{font:inherit;font-size:1rem}

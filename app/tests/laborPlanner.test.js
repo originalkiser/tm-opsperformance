@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { analyzePlan, breakLength, defaults, recommendPlan, summarizeTraffic, sunday } from '../src/utils/laborPlanner.js'
+import { analyzePlan, defaults, recommendPlan, summarizeTraffic, sunday } from '../src/utils/laborPlanner.js'
 import { getEffectiveSchedule } from '../src/utils/operatingHours.js'
 import { isViewReadRequest } from '../src/utils/managerViewPolicy.js'
 
@@ -10,16 +10,14 @@ const inputs = {
 }
 const shift = (overrides = {}) => ({ day: 1, role: 'TL 1', employeeId: 'one', start: 420, end: 780, breakStart: 660, ...overrides })
 
-test('counts paid and unpaid breaks and GM admin separately from floor time', () => {
+test('ignores legacy breaks and keeps GM admin off the floor', () => {
   const gm = shift({ role: 'GM', employeeId: 'gm', end: 1020, adminStart: 660, breakStart: null })
   const six = shift()
   const long = shift({ role: 'CWA 1', employeeId: 'two', end: 810, breakStart: 720 })
   const analysis = analyzePlan([gm, six, long], inputs, ['one', 'two', 'gm'].map(id => ({ id })))
-  assert.equal(breakLength(six), 15)
-  assert.equal(breakLength(long), 30)
-  assert.deepEqual([analysis.gmMinutes, analysis.hourly, analysis.combined], [600, 720, 1320])
-  assert.equal(analysis.coverage.find(row => row.day === 1 && row.hour === 660).minimum, 1)
-  assert.ok(analysis.warnings.some(w => w.includes('a break contributes')))
+  assert.deepEqual([analysis.gmMinutes, analysis.hourly, analysis.combined], [600, 750, 1350])
+  assert.equal(analysis.coverage.find(row => row.day === 1 && row.hour === 660).minimum, 2)
+  assert.ok(!analysis.warnings.some(w => w.includes('a break contributes')))
   assert.ok(analysis.warnings.some(w => w.includes('inadequate closing')))
 })
 
@@ -29,6 +27,7 @@ test('weekly recommendation includes five GM days, 45 hours and the Monday admin
   assert.equal(gm.length, 5)
   assert.equal(gm.reduce((sum, s) => sum + s.end - s.start, 0), 2700)
   assert.ok([1, 5, 6].every(day => gm.some(s => s.day === day)))
+  assert.ok(plan.every(s=>s.breakStart==null))
   assert.equal(gm.find(s => s.day === 1).breakStart, null)
   assert.ok(gm.find(s => s.day === 1).adminStart != null)
   const analysis = analyzePlan(plan, inputs, [])

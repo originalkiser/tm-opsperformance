@@ -415,7 +415,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
               apply={(replacement, timeOff, rows) => {
                 if (!edit(previous => ({ ...previous, shifts: replacement, pto: timeOff,
                   nameChanges: importedNames(rows, homeRoster, source.names, previous.nameChanges) }))) return
-                setMessage('ADP schedule applied locally. Review breaks and warnings, then Save draft.')
+                setMessage('ADP schedule applied locally. Review warnings, then Save draft.')
               }} />}
             {preview && <p>Manager View is read-only.</p>}
           </details>
@@ -457,7 +457,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         <label className="flex flex-wrap items-center gap-2 text-sm">Day
           <select className={control} value={coverageDay} onChange={e => setCoverageDay(Number(e.target.value))}>{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
         </label>
-        <p className="text-sm">History {addDays(inputs.trafficEnd, -28)} through {addDays(inputs.trafficEnd, -1)}. Floor counts exclude breaks and GM admin time.</p>
+        <p className="text-sm">History {addDays(inputs.trafficEnd, -28)} through {addDays(inputs.trafficEnd, -1)}. Floor counts exclude GM admin time.</p>
         <InteractiveReportTable id="labor-coverage" label="Coverage and traffic" className="text-left text-sm"
       columns={[
           { key: 'hour', label: 'Hour', type: 'number', value: row => row.hour },
