@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearSchedule, moveShift, copyWeek, pasteWeek, rosterWithNames, positionFor, scheduleMatch, importedNames, prefillSchedule } from '../src/utils/plannerWeek.js'
+import {locationHelpHarness as ui} from './helpers/locationHelpHarness.js'
+import { clearSchedule, moveShift, copyWeek, pasteWeek, rosterWithNames, positionFor, scheduleMatch, importedNames, prefillSchedule, scheduledPayrollReview, fullName } from '../src/utils/plannerWeek.js'
 const staff = [{ id:'a', name:'Pat' }, { id:'b', name:'Lee' }]
 const policy = { assigned:{}, trainees:[], vacant:[] }
 const original = { shifts:[{ employeeId:'a',day:1,role:'CWA 1' }, { employeeId:'b',day:2,role:'AGM' }], pto:[{employeeId:'b',day:0,minutes:240}] }
@@ -94,4 +95,29 @@ test('inactive or ambiguous saved identities and duplicate PDF rows require revi
   assert.equal(changes.a.role,'CWA')
   assert.equal(scheduleMatch('Pat',roster,names),'a')
   assert.equal(scheduleMatch('P Lane',roster,names),'')
+})
+
+
+test('a returning roster employee missing from payroll remains assigned and pending', () => {
+  const names={payroll:['Lane, Pat'],links:{
+    a:{payroll:'Lane, Pat',first:'2026-12-06'},
+    b:{alias:'Lee Middle West',first:'2026-12-06',role:'CWA',revision:3}
+  }}
+  const roster=rosterWithNames([...staff,{id:'c',name:'Visiting',home:'partner'},{id:'d',name:'Unscheduled'}],names)
+  const plan={shifts:[{employeeId:'a'},{employeeId:'b'},{employeeId:'c'}],pto:[{employeeId:'b'}]}
+  const {scheduled,missing}=scheduledPayrollReview(roster,plan)
+  assert.deepEqual(scheduled.map(e=>e.id),['a','b'])
+  assert.deepEqual(missing.map(e=>e.id),['b'])
+  const team=ui('components/PlannerTeam',{fullName,scheduledPayrollReview},{site:'wash',roster,names,plan,week:'2027-01-10'},'PlannerTeam')
+  const selects=team.all(n=>n.type==='select')
+  assert.equal(selects.length,2)
+  assert.equal(selects[1].props.value,'')
+  const pending=team.all(n=>n.type==='option'&&n.props.value==='')[1]
+  assert.equal(pending.props.disabled,false)
+  assert.equal(pending.props.children,'Awaiting payroll')
+  assert.equal(team.all(n=>n.props.role==='alert').length,0)
+  const checked=importedNames([{employeeId:'b',name:'Lee Middle West',role:'CWA'}],roster,names)
+  assert.equal(checked.b.payroll,undefined)
+  assert.equal(checked.b.alias,'Lee Middle West')
+  assert.deepEqual(scheduledPayrollReview(roster.slice(0,2),{shifts:[],pto:[{employeeId:'b'}]}).missing.map(e=>e.id),['b'])
 })

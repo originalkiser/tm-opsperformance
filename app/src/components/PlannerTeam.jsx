@@ -1,21 +1,17 @@
 import { useState } from 'react'
-import { fullName } from '../utils/plannerWeek'
+import { fullName, scheduledPayrollReview } from '../utils/plannerWeek'
 
-export function PlannerTeam({ site, roster, names, plan, week, edit, disabled, add, button, control }) {
+export function PlannerTeam({ site, roster, names, plan, edit, disabled, add, button, control }) {
   const [name, setName] = useState('')
-  const used = new Set([...plan.shifts, ...(plan.pto || [])].map(s => s.employeeId))
-  const scheduled = roster.filter(p => used.has(p.id))
-  const missing = scheduled.filter(p => !p.link.payroll)
-  const required = missing.filter(p => p.link.first < week)
+  const { scheduled, missing } = scheduledPayrollReview(roster, plan)
   return <fieldset disabled={disabled} className="space-y-2 text-sm">
     <div className="flex flex-wrap items-center gap-2">
       <strong>ADP employee matches</strong>
       <span>{scheduled.length - missing.length} of {scheduled.length} linked to payroll</span>
     </div>
-    {required.length > 0 && <p role="alert" className="font-semibold text-red-700">Match before saving this week: {required.map(e => e.name).join(', ')}.</p>}
     <details open={missing.length > 0}>
       <summary className="cursor-pointer font-medium">Review employee matches</summary>
-      <p className="my-2">Confirm each scheduled employee once. Save draft updates the shared roster and future hourly entries with the ADP name. New hires can work one week before a payroll match is required.</p>
+      <p className="my-2">Confirm payroll matches when the correct name is available. If it is missing, leave Awaiting payroll selected and save the schedule. Confirmed matches update the shared roster; pending names stay unchanged.</p>
       {scheduled.map(({ id, original, link }) => <label key={id} className="grid items-center gap-2 border-t py-2 sm:grid-cols-2">
         <span>{original}{link.alias && link.alias !== original && ' · ' + link.alias}</span>
         <select className={control + ' min-w-0'} value={link.payroll || ''} onChange={e => {
@@ -24,7 +20,7 @@ export function PlannerTeam({ site, roster, names, plan, week, edit, disabled, a
             revision: link.revision || 0, ...prev.nameChanges?.[id], payroll,
           } } }))
         }}>
-          <option value="" disabled={!!names.links[id]?.payroll}>{link.first < week ? 'Select payroll name (required)' : 'Awaiting payroll'}</option>
+          <option value="" disabled={!!names.links[id]?.payroll}>Awaiting payroll</option>
           {[...new Set([...names.payroll, ...(link.payroll ? [link.payroll] : [])])].map(n =>
             <option key={n} value={n} disabled={roster.some(p => p.id !== id && p.link.payroll === n)}>{fullName(n)}</option>)}
         </select>

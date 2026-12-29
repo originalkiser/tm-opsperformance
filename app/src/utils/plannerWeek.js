@@ -14,6 +14,13 @@ export function rosterWithNames(roster, names, changes) {
     return { ...person, link, original: person.name, name: fullName(link.payroll || link.alias || person.name) }
   })
 }
+// Payroll reconciliation is separate from roster assignment. Only home-site
+// employees are editable here; visiting employees are managed at home.
+export function scheduledPayrollReview(roster, plan) {
+  const used = new Set([...plan.shifts, ...(plan.pto || [])].map(s => s.employeeId))
+  const scheduled = roster.filter(p => !p.home && used.has(p.id))
+  return { scheduled, missing: scheduled.filter(p => !p.link?.payroll) }
+}
 export function savedAliasOwners(name, names) {
   const k = scheduleNameKey(name)
   if (!k) return []

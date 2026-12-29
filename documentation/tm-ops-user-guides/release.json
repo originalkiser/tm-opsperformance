@@ -1,8 +1,9 @@
 {
-  "version": "1.102",
-  "applicationRelease": "TM Crew eight-character password minimum",
+  "version": "1.103",
+  "applicationRelease": "Allow scheduling while payroll matches are pending",
   "applicationCommit": null,
   "whatsNew": [
+    "Weekly Labor Planner can save drafts and publish schedules when a roster employee’s payroll name is missing. Leave Awaiting payroll selected and review the pending match when the correct payroll record becomes available. Existing identity and payroll safeguards remain in place.",
     "TM Crew employees can choose a unique password of at least 8 characters with six different characters on first sign-in or after a manager reset. Common passwords remain blocked; existing passwords are unchanged.",
     "Weekly Labor Planner targets one opening leader, two employees by opening, three from noon to 5 PM by default and exactly two closers for the full closing hour. Generated shifts avoid opening and closing excess; Scheduled floor shows headcount ranges, gaps and extra coverage. Existing shifts stay unchanged.",
     "Weekly Labor Planner remembers confirmed ADP name spellings and positions across weeks and devices. The import shows the saved assignment count; expand saved assignments to edit only when needed. Save draft stores the confirmations.",

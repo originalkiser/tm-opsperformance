@@ -592,7 +592,7 @@ Check or clear **Show in hourly entry** on an active roster row to control both 
 
 Use **Review employee matches** to link a scheduled roster name to the wash’s weekly payroll name. Verify the suggested matches before saving. The list draws from the latest 13 payroll weeks at this wash and excludes oil changes. After **Save draft**, the planner displays the payroll name and remembers confirmed ADP PDF names and positions for future imports at that site, including on another device. Previously confirmed spellings are retained. Current leadership assignments take priority. Check similar names carefully. A first name alone cannot identify a payroll record.
 
-Use **Add employee** to add a new hire to the site roster immediately. You can save the first schedule with **Awaiting payroll**. Link the employee before saving a later week that includes them. If the name is missing, check the weekly payroll import with your administrator. Existing roster IDs and historical entries stay intact.
+Use **Add employee** to add a new hire to the site roster immediately. If an employee has no confirmed payroll name, leave **Awaiting payroll** selected. You can save drafts and publish schedules in any week without inventing a payroll match. The planner shows the pending names until the correct payroll record is available. Check the weekly payroll import with your administrator and confirm the correct name when it appears. Existing roster IDs and historical entries stay intact.
 
 [Desktop controls](../shared/planner-desktop.jpg) · [Mobile controls](../shared/planner-mobile.jpg)
 
