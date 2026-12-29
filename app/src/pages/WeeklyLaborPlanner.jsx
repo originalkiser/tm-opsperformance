@@ -17,7 +17,7 @@ import { read, paged, readWeeklyLaborPlan, readWeeklyLaborRoster } from '../util
 import { laborBudget } from '../utils/laborBudget'
 import { DEFAULT_TIMEZONE, getEffectiveSchedule, scheduleOn } from '../utils/operatingHours'
 import {
-  addDays, analyzePlan, applyLeadership, clock, days, defaults, leaders, minutes,
+  addDays, analyzePlan, applyLeadership, clock, currentStaffingSettings, days, defaults, leaders, minutes,
   recommendPlan, siteToday, summarizeTraffic, sunday,
 } from '../utils/laborPlanner'
 import Manager from '../crew/Manager'
@@ -172,7 +172,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     // Recalculate coverage for saved and recovered drafts without regenerating shifts.
     const { traffic, trafficEnd, hours } = source.inputs
     const budget = source.inputs.budget.method === 'hours' ? source.inputs.budget : loaded.inputs.budget
-    return { ...loaded, inputs: { ...loaded.inputs, traffic, trafficEnd, hours, budget, season: source.inputs.season } }
+    return { ...loaded, inputs: { ...loaded.inputs, traffic, trafficEnd, hours, budget, settings: currentStaffingSettings(loaded.inputs.settings), season: source.inputs.season } }
   }, [base, source, recovery.info, recovery.value.schedule])
   useEffect(() => {
     dirty.current = !!recovery.info && recovery.info.status !== 'unavailable'
@@ -442,6 +442,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         }} />}
       <details className={panel}>
         <summary className="cursor-pointer font-semibold">Staffing settings</summary>
+        <p className="mt-2 text-sm">One opening leader, a second employee by opening, no third before 9 AM or the first 30 minutes of operating hours (Saturday may add staff after that first 30 minutes), and exactly two closers for one hour after closing. Adjust the three-person window for your location.</p>
         <fieldset className="mt-3 flex flex-wrap gap-3" disabled={preview || busy || importing}>
           <label className="grid gap-1 text-sm">Opening prep (minutes)<input type="number" min="0" max="120" className={control} value={settings.prep} onChange={e => changeSetting('prep', Math.max(0, Math.min(120, Number(e.target.value))))} /></label>
           <label className="grid gap-1 text-sm">Midday starts<input type="time" className={control} value={clock(settings.middayStart)} onChange={e => { if (e.target.value) changeSetting('middayStart', minutes(e.target.value)) }} /></label>
@@ -458,16 +459,16 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         <label className="flex flex-wrap items-center gap-2 text-sm">Day
           <select className={control} value={coverageDay} onChange={e => setCoverageDay(Number(e.target.value))}>{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
         </label>
-        <p className="text-sm">History {addDays(inputs.trafficEnd, -28)} through {addDays(inputs.trafficEnd, -1)}. Floor counts exclude GM admin time.</p>
+        <p className="text-sm">History {addDays(inputs.trafficEnd, -28)} through {addDays(inputs.trafficEnd, -1)}. Ranges show changes within the hour. Scheduled floor excludes GM admin time. Extra marks staffing above the suggested level or opening/closing limits.</p>
         <InteractiveReportTable id="labor-coverage" label="Coverage and traffic" className="text-left text-sm"
       columns={[
           { key: 'hour', label: 'Hour', type: 'number', value: row => row.hour },
-          { key: 'minimum', label: 'Min. on floor', type: 'number', value: row => row.minimum },
+          { key: 'minimum', label: 'Scheduled floor', type: 'number', value: row => row.minimum },
           { key: 'required', label: 'Required', type: 'number', value: row => row.required },
           { key: 'recommended', label: 'Suggested', type: 'number', value: row => row.recommended },
           { key: 'average', label: 'Avg. washes (samples)', type: 'number', value: row => row.traffic?.average },
         ]} rows={analysis.coverage.filter(row => row.day === coverageDay)} renderRow={row => <tr key={row.hour} className="border-t border-gray-200 dark:border-tm-dark-border">
-            <th scope="row" className="p-2">{clock(row.hour)}–{clock(row.hour + 60)}</th><td className="p-2">{row.minimum}{row.gap ? ' · Gap' : ''}</td><td className="p-2">{row.required}</td><td className="p-2">{row.recommended}</td><td className="p-2">{row.traffic ? row.traffic.average.toFixed(1) + ' (' + row.traffic.samples + ')' : '— (0)'}</td>
+            <th scope="row" className="p-2">{clock(row.hour)}–{clock(row.hour + 60)}</th><td className="p-2">{row.minimum}{row.maximum !== row.minimum ? '–' + row.maximum : ''}{row.gap && <span className="ml-1 font-semibold text-red-700 dark:text-red-300">· Gap</span>}{row.extra && <span className="ml-1 font-semibold text-amber-700 dark:text-amber-300">· Extra</span>}</td><td className="p-2">{row.minimumRequired !== row.required ? row.minimumRequired + '–' : ''}{row.required}</td><td className="p-2">{row.minimumRecommended !== row.recommended ? row.minimumRecommended + '–' : ''}{row.recommended}</td><td className="p-2">{row.traffic ? row.traffic.average.toFixed(1) + ' (' + row.traffic.samples + ')' : '— (0)'}</td>
           </tr>} />
       </details>
       <Warnings analysis={analysis} middayValid={settings.middayStart < settings.middayEnd} />

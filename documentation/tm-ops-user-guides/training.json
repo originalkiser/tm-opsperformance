@@ -700,8 +700,8 @@
     "steps": [
       "Under Operations, choose Weekly Labor Planner.",
       "Choose the site and week. Open ADP & settings to check the cap and employee matches.",
-      "Check Staffing settings below the grid. Use Generate schedule above the grid if needed. Check PTO and sick leave in the day cells.",
-      "Review coverage and hours. Choose Save draft, wait for confirmation, then choose Publish to TM Crew when ready to share the entire week."
+      "Check Staffing settings below the grid. The default three-person window is noon to 5 PM. Use Generate schedule if needed; check PTO and sick leave in the day cells.",
+      "Open Coverage and traffic. Scheduled floor shows hourly headcount ranges. Check Gap and Extra, one opening leader and two closers for the entire closing hour. Choose Save draft, then Publish to TM Crew when ready."
     ],
     "image": "store-manager/site-entry/weekly-labor-planner-desktop.jpg",
     "alt": "Weekly Labor Planner with the pinned Save draft and Publish to TM Crew buttons.",

@@ -58,9 +58,9 @@ test('planner omits a closed day and uses local special hours for coverage', () 
   const inputs = { hours, settings: defaults, budget: { method: 'hours', hourly: 40, combined: 60 }, traffic: {} }
   const shifts = recommendPlan(inputs, 6)
   assert.ok(shifts.length)
-  assert.ok(shifts.every(s => s.day === 4 && s.start >= 540 && s.end <= 900))
+  assert.ok(shifts.every(s => s.day === 4 && s.start >= 540 && s.end <= 930))
   const report = analyzePlan([], inputs, [])
-  assert.deepEqual(report.coverage.map(r => r.hour), [540,600,660,720,780,840])
+  assert.deepEqual(report.coverage.map(r => r.hour), [540,600,660,720,780,840,900])
 })
 
 test('market preview validates every site before a single confirmed save', async () => {

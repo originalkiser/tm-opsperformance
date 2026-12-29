@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { analyzePlan, defaults, recommendPlan, summarizeTraffic, sunday } from '../src/utils/laborPlanner.js'
+import { analyzePlan, currentStaffingSettings, defaults, recommendPlan, summarizeTraffic, sunday } from '../src/utils/laborPlanner.js'
 import { getEffectiveSchedule } from '../src/utils/operatingHours.js'
 import { isViewReadRequest } from '../src/utils/managerViewPolicy.js'
 
@@ -186,4 +186,82 @@ test('observed busy days get distributed leadership and the GM works busy option
     assert.ok(new Set(onDuty.map(s => s.start)).size >= 2)
   }
   assert.ok(analyzePlan(plan, scenario, []).coverage.every(row => !row.gap))
+})
+
+
+test('quiet Sunday targets two until noon, three noon to five, then two through the full closing hour', () => {
+  const washes = [6.8, 3.8, 12.8, 6.8, 13.8, 16.5, 12.3, 12.5, 13.5, 4]
+  const traffic = Object.fromEntries(washes.map((average, hour) => ['0:' + (480 + 60 * hour), { average, samples: 4 }]))
+  const scenario = { ...inputs, hours: getEffectiveSchedule({ active: 'winter' }), traffic }
+  const rows = analyzePlan([], scenario, []).coverage.filter(row => row.day === 0)
+  assert.deepEqual(rows.map(row => row.hour), [420,480,540,600,660,720,780,840,900,960,1020,1080])
+  assert.deepEqual(rows.map(row => row.recommended), [1,2,2,2,2,3,3,3,3,3,2,2])
+  assert.deepEqual(rows.map(row => row.required), rows.map(row => row.recommended))
+})
+
+test('opening caps and closing warnings include partial-hour excess and gaps', () => {
+  const scenario = { ...inputs, hours: getEffectiveSchedule({ active: 'winter' }) }
+  const plan = [
+    shift({ day: 0, role: 'AGM', start: 420, end: 960, employeeId: 'one' }),
+    shift({ day: 0, role: 'CWA 1', start: 450, end: 780, employeeId: 'two' }),
+    shift({ day: 0, role: 'CWA 2', start: 510, end: 840, employeeId: 'three' }),
+    shift({ day: 0, role: 'TL 1', start: 780, end: 1140, employeeId: 'four' }),
+    shift({ day: 0, role: 'CWA 3', start: 840, end: 1110, employeeId: 'five' }),
+    shift({ day: 0, role: 'CWA 4', start: 900, end: 1095, employeeId: 'six' }),
+  ]
+  const result = analyzePlan(plan, scenario, [])
+  const opening = result.coverage.find(row => row.day === 0 && row.hour === 480)
+  assert.deepEqual([opening.minimum, opening.maximum, opening.extra], [2,3,true])
+  const closing = result.coverage.find(row => row.day === 0 && row.hour === 1080)
+  assert.deepEqual([closing.minimum, closing.maximum, closing.required, closing.gap, closing.extra], [1,3,2,true,true])
+  assert.ok(result.warnings.some(w => /no more than two employees/.test(w)))
+  assert.ok(result.warnings.some(w => /exactly two closers/.test(w)))
+  assert.ok(result.warnings.some(w => /inadequate closing/.test(w)))
+})
+
+test('Saturday may bring peak staff in early but never during opening; other days wait until 9 or later', () => {
+  const traffic = Object.fromEntries([0,6].flatMap(day => [480,540].map(hour => [day + ':' + hour, { average: 100, samples: 4 }])))
+  const scenario = { ...inputs, traffic, hours: getEffectiveSchedule({ active: 'winter' }) }
+  const rows = analyzePlan([], scenario, []).coverage
+  assert.equal(rows.find(row => row.day === 0 && row.hour === 480).recommended, 2)
+  assert.equal(rows.find(row => row.day === 0 && row.hour === 540).recommended, 6)
+  const saturday = rows.find(row => row.day === 6 && row.hour === 480)
+  assert.deepEqual([saturday.minimumRecommended, saturday.recommended], [2,6])
+})
+
+test('generation respects opening limits and keeps exactly two closers with the full hour when enough labor is available', () => {
+  const scenario = { ...inputs, hours: getEffectiveSchedule({ active: 'winter' }),
+    budget: { method: 'hours', hourly: 185, combined: 230 } }
+  const plan = recommendPlan(scenario, 12)
+  const analysis = analyzePlan(plan, scenario, [])
+  assert.ok(analysis.coverage.every(row => !row.gap))
+  assert.ok(analysis.hourly <= 185 * 60)
+  for (let day = 0; day < 7; day++) {
+    const present = time => plan.filter(s => s.day === day && s.start <= time && s.end > time).length
+    const close = day === 0 ? 1080 : 1140
+    for (let time = 420; time < 450; time++) assert.equal(present(time), 1)
+    for (let time = 450; time < (day === 6 ? 510 : 540); time++) assert.ok(present(time) <= 2)
+    for (let time = close; time < close + 60; time++) assert.equal(present(time), 2)
+    assert.ok(plan.filter(s => s.day === day).every(s => s.end <= close + 60))
+  }
+  const sunday = analysis.coverage.filter(row => row.day === 0)
+  for (const row of sunday.filter(row => row.hour >= 720 && row.hour < 1020)) assert.equal(row.minimum, 3)
+  assert.ok(sunday.filter(row => row.hour >= 480 && row.hour < 660).every(row => row.maximum === 2))
+})
+
+test('saved default windows adopt noon through five but customized or newly saved settings remain intact', () => {
+  const old = { prep: 30, middayStart: 660, middayEnd: 900, peak: 45 }
+  assert.deepEqual(currentStaffingSettings(old), { ...old, middayStart: 720, middayEnd: 1020, coveragePolicy: 2 })
+  assert.equal(old.middayStart, 660)
+  assert.deepEqual(currentStaffingSettings({ ...old, middayStart: 600 }), { ...old, middayStart: 600, coveragePolicy: 2 })
+  assert.deepEqual(currentStaffingSettings({ ...old, coveragePolicy: 2 }), { ...old, coveragePolicy: 2 })
+})
+
+test('shortened days retain two closers for the full hour and closed days remain empty', () => {
+  const hours = { ...inputs.hours, weekDays: [ { open: '09:00', close: '14:00' }, { closed: true }, ...Array(5).fill(inputs.hours.monSat) ] }
+  const coverage = analyzePlan([], { ...inputs, hours }, []).coverage
+  assert.ok(!coverage.some(row => row.day === 1))
+  const closing = coverage.find(row => row.day === 0 && row.hour === 840)
+  assert.equal(closing.required, 2)
+  assert.ok(!coverage.some(row => row.day === 0 && row.hour >= 900))
 })

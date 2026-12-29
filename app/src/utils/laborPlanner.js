@@ -3,7 +3,13 @@ import { chronoCompare } from './logMath.js'
 
 export const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const leaders = ['GM', 'AGM', 'TL 1', 'TL 2']
-export const defaults = { prep: 60, middayStart: 660, middayEnd: 900, peak: 40, peakStep: 25 }
+export const defaults = { prep: 60, middayStart: 720, middayEnd: 1020, peak: 40, peakStep: 25, coveragePolicy: 2 }
+
+// Upgrade the old built-in window, not a manager's custom staffing window.
+export function currentStaffingSettings(saved = defaults) {
+  const legacyWindow = saved.coveragePolicy !== 2 && saved.middayStart === 660 && saved.middayEnd === 900
+  return { ...saved, ...(legacyWindow ? { middayStart: defaults.middayStart, middayEnd: defaults.middayEnd } : {}), coveragePolicy: 2 }
+}
 export const minutes = value => value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : null
 export const clock = value => value == null ? '' : [Math.floor(value / 60), value % 60].map(n => String(n).padStart(2, '0')).join(':')
 export const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
@@ -78,14 +84,29 @@ function windowFor(hours, day, settings) {
   if (window.closed) return { closed: true, start: 0, end: 0, prep: 0, finish: 0 }
   const { open, close } = window
   const start = minutes(open), end = minutes(close)
-  if (start == null || end == null || end <= start || start - settings.prep < 0 || end + 30 > 1440) return null
-  return { start, end, prep: start - settings.prep, finish: end + 30 }
+  if (start == null || end == null || end <= start || start - settings.prep < 0 || end + 60 > 1440) return null
+  return { start, end, prep: start - settings.prep, finish: end + 60 }
+}
+
+// Opening and closing limits apply to everyone scheduled, even when the GM
+// is doing admin work. Floor targets still exclude that admin time.
+function staffingAt(window, day, time, sample, settings) {
+  const { start, end, prep, finish } = window
+  if (time >= end) return { required: 2, recommended: 2, limit: time < finish ? 2 : Infinity }
+  if (time < start) return { required: 1, recommended: 1, limit: time < Math.max(prep, start - 30) ? 1 : 2 }
+  // No third opener: on Saturday extra staff may arrive 30 minutes after
+  // opening; other days wait until at least 9 AM and 30 minutes after open.
+  const early = time < Math.max(start + 30, day === 6 ? 0 : 540)
+  if (early) return { required: 2, recommended: 2, limit: 2 }
+  const required = inside(time, settings.middayStart, settings.middayEnd) ? 3 : 2
+  return { required, recommended: recommendedStaff(required, sample, settings), limit: Infinity }
 }
 
 export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
   const shifts = rawShifts.map(s => applyLeadership(s, policy))
   const vacancies = policy.vacant || []
-  const { hours, budget, traffic, settings } = inputs
+  const { hours, budget, traffic } = inputs
+  const settings = currentStaffingSettings(inputs.settings)
   const warnings = new Set(), coverage = []
   const gm = shifts.filter(s => s.role === 'GM')
   const gmMinutes = gm.reduce((sum, s) => sum + shiftPaidMinutes(s), 0)
@@ -139,22 +160,27 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
     const { start, end, prep, finish } = window
     const buckets = new Map()
     for (let time = prep; time < finish; time++) {
-      const required = time < start ? 1 : time < end && inside(time, settings.middayStart, settings.middayEnd) ? 3 : 2
       const present = dayShifts.filter(s => validShift(s) && inside(time, s.start, s.end))
       const floor = present.filter(s => !adminAt(s, time))
       const keys = new Set(floor.map(s => s.employeeId || s.role))
-      if (time < Math.max(prep, start - 30) && present.length > 1) {
-        warnings.add(days[day] + ': only one opening leader should be scheduled during early preparation.')
-      }
       const lead = floor.some(s => leaders.includes(s.role) && !s.trainee && !vacancies.includes(s.role) && !(policy.interim && s.role === 'GM' && !s.interim))
       if (time < start && keys.size && !lead) warnings.add(days[day] + ': opening preparation requires a leader.')
       const hour = Math.floor(time / 60) * 60
       const sample = time >= start && time < end ? traffic[day + ':' + hour] ?? null : null
-      const recommended = recommendedStaff(required, sample, settings)
+      const { required, recommended, limit } = staffingAt(window, day, time, sample, settings)
+      const extra = present.length > limit || (time >= start && time < end && keys.size > recommended)
+      if (present.length > limit) {
+        const problem = time >= end ? 'exactly two closers should be scheduled' : limit === 1 ? 'only one opening leader should be scheduled during early preparation' : 'no more than two employees should be scheduled for opening or early coverage'
+        warnings.add(days[day] + ' around ' + clock(hour) + ': ' + problem + '.')
+      }
       const gap = keys.size < required || !lead
-      const row = buckets.get(hour) || { day, hour, minimum: keys.size, required, recommended, gap: false, traffic: null }
+      const row = buckets.get(hour) || { day, hour, minimum: keys.size, maximum: keys.size, required, minimumRequired: required, recommended, minimumRecommended: recommended, gap: false, extra: false, traffic: null }
+      row.maximum = Math.max(row.maximum, keys.size)
+      row.extra ||= extra
       row.minimum = Math.min(row.minimum, keys.size)
       row.required = Math.max(row.required, required)
+      row.minimumRequired = Math.min(row.minimumRequired, required)
+      row.minimumRecommended = Math.min(row.minimumRecommended, recommended)
       row.recommended = Math.max(row.recommended, recommended)
       row.gap ||= gap
       row.traffic ||= sample
@@ -181,7 +207,8 @@ export function analyzePlan(rawShifts, inputs, roster, policy = {}) {
 }
 
 export function recommendPlan(inputs, rosterSize) {
-  const { hours, budget, traffic, settings } = inputs
+  const { hours, budget, traffic } = inputs
+  const settings = currentStaffingSettings(inputs.settings)
   if (budget.combined == null || (budget.method === 'hours' && budget.hourly == null) || settings.middayStart >= settings.middayEnd) return []
   const windows = days.map((_, day) => windowFor(hours, day, settings))
   if (windows.some(window => !window)) return []
@@ -195,22 +222,21 @@ export function recommendPlan(inputs, rosterSize) {
   // when they could close a leadership gap in the resulting weekly plan.
   for (const dayOff of daysOff) {
     const options = [2, 3, 4].filter(day => day !== dayOff)
-    const plan = buildPlan(inputs, rosterSize, windows, preferredDays, options)
+    const plan = buildPlan({ ...inputs, settings }, rosterSize, windows, preferredDays, options)
     if (!bestPlan || plan.leadershipGaps < bestPlan.leadershipGaps ||
         (plan.leadershipGaps === bestPlan.leadershipGaps && plan.coverageGaps < bestPlan.coverageGaps)) bestPlan = plan
-    if (plan.leadershipGaps === 0) break
+    if (plan.leadershipGaps === 0 && plan.coverageGaps === 0) break
   }
   return bestPlan.shifts
 }
 
 function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, windows, preferredDays, optionalDays) {
   const shifts = []
-  const slots = windows.map(({ prep, start, end, finish }, day) =>
-    Array.from({ length: finish - prep }, (_, index) => {
-      const time = prep + index
-      const required = time < start ? 1 : time < end && inside(time, settings.middayStart, settings.middayEnd) ? 3 : 2
-      const sample = time >= start && time < end ? traffic[day + ':' + Math.floor(time / 60) * 60] : null
-      return { time, required, recommended: recommendedStaff(required, sample, settings), count: 0, lead: 0, scheduled: 0 }
+  const slots = windows.map((window, day) =>
+    Array.from({ length: window.finish - window.prep }, (_, index) => {
+      const time = window.prep + index
+      const sample = time >= window.start && time < window.end ? traffic[day + ':' + Math.floor(time / 60) * 60] : null
+      return { time, ...staffingAt(window, day, time, sample, settings), count: 0, lead: 0, scheduled: 0 }
     }))
   let limit = Infinity
   let hourlyUsed = 0
@@ -226,6 +252,18 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
       }
     }
     return value
+  }
+  // Prefer supplying needed floor minutes rather than overlapping already
+  // sufficient coverage. Never let a generated shift create a third closer
+  // or violate opening limits; managers can still edit existing schedules.
+  function excessMinutes(shift) {
+    let excess = 0
+    for (const slot of slots[shift.day]) {
+      if (!inside(slot.time, shift.start, shift.end)) continue
+      if (slot.scheduled >= slot.limit) return Infinity
+      if (!adminAt(shift, slot.time) && slot.count >= slot.recommended && slot.time >= windows[shift.day].start) excess += slot.time < settings.middayStart ? 2 : 1
+    }
+    return excess
   }
   function applyCoverage(shift, direction) {
     for (const slot of slots[shift.day]) {
@@ -261,10 +299,12 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
             slots[day].slice(start - prep, open - prep).some(slot => slot.scheduled >= 2))) continue
           if (role !== 'GM' && hourlyUsed - replacingPaid + shiftPaidMinutes({ role, start, end }) > limit) continue
           const overlap = leaders.includes(role) ? slots[day].filter(slot => slot.lead >= 2 && inside(slot.time, start, end)).length : 0
-          const adminStarts = role === 'GM' && day === 1 ? [start, Math.min(end - 210, start + 180), end - 210] : [null]
+          const adminStarts = role === 'GM' && day === 1 ? [Math.max(start, open + 60, 540), Math.min(end - 210, start + 180), end - 210].filter(t => t >= Math.max(start, open + 60, 540) && t + 210 <= Math.min(end, windows[day].end)) : [null]
           for (const adminStart of adminStarts) {
             const candidate = { day, role, start, end, breakStart: null, adminStart, employeeId: '' }
             const opposite = role === 'AGM' && gm && ((start + end) / 2 < (prep + finish) / 2) !== ((gm.start + gm.end) / 2 < (prep + finish) / 2)
+            const excess = excessMinutes(candidate)
+            if (!Number.isFinite(excess)) continue
             const value = score(candidate, phase)
             const preference = (opposite ? 1 : 0) + (leaders.includes(role) && preferredDays.includes(day) ? 2 : 0)
               - overlap / 720 - (role === 'GM' ? 0 : Math.abs(length - 360) / 360)
@@ -272,11 +312,12 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
             const utility = value > 0 && role !== 'GM'
               ? value - Math.abs(length - 360) / 2 - (role.startsWith('CWA') ? shiftPaidMinutes(candidate) / 5 : 0)
               : value
+            const adjustedUtility = utility - excess * 1.5
             if (!winner || (value > 0 && bestScore <= 0) ||
-                ((value > 0) === (bestScore > 0) && (utility > bestUtility || (utility === bestUtility && preference > bestPreference)))) {
+                ((value > 0) === (bestScore > 0) && (adjustedUtility > bestUtility || (adjustedUtility === bestUtility && preference > bestPreference)))) {
               winner = candidate
               bestScore = value
-              bestUtility = utility
+              bestUtility = adjustedUtility
               bestPreference = preference
             }
           }
@@ -324,7 +365,7 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
   if (monday && !leadership.interim) {
     applyCoverage(monday, -1)
     let bestAdmin = score(monday)
-    for (let adminStart = monday.start; adminStart + 210 <= monday.end; adminStart += 30) {
+    for (let adminStart = Math.max(monday.start, windows[1].start + 60, 540); adminStart + 210 <= Math.min(monday.end, windows[1].end); adminStart += 30) {
       const value = score({ ...monday, adminStart })
       if (value > bestAdmin) { monday.adminStart = adminStart; bestAdmin = value }
     }
@@ -338,7 +379,8 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
       const length = shift.end - shift.start
       const { winner, bestScore } = best(shift.role, [shift.day], [length], 'mandatory', shiftPaidMinutes(shift))
       // Require a coverage improvement even when the AGM preference breaks a tie.
-      if (winner && bestScore > 0 && score(winner) > score(shift) &&
+      if (winner && bestScore > 0 && (score(winner) > score(shift) ||
+          (score(winner) === score(shift) && excessMinutes(winner) < excessMinutes(shift))) &&
           (shift.start !== windows[shift.day].prep || winner.start === shift.start)) Object.assign(shift, winner)
       applyCoverage(shift, 1)
     }
@@ -367,6 +409,66 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
     }
   }
   fillCwa('mandatory')
+
+  // A greedy placement can fill a one-hour gap using a four-hour shift,
+  // leaving overlap elsewhere. Rebalance within the day before adding peak
+  // staffing: keep coverage and achieved leadership targets, but shorten or
+  // move surplus hourly shifts. This also frees hours for any remaining gaps.
+  function rebalance() {
+    function coverageCost(day, paid) {
+      let leadership = 0, missing = 0, extra = 0
+      for (const slot of slots[day]) {
+        leadership += !slot.lead ? 1 : 0
+        missing += Math.max(0, slot.required - slot.count)
+        if (slot.time >= windows[day].start) extra += Math.max(0, slot.count - slot.recommended) * (slot.time < settings.middayStart ? 2 : 1)
+      }
+      return { leadership, missing, extra: extra + paid / 20 }
+    }
+    function better(candidate, current) {
+      return candidate.leadership <= current.leadership && candidate.missing <= current.missing &&
+        (candidate.leadership < current.leadership || candidate.missing < current.missing || candidate.extra < current.extra)
+    }
+    for (let pass = 0; pass < 3; pass++) {
+      let improved = false
+      for (const shift of shifts.filter(s => s.role !== 'GM')) {
+        const { day, role, start } = shift
+        const { prep, start: open, finish } = windows[day]
+        const originalPaid = shiftPaidMinutes(shift)
+        const isLeader = leaders.includes(role)
+        const total = roleMinutes(role)
+        const floor = isLeader ? Math.min(1800, total) : 0
+        const originalCost = coverageCost(day, originalPaid)
+        let bestCost = originalCost, winner = null
+        applyCoverage(shift, -1)
+        for (const length of [0, 240, 270, 300, 330, 360, 390, 420, 450, 480]) {
+          if (isLeader && (total - originalPaid + length < floor || total - originalPaid + length > 2400)) continue
+          if (hourlyUsed - originalPaid + length > limit) continue
+          // Length zero is a candidate removal, not a zero-length shift.
+          const starts = length ? new Set([prep, Math.max(prep, open - 30), open, finish - length, start]) : [start]
+          if (length) for (let t = prep; t + length <= finish; t += 30) starts.add(t)
+          for (const t of starts) {
+            if (length && (t < prep || t + length > finish || (t < open && ![prep, Math.max(prep, open - 30)].includes(t)))) continue
+            if (length && t === prep && prep < open && !isLeader) continue
+            const candidate = { ...shift, start: t, end: t + length }
+            if (length && !Number.isFinite(excessMinutes(candidate))) continue
+            if (length) applyCoverage(candidate, 1)
+            const candidateCost = coverageCost(day, length)
+            if (length) applyCoverage(candidate, -1)
+            if (better(candidateCost, bestCost)) { bestCost = candidateCost; winner = candidate }
+          }
+        }
+        if (winner) {
+          improved = true
+          hourlyUsed += shiftPaidMinutes(winner) - originalPaid
+          if (winner.end === winner.start) shifts.splice(shifts.indexOf(shift), 1)
+          else { Object.assign(shift, winner); applyCoverage(shift, 1) }
+        } else applyCoverage(shift, 1)
+      }
+      if (!improved) break
+    }
+  }
+  rebalance()
+  fillCwa('mandatory')
   if (slots.every(day => day.every(slot => slot.count >= slot.required && slot.lead))) {
     // Once coverage is secure, use any remaining budget to reach leader-hour
     // targets before recommending traffic-only shifts.
@@ -381,7 +483,7 @@ function buildPlan({ budget, traffic, settings, leadership = {} }, rosterSize, w
       const lengths = leaderLengths.filter(length => roleMinutes(role) + shiftPaidMinutes({ role, start: 0, end: length }) <= 2400)
       for (const day of preferredDays.filter(day => openDays(role).includes(day))) {
         const { winner } = best(role, [day], lengths, 'traffic')
-        if (winner) add(winner)
+        if (winner && score(winner, 'traffic') > 0) add(winner)
       }
     }
     fillCwa('traffic')
