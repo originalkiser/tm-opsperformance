@@ -2,7 +2,7 @@ import { partnerConflict, span as partnerSpan } from '../crew/schedule.js'
 import { useInitialLocation, useRememberLocation } from '../hooks/useEntryLocation'
 import { PlannerTeam, CopySchedule } from '../components/PlannerTeam'
 import { addRosterEmployee } from '../utils/employeeRoster'
-import { clearSchedule, moveShift, copyWeek, pasteWeek, importedNames, rosterWithNames } from '../utils/plannerWeek'
+import { clearSchedule, moveShift, copyWeek, pasteWeek, importedNames, rosterWithNames, scheduledPayrollReview } from '../utils/plannerWeek'
 import { AdpSchedule, LeadershipSettings } from '../components/AdpSchedule'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from '../components/EntryDraftNotice'
@@ -220,6 +220,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
     setLoadVersion(version => version + 1)
   }
   if (!plan) return <div className={panel}>{error ? <><p role="alert">{error}</p><button className={button} onClick={reload}>Retry</button></> : <p role="status">Loading planner inputs…</p>}</div>
+  const { missing: pendingPayroll } = scheduledPayrollReview(homeRoster, plan)
   const { inputs } = plan
   const policy = source.leadership
   const shifts = plan.shifts.map(s => applyLeadership(s, policy))
@@ -262,14 +263,6 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
   }
   const changeSetting = (key, value) => edit(previous => ({ ...previous, inputs: { ...previous.inputs, settings: { ...previous.inputs.settings, [key]: value } } }))
   const save = () => perform(async () => {
-    const required = homeRoster.filter(e => !e.link.payroll && e.link.first < week &&
-      [...shifts, ...pto].some(s => s.employeeId === e.id))
-    if (required.length) {
-      view('Schedule')
-      setup.current.open = true
-      setup.current.scrollIntoView({ block: 'start' })
-      throw Error('Match to ADP payroll before saving: ' + required.map(e => e.name).join(', '))
-    }
     const renames = homeRoster.filter(e => e.link.payroll && e.name !== e.original &&
       [...shifts, ...pto].some(s => s.employeeId === e.id))
     if (renames.length && !window.confirm('Update these roster names across TM Ops? Past entries will keep the recorded name.\n' +
@@ -328,6 +321,9 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
         recovery.clear()
       } }} saving={busy} /></details>}
       <div hidden={!preview && tab !== 'Schedule'} className="planner-week space-y-2">
+        {pendingPayroll.length > 0 && <p role="status" className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          Awaiting payroll match: {pendingPayroll.map(e => e.name).join(', ')}. You can save this schedule now; review the matches under ADP &amp; settings when payroll is available.
+        </p>}
         <dl className="crew-kpis grid gap-1 text-sm sm:grid-cols-3">
           <div><dt>{policy.interim ? 'Hourly interim GM scheduled' : 'GM scheduled'}</dt><dd className="text-xl font-bold">{hoursText(policy.interim ? analysis.interimSpan : analysis.gmMinutes)}</dd>
             {policy.interim && <dd>45 h limit · {hoursText(analysis.interimPaid)} paid · {hoursText(Math.max(0, analysis.interimPaid - 2400))} over 40 paid</dd>}</div>
@@ -409,7 +405,7 @@ function PlannerWeek({ transfer, cancel, clip, account, location, week, preview,
               disabled={busy || importing || !!recovery.conflict} add={name => perform(async () => {
                 const employee = await addRosterEmployee(supabase, location.id, name)
                 setSource(previous => ({ ...previous, roster: [...previous.roster, employee] }))
-                setMessage('Employee added to the site roster. Match to ADP by the next schedule.')
+                setMessage('Employee added to the site roster. Match to ADP when payroll is available.')
                 return true
               })} />}
             {!preview && <AdpSchedule location={location} week={week} inputs={inputs} policy={policy} roster={homeRoster} names={source.names}
