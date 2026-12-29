@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearSchedule, moveShift, copyWeek, pasteWeek, rosterWithNames, positionFor, scheduleMatch, importedNames } from '../src/utils/plannerWeek.js'
+import { clearSchedule, moveShift, copyWeek, pasteWeek, rosterWithNames, positionFor, scheduleMatch, importedNames, prefillSchedule } from '../src/utils/plannerWeek.js'
 const staff = [{ id:'a', name:'Pat' }, { id:'b', name:'Lee' }]
 const policy = { assigned:{}, trainees:[], vacant:[] }
 const original = { shifts:[{ employeeId:'a',day:1,role:'CWA 1' }, { employeeId:'b',day:2,role:'AGM' }], pto:[{employeeId:'b',day:0,minutes:240}] }
@@ -66,4 +66,32 @@ test('reject overlap, leave, inactive employee and restricted positions without 
   assert.throws(() => move(3, { interim:'b' }), /GM status/)
   assert.throws(() => move(7), /day/)
   assert.equal(timed.shifts.length, 2)
+})
+
+test('previously reviewed ADP spelling and position prefill even on a blank future week', () => {
+  const names = { payroll:['Lane, Pat'], links:{a:{payroll:'Lane, Pat',alias:'Pat Lane',aliases:['Pat J. Lane','Pat Lane'],role:'CWA',revision:4}} }
+  const roster = rosterWithNames(staff,names)
+  const rows = [{name:' PAT J LANE ',slots:[{day:1,start:480,end:960}]}]
+  const [result] = prefillSchedule(rows,roster,names,policy,[])
+  assert.equal(result.employeeId,'a')
+  assert.equal(result.role,'CWA')
+  assert.equal(result.remembered,true)
+  assert.equal(prefillSchedule(rows,roster,names,{...policy,assigned:{AGM:'a'}},[])[0].role,'AGM')
+  const changed=importedNames([{...result,employeeId:'b',role:'CWA'}],roster,names)
+  assert.equal(changed.b.aliasOwner,'a')
+  assert.equal(changed.b.alias,' PAT J LANE ')
+  assert.equal(changed.b.payroll,undefined)
+})
+test('inactive or ambiguous saved identities and duplicate PDF rows require review', () => {
+  const names={payroll:[],links:{a:{alias:'Pat J. Lane',aliases:['Pat J Lane'],role:'CWA'}}}
+  const row={name:'Pat J Lane',slots:[{day:1,start:480,end:960}]}
+  const roster=rosterWithNames(staff,names)
+  assert.equal(prefillSchedule([row],roster.filter(r=>r.id==='b'),names,policy,[])[0].employeeId,'')
+  assert.deepEqual(prefillSchedule([row,row],roster,names,policy,[]).map(r=>r.employeeId),['',''])
+  const changes=importedNames([{...row,employeeId:'a',role:'CWA'},{...row,employeeId:'b',role:'CWA'}],roster,names)
+  assert.equal(changes.a.alias,undefined)
+  assert.equal(changes.b.alias,undefined)
+  assert.equal(changes.a.role,'CWA')
+  assert.equal(scheduleMatch('Pat',roster,names),'a')
+  assert.equal(scheduleMatch('P Lane',roster,names),'')
 })

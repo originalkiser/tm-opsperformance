@@ -1,8 +1,9 @@
 {
-  "version": "1.99",
-  "applicationRelease": "Weekly scheduling and Crew messages",
+  "version": "1.100",
+  "applicationRelease": "Remember ADP schedule assignments",
   "applicationCommit": null,
   "whatsNew": [
+    "Weekly Labor Planner remembers confirmed ADP name spellings and positions across weeks and devices. The import shows the saved assignment count; expand saved assignments to edit only when needed. Save draft stores the confirmations.",
     "Market meetings now color Labor % without salary: green through 100% of budget, yellow through 102%, and red above 102%.",
     "Weekly Labor Planner counts full shifts without break deductions. Paired managers can view published partner schedules. In Messages, choose Site team for one location or Shared team for both paired rosters. Contact coworkers and managers at either site even without a scheduled shift.",
     "Manager Scorecard now compares every location in one sortable table under Reports → Ownership Scorecard. Select a site for scoring rules, history and finalization. Budget Targets and Recent edits stay under Leadership → Budget Targets.",

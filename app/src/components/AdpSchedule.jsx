@@ -1,4 +1,4 @@
-import { scheduleMatch, positionFor } from '../utils/plannerWeek'
+import { prefillSchedule, positionFor } from '../utils/plannerWeek'
 import { useRef, useState } from 'react'
 import { buildShifts, remainingExceptions } from '../utils/adpSchedule.js'
 import { analyzePlan, clock, days, leaders } from '../utils/laborPlanner.js'
@@ -86,7 +86,7 @@ function HoursReview({ report }) {
   </section>
 }
 
-export function AdpSchedule({ location, week, roster, policy, inputs, shifts, hasLeave, disabled, apply, onOpen }) {
+export function AdpSchedule({ location, week, roster, names, policy, inputs, shifts, hasLeave, disabled, apply, onOpen }) {
   const input = useRef(null)
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
@@ -97,10 +97,7 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, ha
     try {
       const { readAdpSchedule } = await import('../utils/readAdpSchedule.js')
       const result = await readAdpSchedule(file, location, week)
-      setReport({ ...result, rows: result.rows.map(row => {
-        const employeeId = scheduleMatch(row.name, roster)
-        return { ...row, employeeId, role: positionFor(employeeId, policy, shifts, roster) }
-      }) })
+      setReport({ ...result, rows: prefillSchedule(result.rows, roster, names, policy, shifts) })
     } catch (e) {
       setError(e.message || 'Unable to read this schedule.'); onOpen(false)
     } finally { setLoading(false) }
@@ -116,6 +113,19 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, ha
       analysis = analyzePlan(proposed, inputs, roster, policy)
     } catch (e) { issue = e.message }
   }
+  const renderRow = ({ name, employeeId, role, slots }, i) => <div key={i} className="grid gap-2 border-t py-2 sm:grid-cols-3">
+        <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
+        <Employee label={'Match ' + name} roster={roster} id={employeeId} blank="Select employee"
+          change={value => patch(i, { employeeId: value, role: positionFor(value, policy, shifts, roster) })} />
+        {slots.every(s => s.pto) ? <strong>{slots.every(s => s.sick) ? 'Sick time only' : 'Leave only'}</strong> : employeeId && policy.interim === employeeId ? <strong>Hourly interim GM</strong> :
+          policy.trainees.includes(employeeId) ? <strong>Team lead trainee</strong> :
+          <select className={control} aria-label={'Position for ' + name} value={role} onChange={e => patch(i, { role: e.target.value })}>
+            <option value="">Select position</option>
+            {['CWA', ...leaders].filter(r => !policy.vacant.includes(r) && !(policy.interim && r === 'GM')).map(r => <option key={r} value={r}>{r === 'GM' ? 'Salaried GM' : r}</option>)}
+          </select>}
+        <small className="sm:col-span-3">{slots.map(s => days[s.day].slice(0, 3) + ' ' + clock(s.start) + '–' + clock(s.end) + (s.sick ? ' (Sick)' : s.pto ? ' (PTO)' : '')).join(' · ')}</small>
+      </div>
+  const remembered = report?.rows.filter(r => r.remembered).length || 0
   return <div className="space-y-3 text-sm">
     <input ref={input} hidden type="file" accept=".pdf,application/pdf" aria-label="ADP schedule PDF"
       onChange={e => { read(e.target.files?.[0]); e.target.value = '' }} />
@@ -136,19 +146,15 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, ha
         <input type="checkbox" checked={!!report.confirmed} onChange={e => setReport({ ...report, confirmed: e.target.checked })} />
         {' '}ADP lists no department. I confirm this schedule belongs to {location.name} ({location.site_code}).
       </label>}
-      <p>Check each name and position. Monday admin time is estimated. Edit it in the draft.</p>
-      {report.rows.map(({ name, employeeId, role, slots }, i) => <div key={i} className="grid gap-2 border-t py-2 sm:grid-cols-3">
-        <div><strong>{name}</strong> · {hours(slots.reduce((n, s) => n + s.end - s.start, 0))}</div>
-        <Employee label={'Match ' + name} roster={roster} id={employeeId} blank="Select employee"
-          change={value => patch(i, { employeeId: value, role: positionFor(value, policy, shifts, roster) })} />
-        {slots.every(s => s.pto) ? <strong>{slots.every(s => s.sick) ? 'Sick time only' : 'Leave only'}</strong> : employeeId && policy.interim === employeeId ? <strong>Hourly interim GM</strong> :
-          policy.trainees.includes(employeeId) ? <strong>Team lead trainee</strong> :
-          <select className={control} aria-label={'Position for ' + name} value={role} onChange={e => patch(i, { role: e.target.value })}>
-            <option value="">Select position</option>
-            {['CWA', ...leaders].filter(r => !policy.vacant.includes(r) && !(policy.interim && r === 'GM')).map(r => <option key={r} value={r}>{r === 'GM' ? 'Salaried GM' : r}</option>)}
-          </select>}
-        <small className="sm:col-span-3">{slots.map(s => days[s.day].slice(0, 3) + ' ' + clock(s.start) + '–' + clock(s.end) + (s.sick ? ' (Sick)' : s.pto ? ' (PTO)' : '')).join(' · ')}</small>
-      </div>)}
+      <div className="rounded-lg border p-3">
+        <strong>{remembered} of {report.rows.length} saved assignments</strong>
+        <p>Review new or changed employees below. Saved assignments are reused each week. You can edit them if needed. Monday admin time can be adjusted in the draft.</p>
+        {report.rows.map((row, i) => !row.remembered && renderRow(row, i))}
+        {!!remembered && <details className="mt-2">
+          <summary className="cursor-pointer font-semibold text-teal-800 dark:text-teal-300">Review or edit {remembered} saved {remembered === 1 ? 'assignment' : 'assignments'}</summary>
+          {report.rows.map((row, i) => row.remembered && renderRow(row, i))}
+        </details>}
+      </div>
       {issue && <p role="status">{issue}</p>}
       {analysis && <><p className="font-semibold">{hours(analysis.combined)} planned paid time · {analysis.warnings.length} planner warnings</p>
         {!!analysis.warnings.length && <details><summary>Review planner warnings</summary>
@@ -162,14 +168,14 @@ export function AdpSchedule({ location, week, roster, policy, inputs, shifts, ha
         <button className={primary} type="button" disabled={!!issue || !analysis || (report.needsSiteConfirmation && !report.confirmed)
           || (report.totalsMismatch && !report.hoursConfirmed)} onClick={() => {
           if ((shifts.length || hasLeave) && !window.confirm('Replace the current draft shifts and leave for this week?')) return
-          apply(proposed, report.rows.flatMap(row => row.slots.filter(s => s.pto).map(s => ({
+          const applied = apply(proposed, report.rows.flatMap(row => row.slots.filter(s => s.pto).map(s => ({
             employeeId: row.employeeId, day: s.day, start: s.start, end: s.end, minutes: s.end - s.start, ...(s.sick ? { sick: true } : {}),
           }))), report.rows)
-          close()
+          if (applied !== false) close()
         }}>Apply to draft</button>
         <button className={button} type="button" onClick={close}>Cancel</button>
       </div>
-      <p>Only Save draft shares changes with TM Ops. The PDF stays on this device.</p>
+      <p>Choose Save draft to save the schedule and confirmed employee assignments for future weeks. The PDF stays on this device.</p>
     </fieldset>}
   </div>
 }
