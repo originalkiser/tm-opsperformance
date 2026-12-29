@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import React from 'react'
 import { validateWeeklyPeriods } from '../../src/utils/checklistWeekly.js'
+import { managementAudits } from '../../src/utils/managementAudits.js'
 import { addChecklistDays } from '../../src/utils/checklistCompliance.js'
 import { checklistExplanationRequired, requiredChecklistPhotos } from '../../src/utils/checklistRules.js'
 
@@ -34,6 +35,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (['ProtectedRoute', 'AdminEditor'].includes(exportName) ? `\nexport { ${exportName} }` : '')
   const mod = { exports: {} }
   const bindings = {
+    managementAudits,
     PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
     sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
     useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,

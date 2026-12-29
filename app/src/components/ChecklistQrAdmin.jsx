@@ -52,7 +52,7 @@ export default function ChecklistQrAdmin({ location }) {
     popup.opener = null
     popup.document.title = `${secret.site} checklist QR`
     const heading = popup.document.createElement('h1'); heading.textContent = `${secret.site} — Store Checklists`
-    const description = popup.document.createElement('p'); description.textContent = 'Scan to open all five checklists. No login needed. Keep this code inside the store; anyone with a copy has access.'
+    const description = popup.document.createElement('p'); description.textContent = 'Scan to open all seven checklists. Daily and weekly checklists need no login. The Monthly Site Assessment and Quarterly Safety Audit require a TM Ops sign-in. Keep this code inside the store; anyone with a copy has access.'
     const img = popup.document.createElement('img'); img.alt = `${secret.site} private store checklist QR`; img.width = 480
     img.onload = () => { popup.focus(); popup.print() }
     popup.document.body.append(heading, description, img)

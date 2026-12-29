@@ -59,8 +59,10 @@ test('guest route has fixed store, no account navigation, and never creates draf
   const h=locationHelpHarness('pages/GuestChecklists',{useLocation:()=>({search:`?token=${token}`}),window:b,sessionStorage:b.storage,takeGuestAccess:(...args)=>takeGuestAccess(...args,()=> 'recovery'),clearGuestAccess,
    createChecklistTransport:()=>({request:async action=>{calls.push(action);return context('Store A')}}),supabase:{},supabasePublicKey:'public',checklistPeriod,localChecklistDate,ChecklistForm:()=>null})
   await h.flush();assert.deepEqual(calls,['context'])
-  assert.equal(h.all(n=>n.type==='select'||n.type==='nav'||n.type==='a').length,0)
-  assert.equal(h.all(n=>n.type==='article').length,5)
+  assert.equal(h.all(n=>n.type==='select'||n.type==='nav').length,0)
+  assert.equal(h.all(n=>n.type==='article').length,7)
+  // Audits open their signed-in pages and never carry the store credential.
+  assert.deepEqual(h.all(n=>n.type==='a').map(n=>n.props.href),['#/management-audits/monthly-site-assessment','#/management-audits/quarterly-safety-audit'])
   assert.ok(h.find(n=>n.type==='p'&&text(n).includes('Store A')))
   h.unmount()
 })
