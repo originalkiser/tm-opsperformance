@@ -254,6 +254,8 @@ In **Compliance → Manager Checklists**, select a historical **Checklist date**
 
 Under **Management Audits** on the same page, choose **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. You or your AM complete one official audit per site and calendar month or quarter. If you started it, choose **Resume draft** or **View submission**. If another account started the audit, coordinate with that author or your AM; after submission, the card shows **Pending approval** until the assigned Market Admin approves it. A submitted correction needs fresh approval. A second audit is not needed. The original author retains draft ownership and signature responsibility. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
 
+To bring up your store's QR code, choose **Show store QR code** in **Compliance → Manager Checklists** and scan it with a phone. **Hide store QR code** closes it. Printed codes keep working. If QR access is off, ask an Admin to create the store's code.
+
 You can also complete both audits from your phone without signing in. Scan the store checklist QR code and choose **Start audit** under **Management Audits**. An audit started from the QR code can be continued by scanning it again. The Market Admin still approves it.
 
 ## Official DVT foundation
