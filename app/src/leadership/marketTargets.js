@@ -9,7 +9,14 @@ export const marketTargets = {
   rating: [4.5, 4.6, 4.7, 4.8],
 }
 
+// Share of the hourly labor budget used, where lower is better: green through 100%, yellow through 102%, then red.
+export const laborLimits = { green: 1, yellow: 1.02 }
+
 export function marketBand(key, value, sites = 1) {
+  if (key === 'hourlyUsed') {
+    if (!Number.isFinite(value)) return null
+    return value <= laborLimits.green ? 4 : value <= laborLimits.yellow ? 2 : 0
+  }
   const limits = marketTargets[key]
   if (!limits || !Number.isFinite(value) || sites < 1) return null
   const perSite = key === 'netDaily' ? value / sites : value
