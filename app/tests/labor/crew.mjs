@@ -88,7 +88,7 @@ await assert.rejects(creds('issue'))
 await assert.rejects(creds('email',a,'pat@example.org'))
 await db.exec('set role service_role')
 const login={action:'login',username:issued.username,password:issued.temporary}
-const pass='Seven ships cross an ocean.'
+const pass='Z7m!pQ2x'
 assert.equal((await send(login,'','https://other.example')).status,401)
 assert.equal((await send({...login,password:'wrong'})).status,401)
 assert.deepEqual((await send(login)).data,{changeRequired:true})
