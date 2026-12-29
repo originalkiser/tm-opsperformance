@@ -8,7 +8,7 @@ import { sectionsFor, reportAllowed } from '../src/utils/reportNavigation.js'
 const month='2026-11-01', end='2026-11-30', now=new Date().toISOString()
 const today=now.slice(0,10)
 const site=(id,extra)=>({id,name:'Site '+id,site_code:'15'+id,timezone:'UTC',show_ownership_tools:true,...extra})
-const sites=['01','02','03','04','05','06','07','08'].map(id=>site(id))
+const sites=Array.from({length:20},(_,i)=>String(i+1).padStart(2,'0')).map(id=>site(id))
 const facts={labor:[90,100],audit:[9,10],actions:[0,0],reporting:[1,1],uptime:[0,100]}
 
 function fakeClient({deny,final,failDvt}={}) {
@@ -24,7 +24,7 @@ function fakeClient({deny,final,failDvt}={}) {
         if (args.p_site===deny) return {error:{code:'42501'}}
         const published=args.p_site===final
         return {data:{people:[{id:'gm'+args.p_site,name:'Site '+args.p_site}],manager:'gm'+args.p_site,
-          facts:published ? null : facts,end,today,legacy:args.p_site==='01' ? {name:'Paco',values:[]} : null,
+          facts:published ? null : Number(args.p_site)%4===0 ? {...facts,labor:[0,0]} : facts,end,today,legacy:args.p_site==='01' ? {name:'Paco',values:[]} : null,
           history:published ? [{site:args.p_site,month,version:1,manager:'x',name:'Final GM',published:now,
             evidence:Object.fromEntries(MEASURES.map(m=>[m.key,m.key==='uptime' ? [0,1] : [1,1]]))}] : []}}
       }
@@ -77,6 +77,7 @@ test('one unavailable site or report never hides the other sites',async()=>{
   const offline=await readCards(fakeClient({failDvt:true}),sites,month)
   for (const s of sites) {
     assert.equal(offline.get(s.id).data.warning,'DVT offline')
+    assert.ok(offline.get(s.id).data.inputs.daily)
     assert.equal(scorecardRow(s,offline.get(s.id),month).status,'Provisional')
   }
 })
@@ -95,4 +96,25 @@ test('Manager Scorecard sits beside Ownership Scorecard for admins only',()=>{
   assert.equal(reportAllowed('manager_scorecard',access('admin')),true)
   assert.equal(reportAllowed('manager_scorecard',access('store')),false)
   assert.equal(isUpdateScreen('/reports','manager_scorecard'),true)
+})
+
+test('partial Google coverage is labeled, usable live and excluded from closed-month scores',async()=>{
+  const client=fakeClient()
+  const rpc=client.rpc
+  let live=true
+  client.rpc=async(name,args)=>{
+    const result=await rpc(name,args)
+    if(name==='manager_scorecard')result.data.today=live?'2026-11-30':'2026-12-01'
+    if(name==='site_performance_dvt')result.data.sites[0].reviews.end='2026-11-12'
+    return result
+  }
+  const preview=await readCard(client,sites[0],month)
+  assert.deepEqual(preview.inputs.rating,[5,4.8])
+  assert.deepEqual(preview.inputs.reviews,[1,24])
+  assert.equal(preview.inputs.partialReviews,true)
+  assert.match(preview.details.rating[0],/2026-11-12/)
+  live=false
+  const closed=await readCard(client,sites[0],month)
+  assert.equal(closed.inputs.rating,null)
+  assert.equal(closed.inputs.reviews,null)
 })

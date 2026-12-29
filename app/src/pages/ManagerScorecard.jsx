@@ -15,12 +15,28 @@ const monthName = date => new Date(date+'T12:00Z').toLocaleDateString('en-US',{m
 const cardId = h => [h.site,h.month,h.version].join('/')
 const calculate = h => score(h.evidence,h.version)
 
+function Evidence({card,measure}) {
+  const {laborWeeks,actionDetails,safety}=card.evidence
+  const lines=card.details?.[measure] ?? []
+  return <>
+    {measure==='audit' && safety && <p>Quarterly Safety Audit · {safety} · informational only</p>}
+    {measure==='labor' && laborWeeks?.map(w=><p key={w.ending}>
+      Week ending {w.ending} · {w.percentageOnly ? 'Percentage budget only' :
+        (w.worked==null?'Payroll pending':w.worked+' h worked')+' · '+(w.budget>0?w.budget+' h adjusted budget':'Budget unavailable')}
+    </p>)}
+    {measure==='actions' && actionDetails?.map((a,i)=><p key={i} className="break-words">
+      {a.due} · {a.title} · <strong>{a.status}</strong>
+    </p>)}
+    {lines.map((line,i)=><p key={i}>{line}</p>)}
+  </>
+}
+
 function Breakdown({card,history}) {
   const {total,available,rows,band,pending} = calculate(card)
   const previous = history.find(h => h.manager===card.manager && h.site===card.site &&
     h.version===card.version && h.month===scorecardMonths(card.month)[1])
   const prior = previous && calculate(previous)
-  const change = prior && total!=null ? +(total-prior.total).toFixed(2) : null
+  const change = prior?.total!=null && total!=null ? +(total-prior.total).toFixed(2) : null
   return <>
     <section className="rounded-xl bg-slate-900 text-white p-5 flex flex-wrap justify-between items-center gap-3">
       <div>
@@ -36,17 +52,23 @@ function Breakdown({card,history}) {
       </div>
     </section>
     <p className="text-sm">Based on {available} possible points, scaled to 100. Not applicable items carry no weight.
-      {pending && ' Missing data is pending and prevents finalization.'} Select a measure for its scoring rule.</p>
+      {pending && ' Missing or partial coverage prevents finalization.'} Select a measure for its sources and exceptions. Proportional measures earn the actual share of target, capped at full credit. Labor and uptime use tiers.</p>
+    {card.details?.partialReviews && <p>Google reviews cover part of the period. Expand Google rating to check dates.</p>}
+    {!!card.evidence.actionDetails?.some(a=>a.status==='Overdue') && <p className="text-red-700 dark:text-red-300">
+      Overdue actions · {card.evidence.actionDetails.filter(a=>a.status==='Overdue').length}. Expand Leadership follow-through for deadlines.
+    </p>}
     <div className="grid gap-3 md:grid-cols-2">
       {rows.map(({key,label,detail,points,max,lost,rule}) =>
         <details key={key} className={panel}>
           <summary className="cursor-pointer">
             <strong>{label}</strong>
-            <span className="ml-2 inline-block font-bold">{points==null ? '—' : +points.toFixed(2)} / {max}</span>
+            <span className={"ml-2 inline-block font-bold "+(points===max?"text-green-700 dark:text-green-300":"")}>{points==null ? '—' : +points.toFixed(2)} / {max}</span>
             <span className="block mt-1 text-sm">{detail}
               {lost>0 && <span className="ml-2 font-semibold text-red-700 dark:text-red-300">−{lost} pts</span>}</span>
           </summary>
-          <p className="mt-3 text-sm">{rule}</p>
+          <div className="mt-3 text-sm space-y-2"><p>{rule}</p>
+            <Evidence card={card} measure={key}/>
+          </div>
         </details>)}
     </div>
   </>
@@ -80,7 +102,7 @@ export function Review({site,profile,month,admin,onPublished}) {
   const active = data && currentCard(data,site,month,profile.name)
   const live = active && !active.published ? active : null
   const card = selected || active
-  const trend = history.filter(h => h.version===1 && (!admin || h.manager===card?.manager)).slice(0,12).reverse()
+  const trend = history.filter(h => h.version===1 && h.manager===card?.manager).slice(0,12).reverse()
 
   async function publish(legacy) {
     const action = legacy ? 'Share legacy ratings for '+data.legacy.name : 'Finalize '+calculate(live).total+' / 100'

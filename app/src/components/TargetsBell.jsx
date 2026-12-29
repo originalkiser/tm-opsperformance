@@ -1,3 +1,4 @@
+import ActionInbox from '../leadership/ActionInbox'
 import { sectionPath } from '../leadership/amNavigation.js'
 import { meetingTypes } from '../leadership/meetingModel.js'
 import { Link } from 'react-router-dom'
@@ -44,7 +45,8 @@ export default function TargetsBell({ actionLink, locked } = {}) {
 
         {open && (
           <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg shadow-xl w-[min(20rem,78vw)] max-h-[65vh] overflow-y-auto py-1 text-tm-navy dark:text-tm-dark-text">
-            {inbox?.admin && <ZeroWashNotices inbox={inbox} />}
+            {inbox?.account && <ActionInbox key={inbox.account} account={inbox.account} close={()=>setOpen(false)} admin locked={locked} />}
+      {inbox?.admin && <ZeroWashNotices inbox={inbox} />}
             {inbox?.admin && <section className="divide-y border-b text-sm">
               <h3 className="p-3 font-bold">My meetings</h3>
               {inbox.failed ? <button className="p-3 underline" onClick={inbox.reload}>Meetings unavailable. Retry</button>

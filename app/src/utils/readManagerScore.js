@@ -1,24 +1,42 @@
 import { score } from './managerScore.js'
 import { readSitePerformanceDvt, sitePerformanceDvtMetrics, completedDvtRange } from './dvtMetricAuthority.js'
 import { readPosTargets, buildPosPerformance } from './posPerformance.js'
-import { fetchChecklistCompliance, buildComplianceRows, addChecklistDays } from './checklistCompliance.js'
+import { fetchChecklistCompliance, buildComplianceRows, addChecklistDays, complianceStatusLabels } from './checklistCompliance.js'
 import { fetchDailyEntryCompliance, dailyEntryRows } from './dailyEntryCompliance.js'
 
 const fraction = (items, pass) => [items.filter(pass).length, items.length]
 const required = rows => rows.flatMap(row => row.cells).filter(cell => cell.status !== 'not_applicable' && !cell.isPilot)
 
-export function complianceInputs(data, entries, site, range) {
-  if (!data.locations.some(l => l.id===site.id)) return {daily:null,weekly:null,entries:null,days:null}
+export function complianceInputs(data, entries, site, range, details) {
+  if (!data?.locations.some(l => l.id===site.id)) return {daily:null,weekly:null,entries:null,days:null}
   const source = {...data,locations:data.locations.filter(l => l.id===site.id)}
-  const open = buildComplianceRows(source,'daily',range).filter(r => !r.closed)
+  const daily = buildComplianceRows(source,'daily',range)
+  const open = daily.filter(r => !r.closed)
   const days = new Set(open.map(r => r.period))
-  const weeks = buildComplianceRows(source,'weekly',{...range,start:addChecklistDays(range.start,-7)})
-    .filter(row => row.weeklyTiming?.due_date >= range.start && row.weeklyTiming.due_date <= range.end)
+  const periods = buildComplianceRows(source,'weekly',{...range,start:addChecklistDays(range.start,-7)})
+  const weeks = periods.filter(row => row.weeklyTiming?.due_date >= range.start && row.weeklyTiming.due_date <= range.end)
+  // Once the Tuesday cycle is in force, every elapsed Monday requires a server deadline.
+  const missingTiming=periods.some(r=>r.period>='2026-12-08' && !r.weeklyTiming &&
+    addChecklistDays(r.period,6)>=range.start && addChecklistDays(r.period,6)<=range.end)
+  const logs = entries && dailyEntryRows(entries,range).filter(r => days.has(r.period))
+  if (details) {
+    const list = rows => rows.flatMap(row => row.cells.filter(c=>!c.isPilot &&
+      !['submitted','submitted_on_time'].includes(c.displayStatus)).map(c=>{
+        const due = row.weeklyTiming?.due_date
+        const week = due && addChecklistDays(due,-new Date(due+'T12:00Z').getUTCDay())
+        const date = week ? week+' – '+addChecklistDays(week,6)+' · due '+due : row.period
+        return date+' · '+c.label+' · '+(row.closed ? 'Excused' : complianceStatusLabels[c.displayStatus || c.status])
+      }))
+    details.daily=list(daily)
+    details.weekly=list(periods.filter(row=>row.weeklyTiming?.due_date>=range.start &&
+      (row.weeklyTiming.due_date<=range.end || row.pending)))
+    details.entries=list(logs ?? [])
+  }
   return {
     days:days.size,
     daily:fraction(open.filter(r => !r.isPilot && r.score !== null), r => r.score === 100),
-    weekly:fraction(required(weeks.filter(r => !r.pending)),c => c.displayStatus==='submitted_on_time'),
-    entries:fraction(required(dailyEntryRows(entries,range).filter(r => days.has(r.period))),c => c.status==='submitted'),
+    weekly:missingTiming ? null : fraction(required(weeks.filter(r => !r.pending)).filter(c=>!c.pending),c => c.displayStatus==='submitted_on_time'),
+    entries:logs ? fraction(required(logs.filter(r=>!r.pending)),c => c.status==='submitted') : null,
   }
 }
 
@@ -31,7 +49,9 @@ export function performanceInputs(authority, site, range, days, budget) {
     if (metric.denominator===0) return [0,0]
     return Number.isFinite(metric.value) ? [metric.value,target] : null
   }
-  const reviewsReady = metrics.gr.through===range.end && metrics.gr.coveredDays===1+(Date.parse(range.end)-Date.parse(range.start))/86400000
+  const source = authority.byId.get(site.id)
+  const start = source?.takeover > range.start ? source.takeover : range.start
+  const reviewsReady = source?.reviews?.start && source.reviews.end && source.reviews.days && metrics.gr.through===range.end && metrics.gr.coveredDays===1+(Date.parse(range.end)-Date.parse(start))/86400000
   return {
     revenue:pair(metrics.revenue,budget.targetComplete && budget.target>0 ? budget.target : null),
     conversion:pair(metrics.conversion,0.1),mix:pair(metrics.p_mix,0.6),
@@ -54,7 +74,7 @@ const needsReports = (data,site,month) => data.facts && !finalCard(data,site,mon
 
 function readReports(client,sites,month,end) {
   const range = {start:month,end}
-  return Promise.all([
+  return Promise.allSettled([
     readSitePerformanceDvt(client,sites.map(s => s.id),range),
     readPosTargets(client,sites,month,end),
     fetchChecklistCompliance(client,{...range,start:addChecklistDays(month,-7)}),
@@ -66,18 +86,44 @@ function readReports(client,sites,month,end) {
 async function addReports(data,site,month,reports) {
   const range = {start:month,end:data.end}
   try {
-    const [official,goals,checks,allLogs] = await reports
-    const logs = {...allLogs,locations:allLogs.locations.filter(l => l.id===site.id)}
-    const {daily,weekly,entries} = complianceInputs(checks,logs,site,range)
-    // Live previews can use the last published date. Never seal a partial month.
-    const period = data.today.slice(0,7)===month.slice(0,7) ? completedDvtRange(range,official) : range
+    const results = await reports
+    const warning = results.filter(r=>r.status==='rejected').map(r=>r.reason.message).join(' ') || undefined
+    const [official,goals,checks,allLogs] = results.map(r=>r.value)
+    const logs = allLogs && {...allLogs,locations:allLogs.locations.filter(l => l.id===site.id)}
+    const details = {}
+    const {daily,weekly,entries} = complianceInputs(checks,logs,site,range,details)
+    const live = data.today.slice(0,7)===month.slice(0,7)
+    const period = live ? completedDvtRange(range,official) : range
     let performance = {}
-    if (period.end>=month) {
-      const {days} = complianceInputs(checks,logs,site,period)
-      const budget = buildPosPerformance([site],[],goals,month,period.end).rows[0]
+    if (official?.enabled && period.end>=month) {
+      const source=official.byId.get(site.id)
+      const {days} = complianceInputs(checks,null,site,period)
+      const budget = goals ? buildPosPerformance([site],[],goals,month,period.end).rows[0] : {}
       performance = performanceInputs(official,site,period,days,budget)
+      const feed=source?.reviews
+      if (feed?.start && feed.end && feed.days) {
+        const expectedStart=source.takeover>month ? source.takeover : month
+        const start=feed.start>expectedStart ? feed.start : expectedStart
+        const end=[period.end,feed.end,source.closed && source.cutoff].filter(Boolean).sort()[0]
+        if (start<=end) {
+          const covered={start,end}
+          const metrics=sitePerformanceDvtMetrics(source,covered)
+          const summary=start+' – '+end+' · '+metrics.gr.value+' reviews · '+(metrics.rating.value?.toFixed(2) ?? 'No rating')
+          details.rating=details.reviews=[summary]
+          // A certified shorter window is useful in a live preview. Never seal a partial month.
+          const complete=start===expectedStart && end===range.end
+          details.partialReviews=!complete
+          if (live || complete) {
+            const count=metrics.gr.value
+            const eligible=complianceInputs(checks,null,site,covered).days
+            performance.rating=count===0 ? [0,0] : [metrics.rating.value,4.8]
+            performance.reviews=eligible==null ? null : [count,eligible*2]
+          }
+        }
+      }
     }
-    return {...data,through:official.completed_through,inputs:{daily,weekly,entries,...performance,facts:data.facts}}
+    return {...data,warning,through:official?.completed_through,details,
+      inputs:{daily,weekly,entries,...performance,...(details.partialReviews ? {partialReviews:true} : {}),facts:data.facts}}
   } catch (err) {
     return {...data,warning:err.message,inputs:{facts:data.facts}}
   }
@@ -119,7 +165,7 @@ export function currentCard(data,site,month,fallbackName) {
   if (final) return final
   const person = data.people.find(p => p.id===data.manager)
   return data.inputs ? {site:site.id,location:site.name,month,manager:data.manager,name:person?.name || fallbackName,
-    version:1,end:data.end,through:data.through,evidence:{...data.inputs,...data.facts}} : null
+    version:1,details:data.details,end:data.end,through:data.through,evidence:{...data.inputs,...data.facts}} : null
 }
 
 export function scorecardRow(loc,result,month) {
