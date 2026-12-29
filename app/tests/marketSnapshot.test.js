@@ -276,3 +276,27 @@ test('the Monday recap distinguishes scored and pending cycles during the Decemb
   ])
   assert.deepEqual(table.rows.map(row=>row.values.total),[2,1,3])
 })
+
+test('official plan variance marks gaps in DVT revenue, not blank Budget Tracker mornings', () => {
+  const range = { ...friday }
+  const goals = locations.flatMap(({ id }) => dates.map(business_date => ({ location_id: id, business_date, total: '100' })))
+  // Site A has no Budget Tracker entry for the second day's revenue.
+  const entries = [['A', '2026-12-09'], ['B', '2026-12-09'], ['B', '2026-12-10']]
+    .map(([location_id, entry_date]) => ({ location_id, entry_date, yesterday_total_revenue: '90' }))
+  const sites = buildSitePerformance({ locations, range, records: [], goals, entries, logs: [], budgetRows: [] })
+  assert.ok(marketPerformanceRows(sites, range)[0].partial.includes('comparison'))
+  const byId = new Map(locations.map(({ id }) => [id, { takeover: '2026-01-01', cutoff: range.end,
+    periods: dates.map(date => ({ date, grain: 'daily', values: { T: '110' } })) }]))
+  const read = () => marketPerformanceRows(sites, range, { byId })
+  for (const row of read()) {
+    assert.ok(Math.abs(row.values.comparison - .1) < 1e-9)
+    assert.ok(!row.partial.includes('comparison'))
+  }
+  byId.get('A').periods.pop()
+  const [a, b, total] = read()
+  for (const row of [a, total]) {
+    assert.equal(row.values.comparison, null)
+    assert.ok(row.partial.includes('comparison'))
+  }
+  assert.ok(!b.partial.includes('comparison'))
+})
