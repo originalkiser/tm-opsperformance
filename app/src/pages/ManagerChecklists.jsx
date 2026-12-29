@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import ChecklistAccessForm from '../components/ChecklistAccessForm'
+import StoreQrCode from '../components/StoreQrCode'
 import ChecklistOpenWork from '../components/ChecklistOpenWork'
 import ChecklistWeeklyDue from '../components/ChecklistWeeklyDue'
 import ChecklistSubmissionReview from '../components/ChecklistSubmissionReview'
@@ -210,6 +211,7 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           </>}
           <button disabled={busy || !selected || !date} className="min-h-12 px-4 border rounded" onClick={load}>Refresh</button>
         </div>
+        {!audit && selected && <StoreQrCode key={selected.id} location={selected} disabled={managerPreview} />}
         {!audit && exception?.key === statusKey && exception.failed && <p role="alert">Special hours unavailable. Confirm exceptions with your administrator.</p>}
         {audit && busy && <p role="status">Loading audit…</p>}
         {!today && (!audit || selected) && <p role="alert">A valid site time zone is required before starting a checklist.</p>}

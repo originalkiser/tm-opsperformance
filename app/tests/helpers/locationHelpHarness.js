@@ -34,6 +34,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (['ProtectedRoute', 'AdminEditor'].includes(exportName) ? `\nexport { ${exportName} }` : '')
   const mod = { exports: {} }
   const bindings = {
+    StoreQrCode: () => null,
     PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
     sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
     useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,
