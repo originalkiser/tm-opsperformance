@@ -1,3 +1,4 @@
+import { laborBudget } from './laborBudget.js'
 import { partnerRoster } from './partnerRoster.js'
 export async function read(result) {
   const { data, error } = await result
@@ -17,6 +18,13 @@ export async function paged(readPage) {
 
 export function readWeeklyLaborPlan(client, siteId, week) {
   return read(client.rpc('weekly_labor_planner', { p_location: siteId, p_week: week }))
+}
+
+const hoursOf = value => value == null ? null : Number(value)
+export function plannerBudget({ target: saved, cap }) {
+  const target = laborBudget(saved)
+  return { method: target.method, hourly: hoursOf(target.hours),
+    combined: hoursOf(target.method === 'percentage' ? cap : target.hoursWithManager), percentage: target.percentage }
 }
 
 export async function readWeeklyLaborRoster(client, siteId) {
