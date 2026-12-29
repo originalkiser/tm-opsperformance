@@ -65,6 +65,17 @@ returns boolean language sql stable set search_path='' as $$
 $$;
 revoke all on function leadership_private.action_access(leadership_private.actions,leadership_private.entries) from public,anon,authenticated;
 
+-- The older commitments list checked market membership only. After a transfer
+-- within a market it must also enforce the site captured at finalization.
+do $workspace$
+declare
+  def text:=pg_get_functiondef('leadership_private.read_workspace(date)'::regprocedure);
+  pattern text:='where a[.]owner_id *= *actor and e[.]status *<> *''draft''';
+begin
+  if regexp_count(def,pattern)<>1 then raise exception 'Review installed workspace action scope'; end if;
+  execute regexp_replace(def,pattern,'where a.owner_id=actor and leadership_private.action_access(a,e)');
+end $workspace$;
+
 create function public.meeting_actions() returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(to_jsonb(a)||jsonb_build_object(
    'leader',a.assigned_by=auth.uid(),'owner',p.name,'assigner',u.name,
