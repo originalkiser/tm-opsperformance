@@ -18,7 +18,7 @@ export default function ChecklistQrAdmin({ location }) {
   }, [location?.id])
   async function change(action) {
     if (working.current || busy || !location?.id) return
-    const confirm = action === 'qr_revoke' ? 'Disable this store’s QR access now? Existing scans will stop working. Saved checklists and evidence stay intact.' : 'Create a new QR for this store? Anyone with it can read, continue and make corrections within the assigned day or week to this store’s checklists, including work started by signed-in managers. Any previous QR will stop working.'
+    const confirm = action === 'qr_revoke' ? 'Disable this store’s QR access now? Existing scans will stop working. Saved checklists and evidence stay intact.' : 'Create a new QR for this store? Anyone with it can read, continue and make corrections within the assigned day, week, month or quarter to this store’s checklists and management audits, including work started by signed-in managers. Any previous QR will stop working.'
     if (!window.confirm(confirm)) return
     working.current = true; setBusy(true); setError(''); setNotice(''); setSecret(null)
     const current = generation.current
@@ -52,7 +52,7 @@ export default function ChecklistQrAdmin({ location }) {
     popup.opener = null
     popup.document.title = `${secret.site} checklist QR`
     const heading = popup.document.createElement('h1'); heading.textContent = `${secret.site} — Store Checklists`
-    const description = popup.document.createElement('p'); description.textContent = 'Scan to open all five checklists. No login needed. Keep this code inside the store; anyone with a copy has access.'
+    const description = popup.document.createElement('p'); description.textContent = 'Scan to open all seven checklists. No login needed. Keep this code inside the store; anyone with a copy has access.'
     const img = popup.document.createElement('img'); img.alt = `${secret.site} private store checklist QR`; img.width = 480
     img.onload = () => { popup.focus(); popup.print() }
     popup.document.body.append(heading, description, img)
@@ -60,7 +60,7 @@ export default function ChecklistQrAdmin({ location }) {
   }
   return <section data-update-block={busy || !!secret || undefined} className="space-y-3 border rounded p-4" aria-label="Store checklist QR management">
     <h2 className="font-bold text-xl">Store QR · {location?.site_code || 'Select a store'}</h2>
-    <p>Anyone who scans this code can access this store’s checklists and private checklist evidence, including work begun by a signed-in manager. It does not grant access to other stores or TM Ops reports.</p>
+    <p>Anyone who scans this code can access this store’s checklists, Monthly Site Assessment, Quarterly Safety Audit and private checklist evidence, including work begun by a signed-in manager. It does not grant access to other stores or TM Ops reports.</p>
     <p>Status: {grant?.is_active ? 'Active' : 'Not active'}</p>
     {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
     {notice && <p role="status">{notice}</p>}
