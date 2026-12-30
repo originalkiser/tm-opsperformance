@@ -221,13 +221,13 @@ test('only an eligible reviewer of the displayed revision can confirm approval',
  t.after(()=>{globalThis.window=previous})
  let confirm=false, result
  globalThis.window={addEventListener(){},removeEventListener(){},confirm:()=>confirm}
- const row={id:'one',revision:4}, calls=[]
+ const row={id:'one',revision:4,audit_approval:{status:'pending'}}, calls=[]
  const supabase={rpc:async (name,args)=>{
   if(name==='pending_market_audits')return {data:[row]}
   calls.push([name,args])
   return {data:{status:'approved'}}
  }}
- const props={row:{...row,revision:3},onApproved:data=>{result=data}}
+ const props={row:{...row,revision:3},onDecision:data=>{result=data}}
  const h=locationHelpHarness('components/AuditApproval',{supabase,withViewWrite:fn=>fn()},props,'AuditApproval')
  const approve=()=>h.find(n=>n.type==='button'&&n.props.children==='Approve audit')
  await h.flush()
@@ -240,4 +240,41 @@ test('only an eligible reviewer of the displayed revision can confirm approval',
  assert.deepEqual(calls,[['approve_market_audit',{p_id:'one',p_revision:4}]])
  assert.equal(result.status,'approved')
  h.unmount()
+})
+
+test('an audit submitted before approvals can only be rejected, with a reason and confirmation',async t=>{
+ const previous=globalThis.window
+ t.after(()=>{globalThis.window=previous})
+ let confirm=false, result, reply={data:{status:'rejected',reason:'Wrong photos'}}
+ globalThis.window={addEventListener(){},removeEventListener(){},confirm:()=>confirm}
+ const row={id:'one',revision:1}, calls=[]
+ const supabase={rpc:async (name,args)=>{
+  if(name==='pending_market_audits')return {data:[row]}
+  calls.push([name,args]);return reply
+ }}
+ const h=locationHelpHarness('components/AuditApproval',{supabase,withViewWrite:fn=>fn()},{row,onDecision:data=>{result=data}},'AuditApproval')
+ await h.flush()
+ const named=name=>h.find(n=>n.type==='button'&&n.props.children===name)
+ assert.equal(named('Approve audit'),undefined)
+ assert.equal(named('Reject audit').props.disabled,true)
+ h.find(n=>n.type==='textarea').props.onChange({target:{value:' Wrong photos '}})
+ assert.equal(named('Reject audit').props.disabled,false)
+ await named('Reject audit').props.onClick()
+ assert.deepEqual(calls,[])
+ confirm=true
+ reply={error:Error('offline')}
+ await named('Reject audit').props.onClick()
+ assert.equal(result,undefined)
+ assert.match(text(h.find(n=>n.props?.role==='alert')),/Rejection could not be confirmed/)
+ reply={data:{status:'rejected',reason:'Wrong photos'}}
+ await named('Reject audit').props.onClick()
+ assert.deepEqual(calls.at(-1),['reject_market_audit',{p_id:'one',p_revision:1,p_reason:'Wrong photos'}])
+ assert.equal(result.status,'rejected')
+ h.unmount()
+})
+
+test('a rejected audit names its reviewer beside the unchanged score',()=>{
+ const row={status:'submitted',template_key:'monthly_site_assessment',template_snapshot:{timezone:'UTC',definition:[]},answers:{}}
+ const rejected={...row,audit_approval:{status:'rejected',name:'Sam Reviewer',rejected_at:'2026-12-21T12:00:00Z'}}
+ assert.match(managementAuditScoreText(rejected),/^Rejected by Sam Reviewer .*2026.*Audit score:/)
 })

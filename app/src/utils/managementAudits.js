@@ -33,6 +33,7 @@ export function managementAuditScoreText(record) {
   if (!score) return null
   const approval = record.audit_approval
   const status = approval?.status === 'pending' ? 'Pending approval · '
-    : approval?.status === 'approved' ? `Approved by ${approval.name} · ${checklistTimestamp(approval.approved_at, record.template_snapshot.timezone)} · ` : ''
+    : approval?.status === 'approved' ? `Approved by ${approval.name} · ${checklistTimestamp(approval.approved_at, record.template_snapshot.timezone)} · `
+      : approval?.status === 'rejected' ? `Rejected by ${approval.name} · ${checklistTimestamp(approval.rejected_at, record.template_snapshot.timezone)} · ` : ''
   return `${status}Audit score: ${score.percentage === null ? 'N/A' : `${score.percentage}%`} · Passed: ${score.passed} · Failed: ${score.failed} · N/A: ${score.na}`
 }

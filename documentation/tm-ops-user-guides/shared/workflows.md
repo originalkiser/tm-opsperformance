@@ -23,7 +23,8 @@
 1. Submit the signed **Monthly Site Assessment** or **Quarterly Safety Audit**. **Pending approval** confirms that the audit was submitted. The assigned Market Admin must approve it, even if they submitted it themselves.
 2. Check **Compliance → Manager Checklists → Management Audits** for **Approved**. If you have access to the submitted record, open it to see the reviewer and approval time alongside the score. Printed copies also show the status.
 3. A correction draft leaves the submitted version unchanged. Submitting the correction returns the audit to **Pending approval**. Existing correction deadlines still apply.
-4. Audits submitted before approval was introduced keep their original status until a correction is submitted. Daily and weekly checklists are unchanged.
+4. A Market Admin can reject a pending audit with a reason. **Rejected** audits do not count. The person who submitted the audit can correct and resubmit it for at least 7 days, even after the month or quarter ends.
+5. Audits submitted before approval was introduced keep their original status until a correction is submitted or a Market Admin rejects them. Daily and weekly checklists are unchanged.
 
 ## Completed by on daily entries
 
@@ -94,7 +95,7 @@ Select **Daily GSR (historical)** to investigate earlier dates. A range spanning
 - Under **Workspace**, expand **Operations** for Site Entry and Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, **Compliance** for checklists and audits, **Leadership** for meetings and **Maintenance** for Downtime and work orders.
 - Under **Manage**, expand **Reports**, **Import Center**, **Administration** or **Resources**. Only available groups appear. Open **Resources → User Guides** for help.
 - **Search workspace** (Ctrl+K or Command+K) finds pages you can access. Type a name and choose a result or press Enter for the first match. Escape closes search.
-- **Action Center** opens one page for your actions, flags, messages and meetings. Admins also see audit approvals. Choose a type at the top to narrow the page. While a meeting is open for editing, it opens the bell instead so your work stays on screen.
+- **Action Center** opens one page for your actions, flags, messages and meetings. Admins also see audit approvals. Admins can choose a market or area manager to narrow every list and count. An area manager choice covers all of that person’s current markets. Choose a type to show one kind of item. While a meeting is open for editing, it opens the bell instead so your work stays on screen.
 - If you can switch sites, **Location** changes the active entry screen. On other screens, **Site Entry location** sets the site for your next entry without changing report filters.
 - **Menu** opens account details and actions. **Manager View / Admin View** changes the viewing context and can require a site choice. **Appearance** selects System, Light or Dark. **Settings** and **Help** open dialogs with close controls. Help includes browser guidance. **Sign Out** ends the session.
 - **Location repair** appears when an authenticated account cannot load its location context. The available retry and account actions depend on the error. **Update banner** appears when a new version is detected. **Targets bell/banner** opens missing target actions for eligible Admins.

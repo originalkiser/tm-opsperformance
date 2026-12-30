@@ -114,7 +114,7 @@ function AssessmentRecords({ rows, site, viewer }) {
     <ul>{rows.map(row => <li key={row.id}>
       <button type="button" className="min-h-11 text-left underline" onClick={() => setSelection(row.id)}>
         {row.template_key === 'monthly_site_assessment' ? 'Monthly Site Assessment' : 'Quarterly Safety Audit'} · {row.period_date}
-        {row.audit_approval?.status === 'pending' ? ' · Pending approval' : row.audit_approval?.status === 'approved' ? ' · Approved' : ''}
+        {row.audit_approval?.status === 'pending' ? ' · Pending approval' : row.audit_approval?.status === 'approved' ? ' · Approved' : row.audit_approval?.status === 'rejected' ? ' · Rejected' : ''}
       </button>
     </li>)}</ul>
     {selection && createPortal(<dialog ref={dialog} onClose={() => setSelection(null)}

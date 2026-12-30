@@ -31,20 +31,25 @@
     ],
     "steps": [
       "Select Action Center in the sidebar.",
-      "Choose Actions, Flags, Approvals, Messages or Meetings to narrow the page.",
+      "Choose a market or area manager, then Actions, Flags, Approvals, Messages or Meetings to narrow the page.",
       "Open an item to finish it. Select Try again if a source shows an exclamation mark."
     ],
     "image": "admin/action-center.jpg",
-    "alt": "Action Center showing meeting actions, follow-ups, flags, approvals, messages and meetings.",
+    "alt": "Action Center filtered to one market, showing meeting actions, follow-ups, flags, approvals, messages and meetings.",
     "notes": [
       {
+        "x": 31,
+        "y": 22,
+        "label": "Choose a market or area manager"
+      },
+      {
         "x": 40,
-        "y": 18,
+        "y": 28,
         "label": "Choose a type"
       },
       {
         "x": 24,
-        "y": 28,
+        "y": 39,
         "label": "Open an action"
       }
     ]
@@ -728,7 +733,7 @@
     ],
     "steps": [
       "In Manager Checklists, choose Review audit under Audits awaiting your approval.",
-      "Review the responses, evidence and signature. Choose Approve audit and confirm.",
+      "Review the responses, evidence and signature. Choose Approve audit and confirm, or expand Reject audit and enter a reason.",
       "Check the approval name and time. A signed correction requires new approval."
     ],
     "image": "admin/site-entry/audit-approve.jpg",

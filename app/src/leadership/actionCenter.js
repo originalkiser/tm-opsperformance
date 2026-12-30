@@ -16,3 +16,29 @@ export function flagGroups(photos) {
   }
   return [...sites.values()].sort((a, b) => a.oldest.localeCompare(b.oldest) || a.name.localeCompare(b.name))
 }
+
+// Sources name a site by id, code or name, and market-wide items by market.
+export function marketLookup(locations) {
+  const markets = new Map()
+  for (const site of locations) {
+    if (!site.market) continue
+    for (const key of [site.id, site.site_code, site.name, site.market]) if (key) markets.set(key, site.market)
+  }
+  return (...keys) => keys.map(key => markets.get(key)).find(Boolean) ?? null
+}
+
+// Each choice is a set of markets. A manager covers every market currently assigned.
+export function areaChoices(locations, assignments, day) {
+  const markets = [...new Set(locations.filter(site => site.market && !site.exclude_from_reporting).map(site => site.market))].sort()
+  const managers = new Map()
+  for (const row of assignments) {
+    if (row.starts_on > day || (row.ends_before && row.ends_before <= day)) continue
+    const manager = managers.get(row.account_id) ?? { id: 'manager:' + row.account_id, label: row.name || 'Unnamed', markets: [] }
+    if (!manager.markets.includes(row.market)) manager.markets.push(row.market)
+    managers.set(row.account_id, manager)
+  }
+  return {
+    markets: markets.map(market => ({ id: 'market:' + market, label: market, markets: [market] })),
+    managers: [...managers.values()].sort((a, b) => a.label.localeCompare(b.label)),
+  }
+}

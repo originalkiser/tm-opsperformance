@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
-import { flagGroups, orderedActions } from '../src/leadership/actionCenter.js'
+import { areaChoices, flagGroups, marketLookup, orderedActions } from '../src/leadership/actionCenter.js'
 import { currentGroup } from '../src/utils/workspaceNavigation.js'
 
 const today = '2026-12-16'
@@ -23,19 +23,19 @@ const inbox = { account: 'me', admin: true, wash: [], pending: [], meetings: [],
 const responses = { outstanding_photos: [photo('a', '2026-12-12'), photo('a', '2026-12-14')],
   pending_market_audits: [{ id: 'audit', name: 'Site b', template_key: 'monthly_site_assessment', period_date: '2026-12-01' }] }
 
-function center({ box, fail = [], access = { visible: true, reviewer: true }, items = [action('open', today), action('done', today, { completed_at: 'x' })] } = {}) {
+function center({ box, locations, directory = [], fail = [], access = { visible: true, reviewer: true }, items = [action('open', today), action('done', today, { completed_at: 'x' })] } = {}) {
   const calls = []
   const h = locationHelpHarness('pages/ActionCenter', {
-    useAuth: () => ({ profile: { role: 'admin' } }), useComplianceAccess: () => access,
+    useAuth: () => ({ profile: { role: 'admin' }, locations }), useComplianceAccess: () => access,
     useMeetingActions: () => ({ items, error: '', refresh() {} }), useMissingTargets: () => ({ missing: [], loading: false }),
     isOpenAction: item => !item.disposition && !item.completed_at, actionStatus: item => item.completed_at ? 'Completed' : 'Upcoming',
     Assignment: ({ item }) => React.createElement('b', null, item.action), ZeroWashNotices: () => React.createElement('i', null, 'wash'),
-    supabase: { rpc: async name => { calls.push(name); return fail.includes(name) ? { error: Error('no') } : { data: responses[name] } } },
-    readCompliance: async payload => { calls.push(payload.mode); return [
-      { id: 'f1', details: 'Fix banner', location: 'Site a', name: 'Avery', follow_up_on: today, status: 'open' },
+    supabase: { from: () => ({ select: () => ({ in: async () => fail.includes('sites') ? { error: Error('no') } : { data: [{ id: 's1', location_id: 'a' }, { id: 's2', location_id: 'b' }] } }) }), rpc: async name => { calls.push(name); return fail.includes(name) ? { error: Error('no') } : { data: responses[name] } } },
+    readCompliance: async payload => { calls.push(payload.mode); if (payload.mode === 'directory') { if (fail.includes('directory')) throw Error('no'); return { assignments: directory } } return [
+      { id: 'f1', details: 'Fix banner', location_id: 'a', location: 'Site a', name: 'Avery', follow_up_on: today, status: 'open' },
       { id: 'f2', details: 'Closed item', location: 'Site a', name: 'Avery', follow_up_on: today, status: 'resolved' }] },
     today: () => today, sectionPath: id => '/leadership/' + id, meetingTypes: { friday: 'Friday Weekend Push' }, managementAudits: [],
-    orderedActions, flagGroups, Link: component('a'), SetTargetsModal: () => null,
+    orderedActions, flagGroups, areaChoices, marketLookup, Link: component('a'), SetTargetsModal: () => null,
   }, { inbox: { ...inbox, ...box } }, 'Center')
   return { h, calls, html: () => renderToStaticMarkup(h.render()),
     tile: name => h.all(node => node.type === 'button' && 'aria-pressed' in node.props).find(node => renderToStaticMarkup(node).includes('<span>' + name)) }
@@ -44,7 +44,7 @@ function center({ box, fail = [], access = { visible: true, reviewer: true }, it
 test('an admin sees every source once, counted by type, and can narrow the page', async () => {
   const page = center({ box: { meetings: [{ id: 'm', kind: 'friday', name: 'North', date: today, state: 'Overdue' }, { id: 'n', kind: 'friday', name: 'South', date: today, state: 'Completed' }] } })
   await page.h.flush()
-  assert.deepEqual(page.calls.sort(), ['action_report', 'outstanding_photos', 'pending_market_audits'])
+  assert.deepEqual(page.calls.sort(), ['action_report', 'directory', 'outstanding_photos', 'pending_market_audits'])
   const counts = ['Actions', 'Flags', 'Approvals', 'Messages', 'Meetings'].map(name => renderToStaticMarkup(page.tile(name)).match(/>(\d+|!)</)[1])
   assert.deepEqual(counts, ['2', '2', '1', '0', '1'])
   assert.match(page.html(), /Fix banner/)
@@ -74,6 +74,59 @@ test('a failed source is marked unavailable instead of looking empty', async () 
   assert.doesNotMatch(page.html(), /No flagged photos|No meetings waiting/)
   assert.equal(page.html().match(/Unable to load/g).length, 2)
   page.h.unmount()
+})
+
+const sites = [{ id: 'a', name: 'Site a', site_code: 'A', market: 'North' }, { id: 'b', name: 'Site b', site_code: 'B', market: 'South' },
+  { id: 'c', name: 'Site c', market: 'West' }, { id: 'x', name: 'Training', market: 'Hidden', exclude_from_reporting: true }]
+const assigned = (account_id, name, market, extra) => ({ account_id, name, market, starts_on: '2026-12-01', ends_before: null, ...extra })
+
+test('area choices list reporting markets and only current area manager assignments', () => {
+  const { markets, managers } = areaChoices(sites, [assigned('q', 'Quinn', 'South'), assigned('q', 'Quinn', 'West'), assigned('v', 'Avery', 'North'),
+    assigned('v', 'Avery', 'West', { ends_before: today }), assigned('p', 'Parker', 'North', { starts_on: '2026-12-17' })], today)
+  assert.deepEqual(markets.map(choice => choice.label), ['North', 'South', 'West'])
+  assert.deepEqual(managers.map(choice => [choice.label, choice.markets]), [['Avery', ['North']], ['Quinn', ['South', 'West']]])
+  const place = marketLookup(sites)
+  assert.deepEqual([place('b'), place(undefined, 'Site a'), place('South'), place('Elsewhere')], ['South', 'North', 'South', null])
+})
+
+const messages = [{ id: 'c1', submission_id: 's1', title: 'Closing', body: 'North note' }, { id: 'c2', submission_id: 's2', title: 'Closing', body: 'South note' }]
+const filtered = extra => center({ locations: sites, directory: [assigned('v', 'Avery', 'North'), assigned('q', 'Quinn', 'South')],
+  items: [action('n', today, { assigned_site: 'a' }), action('s', today, { location: 'South' }), action('none', today, { location: null })],
+  box: { comments: messages, meetings: [{ id: 'm', kind: 'friday', name: 'North', date: today, state: 'Overdue' }] }, ...extra })
+const choose = (page, value) => page.h.find(node => node.type === 'select').props.onChange({ target: { value } })
+const tiles = page => ['Actions', 'Flags', 'Approvals', 'Messages', 'Meetings'].map(name => renderToStaticMarkup(page.tile(name)).match(/>(\d+|!)</)[1])
+
+test('a market or area manager choice narrows every section and count together', async () => {
+  const page = filtered()
+  await page.h.flush()
+  assert.deepEqual(tiles(page), ['4', '2', '1', '2', '1'])
+  choose(page, 'market:North')
+  await page.h.flush()
+  assert.deepEqual(tiles(page), ['2', '2', '0', '1', '1'])
+  assert.match(page.html(), /North note/)
+  assert.doesNotMatch(page.html(), /South note|Action s</)
+  assert.match(page.html(), /1 item has no market on record/)
+  choose(page, 'manager:q')
+  await page.h.flush()
+  assert.deepEqual(tiles(page), ['1', '0', '1', '1', '0'])
+  choose(page, '')
+  assert.deepEqual(tiles(page), ['4', '2', '1', '2', '1'])
+  page.h.unmount()
+})
+
+test('a filter never hides a failed lookup, and a store account has no filter', async () => {
+  const page = filtered({ fail: ['directory', 'sites'] })
+  await page.h.flush()
+  assert.match(page.html(), /Area managers are unavailable/)
+  choose(page, 'market:North')
+  await page.h.flush()
+  assert.equal(tiles(page)[3], '!')
+  assert.doesNotMatch(page.html(), /No messages awaiting/)
+  page.h.unmount()
+  const store = filtered({ box: { admin: false } })
+  await store.h.flush()
+  assert.equal(store.h.find(node => node.type === 'select'), undefined)
+  store.h.unmount()
 })
 
 test('the sidebar links to the Action Center but keeps the bell while a meeting is open', () => {

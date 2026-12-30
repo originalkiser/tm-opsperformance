@@ -16,7 +16,8 @@ const groups = [
   { id: 'management', title: 'Management Audits', cadences: ['monthly', 'quarterly'] },
 ]
 const statusText = record => record?.status === 'submitted' && record.audit_approval?.status === 'pending' ? 'Submitted · Pending approval'
-  : record?.status === 'submitted' && record.audit_approval?.status === 'approved' ? 'Approved' : record?.status || 'Available'
+  : record?.status === 'submitted' && record.audit_approval?.status === 'approved' ? 'Approved'
+  : record?.status === 'submitted' && record.audit_approval?.status === 'rejected' ? 'Rejected · Correct and resubmit' : record?.status || 'Available'
 export default function GuestChecklists() {
   const route = useLocation()
   const [olderWeek, setOlderWeek] = useState('')
