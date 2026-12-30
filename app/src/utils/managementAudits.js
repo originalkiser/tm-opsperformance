@@ -28,6 +28,12 @@ export function managementAuditScore(record) {
   return { passed, failed, na, percentage: passed + failed ? (100 * passed / (passed + failed)).toFixed(1) : null }
 }
 
+// A rejected audit can be replaced, so prefer the active record, then the newest rejection.
+export function currentAudit(rows) {
+  return rows.find(row => row.audit_approval?.status !== 'rejected') ??
+    [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0]
+}
+
 export function managementAuditScoreText(record) {
   const score = managementAuditScore(record)
   if (!score) return null

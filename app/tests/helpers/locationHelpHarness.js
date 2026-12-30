@@ -1,3 +1,4 @@
+import { currentAudit } from '../../src/utils/managementAudits.js'
 import { currentGroup, workspaceGroups, searchWorkspace } from '../../src/utils/workspaceNavigation.js'
 import { sectionsFor } from '../../src/utils/reportNavigation.js'
 import { savedEntryLocation } from '../../src/utils/locationAccess.js'
@@ -34,7 +35,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
     + (['ProtectedRoute', 'AdminEditor', 'Center'].includes(exportName) ? `\nexport { ${exportName} }` : '')
   const mod = { exports: {} }
   const bindings = {
-    StoreQrCode: () => null,
+    StoreQrCode: () => null, currentAudit,
     PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
     sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
     useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,

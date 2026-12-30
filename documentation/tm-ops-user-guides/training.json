@@ -682,7 +682,7 @@
     "steps": [
       "Under Operations, choose Manager Checklists.",
       "Choose your assigned location and checklist date. For monthly and quarterly audits, scroll to Management Audits.",
-      "Open or resume the checklist, or select Start audit for an available official audit. If another author has started the audit, coordinate with them; if submitted, no duplicate is needed. Answer the applicable items and add any required evidence or signature.",
+      "Open or resume the checklist, or select Start audit for an available official audit. If another author has started the audit, coordinate with them; if submitted, no duplicate is needed. If the audit was rejected, choose Start new audit. Answer the applicable items and add any required evidence or signature.",
       "Save a draft if needed. Submit the completed checklist. Use View Checklist Compliance for daily and weekly checklists and the Management Audits cards for the official month or quarter."
     ],
     "image": "store-manager/site-entry/manager-checklists-mobile.jpg",
@@ -734,7 +734,7 @@
     "steps": [
       "In Manager Checklists, choose Review audit under Audits awaiting your approval.",
       "Review the responses, evidence and signature. Choose Approve audit and confirm, or expand Reject audit and enter a reason.",
-      "Check the approval name and time. A signed correction requires new approval."
+      "Check the approval name and time. A signed correction requires new approval. After a rejection, the site can choose Start new audit for the same period."
     ],
     "image": "admin/site-entry/audit-approve.jpg",
     "alt": "A Market Admin reviews the signature and approval action on a submitted safety audit.",

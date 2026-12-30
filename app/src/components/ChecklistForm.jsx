@@ -32,7 +32,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const discarding = row.status === 'discarding' || discardRequested.current
   const correcting = !!row.working_copy_id
   // A decision made on this screen can extend the deadline loaded with it.
-  const correctBy = row.audit_approval?.status === 'rejected' ? row.audit_approval.correct_by : null
+  const correctBy = row.audit_approval?.status === 'rejected' && !capabilities?.replaced ? row.audit_approval.correct_by : null
   const correctionDeadline = correctBy && new Date(correctBy) > new Date(capabilities?.edit_deadline_at || 0) ? correctBy : capabilities?.edit_deadline_at
   const readonly = previewReadOnly || unavailable.current || discarding || (transport ? !evidenceReady || !capabilities?.can_edit : row.status === 'submitted' || row.created_by !== user.id)
   const canDiscard = !previewReadOnly && !transport?.guest && !correcting && !unavailable.current && row.status !== 'submitted' && (transport ? capabilities?.can_discard === true : row.created_by === user.id || admin)
@@ -361,13 +361,13 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     <h2 className="text-lg sm:text-xl font-bold">{row.template_snapshot.name} · {row.period_date}</h2>
     <p className="text-xs sm:text-sm break-words">Location: {locationLabel || row.location_id}{transport ? transport.guest ? ' · Store QR access. Names are self-reported.' : ' · Signed-in account access.' : <> · Authenticated account: {actorName} ({row.created_by})</>}</p>
     {managementAudit && row.status === 'submitted' && !correcting && <p className="font-semibold">{managementAuditScoreText(row)}</p>}
-    {managementAudit && row.audit_approval?.status === 'rejected' && <p role="note" className="rounded border border-red-500 p-3"><strong>Rejected: </strong>{row.audit_approval.reason}<span className="block text-sm">The person who submitted it can correct and resubmit it. It does not count until the correction is approved.</span></p>}
+    {managementAudit && row.audit_approval?.status === 'rejected' && <p role="note" className="rounded border border-red-500 p-3"><strong>Rejected: </strong>{row.audit_approval.reason}<span className="block text-sm">{capabilities?.replaced ? 'A new audit has replaced this one.' : 'Start a new audit from the checklists page, or the person who submitted this one can correct it. A new or corrected audit counts once approved.'}</span></p>}
     {review && <ReviewNotes review={review} focusMessage={focusMessage} />}
     <ChecklistPrintButton row={row} transport={transport} locationLabel={locationLabel} locationName={locationName} disabled={busy || !evidenceReady || unavailable.current} />
     <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} />
     <ChecklistWeeklyDue timing={weeklyTiming} timezone={row.template_snapshot.timezone} />
     {weeklyTiming && <p className="text-sm">Initial submissions remain allowed after this deadline; those received late are permanently marked Completed Late. Corrections close at this deadline.</p>}
-    {transport && !weeklyTiming && correctionDeadline && <p className="text-sm">Corrections close: {checklistTimestamp(correctionDeadline, row.template_snapshot.timezone)}.{row.audit_approval?.status === 'rejected' ? '' : ' The assigned date or week sets this deadline.'}</p>}
+    {transport && !weeklyTiming && correctionDeadline && !capabilities?.replaced && <p className="text-sm">Corrections close: {checklistTimestamp(correctionDeadline, row.template_snapshot.timezone)}.{row.audit_approval?.status === 'rejected' ? '' : ' The assigned date or week sets this deadline.'}</p>}
     {correcting && !capabilities?.can_edit && <p role="alert" className="rounded border border-amber-500 p-3">This is an unfinished correction, not the submitted record. Editing is locked. Refresh the saved checklist to view the official version.</p>}
     {correcting && <p role="status" className="rounded border p-3">Editing a correction. The last submitted version remains official until you submit these changes. Draw fresh required signatures to confirm these corrected answers.</p>}
     {transport && !previewReadOnly && capabilities?.can_begin_edit && !correcting && <button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => action(async () => { acceptResult(await transport.beginCorrection(row), true); recovery.current = null; setNotice('Correction started. Earlier answers, photos and signatures are preserved.') })}>Make correction</button>}
@@ -438,7 +438,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           activity.current++
           const decided = { ...row, audit_approval: approval }
           setRow(decided)
-          setNotice(approval.status === 'approved' ? 'Audit approved.' : 'Audit rejected. The person who submitted it can correct and resubmit it.')
+          setNotice(approval.status === 'approved' ? 'Audit approved.' : 'Audit rejected. The site can start a new audit, or the person who submitted it can correct it.')
           onSaved?.(decided)
         }} />}
     {transport && row.status === 'submitted' && <div className="space-y-2">

@@ -23,7 +23,7 @@
 1. Submit the signed **Monthly Site Assessment** or **Quarterly Safety Audit**. **Pending approval** confirms that the audit was submitted. The assigned Market Admin must approve it, even if they submitted it themselves.
 2. Check **Compliance → Manager Checklists → Management Audits** for **Approved**. If you have access to the submitted record, open it to see the reviewer and approval time alongside the score. Printed copies also show the status.
 3. A correction draft leaves the submitted version unchanged. Submitting the correction returns the audit to **Pending approval**. Existing correction deadlines still apply.
-4. A Market Admin can reject a pending audit with a reason. **Rejected** audits do not count. The person who submitted the audit can correct and resubmit it for at least 7 days, even after the month or quarter ends.
+4. A Market Admin can reject a pending audit with a reason. **Rejected** audits do not count. The site can choose **Start new audit** to complete a new one for the same period, or the person who submitted it can correct and resubmit it for at least 7 days. Starting a new audit closes the rejected one to correction. Both options remain after the month or quarter ends.
 5. Audits submitted before approval was introduced keep their original status until a correction is submitted or a Market Admin rejects them. Daily and weekly checklists are unchanged.
 
 ## Completed by on daily entries
