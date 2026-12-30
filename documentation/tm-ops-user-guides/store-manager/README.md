@@ -264,6 +264,8 @@ In **Operations → Site Entry → Daily Log**, open a time menu in Table View o
 
 ## Reviewing Manager Checklists
 
+Check **Submitted** on the checklist or audit card for the original date and time in the site’s time zone. The reporting period can differ from the submission date. Corrections retain the original time. In **Checklist Compliance**, expand a location to see each submission, including late work. The detailed CSV and the location sheets in Excel include these times. See [desktop](../shared/checklist-times-desktop.jpg) and [phone](../shared/checklist-times-mobile.jpg) examples.
+
 In **Compliance → Manager Checklists**, select a historical **Checklist date**. Open a submitted Opening, Mid-Day, Closing, Weekly Administrative, or Weekly PM checklist from **Checklist submission review**. You can read the submitted answers and comments and view the associated photos and signatures at your assigned site. Reviewing a submission from another author does not give you permission to edit it.
 
 Under **Management Audits** on the same page, choose **Start audit** for the Monthly Site Assessment or Quarterly Safety Audit. You or your AM complete one official audit per site and calendar month or quarter. If you started it, choose **Resume draft** or **View submission**. If another account started the audit, coordinate with that author or your AM; after submission, the card shows **Pending approval** until the assigned Market Admin approves it. A submitted correction needs fresh approval. **Rejected** means the audit does not count. The card shows the reason. Choose **Start new audit** to complete a new one for the same period, even if someone else submitted the rejected audit. After the month or quarter ends, choose a date in that period first; the store QR lists the rejected audit for 7 days. If you submitted it and only need to fix a few answers, choose **View rejected audit**, then **Make correction** within 7 days. Once a new audit starts, the rejected one can no longer be corrected. The original author retains draft ownership and signature responsibility. Use **← Back to Checklists** above or below the responses to keep your selected site and date, or use **View Checklist Compliance** to open reporting. **Print / Save PDF** on a submitted record suggests a filename with the site number, site name, checklist type, and reporting date.
@@ -344,6 +346,8 @@ For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursda
 In **Weekend Forecast**, review the Friday–Sunday forecast and any screenshots saved when the briefing was published. An unavailable field means the weather provider did not supply that information. Each site has three cards with a large weather icon above the high and low in °F. Hover over a card for conditions and available alerts. On a narrow screen, swipe across the row to see Sunday.
 
 ## Recovering unfinished entries
+
+**Daily Log** shows the most recent submission for the selected date. **Budget Tracking** shows when the completed entry was last saved. **Ownership Log** shows the original submission time, including in **Recent Posts**. Edits can change the last save time.
 
 Daily Entry can update after 30 idle seconds once saves finish. Budget Tracking and Ownership Log keep a draft in this tab after 2.5 seconds. Reopen the same site and date in this tab to continue. Drafts do not count for compliance. Use **Save Entry** or **Submit Post** to finish. Save before closing the tab or changing devices.
 

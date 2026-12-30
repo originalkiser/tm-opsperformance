@@ -11,7 +11,7 @@ import NavBar from '../components/NavBar'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { localChecklistDate, weeklyCycleCutover } from '../utils/checklistRules'
-import { complianceStatusLabels, complianceRange, fetchChecklistCompliance, selectedComplianceRows, summarizeCompliance, downloadComplianceCsv, complianceShortcutRequest, complianceShortcutRange, compliancePeriodLabel, groupComplianceLocations } from '../utils/checklistCompliance'
+import { complianceTimestamp, complianceStatusLabels, complianceRange, fetchChecklistCompliance, selectedComplianceRows, summarizeCompliance, downloadComplianceCsv, complianceShortcutRequest, complianceShortcutRange, compliancePeriodLabel, groupComplianceLocations } from '../utils/checklistCompliance'
 
 import { dailyEntryRows, dailyEntrySites, dailyEntryTemplates, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
 import { downloadChecklistComplianceWorkbook } from '../utils/checklistComplianceWorkbook'
@@ -184,7 +184,7 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
             <button disabled={!Object.values(expanded).some(Boolean)} onClick={() => setExpanded({})} className="min-h-11 rounded-md border border-slate-300 px-3 text-sm font-semibold disabled:opacity-50 dark:border-tm-dark-border">Collapse All</button>
           </div>
         </div>
-        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No {dailyEntry ? 'daily entry' : 'checklist'} periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
+        {!groups.length ? <p role="status" className="rounded-lg bg-white p-6 dark:bg-tm-dark-card">No {dailyEntry ? 'daily entry' : 'checklist'} periods match these filters.</p> : <div role="region" aria-label="Compliance by location" tabIndex={0} className="report-table-scroll [container-type:inline-size] rounded-xl border border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-card">
           <table className="report-table site-resizable-table text-left" style={{ width: complianceColumns.reduce((sum, column) => sum + layout.width(column), 0), minWidth: 0 }} aria-label="Compliance by location"><caption className="sr-only">Location summaries; expand to reveal individual reporting periods</caption>
             <ReportLayoutColumns columns={complianceColumns} layout={layout} />
             <thead className="bg-tm-navy text-white"><tr>{complianceColumns.map(column => <ReportLayoutHeader key={column.key}
@@ -201,13 +201,15 @@ export default function ChecklistCompliance({ embedded = false, dailyEntry = fal
                 <td className="report-number font-semibold">{group.summary.complete} / {group.summary.total}</td>
               </tr>
               {expanded[group.site.id] && <tr id={`periods-${group.site.id}`}><td colSpan={3} className="bg-slate-50 p-3 dark:bg-tm-dark-surface sm:p-4">
-                <section aria-label={`${group.site.site_code} reporting periods`} className="space-y-2">
+                <section aria-label={`${group.site.site_code} reporting periods`} className="space-y-2 max-w-[calc(100cqw-2rem)]">
                   <p className="text-xs text-slate-500 dark:text-tm-dark-muted">{group.site.timezone} · {group.rows.length} matching {cadence === 'daily' ? 'days' : 'weeks'}{status !== 'all' ? ' · status filter applies to details' : ''}</p>
                   {group.rows.map(row => <article key={row.period} className="rounded-lg border border-slate-200 bg-white p-3 dark:border-tm-dark-border dark:bg-tm-dark-card">
                     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{row.period}{cadence === 'weekly' ? ` – ${row.end}` : ''}</h3><p className="text-sm font-semibold">{compliancePeriodLabel(row)} · {row.score === null ? 'N/A' : `${row.score}%`}{row.current && row.score !== 100 ? ' so far' : ''}</p></div>
                     {row.weeklyTiming && <p className="mt-1 text-xs text-slate-600 dark:text-tm-dark-muted">Due Monday {row.weeklyTiming.due_date}, 11:59 p.m. site-local</p>}
                     {row.isPilot && <p className="text-xs text-slate-500 dark:text-tm-dark-muted">Historical pilot</p>}
-                    <ul className="mt-2 flex flex-wrap gap-2" aria-label={dailyEntry ? 'Daily entry statuses' : 'Required checklist statuses'}>{row.cells.map(cell => <li key={cell.key} className={`rounded-md px-2.5 py-1.5 text-xs ${statusClass[cell.displayStatus || cell.status]}`}><span className="font-semibold">{cell.label}:</span> {complianceStatusLabels[cell.displayStatus || cell.status]}{cell.displayStatus === 'overdue' ? ` (${complianceStatusLabels[cell.status]})` : ''}{cell.isPilot ? ' · Pilot' : ''}</li>)}</ul>
+                    <ul className="mt-2 flex flex-wrap gap-2" aria-label={dailyEntry ? 'Daily entry statuses' : 'Required checklist statuses'}>{row.cells.map(cell => <li key={cell.key} className={`rounded-md px-2.5 py-1.5 text-xs ${statusClass[cell.displayStatus || cell.status]}`}><span className="font-semibold">{cell.label}:</span> {complianceStatusLabels[cell.displayStatus || cell.status]}{cell.displayStatus === 'overdue' ? ` (${complianceStatusLabels[cell.status]})` : ''}{cell.isPilot ? ' · Pilot' : ''}
+                      {cell.status === 'submitted' && <span className="block">{complianceTimestamp(cell, row.site.timezone)}</span>}
+                    </li>)}</ul>
                   </article>)}
                 </section>
               </td></tr>}

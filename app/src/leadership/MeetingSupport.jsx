@@ -13,7 +13,8 @@ import useBudgetReport from '../hooks/useBudgetReport'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { supabase } from '../lib/supabase'
 import { lastCompletedBusinessDate, shiftDate } from '../utils/budgetRevenue'
-import { buildComplianceRows, complianceStatusLabels, fetchChecklistCompliance } from '../utils/checklistCompliance'
+import { checklistTimestamp } from '../utils/checklistRules'
+import { buildComplianceRows, complianceTimestamp, complianceStatusLabels, fetchChecklistCompliance } from '../utils/checklistCompliance'
 import { dailyEntryRows, fetchDailyEntryCompliance } from '../utils/dailyEntryCompliance'
 import { dvtMetricCoverage, summarizeOfficialPerformance } from '../utils/dvtMetricAuthority'
 import { fetchEmployeeLogs } from '../utils/employeePerformance'
@@ -100,7 +101,9 @@ function StatusRows({ rows, keys }) {
   return rows.length ? <ul>{rows.map(row => <li key={row.period} className="border-b py-1">
     <strong>{row.period}</strong>
     <ul>{row.cells.filter(cell => !keys || keys.includes(cell.key)).map(cell => (
-      <li key={cell.key}>{cell.label} · {complianceStatusLabels[cell.displayStatus || cell.status]}</li>
+      <li key={cell.key}>{cell.label} · {complianceStatusLabels[cell.displayStatus || cell.status]}
+        {cell.status === 'submitted' && ' · ' + complianceTimestamp(cell, row.site.timezone)}
+      </li>
     ))}</ul>
   </li>)}</ul> : <p>No applicable reporting dates.</p>
 }
@@ -114,6 +117,7 @@ function AssessmentRecords({ rows, site, viewer }) {
     <ul>{rows.map(row => <li key={row.id}>
       <button type="button" className="min-h-11 text-left underline" onClick={() => setSelection(row.id)}>
         {row.template_key === 'monthly_site_assessment' ? 'Monthly Site Assessment' : 'Quarterly Safety Audit'} · {row.period_date}
+        {' · Submitted ' + checklistTimestamp(row.submitted_at, site.timezone)}
         {row.audit_approval?.status === 'pending' ? ' · Pending approval' : row.audit_approval?.status === 'approved' ? ' · Approved' : row.audit_approval?.status === 'rejected' ? ' · Rejected' : ''}
       </button>
     </li>)}</ul>
@@ -264,9 +268,10 @@ export function Evidence({ kind, sites, date, viewer }) {
       </ReadPanel></details></>
     }
     case 'ownership':
-      load = () => read(supabase.from('ownership_log_entries').select('log_date,biggest_challenge,plan_for_today,goal_action_today')
+      load = () => read(supabase.from('ownership_log_entries').select('log_date,submitted_at,biggest_challenge,plan_for_today,goal_action_today')
         .eq('location_id', site.id).gte('log_date', range.start).lte('log_date', range.end).order('log_date', { ascending: false }))
-      render = rows => rows.length ? <ul>{rows.map(row => <li key={row.log_date}><strong>{row.log_date}</strong> · {[
+      render = rows => rows.length ? <ul>{rows.map(row => <li key={row.log_date}><strong>{row.log_date}</strong>
+        {row.submitted_at && ' · Submitted ' + checklistTimestamp(row.submitted_at, site.timezone)} · {[
         row.biggest_challenge, row.plan_for_today, row.goal_action_today,
       ].filter(Boolean).join(' · ') || 'No notes'}</li>)}</ul> : <p>No saved Ownership Logs in this period.</p>
       break

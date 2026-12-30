@@ -40,7 +40,7 @@ export default function ChecklistSubmissionReview({ label, records, locations, c
             <p className="break-words">{group.location.site_code} · {record.template_snapshot.name} · {record.period_date} · {record.status}{record.is_pilot ? ' · Historical pilot' : ''}</p>
             {counts?.[record.id] && <CommentBadge count={counts[record.id]} />}
             {showAuditScores && record.status === 'submitted' && <p className="mt-1 font-semibold">{managementAuditScoreText(record)}</p>}
-            <button disabled={busy} className="min-h-12 max-w-full break-words px-2 py-2 text-left underline disabled:opacity-50" onClick={() => onOpen(record)}>Review {record.status} · {record.manager_name || 'Unnamed draft'} · {checklistTimestamp(record.submitted_at || record.updated_at, record.template_snapshot.timezone)}</button>
+            <button disabled={busy} className="min-h-12 max-w-full break-words px-2 py-2 text-left underline disabled:opacity-50" onClick={() => onOpen(record)}>Review {record.status} · {record.manager_name || 'Unnamed draft'} · {checklistTimestamp(record.status === 'submitted' ? record.submitted_at : record.updated_at, record.template_snapshot.timezone)}</button>
           </li>)}
         </ul>}
       </div>)}

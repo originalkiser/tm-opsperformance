@@ -17,11 +17,11 @@ test('one collapsed row per encountered location; totals count only submitted st
  assert.equal(h.all(n=>n.type==='li').length,0);h.unmount()
 })
 test('expand preserves source order and original records, timestamps, pilot metadata and action',()=>{
- const pilot={...records[2],is_pilot:true};const h=fixture({records:[records[0],records[1],pilot]})
+ const pilot={...records[2],is_pilot:true,submitted_at:'2026-11-16T22:00:00Z'};const h=fixture({records:[records[0],records[1],pilot]})
  buttons(h).find(n=>text(n).includes('1002')).props.onClick();h.render()
  const items=h.all(n=>n.type==='li');assert.deepEqual(items.map(n=>n.key.replace(/^\.\$/, '')),['b1','b2'])
  assert.match(text(items[0]),/Unnamed draft/);assert.match(text(items[1]),/Historical pilot/)
- assert.ok(text(items[1]).includes(checklistTimestamp(pilot.updated_at,pilot.template_snapshot.timezone)))
+ assert.ok(text(items[1]).includes(checklistTimestamp(pilot.submitted_at,pilot.template_snapshot.timezone)))
  buttons(h).find(n=>text(n).startsWith('Review submitted')).props.onClick();assert.equal(h.opened[0],pilot)
  buttons(h).find(n=>text(n).includes('1002')&&'aria-expanded'in n.props).props.onClick();assert.equal(h.all(n=>n.type==='li').length,0);h.unmount()
 })

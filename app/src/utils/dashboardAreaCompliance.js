@@ -1,5 +1,5 @@
 import { isRequiredPeriod, responsibilityTiming } from '../leadership/areaManagerComplianceScoring.js'
-import { localChecklistDate } from './checklistRules.js'
+import { localChecklistDate, checklistTimestamp } from './checklistRules.js'
 
 const unavailable = 'Area Manager Daily Market Review could not be verified.'
 
@@ -29,13 +29,15 @@ export function reviewProgress(row) {
     if (!question.id || !question.text || (row.submitted_at && !['on_time', 'late', 'na'].includes(status))) {
       throw new Error(unavailable)
     }
-    return { id: question.id, label: question.text, status }
+    return { id: question.id, label: question.text, status,
+      ...(answer?.completed_at && status !== 'na' && { completed: checklistTimestamp(answer.completed_at, row.timezone) }) }
   })
   // Cards show progress out of the whole period's checklist, including pending
   // items. The formal report's denominator counts only items already due.
   const expected = tasks.filter(task => task.status !== 'na').length
   const completed = tasks.filter(task => ['saved', 'on_time', 'late'].includes(task.status)).length
-  return { required, status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks }
+  return { required, ...(row.submitted_at && { submitted: checklistTimestamp(row.submitted_at, row.timezone) }),
+    status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks }
 }
 
 // An AM attests on today's checklist to reviews that include yesterday's work.

@@ -1,12 +1,22 @@
 import { afterDailyDeadline } from './checklistDeadlines.js'
 import { validateWeeklyTiming } from './checklistWeekly.js'
-import { localChecklistDate, mondayOf, weeklyCycleCutover, weeklyPeriodStart } from './checklistRules.js'
+import { checklistTimestamp, localChecklistDate, mondayOf, weeklyCycleCutover, weeklyPeriodStart } from './checklistRules.js'
 
 export const complianceTemplates = {
   daily: [{ key: 'opening', label: 'Opening' }, { key: 'midday', label: 'Mid-Day' }, { key: 'closing', label: 'Closing' }],
   weekly: [{ key: 'weekly', label: 'Manager Administrative' }, { key: 'weekly_pm', label: 'Preventive Maintenance' }],
 }
 export const complianceStatusLabels = { submitted_late: 'Submitted late', submitted: 'Submitted', submitted_on_time: 'Submitted on time', draft: 'In progress', discarding: 'Discarding draft', missing: 'Missing', completed_late: 'Completed Late', overdue: 'Overdue', future: 'Not started yet', pending: 'Pending', not_applicable: 'N/A', excused: 'Excused (closed)', early_close: 'Excused (early close)' }
+
+export function complianceTimestamp(cell, timezone) {
+  if (cell.status !== 'submitted') return ''
+  if (cell.key === 'budget') return 'Last saved ' + checklistTimestamp(cell.updated_at, timezone)
+  return checklistTimestamp(cell.submitted_at, timezone)
+}
+
+export function completionColumns(templates) {
+  return templates.map(template => template.label + (template.key === 'budget' ? ' last saved' : ' submitted') + ' (site time)')
+}
 
 export function addChecklistDays(date, days) {
   mondayOf(date) // Strict calendar-date validation; never parse a business date in the browser's zone.
@@ -129,14 +139,15 @@ export function buildComplianceRows(data, cadence, range) {
         const displayStatus = pastDue ? (submitted ? 'submitted_late' : 'overdue')
           : status === 'missing' && period === site.local_today ? 'pending' : status
         const pending = !submitted && period === site.local_today && !pastDue
-        return { ...template, status, displayStatus, isPilot: false, ...(pending ? { pending: true } : {}) }
+        return { ...template, status, displayStatus, isPilot: false, ...(submitted && { submitted_at: record.submitted_at }), ...(pending ? { pending: true } : {}) }
       }
       const timing = record?.weekly_timing || weeklyPeriod?.weekly_timing
       if (deadlineClosed && timing.phase !== 'submitted_on_time') {
         return { ...template, status: 'not_applicable', displayStatus: 'excused', isPilot: !!record?.is_pilot }
       }
       const status = future ? 'future' : record?.status || 'missing'
-      const cell = { ...template, status, isPilot: !!record?.is_pilot }
+      const cell = { ...template, status, isPilot: !!record?.is_pilot,
+        ...(status === 'submitted' && { submitted_at: record.submitted_at }) }
       if (!timing) return cell
       const pending = !future && ['not_started', 'in_progress'].includes(timing.phase)
       const displayStatus = future ? 'future' : pending ? (status === 'missing' ? 'pending' : status) : timing.phase
@@ -199,7 +210,23 @@ export function complianceCsv(rows, cadence, generatedAt, entryTemplates) {
   const columns = ['Site', 'Location', 'Market', 'Time zone', 'Site today', 'Period start', 'Period end', 'Completion %', ...(entryTemplates || complianceTemplates[cadence]).map(template => template.label), 'Missing', 'In progress', 'Period still open', ...(entryTemplates ? ['Overdue', 'Compliance status'] : ['Historical pilot records']), 'Report generated (UTC)', 'Interpretation']
   const timed = cadence === 'weekly' && rows.some(row => row.weeklyTiming)
   if (timed) columns.push('Due Monday (site-local)', 'Overdue checklists', 'Completed Late checklists')
-  return '\uFEFF' + [columns, ...rows.map(row => [row.site.site_code, row.site.name, row.site.market, row.site.timezone, row.site.local_today, row.period, row.end, row.score, ...row.cells.map(cell => complianceStatusLabels[cell.displayStatus || cell.status]), row.missing.join('; '), row.inProgress.join('; '), row.current ? 'Yes' : 'No', ...(entryTemplates ? [row.overdue.join('; '), compliancePeriodLabel(row)] : [row.isPilot ? 'Yes' : 'No']), generatedAt, row.closed ? 'Closed - excluded from compliance.' : entryTemplates ? 'Completion of enabled morning entries.' : row.weeklyTiming ? 'On-time weekly compliance; late completion never earns on-time credit.' : row.isPilot ? 'Optional checklist completion; not a retroactive policy finding.' : 'Daily submissions count even when late.', ...(timed ? [row.weeklyTiming?.due_date || '',row.overdue?.join('; ') || '',row.late?.join('; ') || ''] : [])])].map(values => values.map(csvCell).join(',')).join('\r\n')
+  columns.push(...completionColumns(entryTemplates || complianceTemplates[cadence]))
+  const records = rows.map(row => {
+    const interpretation = row.closed ? 'Closed - excluded from compliance.'
+      : entryTemplates ? 'Completion of enabled morning entries.'
+        : row.weeklyTiming ? 'On-time weekly compliance; late completion never earns on-time credit.'
+          : row.isPilot ? 'Optional checklist completion; not a retroactive policy finding.' : 'Daily submissions count even when late.'
+    return [
+      row.site.site_code, row.site.name, row.site.market, row.site.timezone, row.site.local_today, row.period, row.end, row.score,
+      ...row.cells.map(cell => complianceStatusLabels[cell.displayStatus || cell.status]),
+      row.missing.join('; '), row.inProgress.join('; '), row.current ? 'Yes' : 'No',
+      ...(entryTemplates ? [row.overdue.join('; '), compliancePeriodLabel(row)] : [row.isPilot ? 'Yes' : 'No']),
+      generatedAt, interpretation,
+      ...(timed ? [row.weeklyTiming?.due_date || '', row.overdue?.join('; ') || '', row.late?.join('; ') || ''] : []),
+      ...row.cells.map(cell => complianceTimestamp(cell, row.site.timezone)),
+    ]
+  })
+  return '\uFEFF' + [columns, ...records].map(values => values.map(csvCell).join(',')).join('\r\n')
 }
 
 export function downloadComplianceCsv(rows, cadence, range, generatedAt, entryTemplates) {

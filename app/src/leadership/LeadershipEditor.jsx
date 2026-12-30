@@ -1,5 +1,6 @@
 import { AgendaSections, FlaggedPhotos, PublishedSiteNotes, SiteNotes } from './MeetingSections'
 import { marketSections, publishedMarket, applyPrompts, gmSectionNames, sectionOrder, sharedDraft } from './meetingAgendaTools.js'
+import { checklistTimestamp } from '../utils/checklistRules'
 import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
@@ -82,6 +83,12 @@ function PrivateAgenda({ coaching, locked, set, support, interviews }) {
   </section>
 }
 
+function actionLabel(action, today) {
+  if (action.disposition) return action.disposition
+  if (action.completed_at) return 'Completed ' + checklistTimestamp(action.completed_at, 'UTC')
+  return action.due_date < today ? 'Overdue' : 'Outstanding'
+}
+
 export function ActionsList({ actions, people, today, complete, busy }) {
   const names = new Map(people.map(person => [person.id, person.name]))
   return <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">
@@ -89,7 +96,7 @@ export function ActionsList({ actions, people, today, complete, busy }) {
       <div className="min-w-0 break-words"><p className="font-semibold">{action.action}</p>
         <p>{action.target} · {names.get(action.owner_id) || 'Assigned owner'} · Due {action.due_date}</p>
         <p className={action.completed_at || action.due_date >= today ? '' : 'font-semibold text-red-700 dark:text-red-300'}>
-          {action.disposition || (action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding')}
+          {actionLabel(action, today)}
         </p></div>
       {complete && !action.disposition && !action.completed_at && <button type="button" className={button} disabled={busy} onClick={() => complete(action.id)}>Mark complete</button>}
     </li>)}
@@ -253,7 +260,7 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
           <label>Priority <select className={field} value={action.priority || 'Normal'} onChange={e=>updateAction(index,'priority',e.target.value)}>
             {['Low','Normal','High'].map(value=><option key={value}>{value}</option>)}</select></label>
           <Input label="Due date" required type="date" value={action.due_date} change={value => updateAction(index, 'due_date', value)} />
-          {locked ? <p className="text-sm">{action.disposition || (action.completed_at ? 'Completed' : action.due_date < today ? 'Overdue' : 'Outstanding')}</p> :
+          {locked ? <p className="text-sm">{actionLabel(action, today)}</p> :
             <button type="button" className={button} onClick={() => set('actions', draft.actions.filter((_, i) => i !== index))}>Remove action</button>}
         </fieldset>)}
         {!locked && <button type="button" className={button} disabled={draft.actions.length >= 30} onClick={() => set('actions', [...draft.actions, gmMeeting ? {owner_id:draft.gm_id} : {}])}>Add action</button>}
@@ -452,7 +459,9 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
         {draft.kind === 'friday' ? 'Publish briefing' : 'Finalize & Share'}
       </button>
     </div>}
-    {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}</p>}
+    {locked && <p role="status" className="text-sm">Saved {draft.status === 'published' ? 'briefing' : 'meeting'} · {draft.meeting_date}
+      {' · ' + (draft.status === 'published' ? 'Published ' : 'Completed ') + checklistTimestamp(draft.finished_at, scoped[0]?.timezone)}
+    </p>}
   </form></>
 }
 

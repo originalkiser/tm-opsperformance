@@ -1,5 +1,5 @@
 import { reviewProgress } from '../utils/dashboardAreaCompliance.js'
-import { localChecklistDate } from '../utils/checklistRules.js'
+import { localChecklistDate, checklistTimestamp } from '../utils/checklistRules.js'
 import { currentAudit } from '../utils/managementAudits.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { leadershipWeek } from './meetingModel.js'
@@ -33,7 +33,7 @@ export async function loadManagerCompliance(client, { id, reviewer, date, sites 
   const audits = async () => {
     if (!sites.length) return []
     const { data, error } = await client.from('checklist_submissions')
-      .select('id,location_id,template_key,period_date,status,audit_approval,created_at')
+      .select('id,location_id,template_key,period_date,status,audit_approval,created_at,submitted_at')
       .in('location_id', sites.map(site => site.id)).in('template_key', siteAudits.map(audit => audit.key))
       .in('period_date', [...new Set([monthStart(date), quarterStart(date)])])
     return error || !Array.isArray(data) ? null : data
@@ -59,8 +59,10 @@ function checklist(rows, assignmentId, day) {
 function meetings({ entries, market, sites, accountId }) {
   const finalized = entries.filter(entry => entry.status !== 'draft')
   const state = (label, matches) => {
-    const done = matches.some(entry => entry.reviewer_id === accountId)
-    return { label, done, status: done ? 'Complete' : matches.length ? 'Led by another reviewer' : 'Not complete' }
+    const meeting = matches.find(entry => entry.reviewer_id === accountId)
+    const done = !!meeting
+    return { label, done, ...(meeting?.finished_at && { timestamp: checklistTimestamp(meeting.finished_at, 'UTC') }),
+      status: done ? 'Complete' : matches.length ? 'Led by another reviewer' : 'Not complete' }
   }
   const marketMeeting = kind => finalized.filter(entry => entry.kind === kind && entry.market === market)
   const oneOnOnes = sites.map(site =>
@@ -85,7 +87,9 @@ function auditProgress(audit, submissions, sites, date) {
     const row = currentAudit(submissions.filter(item => item.location_id === site.id && item.template_key === audit.key && item.period_date === period))
     const submitted = row?.status === 'submitted'
     const done = submitted && (row.audit_approval?.status ?? 'approved') === 'approved'
-    return { label: site.name, done, status: done ? 'Approved' : submitted && row.audit_approval.status === 'rejected' ? 'Rejected' : submitted ? 'Pending approval' : row ? 'In progress' : 'Not started' }
+    return { label: site.name, done,
+      ...(submitted && { timestamp: checklistTimestamp(row.submitted_at, site.timezone) }),
+      status: done ? 'Approved' : submitted && row.audit_approval.status === 'rejected' ? 'Rejected' : submitted ? 'Pending approval' : row ? 'In progress' : 'Not started' }
   })
   return { ...audit, period, ...count(audit.name, items), waiting: items.filter(item => item.status === 'Pending approval').length }
 }

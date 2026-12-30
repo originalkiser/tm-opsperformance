@@ -32,11 +32,11 @@ async function readEntries(client, locations, range, template, table, dateField,
   }
 }
 
-export async function fetchDailyEntryCompliance(client, locations, range, now = new Date(), includeBudgetTimestamp = false) {
+export async function fetchDailyEntryCompliance(client, locations, range, now = new Date()) {
   complianceRange('daily', range.start, range.end)
   const sites = locations.map(site => ({ ...site, local_today: localChecklistDate(site.timezone, now) }))
   const [budget, ownership] = await Promise.all([
-    readEntries(client, sites, range, dailyEntryTemplates[0], 'budget_daily_entries', 'entry_date', includeBudgetTimestamp ? budgetFields + ',updated_at' : budgetFields),
+    readEntries(client, sites, range, dailyEntryTemplates[0], 'budget_daily_entries', 'entry_date', budgetFields + ',updated_at'),
     readEntries(client, sites, range, dailyEntryTemplates[1], 'ownership_log_entries', 'log_date', 'location_id,log_date,submitted_at'),
   ])
   return { locations: sites, budget, ownership, generated_at: now.toISOString() }
@@ -61,7 +61,9 @@ export function dailyEntryRows(data, range, shortcut) {
           ? !current || pastMorningDeadline ? 'overdue'
             : status === 'draft' ? 'draft' : 'pending'
           : status
-        return { key: template.key, label: template.label, status, displayStatus }
+        return { key: template.key, label: template.label, status, displayStatus,
+          ...(status === 'submitted' && (template.key === 'budget'
+            ? { updated_at: entry.updated_at } : { submitted_at: entry.submitted_at })) }
       })
       const required = cells.filter(cell => cell.status !== 'not_applicable')
       const complete = required.every(cell => cell.status === 'submitted')

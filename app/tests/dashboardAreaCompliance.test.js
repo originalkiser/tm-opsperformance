@@ -79,7 +79,7 @@ test('unsigned answers, including N/A, never complete responsibilities and morni
 test('signed tasks exclude N/A and retain timing, but no answer details or corrective actions', () => {
   assert.deepEqual(areaRows([signed], owner), [{
     assignmentId: daily.id, accountId: owner.id, name: 'Morgan', market: 'Central',
-    date: daily.first_day, required: true, status: 'complete', completed: 1, expected: 1,
+    date: daily.first_day, required: true, status: 'complete', submitted: 'Dec 17, 2026, 9:30:00 AM CST', completed: 1, expected: 1,
     tasks: [{ id: 1, label: 'Review entries', status: 'on_time' }, { id: 2, label: 'Check prior-day checklists', status: 'na' }],
   }])
   const [lateTask] = areaRows([{ ...signed, answers: { ...signed.answers,

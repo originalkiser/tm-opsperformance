@@ -6,10 +6,10 @@ import { buildChecklistComplianceWorkbook } from '../src/utils/checklistComplian
 
 const range = { start: '2026-11-01', end: '2026-11-03' }
 const locations = ['Plano', 'Allen', 'Fort Mohave'].map((name, i) => ({
-  id: name, name, site_code: String(1500 + i), local_today: '2026-11-02',
+  id: name, name, timezone: 'America/Chicago', site_code: String(1500 + i), local_today: '2026-11-02',
 }))
 const submissions = ['opening', 'midday', 'closing'].map(template_key => ({
-  status: 'submitted', template_key, location_id: 'Allen', period_date: '2026-11-01',
+  status: 'submitted', submitted_at: '2026-11-02T01:30:00Z', template_key, location_id: 'Allen', period_date: '2026-11-01',
 }))
 submissions.push({ ...submissions[0], location_id: 'Plano', status: 'draft' })
 
@@ -26,6 +26,8 @@ test('Excel ranks selected locations, excludes holidays and future days, and pre
   assert.deepEqual(summary.getRow(10).values.slice(1), ['Network totals', 1, 2, 1, 0.5, 1, 1, 1, 2, 0.5, 0.5, 0.5])
   assert.equal(summary.views[0].ySplit, 7)
   assert.equal(allen.getCell('E10').value, 'Compliant')
+  assert.equal(allen.getCell('H10').value, 'Nov 1, 2026, 7:30:00 PM CST')
+  assert.equal(plano.getCell('H10').value, null)
   assert.equal(plano.getCell('B10').fill.fgColor.argb, 'FFFFEDB5')
   assert.equal(plano.getCell('C10').fill.fgColor.argb, 'FFFCE3E3')
   assert.equal(plano.getCell('F10').value, 'Opening, Mid-Day, Closing')

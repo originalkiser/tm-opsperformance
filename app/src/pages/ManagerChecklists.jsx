@@ -15,7 +15,7 @@ import { validateWeeklyPeriods } from '../utils/checklistWeekly'
 import { addChecklistDays } from '../utils/checklistCompliance'
 import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase, supabasePublicKey } from '../lib/supabase'
-import { checklistPeriod, localChecklistDate } from '../utils/checklistRules'
+import { checklistPeriod, localChecklistDate, checklistTimestamp } from '../utils/checklistRules'
 import { createChecklistTransport, findChecklistOccurrence } from '../utils/checklistAccess'
 import { currentAudit } from '../utils/managementAudits'
 import '../styles/boldPages.css'
@@ -195,7 +195,8 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           </div>
         </aside>}
       {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
-      {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
+      {existing && <div className="border rounded p-3"><p>{existing.template_snapshot.name} · {existing.period_date} · {existing.status}
+        {existing.status === 'submitted' && ' · ' + checklistTimestamp(existing.submitted_at, existing.template_snapshot.timezone)}</p><button disabled={busy} className="min-h-12 px-4 border rounded" onClick={() => open(null, existing)}>Reopen Existing Checklist</button></div>}
       {admin && !managerPreview && !form && !audit && <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/checklists/messages">Recent checklist messages</Link>}
       {admin && !managerPreview && !form && !audit && <AuditApprovalQueue key={user.id} disabled={busy} onOpen={record => open(null, record)} />}
       {comments.failed && <p role="alert">Comment counts unavailable. Open a submission to check for comments.</p>}
@@ -232,6 +233,8 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           const record = saved?.audit_approval?.status === 'rejected' && occurrence && occurrence.approval_status !== 'rejected' ? undefined : saved
           const statusUnavailable = sharedStatus && (siteStatus?.key !== statusKey || (management && !siteStatus?.managementAudits))
           const displayStatus = occurrence?.status || record?.status
+          const submittedAt = occurrence?.submitted_at ?? record?.submitted_at
+          const zone = occurrence?.timezone || record?.template_snapshot?.timezone || selected?.timezone
           const approval = occurrence?.approval_status || record?.audit_approval?.status
           const rejected = displayStatus === 'submitted' && approval === 'rejected'
           const reason = occurrence?.rejection_reason || record?.audit_approval?.reason
@@ -244,7 +247,9 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
             : displayStatus === 'draft' ? 'Draft' : 'Available'
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
-            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{excused ? <span className="block text-sm">Excused · {hours.closed ? 'Closed' : 'Early close at ' + hours.close}</span> : <ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />}{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
+            <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>
+              {displayStatus === 'submitted' && <p className="text-sm">Submitted {checklistTimestamp(submittedAt, zone)}</p>}
+              {excused ? <span className="block text-sm">Excused · {hours.closed ? 'Closed' : 'Early close at ' + hours.close}</span> : <ChecklistDailyDue task={template.key} date={period} zone={zone} submittedAt={displayStatus === 'submitted' ? submittedAt : undefined} />}{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
             {rejected ? <div className="w-full space-y-2">
               <p className="break-words text-sm">{reason && <><strong>Reason: </strong>{reason} </>}Start a new audit, or the person who submitted this one can correct it.</p>
               <div className="flex flex-wrap gap-2">

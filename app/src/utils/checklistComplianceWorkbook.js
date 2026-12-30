@@ -1,4 +1,4 @@
-import { compliancePeriodLabel, complianceStatusLabels, complianceTemplates, checklistComplianceTotals } from './checklistCompliance.js'
+import { completionColumns, complianceTimestamp, compliancePeriodLabel, complianceStatusLabels, complianceTemplates, checklistComplianceTotals } from './checklistCompliance.js'
 
 const navy = 'FF17344D'
 const pale = 'FFE8F2F5'
@@ -69,7 +69,7 @@ function locationSection(sheet, entry, templates, labels, period, cadence, offse
   writeRow(sheet, offset + 4, [`Expected ${unit}`, 'Fully compliant', 'Incomplete', 'Compliance', 'Missing ' + item], 'header')
   percentage(writeRow(sheet, offset + 5, [metrics.total, metrics.complete, metrics.incomplete, metrics.percent, metrics.missing], 'total'), [4])
   band(sheet, offset + 7, 'Green = completed   •   Yellow = in progress, late or partially complete   •   Red = missing', pale)
-  writeRow(sheet, offset + 9, [cadence === 'daily' ? 'Business date' : 'Reporting week', ...labels, 'Compliance status', 'Missed / unfinished ' + item, 'Missing count'], 'header')
+  writeRow(sheet, offset + 9, [cadence === 'daily' ? 'Business date' : 'Reporting week', ...labels, 'Compliance status', 'Missed / unfinished ' + item, 'Missing count', ...completionColumns(templates)], 'header')
   rows.forEach((row, i) => {
     const missed = row.cells.filter(cell => !credited(cell) && !cell.pending && cell.status !== 'not_applicable')
     const status = compliancePeriodLabel(row)
@@ -77,6 +77,7 @@ function locationSection(sheet, entry, templates, labels, period, cadence, offse
       cadence === 'daily' ? row.period : `${row.period} to ${row.end}`,
       ...row.cells.map(cell => complianceStatusLabels[cell.displayStatus || cell.status]),
       status, missed.map(cell => labels[templates.findIndex(t => t.key === cell.key)]).join(', ') || '—', row.missing.length,
+      ...row.cells.map(cell => complianceTimestamp(cell, site.timezone) || null),
     ])
     detail.height = 32
     row.cells.forEach((cell, j) => {
@@ -162,7 +163,7 @@ export async function buildChecklistComplianceWorkbook({ dailyRows, weeklyRows, 
     }
     names.add(name.toLowerCase())
     const sheet = workbook.addWorksheet(name)
-    layout(sheet, entryTemplates ? [26, 24, 24, 22, 44, 16] : [26, 24, 24, 22, 44, 52, 16], 9)
+    layout(sheet, entryTemplates ? [26, 24, 24, 22, 44, 16, 32, 32] : [26, 24, 24, 22, 44, 52, 16, 32, 32, 32], 9)
     const next = locationSection(sheet, entry, dailyTemplates, dailyTemplates.map(t => t.label), period, 'daily', 0, !!entryTemplates)
     if (!entryTemplates) locationSection(sheet, weeklyBySite.get(entry.site.id), complianceTemplates.weekly, ['Weekly Administrative', 'Weekly PM'], period, 'weekly', next)
   }

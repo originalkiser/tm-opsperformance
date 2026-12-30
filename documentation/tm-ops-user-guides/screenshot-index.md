@@ -184,6 +184,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Move reports up or down](store-manager/site-entry/reorder-reports.jpg)
 - [GM Reports menu on a phone](store-manager/site-entry/report-navigation-mobile.jpg)
 - [Daily deadlines in Checklist Compliance on desktop](store-manager/site-entry/checklist-compliance-desktop.jpg)
+- [Submission times in expanded daily details on desktop](shared/checklist-times-desktop.jpg)
+- [Submission times in expanded daily details on a phone](shared/checklist-times-mobile.jpg)
 - [Daily entry desktop](store-manager/site-entry/daily-entry-desktop.jpg)
 - [Daily entry mobile](store-manager/site-entry/daily-entry-mobile.jpg)
 - [Employees desktop](store-manager/site-entry/employees-desktop.jpg)

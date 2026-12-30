@@ -96,7 +96,7 @@ export default function DashboardCompliance({ locations, account, assignedMarket
                     {row.tasks.map(task => <li key={task.task} className="flex flex-wrap items-center justify-between gap-1 border-t border-gray-100 py-1 dark:border-tm-dark-border">
                       <span>{task.label}{task.due && <span className="block opacity-75">Due {task.due}</span>}</span>
                       <span className="ml-auto flex flex-wrap items-center justify-end gap-2 tabular-nums">
-                        {task.stamp}
+                        {task.stamp || (task.status === 'complete' && 'Time unavailable')}
                         <span className={`rounded px-2 py-1 font-semibold ${task.late ? 'bg-amber-100 text-amber-900' : statusStyles[task.status]}`}>
                           {task.late ? 'Complete · Submitted late' : task.required ? statusLabels[task.status] : 'Completed early'}
                         </span>

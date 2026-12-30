@@ -1,3 +1,5 @@
+import { latestSubmission } from '../utils/siteHealth'
+import { checklistTimestamp } from '../utils/checklistRules'
 import { InteractiveReportTable } from './ReportTableLayout'
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { businessToday } from '../utils/dashboardPerformance'
@@ -50,10 +52,6 @@ function formatDateLabel(dateStr) {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric',
   })
-}
-
-function formatTime(ts) {
-  return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
 function shopStats(rows, formula) {
@@ -191,10 +189,7 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, offici
     conv: official.conversion.value == null ? '—' : `${(100 * official.conversion.value).toFixed(1)}%` } : legacy
   const thresholds = location.metric_thresholds
 
-  const lastUpdated = rows.length && stats
-    ? formatTime(rows.reduce((max, r) =>
-        r.updated_at > max ? r.updated_at : max, rows[0].updated_at))
-    : null
+  const lastUpdated = latestSubmission(rows)
 
   const STATS = [
     { label: 'Total Washes',  value: stats?.totTW?.toLocaleString() ?? '—' },
@@ -208,14 +203,14 @@ function ShopCard({ location, rows, expanded, onToggle, net, dailyTotals, offici
   return (
     <div className="bg-white dark:bg-tm-dark-surface rounded-xl shadow-md overflow-hidden dark:border dark:border-tm-dark-border">
       {/* Header */}
-      <div className="bg-tm-navy dark:bg-tm-dark-nav text-white px-4 py-2 flex items-center justify-between">
+      <div className="bg-tm-navy dark:bg-tm-dark-nav text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-brand font-bold text-sm">{location.name}</span>
         {lastUpdated ? (
           <span className="text-[11px] font-brand text-tm-teal/80">
-            Last updated: {lastUpdated}
+            Last submitted {checklistTimestamp(lastUpdated, location.timezone)}
           </span>
         ) : (
-          <span className="text-[11px] font-brand text-tm-dark-muted">No data</span>
+          <span className="text-[11px] font-brand text-tm-dark-muted">{rows.length ? 'Time unavailable' : 'No data'}</span>
         )}
       </div>
 

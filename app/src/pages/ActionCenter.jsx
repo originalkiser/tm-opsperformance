@@ -11,6 +11,7 @@ import { useBriefings, ZeroWashNotices } from '../leadership/BriefingAlerts'
 import { sectionPath } from '../leadership/amNavigation.js'
 import { readCompliance, today } from '../leadership/areaManagerCompliance'
 import { meetingTypes } from '../leadership/meetingModel.js'
+import { checklistTimestamp } from '../utils/checklistRules'
 import { managementAudits } from '../utils/managementAudits.js'
 import { areaChoices, flagGroups, marketLookup, orderedActions } from '../leadership/actionCenter.js'
 
@@ -213,7 +214,7 @@ function Center({ inbox }) {
       {show('approvals') && admin && <Section title="Audits awaiting your approval" count={auditItems.length} failed={audits.failed} loading={audits.loading}
         retry={audits.reload} empty="No audits awaiting your approval.">
         <ul className="divide-y dark:divide-tm-dark-border">{auditItems.map(item => <Item key={item.id} title={item.name}
-          detail={(managementAudits.find(audit => audit.key === item.template_key)?.name ?? 'Audit') + ' · ' + item.period_date} pill="Pending approval" tone="amber">
+          detail={(managementAudits.find(audit => audit.key === item.template_key)?.name ?? 'Audit') + ' · ' + item.period_date + ' · Submitted ' + checklistTimestamp(item.submitted_at, item.timezone)} pill="Pending approval" tone="amber">
           <Link className={link} to={'/checklists/review/' + item.id}>Review audit</Link>
         </Item>)}</ul>
       </Section>}
