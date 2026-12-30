@@ -9,12 +9,12 @@ import CompliancePanel from './CompliancePanel'
 import DashboardCompliance from './DashboardCompliance'
 import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 
-const statuses = {
+export const reviewStatuses = {
   complete: 'Signed', late: 'Signed · Late', draft: 'Draft', pending: 'Pending',
   overdue: 'Overdue', weekend: 'Optional',
 }
 
-function statusStyle(status) {
+export function reviewStatusStyle(status) {
   switch (status) {
     case 'complete': return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
     case 'overdue': return 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200'
@@ -30,7 +30,7 @@ function ReviewCard({ row, mine }) {
       <time dateTime={row.date}>{row.date}</time>
     </div>
     <div className="my-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <span className={'rounded px-2 py-1 font-semibold ' + statusStyle(row.status)}>{statuses[row.status]}</span>
+      <span className={'rounded px-2 py-1 font-semibold ' + reviewStatusStyle(row.status)}>{reviewStatuses[row.status]}</span>
       {row.tasks.length > 0 && <span className="tabular-nums">{row.expected ? row.completed + '/' + row.expected + ' credited' : 'All N/A'}</span>}
     </div>
     {row.tasks.length > 0 && <details className="text-xs">

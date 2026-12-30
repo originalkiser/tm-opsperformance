@@ -8,13 +8,20 @@ import { meetingTypes } from './meetingModel.js'
 const operations = { progress:'Save progress', complete:'Mark complete', feedback:'Send feedback',
   reopen:'Reopen', excused:'Excuse', canceled:'Cancel action' }
 
-function Assignment({item:a, account, admin, close, refresh, locked}) {
+export function actionStatus(a) {
+  if (a.disposition) return a.disposition
+  if (a.completed_at) return a.late ? 'Completed late' : 'Completed'
+  return a.today > a.due_date ? 'Overdue' : a.started ? 'In progress' : 'Upcoming'
+}
+export const isOpenAction = a => !a.disposition && !a.completed_at
+
+export function Assignment({item:a, account, admin, close, refresh, locked, card}) {
   const [note,setNote] = useState('')
   const [url,setUrl] = useState('')
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
-  const active = !a.disposition && !a.completed_at
-  const overdue = active && a.today > a.due_date
+  const active = isOpenAction(a)
+  const status = actionStatus(a)
   const commands = [
     ...(active && account===a.owner_id ? ['progress','complete'] : []),
     ...(a.leader ? ['feedback',...(active ? ['excused','canceled'] : ['reopen'])] : []),
@@ -35,8 +42,7 @@ function Assignment({item:a, account, admin, close, refresh, locked}) {
   }
   return <details className="py-2 break-words">
     <summary className="cursor-pointer font-semibold">{a.action} · {a.location}
-      <span className={'block '+(overdue?'text-red-500':'')}>{a.disposition || (a.completed_at ?
-        a.late ? 'Completed late' : 'Completed' : overdue ? 'Overdue' : a.started ? 'In progress' : 'Upcoming')} · Due {a.due_date}</span>
+      <span className={'block '+(!card && status==='Overdue'?'text-red-500':'')}>{!card && status+' · '}Due {a.due_date}</span>
     </summary>
     <p>{a.target} · {a.priority} priority</p>
     <p>{a.assigner} assigned to {a.owner} on {new Date(a.assigned).toLocaleDateString()}</p>
@@ -62,7 +68,7 @@ function Assignment({item:a, account, admin, close, refresh, locked}) {
   </details>
 }
 
-export default function ActionInbox(props) {
+export function useMeetingActions() {
   const [items,setItems] = useState(null)
   const [revision,setRevision] = useState(0)
   const [error,setError] = useState('')
@@ -80,9 +86,16 @@ export default function ActionInbox(props) {
     const timer = setInterval(refresh,30000)
     return ()=>{ current=false; clearInterval(timer) }
   },[revision])
+  return { items, error, refresh }
+}
+
+// The bell stays short. Completed work and its history live on the Action Center page.
+export default function ActionInbox(props) {
+  const { items, error, refresh } = useMeetingActions()
+  const open = items?.filter(isOpenAction)
   return <section className="p-3 text-sm">
     <h3 className="font-bold">Meeting actions <button type="button" onClick={refresh} className="underline">Refresh</button></h3>
-    {error ? <p role="alert">{error}</p> : !items ? 'Loading…' : !items.length ? 'No assignments.' :
-      items.map(item=><Assignment key={item.id} {...props} item={item} refresh={refresh}/>)}
+    {error ? <p role="alert">{error}</p> : !items ? 'Loading…' : !open.length ? 'No open actions.' :
+      open.map(item=><Assignment key={item.id} {...props} item={item} refresh={refresh}/>)}
   </section>
 }

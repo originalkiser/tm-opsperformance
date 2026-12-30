@@ -25,6 +25,31 @@
     ]
   },
   {
+    "title": "Work through the Action Center",
+    "roles": [
+      "admin"
+    ],
+    "steps": [
+      "Select Action Center in the sidebar.",
+      "Choose Actions, Flags, Approvals, Messages or Meetings to narrow the page.",
+      "Open an item to finish it. Select Try again if a source shows an exclamation mark."
+    ],
+    "image": "admin/action-center.jpg",
+    "alt": "Action Center showing meeting actions, follow-ups, flags, approvals, messages and meetings.",
+    "notes": [
+      {
+        "x": 40,
+        "y": 18,
+        "label": "Choose a type"
+      },
+      {
+        "x": 24,
+        "y": 28,
+        "label": "Open an action"
+      }
+    ]
+  },
+  {
     "title": "Review a meeting action",
     "roles": [
       "admin"
@@ -956,22 +981,28 @@
       "admin"
     ],
     "image": "leadership/accountability-desktop.jpg",
-    "alt": "Leadership Workspace showing weekly accountability and required GM meetings.",
+    "alt": "Leadership Workspace showing weekly accountability and a progress card for each area manager.",
     "steps": [
       "Expand Leadership Workspace in the sidebar.",
       "Choose Week containing and review Accountability.",
+      "Under By area manager, compare daily, weekly and monthly progress. Open What’s included for each item.",
       "Open Weekly GM 1:1, Monday Market Recap or Friday Weekend Push to review the associated records."
     ],
     "notes": [
       {
-        "x": 15,
+        "x": 28,
         "y": 27,
         "label": "Choose the reporting week"
       },
       {
-        "x": 18,
-        "y": 40,
+        "x": 19,
+        "y": 43,
         "label": "Weekly accountability totals"
+      },
+      {
+        "x": 19,
+        "y": 63,
+        "label": "Progress by area manager"
       }
     ]
   },

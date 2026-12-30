@@ -1,8 +1,10 @@
 {
-  "version": "1.108",
-  "applicationRelease": "Manager Scorecard and meeting actions",
+  "version": "1.109",
+  "applicationRelease": "Area manager progress and Action Center",
   "applicationCommit": null,
   "whatsNew": [
+    "Action Center is now its own page. Select it in the sidebar to see your actions, flags, messages and meetings together. Admins also see audits awaiting approval. The bell still opens a quick list of open actions.",
+    "Accountability shows a progress card for each area manager and assigned market, with daily, weekly and monthly totals. Cards also show approved Monthly Site Assessments and Quarterly Safety Audits. Every manager with a market assignment now appears, including Super Admins.",
     "Micrologic Unlimited Detailed and Sales Commissions workbooks now import when an employee’s username contains a comma. Administrators can map that username under POS employee identities in Employees. Upload any workbook that was rejected for this reason again.",
     "Assign GM 1:1 action items under GM assignments. The separate New Action Items section is gone from new meetings and the master template, and the recap email lists GM assignments. Notes and images already saved in earlier meetings are still there.",
     "Filter Manager Scorecard by market or location. Open a score to check review dates, weekly payroll and deadlines. Managers and assigning leaders share one activity history in Action Center → Meeting actions.",

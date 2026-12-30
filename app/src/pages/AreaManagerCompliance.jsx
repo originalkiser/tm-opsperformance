@@ -62,7 +62,7 @@ export function AreaManagerCompliance({ access, report = false, administration =
 export function AreaChecklist({ directory, access, pending, onPending }) {
   const { state } = useLocation()
   const [choice, setChoice] = useState(() => ({ assignment: state?.complianceAssignment, date: state?.complianceDate }))
-  const [cadence, setCadence] = useState('daily')
+  const [cadence, setCadence] = useState(() => Object.hasOwn(frequencies, state?.complianceCadence) ? state.complianceCadence : 'daily')
   // Do not let a re-render at midnight move an open draft to another day.
   const [openedAt] = useState(() => new Date())
   const { markets, market, assignments, assignment, date, localDay, readOnly } =
