@@ -84,7 +84,7 @@ function auditProgress(audit, submissions, sites, date) {
     const row = submissions.find(item => item.location_id === site.id && item.template_key === audit.key && item.period_date === period)
     const submitted = row?.status === 'submitted'
     const done = submitted && (row.audit_approval?.status ?? 'approved') === 'approved'
-    return { label: site.name, done, status: done ? 'Approved' : submitted ? 'Pending approval' : row ? 'In progress' : 'Not started' }
+    return { label: site.name, done, status: done ? 'Approved' : submitted && row.audit_approval.status === 'rejected' ? 'Rejected' : submitted ? 'Pending approval' : row ? 'In progress' : 'Not started' }
   })
   return { ...audit, period, ...count(audit.name, items), waiting: items.filter(item => item.status === 'Pending approval').length }
 }

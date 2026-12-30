@@ -1,8 +1,10 @@
 {
-  "version": "1.109",
-  "applicationRelease": "Area manager progress and Action Center",
+  "version": "1.110",
+  "applicationRelease": "Action Center market filter and audit rejection",
   "applicationCommit": null,
   "whatsNew": [
+    "Filter Action Center by market or area manager. Every list and count follows your choice.",
+    "Market Admins can reject a submitted Monthly Site Assessment or Quarterly Safety Audit with a reason, including audits submitted before approvals were required. A rejected audit does not count. The person who submitted it has at least 7 days to correct and resubmit it.",
     "Action Center is now its own page. Select it in the sidebar to see your actions, flags, messages and meetings together. Admins also see audits awaiting approval. The bell still opens a quick list of open actions.",
     "Accountability shows a progress card for each area manager and assigned market, with daily, weekly and monthly totals. Cards also show approved Monthly Site Assessments and Quarterly Safety Audits. Every manager with a market assignment now appears, including Super Admins.",
     "Micrologic Unlimited Detailed and Sales Commissions workbooks now import when an employee’s username contains a comma. Administrators can map that username under POS employee identities in Employees. Upload any workbook that was rejected for this reason again.",
