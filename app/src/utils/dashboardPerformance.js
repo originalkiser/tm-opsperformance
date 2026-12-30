@@ -1,3 +1,4 @@
+import { latestSubmission } from './siteHealth.js'
 import { latestDailyNetMembers } from './dashboardNetMembers.js'
 import { lastCompletedBusinessDate, shiftDate } from './budgetRevenue.js'
 import { toDayTotals } from './insightsHelpers.js'
@@ -87,7 +88,7 @@ export function selectTodayPerformance(logs, locations, now = new Date()) {
       totals.push({ ...latest, memberships_sold: sales,
         opportunities: Math.max(0, n('total_washes') - n('member_washes') + (location.opportunities_formula === 'simple' ? 0 : sales)) })
     }
-    const updatedAt = entered.map(r => r.updated_at).filter(t => t && Number.isFinite(Date.parse(t))).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)
+    const updatedAt = latestSubmission(entered)
     statuses[location.id] = { date, timezone: location.timezone || 'America/Chicago', updatedAt }
   }
   return { totals, statuses, netMembers, notes: [], active: false }

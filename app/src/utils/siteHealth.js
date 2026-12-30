@@ -15,6 +15,18 @@ export async function readSiteHealthSubmissions(client, locations) {
   }))
 }
 
+export function latestSubmission(rows) {
+  let latest, newest = -Infinity
+  for (const row of rows) {
+    const time = Date.parse(row.updated_at)
+    if (time > newest) {
+      latest = row.updated_at
+      newest = time
+    }
+  }
+  return latest
+}
+
 export function hourlySubmissionStatus(submission, openNow, now) {
   const timestamp = Date.parse(submission?.updatedAt)
   const age = Number.isFinite(timestamp) ? Math.max(0, now.getTime() - timestamp) : null

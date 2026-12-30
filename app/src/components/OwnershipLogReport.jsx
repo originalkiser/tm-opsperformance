@@ -1,3 +1,4 @@
+import { checklistTimestamp } from '../utils/checklistRules'
 import { missingDailyName } from '../utils/dailyCompletedBy'
 import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
@@ -141,6 +142,7 @@ function EditModal({ account, location, onClose, onSaved }) {
               <DailyCompletedBy entry={existing} value={form.completed_by_name} onChange={name => setForm(f => ({ ...f, completed_by_name: name }))} />
             </fieldset>
           )}
+          {existing?.submitted_at && <p className="text-xs">Submitted {checklistTimestamp(existing.submitted_at, location.timezone)}</p>}
           {recovery.info && <EntryDraftNotice info={recovery.info} saving={saving} />}
         </div>
         {error && <p role="alert" className="px-5 text-red-700 dark:text-red-300">{error}</p>}
@@ -214,7 +216,9 @@ export default function OwnershipLogReport({ locations }) {
                 <tr key={loc.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
                   <th scope="row" data-report-key className="text-left font-semibold text-tm-blue dark:text-tm-teal">{loc.name}</th>
                   <td className="px-3 py-2 text-center"><StatusBadge status={status} /></td>
-                  <td className="px-3 py-2 text-center text-gray-600 dark:text-tm-dark-text">{fmtDate(entry?.log_date)}</td>
+                  <td className="px-3 py-2 text-center text-gray-600 dark:text-tm-dark-text">{fmtDate(entry?.log_date)}
+                    {entry?.submitted_at && <span className="block">Submitted {checklistTimestamp(entry.submitted_at, loc.timezone)}</span>}
+                  </td>
                   <td className="px-3 py-2 break-words">{entry?.completed_by_name || '—'}</td>
                   <td className="px-3 py-2 report-number text-gray-600 dark:text-tm-dark-text">{entry?.yesterday_conversion_pct != null ? `${entry.yesterday_conversion_pct}%` : '—'}</td>
                   <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[240px] truncate" title={entry?.biggest_challenge}>{entry?.biggest_challenge || '—'}</td>

@@ -137,6 +137,7 @@ test('daily timestamps survive the scoped read and late work earns full report a
   assert.deepEqual(row.late, ['Mid-Day', 'Closing'])
   assert.deepEqual(row.missing, [])
   assert.deepEqual(checklistComplianceTotals([row], complianceTemplates.daily).counts, [1,1,1])
+  assert.deepEqual(row.cells.map(cell => cell.submitted_at), input.submissions.map(record => record.submitted_at))
   assert.match(complianceCsv([row], 'daily', input.generated_at), /"Submitted","Submitted late","Submitted late"/)
   assert.equal(compliancePeriodLabel(row), 'Compliant')
   const today = buildComplianceRows(saved, 'daily', range)[2]

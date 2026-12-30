@@ -160,7 +160,8 @@ export default function AreaComplianceReport({ directory }) {
       }}>
       <summary className="cursor-pointer font-semibold">{periods[0].name || 'Area Manager'} · {periods[0].market} · {percent(summary)} · On time {onTimePercent(summary)}</summary>
       {periods.map(row => <details key={row.id + '/' + row.first_day} className="border-t p-2">
-        <summary className="cursor-pointer">{row.first_day} · {labels[statusOf(row)]} · {percent(score(row))} · On time {onTimePercent(score(row))}</summary>
+        <summary className="cursor-pointer">{row.first_day} · {labels[statusOf(row)]}
+          {row.submitted_at && ' · ' + timeLabel(row.submitted_at, row.timezone)} · {percent(score(row))} · On time {onTimePercent(score(row))}</summary>
         <p className="text-sm">Due {timeLabel(row.due_at, row.timezone)} · Completed {timeLabel(row.completed_at, row.timezone)} · Submitted {timeLabel(row.submitted_at, row.timezone)}</p>
         <ul className="divide-y">{row.questions.map(question => {
           const answer = row.answers?.[question.id]

@@ -1,3 +1,4 @@
+import { checklistTimestamp } from '../utils/checklistRules'
 import { missingDailyName } from '../utils/dailyCompletedBy'
 import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
@@ -163,9 +164,10 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
         >
           {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-gray-400 dark:text-tm-dark-muted font-brand">Today's post:</span>
           <StatusBadge status={status} />
+          {status === 'complete' && <span className="text-xs">Submitted {checklistTimestamp(todayEntry.submitted_at, location?.timezone)}</span>}
           {status !== 'complete' && (
             <span className="text-[10px] text-gray-400 dark:text-tm-dark-muted">by 10am local</span>
           )}
@@ -218,7 +220,7 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
         <DailyCompletedBy entry={editingEntry} value={draft.completed_by_name} onChange={name => setDraft(d => ({ ...d, completed_by_name: name }))} />
         </fieldset>
         {saveError && <p role="alert" className="text-red-700 dark:text-red-300">{saveError}</p>}
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
             onClick={handleSave}
             disabled={saving || loading || loadFailed || recovery.conflict || missingName}
@@ -228,7 +230,9 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
           </button>
           {editingEntry?.submitted_at && (
             <span className="text-xs text-gray-400 dark:text-tm-dark-muted">
-              Last saved {new Date(editingEntry.updated_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+              Submitted {checklistTimestamp(editingEntry.submitted_at, location?.timezone)}
+              {editingEntry.updated_at && editingEntry.updated_at !== editingEntry.submitted_at &&
+                <span className="block">Last saved {checklistTimestamp(editingEntry.updated_at, location?.timezone)}</span>}
             </span>
           )}
         </div>
@@ -253,7 +257,9 @@ export default function OwnershipLogSection({ locations, profile, onSaved }) {
     ]} rows={priorPosts} renderRow={(e, i) => {
       const editable = daysAgo(e.log_date, businessDate) <= EDIT_WINDOW_DAYS
       return <tr key={e.id} className={i % 2 === 0 ? 'bg-white dark:bg-tm-dark-surface' : 'bg-gray-50 dark:bg-tm-dark-card'}>
-                      <td className="px-3 py-2 text-gray-700 dark:text-tm-dark-text whitespace-nowrap">{fmtDate(e.log_date)}</td>
+                      <td className="px-3 py-2 text-gray-700 dark:text-tm-dark-text">{fmtDate(e.log_date)}
+                        {e.submitted_at && <span className="block text-xs">Submitted {checklistTimestamp(e.submitted_at, location?.timezone)}</span>}
+                      </td>
                       <td className="px-3 py-2 break-words">{e.completed_by_name || '—'}</td>
                       <td className="px-3 py-2 text-center text-gray-700 dark:text-tm-dark-text">{e.yesterday_conversion_pct != null ? `${e.yesterday_conversion_pct}%` : '—'}</td>
                       <td className="px-3 py-2 text-gray-600 dark:text-tm-dark-muted max-w-[200px] truncate" title={e.biggest_challenge}>{e.biggest_challenge || '—'}</td>

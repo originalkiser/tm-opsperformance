@@ -36,13 +36,13 @@ function Items({ title, items }) {
     <h4 className="font-semibold">{title}</h4>
     <ul className="divide-y dark:divide-tm-dark-border">{items.map((item, index) =>
       <li key={index} className="flex items-start justify-between gap-2 py-1.5">
-        <span className="min-w-0 break-words">{item.label}</span><span className="shrink-0 font-semibold">{item.status}</span>
+        <span className="min-w-0 break-words">{item.label}{item.timestamp && <span className="block">{item.timestamp}</span>}</span><span className="shrink-0 font-semibold">{item.status}</span>
       </li>)}</ul>
   </div>
 }
 
 const taskItems = progress => progress.tasks.map(task => ({
-  label: task.label, status: task.status === 'saved' ? 'Saved' : timingLabels[task.status],
+  label: task.label, timestamp: task.completed, status: task.status === 'saved' ? 'Saved' : timingLabels[task.status],
 }))
 // An all-N/A checklist has nothing left to credit, so it is not a missing one.
 const missing = progress => progress && !progress.expected ? (progress.required ? 'All N/A' : 'Optional') : 'No checklist'
@@ -58,11 +58,14 @@ export function ManagerCard({ card, date, mine, canOpen, verified }) {
     <div className="mt-1 divide-y dark:divide-tm-dark-border">
       {card.assigned && <Meter label="Daily" done={daily?.completed} total={daily?.expected} status={daily?.status} empty={missing(daily)}
         note={card.day + (card.signed.total ? ' · ' + card.signed.done + '/' + card.signed.total + ' weekday reviews signed this week' : '')} />}
+      {daily?.submitted && <p className="text-xs">Submitted {daily.submitted}</p>}
       <Meter label={weekly.checklist ? 'Weekly' : 'Weekly meetings'} done={weekly.done} total={weekly.total} status={weekly.checklist?.status}
         note={[...(weekly.checklist ? ['Checklist ' + weekly.checklist.completed + '/' + weekly.checklist.expected] : []),
           ...weekly.parts.map(part => part.label + ' ' + part.done + '/' + part.total)].join(' · ')} />
+      {weekly.checklist?.submitted && <p className="text-xs">Submitted {weekly.checklist.submitted}</p>}
       {card.assigned && <Meter label="Monthly" done={monthly?.completed} total={monthly?.expected} status={monthly?.status}
         empty={missing(monthly)} note={monthName(date) + ' checklist'} />}
+      {monthly?.submitted && <p className="text-xs">Submitted {monthly.submitted}</p>}
     </div>
     {audits && <div className="mt-2 rounded-lg bg-slate-50 px-3 py-1 dark:bg-tm-dark-card">
       <h4 className="pt-1 text-xs font-bold">Site audits in this market</h4>

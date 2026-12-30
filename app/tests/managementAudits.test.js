@@ -181,9 +181,11 @@ test('active GM starts each official audit using site and calendar period, not a
  }
 })
 test('GM sees shared AM draft and submitted status without answers or a duplicate start',async()=>{
- const h=gmPage({occurrences:audits.map((a,i)=>({template_key:a.key,period_date:checklistPeriod(a,'2026-11-12'),status:i?'submitted':'draft'}))});await h.flush()
+ const h=gmPage({occurrences:audits.map((a,i)=>({template_key:a.key,period_date:checklistPeriod(a,'2026-11-12'),status:i?'submitted':'draft',submitted_at:i?'2026-11-12T18:00:00Z':null,timezone:'America/Chicago'}))});await h.flush()
  const month=card(h,audits[0].key),quarter=card(h,audits[1].key)
  assert.equal(month.props['data-status'],'draft');assert.match(text(month),/already in progress/);assert.equal(button(month),undefined)
+ assert.match(text(quarter),/Submitted Nov 12, 2026, 12:00:00 PM CST/)
+ assert.doesNotMatch(text(month),/Submitted/)
  assert.equal(quarter.props['data-status'],'submitted');assert.match(text(quarter),/Completed for this location/);assert.equal(button(quarter),undefined)
  assert.equal(h.find(n=>n.props?.['aria-label']==='Management audit submission review'),undefined)
  assert.ok(!h.calls.some(q=>q.name==='save_checklist'));h.unmount()

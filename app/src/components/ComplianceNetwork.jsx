@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
 import { InteractiveReportTable } from './ReportTableLayout'
-import { complianceStatusLabels, complianceTemplates, checklistComplianceTotals } from '../utils/checklistCompliance'
+import { complianceTimestamp, complianceStatusLabels, complianceTemplates, checklistComplianceTotals } from '../utils/checklistCompliance'
 import { reportEntries } from '../utils/checklistComplianceWorkbook'
 
 const percent = value => value == null || value === 'N/A' ? 'N/A' : (100 * value).toFixed(1) + '%'
@@ -52,11 +52,13 @@ export default function ComplianceNetwork({ cadence, locations, rows, range, mar
       })}
     </tr>
     {site && selected===site.id && <tr><td colSpan={columns.length} className="text-left">
-      <div className="space-y-1 bg-slate-50 p-3 text-slate-900">
+      <div className="space-y-1 bg-slate-50 p-3 text-slate-900 max-w-[calc(100cqw-1rem)]">
         {entry.rows.length===0 && <p>No included periods.</p>}
         {entry.rows.map(row=><div key={row.period} className="flex flex-wrap gap-3">
           <strong>{row.period}{!daily && ' – '+row.end}</strong>
-          {row.cells.map((cell,i)=><span key={cell.key}>{labels[i]} · {complianceStatusLabels[cell.displayStatus || cell.status]}</span>)}
+          {row.cells.map((cell,i)=><span key={cell.key}>{labels[i]} · {complianceStatusLabels[cell.displayStatus || cell.status]}
+            {cell.status === 'submitted' && <span className="block">{complianceTimestamp(cell, site.timezone)}</span>}
+          </span>)}
         </div>)}
       </div>
     </td></tr>}
@@ -71,6 +73,6 @@ export default function ComplianceNetwork({ cadence, locations, rows, range, mar
       {!!exclusions.length && <p>Excluded dates: {exclusions.join(', ')}</p>}
     </div>
     <InteractiveReportTable id={'checklist-network-'+cadence} label={title} columns={columns} rows={entries}
-      className="checklist-network text-xs" renderRow={render} footerGroup footer={render({metrics:network})} />
+      scrollClass="[container-type:inline-size]" className="checklist-network text-xs" renderRow={render} footerGroup footer={render({metrics:network})} />
   </section>
 }

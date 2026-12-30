@@ -1,3 +1,4 @@
+import { checklistTimestamp } from '../utils/checklistRules'
 import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
 import FlaggedPhotoQueue from '../leadership/FlaggedPhotoQueue'
 import ManagerComplianceCards from '../leadership/ManagerComplianceCards'
@@ -401,7 +402,9 @@ function Workspace({ target, initialDate }) {
           </div>
           {!listing.length && <p className="text-sm">No records for this week.</p>}
           <ul className="divide-y divide-slate-200 dark:divide-tm-dark-border">{listing.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} {row.scheduled_time?.slice(0,5)} · {row.status}</span>
+            <span className="text-sm">{row.market || sites.find(site => site.id === row.location_id)?.name || 'Location'} · {row.meeting_date} {row.scheduled_time?.slice(0,5)} · {row.status}
+              {row.status !== 'draft' && ' · ' + checklistTimestamp(row.finished_at, sites.find(site => site.id === row.location_id)?.timezone || zone)}
+            </span>
             <div className="flex flex-wrap gap-2">
               {row.can_open && <button className={button} disabled={busy} onClick={() => run(async () => show(await rpc('leadership_open_entry', { p_id: row.id })))}>
                 {row.status === 'draft' ? 'Resume draft' : 'View record'}

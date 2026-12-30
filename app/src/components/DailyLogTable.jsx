@@ -1,3 +1,5 @@
+import { latestSubmission } from '../utils/siteHealth'
+import { checklistTimestamp } from '../utils/checklistRules'
 import DailyLogComparison from './DailyLogComparison'
 import ZeroWashAlerts from './ZeroWashAlerts'
 import { useSiteDowntime } from '../hooks/useSiteDowntime.js'
@@ -462,7 +464,7 @@ export default function DailyLogTable({
       const next = rowsRef.current.map(row => {
         if (`${row.time_slot}|${row.split_index ?? 0}` !== key) return row
         const name = intent && row.employee_name === (intent.employee_name ?? '') ? saved?.employee_name ?? '' : row.employee_name
-        return { ...row, id: saved?.id, employee_name: name, _savedEmployeeName: saved?.employee_name ?? '',
+        return { ...row, id: saved?.id, updated_at: saved?.updated_at, employee_name: name, _savedEmployeeName: saved?.employee_name ?? '',
           _recordedEmployeeName: row._recordedEmployeeName ?? intent?.employee_name ?? '',
           ...(saved?.plans_lost_today != null ? { plans_lost_today: saved.plans_lost_today } : {}) }
       })
@@ -1076,6 +1078,7 @@ export default function DailyLogTable({
     // Reactivations is only meaningful for shops using the Detailed opportunities formula
     .filter(c => c.key !== 'reactivations' || opportunitiesFormula !== 'simple')
 
+  const lastSubmission = latestSubmission(rows)
   const reportRows = rows.filter((row, index) => !removedSplitIndices.has(index) || Number(row.google_reviews))
   const reportCounts = runningDailyCounts(reportRows)
   const runningNets = runningNetMembers(reportRows, opportunitiesFormula)
@@ -1264,6 +1267,7 @@ export default function DailyLogTable({
           ? { ...[...reportCounts.values()].at(-1), memberships_sold: totComputed.memberships_sold ?? 0 } : null} />}
     <div ref={editor} className={locked ? 'isolate' : undefined} inert={locked ? '' : undefined} data-update-log-warning={canEdit && cumulativeWarnings.length > 0 || undefined} data-update-error={!!saveError || !!lossError || undefined} data-update-save={saveStatus === 'saving' || lossStatus === 'Saving…' || undefined}
       data-update-block={pendingVerification || sharing != null || !logLoaded || showPasteModal || showDowntimeModal || reorderMode || undefined}>
+      {lastSubmission && <p className="mb-2 text-xs">Last submitted {checklistTimestamp(lastSubmission, siteZone)}</p>}
       {/* ── Downtime active banner ───────────────────────────────────────────── */}
       {activeDowntime && (
         <div className="mb-3 rounded-xl bg-red-600 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">

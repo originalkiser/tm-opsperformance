@@ -1,3 +1,4 @@
+import { checklistTimestamp } from '../utils/checklistRules'
 import DailyCompletedBy from './DailyCompletedBy'
 import useEntryDraft from '../hooks/useEntryDraft'
 import EntryDraftNotice from './EntryDraftNotice'
@@ -91,14 +92,14 @@ function DailyEntryTab({ locations, profile, onSaved }) {
           <div className={`bg-white dark:bg-tm-dark-surface rounded-xl shadow-sm border p-5 transition-colors ${
             complete ? 'border-green-400 dark:border-green-600 ring-2 ring-green-200 dark:ring-green-900/40' : 'border-gray-100 dark:border-tm-dark-border'
           }`}>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <p className="text-xs text-gray-400 dark:text-tm-dark-muted">
                 Enter fresh numbers each day — nothing carries over from yesterday's entry.
               </p>
               {complete && (
                 <span className="flex items-center gap-1 text-xs font-brand font-bold text-green-600 dark:text-green-400">
                   <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"/></svg>
-                  Saved entry is complete
+                  Saved entry is complete · Last saved {checklistTimestamp(entry.updated_at, location?.timezone)}
                 </span>
               )}
             </div>

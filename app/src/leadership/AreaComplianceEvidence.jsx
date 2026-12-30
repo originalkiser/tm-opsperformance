@@ -54,7 +54,7 @@ function Entries({ sites, period }) {
   const range = { start: period, end: period }
   useEffect(() => {
     let active = true
-    fetchDailyEntryCompliance(supabase, allowedSites, range, new Date(), true).then(result => {
+    fetchDailyEntryCompliance(supabase, allowedSites, range).then(result => {
       if (active) setData(result)
     }).catch(failure => { if (active) setError(failure.message) })
     return () => { active = false }

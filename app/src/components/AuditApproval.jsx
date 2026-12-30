@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy'
+import { checklistTimestamp } from '../utils/checklistRules'
 import { managementAudits } from '../utils/managementAudits'
 
 function usePendingAudits(id = null) {
@@ -46,7 +47,8 @@ export function AuditApprovalQueue({ onOpen, disabled }) {
     {failure && <p role="alert">{failure}</p>}
     <ul className="divide-y">{items.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div><p className="font-semibold">{item.site_code} · {item.name}</p>
-        <p className="text-sm">{managementAudits.find(a => a.key === item.template_key)?.name} · {item.period_date}</p></div>
+        <p className="text-sm">{managementAudits.find(a => a.key === item.template_key)?.name} · {item.period_date}</p>
+        <p className="text-sm">Submitted {checklistTimestamp(item.submitted_at, item.timezone)}</p></div>
       <button type="button" className="min-h-11 rounded border px-3 font-semibold" disabled={disabled || opening} onClick={() => open(item)}>Review audit</button>
     </li>)}</ul>
   </section>

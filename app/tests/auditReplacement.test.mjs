@@ -34,7 +34,7 @@ test('a rejected audit can be replaced by one new audit from an account or the s
   await db.exec(between(access, 'create function checklist_private.store_submission_review', '$$;'))
   await db.exec(between(access, 'create or replace function checklist_private.access_action', 'end;\n$$;'))
   for (const name of ['20261223220000_market_audit_approval', '20261229190000_store_qr_management_audits',
-    '20261230200000_reject_market_audit', '20261230220000_replace_rejected_audit']) await db.exec(await migration(name))
+    '20261230200000_reject_market_audit', '20261230220000_replace_rejected_audit', '20261231090000_completion_timestamps']) await db.exec(await migration(name))
   await db.exec(`
     insert into auth.users select md5(n)::uuid from unnest(array['admin','gm','am']) n;
     insert into user_profiles(id,name,role,location_id) values(md5('admin')::uuid,'Sample Admin','admin',null),
@@ -70,6 +70,15 @@ test('a rejected audit can be replaced by one new audit from an account or the s
   // Pending or draft audits still block a second one.
   const first = await submit('gm', await start('gm', current))
   assert.equal(first.audit_approval.status, 'pending')
+  const [occurrence] = await status(current)
+  assert.equal(occurrence.submitted_at, first.submitted_at)
+  assert.equal(occurrence.timezone, 'UTC')
+  assert.deepEqual(Object.keys(occurrence).sort(), ['approval_status', 'period_date', 'rejection_reason', 'status', 'submitted_at', 'template_key', 'timezone'])
+  await assert.rejects(value("select public.checklist_occurrence_status(md5('another-site')::uuid,current_date) result"), { code: '42501' })
+  await db.exec(`select set_config('test.uid','${ids.admin}',false)`)
+  const [pending] = await value('select public.pending_market_audits() result')
+  assert.equal(pending.submitted_at, first.submitted_at)
+  assert.equal(pending.timezone, 'UTC')
   await assert.rejects(start('am', current), duplicate)
   await reject(first)
   assert.deepEqual((await status(current)).map(o => [o.status, o.approval_status, o.rejection_reason]), [['submitted', 'rejected', 'Wrong site photos']])
@@ -80,7 +89,10 @@ test('a rejected audit can be replaced by one new audit from an account or the s
   assert.notEqual(second.id, first.id)
   assert.deepEqual([second.status, second.audit_approval, second.answers], ['draft', null, {}])
   await assert.rejects(start('gm', current), duplicate)
-  assert.deepEqual((await status(current)).map(o => [o.status, o.approval_status]), [['draft', undefined]])
+  const [draft] = await status(current)
+  assert.equal(draft.status, 'draft')
+  assert.equal(draft.approval_status, undefined)
+  assert.equal('submitted_at' in draft, false)
 
   // The replaced audit is kept, readable and closed to correction.
   const old = await act('gm', 'read', { id: first.id })
@@ -96,6 +108,7 @@ test('a rejected audit can be replaced by one new audit from an account or the s
   await db.exec(`select set_config('test.uid','${ids.admin}',false)`)
   assert.equal((await value(`select public.approve_market_audit('${third.id}',${third.revision}) result`)).status, 'approved')
   assert.deepEqual((await status(current)).map(o => o.approval_status), ['approved'])
+  assert.equal((await status(current))[0].submitted_at, third.submitted_at)
   await assert.rejects(start('am', current), duplicate)
 
   // The store QR can redo a rejected audit from an earlier month, but not start any other earlier month.

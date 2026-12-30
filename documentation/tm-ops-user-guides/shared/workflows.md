@@ -105,7 +105,7 @@ Select **Daily GSR (historical)** to investigate earlier dates. A range spanning
 
 - **Compliance** shows the site checklists for today. GMs see their assigned site, even with other locations selected for company KPIs. Area Managers in Admin View see only the reporting locations in their assigned markets. Super Admins can review all reporting locations. Home’s market and site filters narrow each admin’s list. Manager View shows only the preview site. Access to the full reports stays the same.
 - **Area Manager Daily Market Review** counts signed AM reviews for the day in each market. AMs see their own assignments. Super Admins see all markets, including their own reviews. Use **Review market** to focus on a market. Select **All markets** to restore the full view.
-- Open **Checklist details** for the status of individual responsibilities. The AM card counts signed items against the day's applicable responsibilities. A pending item stays in that total before its deadline. The formal report uses its existing scoring rules. Signed N/A responses are excluded. A late review is still signed. An overdue item can appear before the full checklist is due.
+- Open **Checklist details** for site submission times and the status of individual responsibilities. Signed AM reviews show the submission date and time in the market’s time zone. The AM card counts signed items against the day's applicable responsibilities. A pending item stays in that total before its deadline. The formal report uses its existing scoring rules. Signed N/A responses are excluded. A late review is still signed. An overdue item can appear before the full checklist is due.
 - **Open my checklist** opens today's review of work including the prior day’s entries and checklists. A draft earns no credit until signed. Saturday and Sunday reviews are optional. **Refresh** checks saved progress again. If status is unavailable, retry before treating any work as missing.
 
 ## Dashboard cards and location coverage
@@ -144,6 +144,8 @@ Choose a site and checklist period before opening a new or saved record. Opening
 
 Forms can show pass/fail, yes/no, N/A, text or other template-defined responses. Conditions can reveal follow-up fields, required explanation, add/remove evidence, camera/file chooser and signature controls. Use Save draft or Submit as offered. Open Work, review, print and history actions depend on the submission state. Authorized corrections and discard operations require the displayed confirmations. The app preserves period and template version context on historical records.
 
+
+On the checklist card and saved form, **Submitted** shows the original submission in the site’s time zone. The store QR shows the same time for submissions available through that code. In **Checklist Compliance**, select a location to see individual times.
 
 Use **← Back to Checklists** at the top or bottom of a checklist to return to the Manager Checklists selection screen with the same site and date. The draft confirmation still appears if there are unsaved edits. **View Checklist Compliance** opens reporting.
 

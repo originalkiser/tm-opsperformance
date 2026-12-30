@@ -1,3 +1,4 @@
+import { checklistTimestamp } from '../utils/checklistRules'
 import DailyCompletedBy from './DailyCompletedBy'
 import EntryDraftNotice from './EntryDraftNotice'
 import { ReportLayoutColumns, ReportLayoutHeader, ReportLayoutReset, useReportTableLayout } from './ReportTableLayout'
@@ -60,12 +61,12 @@ function DailyEntryPane({ location }) {
 
   return (
     <div data-update-block={saving || loading || !!error || undefined} className={`space-y-4 ${complete ? 'rounded-xl ring-2 ring-green-200 dark:ring-green-900/40 p-3 -m-3' : ''}`}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-gray-400 dark:text-tm-dark-muted">Editing {entryDate}'s entry — resets fresh each new day.</p>
         {complete && (
-          <span className="flex items-center gap-1 text-[10px] font-brand font-bold text-green-600 dark:text-green-400 whitespace-nowrap">
+          <span className="flex items-center gap-1 text-[10px] font-brand font-bold text-green-600 dark:text-green-400">
             <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5"><path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd"/></svg>
-            Done
+            Done · Last saved {checklistTimestamp(entry.updated_at, location?.timezone)}
           </span>
         )}
       </div>
@@ -217,7 +218,10 @@ export default function BudgetTrackingReport({ locations, dateRange }) {
                 <td className="report-detail"><BudgetRevenueNotes reportingDate={reportingDate} revenue={r.revenue} historical={r.historicalRevenue} monthlyGoal={r.target?.revenue_goal} /></td>
                 <td className="px-3 py-2 report-number text-gray-700 dark:text-tm-dark-text">{r.entry?.current_rating ?? '—'}</td>
                 <td className="px-3 py-2 report-number"><BudgetScoreDetails compact result={r.scoringResult} /></td>
-                <td className="px-3 py-2 break-words">{r.completedBy || '—'}</td>
+                <td className="px-3 py-2 break-words">{r.completedBy || '—'}
+                  {r.entry?.entry_date === reportingDate && isDayComplete(r.entry) &&
+                    <span className="block">Last saved {checklistTimestamp(r.entry.updated_at, r.loc.timezone)}</span>}
+                </td>
                 <td className="text-center">
                   <button onClick={() => setEditingLoc(r.loc)} title="Edit this site's data"
                     className="text-gray-400 hover:text-tm-teal dark:hover:text-tm-teal transition-colors">

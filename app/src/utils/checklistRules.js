@@ -72,5 +72,11 @@ export function validateEvidence(file) {
 }
 
 export function checklistTimestamp(value, timezone) {
-  return new Intl.DateTimeFormat('en-US', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'long' }).format(new Date(value))
+  if (!value || !Number.isFinite(Date.parse(value))) return 'Time unavailable'
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: timezone || 'UTC', dateStyle: 'medium', timeStyle: 'long' }).format(new Date(value))
+  } catch (error) {
+    if (error instanceof RangeError) return 'Time unavailable'
+    throw error
+  }
 }

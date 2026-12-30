@@ -33,11 +33,12 @@ function ReviewCard({ row, mine }) {
       <span className={'rounded px-2 py-1 font-semibold ' + reviewStatusStyle(row.status)}>{reviewStatuses[row.status]}</span>
       {row.tasks.length > 0 && <span className="tabular-nums">{row.expected ? row.completed + '/' + row.expected + ' credited' : 'All N/A'}</span>}
     </div>
+    {row.submitted && <p className="text-xs">Submitted {row.submitted}</p>}
     {row.tasks.length > 0 && <details className="text-xs">
       <summary className="cursor-pointer py-1">Checklist details</summary>
       <ul className="divide-y dark:divide-tm-dark-border">
         {row.tasks.map(task => <li key={task.id} className="flex items-start justify-between gap-2 py-2">
-          <span className="min-w-0 break-words">{task.label}</span>
+          <span className="min-w-0 break-words">{task.label}{task.completed && <span className="block">{task.completed}</span>}</span>
           <span className="shrink-0 font-semibold">{task.status === 'saved' ? 'Saved' : !row.required && task.status !== 'na' ? (row.status === 'weekend' ? 'Optional' : 'Completed') : timingLabels[task.status]}</span>
         </li>)}
       </ul>
