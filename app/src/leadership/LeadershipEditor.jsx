@@ -1,5 +1,5 @@
 import { AgendaSections, FlaggedPhotos, PublishedSiteNotes, SiteNotes } from './MeetingSections'
-import { marketSections, publishedMarket, applyPrompts, sectionOrder, sharedDraft } from './meetingAgendaTools.js'
+import { marketSections, publishedMarket, applyPrompts, gmSectionNames, sectionOrder, sharedDraft } from './meetingAgendaTools.js'
 import { meetingReady } from './meetingUpdate.js'
 import { WeekendForecast, useWeekendForecast } from './WeekendForecast'
 import FridayPhotoReview, { photoFlagSummary } from './FridayPhotoReview'
@@ -271,7 +271,7 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
     </section>
   const interviews = gmMeeting && <Input type="number" label="Interviews scheduled this week (required)" value={draft.coaching.interviews}
         change={value => set('coaching', { ...draft.coaching, interviews: value })} />
-  const agenda = gmMeeting && <AgendaSections locked={locked} busy={busy || uploadingBriefing}
+  const agenda = gmMeeting && <AgendaSections names={gmSectionNames(draft.body)} locked={locked} busy={busy || uploadingBriefing}
     order={draft.coaching.sectionOrder} change={sectionOrder => set('coaching', { ...draft.coaching, sectionOrder })}
     sections={{
       previous: support && <section className={panel}>
@@ -289,11 +289,11 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
       interviews,
       recap: <fieldset disabled={locked || busy} className="min-w-0">{briefing}</fieldset>,
       content: media('content', 'Text and images'),
-      new_actions: (!locked || newActionItems(draft.body).length > 0) &&
+      new_actions: newActionItems(draft.body).length > 0 &&
       <section className={panel + ' min-w-0 space-y-3'}>
         <h3 className="font-bold">New Action Items</h3>
-        {!locked && <p className="text-sm">Shared with the selected GM when finalized. Type notes or paste screenshots here.</p>}
-        {briefingContent('new_actions')}
+        {!locked && <p className="text-sm">Saved earlier and shared with the selected GM when finalized. Use GM assignments below to assign action items.</p>}
+        <FridayBriefingView body={draft.body} entryId={draft.id} section="new_actions" />
       </section>,
       email: <section className={panel + ' space-y-2'}>
       <h3 className="font-bold">Post-meeting recap email</h3>
@@ -390,7 +390,7 @@ export default function LeadershipEditor({ refreshWorkspace, entry, sites, data,
     if (status !== 'draft' && !canFinish) return
     if (!ready) return
     if (gmMeeting && status === 'complete') {
-      const order = sectionOrder(draft.coaching.sectionOrder).filter(key => ['performance', 'photos', 'recap', 'content', 'new_actions'].includes(key))
+      const order = sectionOrder(draft.coaching.sectionOrder, gmSectionNames(draft.body)).filter(key => ['performance', 'photos', 'recap', 'content', 'new_actions'].includes(key))
       const shared = order.includes('performance') ? publishSnapshot : {
         layout: publishSnapshot.layout,
         periods: publishSnapshot.periods.map(({ start, end, label }) => ({ start, end, label, rows: [], warnings: [] })),

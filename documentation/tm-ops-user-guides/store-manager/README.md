@@ -387,7 +387,7 @@ All active Admins, including Super Admins, can open **Maintenance** across locat
 
 When a leader flags an Opening, Mid-Day or Closing photo, it goes only to the next Market meeting. The flag stays out of your GM 1:1. Addressed flags leave the meeting review list. Your original submission stays locked, and previously shared meeting content stays available. No additional submission is required.
 
-In **Leadership Briefings → My weekly GM 1:1**, review **New Action Items** when included. Select a screenshot to enlarge it. Notes in this section do not create tracked tasks. Earlier assignments remain under **My commitments**.
+In **Leadership Briefings → My weekly GM 1:1**, review the shared recap, notes and images. Select a screenshot to enlarge it. Your assigned action items are under **My commitments**. Older meetings may also show **New Action Items** notes, which are not tracked tasks.
 
 When a Super Admin publishes a new question, it appears on newly started checklists. In-progress and submitted checklists keep their original questions.
 

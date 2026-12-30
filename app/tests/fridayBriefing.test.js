@@ -25,24 +25,24 @@ test('legacy body remains readable and markdown is parsed without HTML', () => {
   assert.throws(() => briefingImagePath(id(1), '../file'), /Invalid/)
 })
 
-test('GM action notes accept a clipboard image on a blank draft or inside existing text', async () => {
+test('GM shared content accepts a clipboard image inside existing text', async () => {
   const { locationHelpHarness } = await import('./helpers/locationHelpHarness.js')
   const helpers = await import('../src/leadership/fridayBriefing.js')
   class HTMLTextAreaElement { selectionStart = 2 }
-  for (const text of ['', 'ABCD']) {
-    const body = {briefing_content:JSON.stringify(text ? [{id:id(2),section:'new_actions',kind:'text',text}] : [])}
+  for (const text of ['ABCD']) {
+    const body = {briefing_content:JSON.stringify([{id:id(2),section:'content',kind:'text',text}])}
     let saved, uploaded
     const h = locationHelpHarness('leadership/FridayBriefingContent', {
       ...helpers, HTMLTextAreaElement, withViewWrite: fn => fn(),
       supabase:{storage:{from:()=>({upload:async path => {uploaded=path;return {error:null}}})}},
-    }, {body,section:'new_actions',ensureDraft:async()=>id(1),onUploading:()=>{},update:blocks=>{saved=blocks}})
+    }, {body,section:'content',ensureDraft:async()=>id(1),onUploading:()=>{},update:blocks=>{saved=blocks}})
     const area = h.find(n => n.type==='textarea')
     assert.equal(area.props.value,text)
     h.find(n=>n.props?.['data-briefing-block']).props.onFocus()
     h.find(n=>n.props?.onPaste).props.onPaste({clipboardData:{files:[{type:'image/png',size:10}]},
       target:new HTMLTextAreaElement(),preventDefault(){}})
     await h.flush()
-    assert.deepEqual(saved.map(b=>b.text ?? b.kind),text ? ['AB','image','CD'] : ['image'])
+    assert.deepEqual(saved.map(b=>b.text ?? b.kind),['AB','image','CD'])
     assert.equal(uploaded,id(1)+'/'+saved.find(b=>b.kind==='image').id)
     h.unmount()
   }
@@ -53,7 +53,7 @@ test('PDF uploads are confined to GM content, checked before upload and preserve
   const helpers = await import('../src/leadership/fridayBriefing.js')
   const pdf=new File(['%PDF-1.4\n%%EOF'],'Example.pdf',{type:'application/pdf'})
   assert.equal(await helpers.validMeetingPdf(new Blob(['wrong'],{type:pdf.type})),false)
-  for(const section of ['new_actions','briefing','content']){
+  for(const section of ['briefing','content']){
     let uploaded,blocks
     const h=locationHelpHarness('leadership/FridayBriefingContent',{
       ...helpers,sharedFields:{friday:[]},withViewWrite:fn=>fn(),

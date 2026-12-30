@@ -125,7 +125,7 @@ export function recapEmail(entry, { gm, site, reviewer }, actions) {
   if (items.length) lines.push('', 'New Action Items', ...items.map(block =>
     block.kind === 'text' ? block.text.trim() : '[View image in TM Ops] ' + block.caption.trim()))
   if (actions.length) {
-    lines.push('', 'Action items')
+    lines.push('', 'GM assignments')
     for (const action of actions) lines.push(`- ${action.action} | Owner: ${action.owner} | Target: ${action.target} | Due: ${action.due_date}`)
   }
   lines.push('', 'Please let me know if a blocker comes up or you need support.', '', reviewer)

@@ -19,6 +19,7 @@ new Function('module', 'exports', 'require', 'React',
 const dependencies = {
   '../leadership/MeetingSections': sections.exports,
   '../leadership/fridayBriefing.js': friday,
+  '../leadership/meetingAgendaTools.js': agenda,
   '../leadership/meetingModel.js': model,
   '../leadership/LeadershipEditor': { ActionsList: () => null, panel: '', primary: '' },
   '../leadership/FridayBriefingContent': { FridayBriefingView: () => null },

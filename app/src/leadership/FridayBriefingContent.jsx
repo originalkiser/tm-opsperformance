@@ -98,11 +98,7 @@ export function FridayBriefingView({ body, entryId, section = 'briefing' }) {
 
 export default function FridayBriefingEditor({ body, entryId, review, update, ensureDraft, onUploading, section = 'briefing', busy = false }) {
   const allowPdf = section === 'content'
-  const actionItems = section === 'new_actions'
-  const [starter] = useState(() => actionItems ? { kind: 'text', id: crypto.randomUUID(), text: '' } : null)
-  const saved = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
-  // Give a new GM section a paste target without modifying an untouched meeting.
-  const blocks = actionItems && !saved.length ? [starter] : saved
+  const blocks = sectionBriefingBlocks(body, section).filter(block => !block.photoFlag)
   const totalBlocks = briefingBlocks(body)
   const current = useRef(blocks)
   current.current = blocks
@@ -169,7 +165,7 @@ export default function FridayBriefingEditor({ body, entryId, review, update, en
         const path = briefingImagePath(meetingId, id)
         await withViewWrite(() => supabase.storage.from(pdf ? gmPdfBucket : briefingBucket).upload(path, file, { upsert: false, contentType: file.type })
           .then(({ error }) => { if (error) throw new Error('The attachment could not be uploaded. Check your access and try again.') }))
-        save(pasteBriefingImages(current.current.filter(block => block !== starter), anchor, [pdf ? { id, kind: 'pdf', caption: file.name.slice(0, 500) } : { id, kind: 'image', caption, evidence }], caret))
+        save(pasteBriefingImages(current.current, anchor, [pdf ? { id, kind: 'pdf', caption: file.name.slice(0, 500) } : { id, kind: 'image', caption, evidence }], caret))
         caret = null
         anchor = id
       }
@@ -183,7 +179,7 @@ export default function FridayBriefingEditor({ body, entryId, review, update, en
   }
 
   return <details open className="space-y-3" data-update-block={uploading || undefined}>
-    <summary className="cursor-pointer font-semibold">{actionItems ? 'Edit action items' : section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
+    <summary className="cursor-pointer font-semibold">{section === 'briefing' ? 'Edit briefing' : 'Edit content'}</summary>
     {review?.((blob, id, label) => upload([blob], null, null, id, label), blocks)}
     <div className="space-y-3" onPaste={event => {
       const images = Array.from(event.clipboardData.files)
@@ -203,8 +199,8 @@ export default function FridayBriefingEditor({ body, entryId, review, update, en
             {[['Bold', '**', '**'], ['Italic', '*', '*'], ['Heading', '\n## '], ['Bullet', '\n- ']].map(([label, before, after]) =>
               <button key={label} type="button" className={button} disabled={uploading} onClick={() => format(block.id, before, after)}>{label}</button>)}
           </div>
-          <textarea className={input} rows={5} maxLength={6000} readOnly={uploading} placeholder={actionItems ? 'Type an action item or paste a screenshot…' : undefined}
-            aria-label={(actionItems ? 'New action item text ' : 'Briefing text ') + (index + 1)} value={block.text}
+          <textarea className={input} rows={5} maxLength={6000} readOnly={uploading}
+            aria-label={'Briefing text ' + (index + 1)} value={block.text}
             ref={node => { if (node) textareas.current.set(block.id, node); else textareas.current.delete(block.id) }}
             onChange={event => patch(block.id, { text: event.target.value })} />
           {!!block.text && <div className="space-y-2 rounded border p-2 text-sm" aria-label="Formatted preview"><BriefingText text={block.text} /></div>}

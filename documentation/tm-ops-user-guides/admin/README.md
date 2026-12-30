@@ -2,7 +2,7 @@
 
 ## Meeting actions and scorecard evidence
 
-In a GM 1:1 use **GM assignments → Add action**. For Monday Market Recap or Friday Weekend Push, open **Action items**. Use Arrange sections to restore it if needed. Enter the expected behavior, description or target, owner, priority and due date. Text or screenshots in New Action Items alone do not assign a task. Finalizing or publishing activates the assignment for the owner and the leader who finalized it.
+In a GM 1:1 use **GM assignments → Add action**. For Monday Market Recap or Friday Weekend Push, open **Action items**. Use Arrange sections to restore it if needed. Enter the expected behavior, description or target, owner, priority and due date. Text or screenshots elsewhere in the meeting do not assign a task. Finalizing or publishing activates the assignment for the owner and the leader who finalized it.
 
 In **Reports → Ownership Scorecard → Manager Scorecard**, narrow Comparison view by market or location. Select a site and use **Previous location** or **Next location** to follow the filtered sort order. Return to **All locations** to change filters.
 
@@ -317,7 +317,7 @@ If finalization is interrupted, choose **Save draft** and wait for **Draft saved
 
 1. Choose **New meeting**, then select the location, General Manager, reviewer, meeting date and site-local scheduled time.
 2. Review the performance and checklist snapshot and mark the meeting standards. Complete the form sections in order: Scheduling & Performance, Compliance, Current Challenges & Support, Staffing & Coaching, Ownership Log & Site Goals, Reviews & Cancellations, Damage Claims, and Improper Sales Audit.
-3. Record next steps in **New Action Items**. Earlier assignments remain available under **My commitments**. Record the recap and support commitments using the separate GM-visible fields.
+3. Assign next steps under **GM assignments → Add action**. Earlier assignments remain available under **My commitments**. Record the recap and support commitments using the separate GM-visible fields.
 4. Choose **Save draft** to continue later. After the meeting, select **Finalize & Share** to lock the record and make the shared sections available to eligible managers in Leadership Briefings. The form requires at least one scheduled interview to complete a 1:1. Use **Copy recap email** or select the text manually. Send it through your normal email workflow and record the post-call follow-up. The application does not send the email.
 5. For previous weeks, use **Week containing**, then **Resume draft** or **View record**. The completed record keeps the saved metrics even if the underlying reports change.
 
@@ -558,11 +558,13 @@ In **Area Manager Daily Market Review**, expand the supporting checklist and sel
 
 Opening, Mid-Day and Closing photo flags appear only in the next Monday Market Recap or Friday Weekend Push for the site’s market. The site-local flag date determines the meeting. A flag saved after a meeting closes goes to the next one. Daily flags stay out of GM 1:1s and later review queues. Other checklist flags remain available in market meetings and GM 1:1s until addressed. In a market meeting, **Mark addressed** clears a flag from review. If you already selected its summary, open **Previously included summaries** and choose **Remove summary** to leave it out of the draft. Saved attachments and finalized meetings stay intact. To reopen a concern, flag the original checklist photo again.
 
-## GM 1:1 · New Action Items
+## GM 1:1 · GM assignments
 
-Choose the location, GM, reviewer, meeting date and time first. Under **New Action Items**, type notes or paste a screenshot with Ctrl+V on Windows or Command+V on Mac. Use **Add images** for PNG, JPEG or WebP files up to 8 MB each, with up to 12 images per meeting. Add captions, move blocks or choose **Add text** to continue. Wait for uploads and draft saving to finish. If an older draft contains **Existing assignments**, finish or remove those entries before sharing. **Add action** remains available in market meetings.
+Use **GM assignments → Add action** for every action item. Enter the expected behavior, description or target, owner, priority and due date. **Finalize & Share** activates the assignments. The copyable recap email lists them under **GM assignments**, along with any open assignments carried forward.
 
-**Finalize & Share** makes this section available to the selected GM. Keep private notes in the coaching fields. The copyable email includes text and image references. Images stay in TM Ops.
+For notes and screenshots that are not assignments, use **Text and images**. The selected GM sees them after **Finalize & Share**. Keep private notes in the coaching fields.
+
+The separate **New Action Items** section has been removed from new meetings and the master template. Meetings that already contain those notes or images still show them as read-only. In an unfinished draft, use **Arrange sections** to remove the section if you don't want to share it.
 
 ## Add a question to a checklist section
 

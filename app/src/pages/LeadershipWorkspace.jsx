@@ -2,7 +2,7 @@ import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js
 import FlaggedPhotoQueue from '../leadership/FlaggedPhotoQueue'
 import MeetingSchedule from '../leadership/MeetingSchedule'
 import MasterTemplate from '../leadership/MasterTemplate'
-import { marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
+import { gmSectionNames, marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
 import { AgendaSections, SiteNotes } from '../leadership/MeetingSections'
 import { sectionBriefingBlocks } from '../leadership/fridayBriefing.js'
 import { meetingResume, reopenMeeting } from '../leadership/meetingUpdate.js'
@@ -163,7 +163,7 @@ function StoreBriefings({ data, today, busy, action, preview, inbox, target }) {
       {!data.recaps.length && <p className="text-sm">No completed 1:1 for you this week.</p>}
       {data.recaps.map(recap => <details {...disclosure(recap)} key={recap.id} className="space-y-3 border-t pt-3">
         <summary className="cursor-pointer font-semibold">{recap.meeting_date} · View only</summary>
-        <AgendaSections locked order={recap.snapshot?.sectionOrder ?? ['recap','new_actions','performance']} sections={{
+        <AgendaSections locked names={gmSectionNames(recap.body)} order={recap.snapshot?.sectionOrder ?? ['recap','new_actions','performance']} sections={{
           recap: sharedFields.one_on_one.filter(([key]) => recap.body?.[key]).map(([key, name]) => <div key={key}>
             <h3 className="font-semibold">{name}</h3>
             <p className="whitespace-pre-wrap break-words text-sm">{recap.body[key]}</p>

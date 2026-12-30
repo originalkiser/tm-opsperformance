@@ -1,9 +1,17 @@
+import { newActionItems } from './meetingModel.js'
 import { fridayReviewSections, briefingBlocks, replaceBriefingSection, sectionBriefingBlocks } from './fridayBriefing.js'
 
 export const sectionNames = {
   previous: 'Previous meeting', performance: 'Performance and labor', photos: 'Flagged checklist photos',
   coaching: 'Private discussion and coaching', recap: 'Recap and commitments', content: 'Text and images',
-  new_actions: 'New action items', email: 'Recap email',
+  email: 'Recap email',
+}
+
+// Retired for new meetings. Meetings that already hold these notes keep the section.
+export function gmSectionNames(body) {
+  if (!newActionItems(body).length) return sectionNames
+  const { email, ...names } = sectionNames
+  return { ...names, new_actions: 'New Action Items', email }
 }
 
 export function sectionOrder(order, names = sectionNames) {
@@ -11,7 +19,7 @@ export function sectionOrder(order, names = sectionNames) {
 }
 
 export function sharedDraft(draft) {
-  const order = sectionOrder(draft.coaching?.sectionOrder)
+  const order = sectionOrder(draft.coaching?.sectionOrder, gmSectionNames(draft.body))
   const body = { ...draft.body }
   if (!order.includes('recap')) { delete body.summary; delete body.support }
   if (body.briefing_content) body.briefing_content = JSON.stringify(briefingBlocks(body)

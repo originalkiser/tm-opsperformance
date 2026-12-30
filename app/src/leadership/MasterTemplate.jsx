@@ -45,7 +45,8 @@ export function TemplateEditor({ kind = 'one_on_one', record, close, publish }) 
   const market = marketSections[kind]
   const initial = market ? { sectionOrder: Object.keys(market), starters: {} } : defaults
   const dialog = useRef(null)
-  const [settings, setSettings] = useState({ ...initial, ...record.settings })
+  const [settings, setSettings] = useState({ ...initial, ...record.settings,
+    ...(!market && { sectionOrder: sectionOrder(record.settings.sectionOrder) }) })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => { dialog.current.showModal() }, [])

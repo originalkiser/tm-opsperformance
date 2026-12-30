@@ -1,8 +1,9 @@
 {
-  "version": "1.106",
+  "version": "1.107",
   "applicationRelease": "Manager Scorecard and meeting actions",
   "applicationCommit": null,
   "whatsNew": [
+    "Assign GM 1:1 action items under GM assignments. The separate New Action Items section is gone from new meetings and the master template, and the recap email lists GM assignments. Notes and images already saved in earlier meetings are still there.",
     "Filter Manager Scorecard by market or location. Open a score to check review dates, weekly payroll and deadlines. Managers and assigning leaders share one activity history in Action Center → Meeting actions.",
     "Super Admins can make another active Admin a Super Admin. Open Administration → User accounts and choose Make Super Admin.",
     "Weekly Labor Planner can save drafts and publish schedules when a roster employee’s payroll name is missing. Leave Awaiting payroll selected and review the pending match when the correct payroll record becomes available. Existing identity and payroll safeguards remain in place.",

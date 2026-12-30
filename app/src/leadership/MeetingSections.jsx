@@ -6,7 +6,8 @@ import { sectionNames, sectionOrder, siteNotes, writeNote } from './meetingAgend
 
 const control = 'min-h-11 rounded border px-3 text-sm disabled:opacity-40'
 export function AgendaSections({ required = [], template, order, change, busy, sections, locked, names = sectionNames }) {
-  const main = names === sectionNames || Object.hasOwn(names, 'briefing')
+  const gm = Object.hasOwn(names, 'previous')
+  const main = gm || Object.hasOwn(names, 'briefing')
   const shown = sectionOrder(order, names)
   const shared = names.briefing && shown.filter(key => key !== 'actions' && key !== 'cancellations')
   const missing = Object.keys(names).filter(key => !shown.includes(key))
@@ -27,7 +28,7 @@ export function AgendaSections({ required = [], template, order, change, busy, s
         onClick={() => change([...shown, key])}>Restore {names[key]}</button>)}
     </details>}
     {shown.map(key => sections[key] && <div className="min-w-0" key={key}>{sections[key]}</div>)}
-    {names === sectionNames && !shown.includes('performance') && !locked && <div hidden key="performance">{sections.performance}</div>}
+    {gm && !shown.includes('performance') && !locked && <div hidden key="performance">{sections.performance}</div>}
     {!shown.includes(main ? 'coaching' : '4') && !locked && sections.interviews}
   </>
 }
