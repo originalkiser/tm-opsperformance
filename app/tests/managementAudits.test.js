@@ -1,11 +1,11 @@
-import { managementAudits, managementAuditUrl, managementAuditScore, managementAuditScoreText } from '../src/utils/managementAudits.js'
+import { currentAudit, managementAudits, managementAuditUrl, managementAuditScore, managementAuditScoreText } from '../src/utils/managementAudits.js'
 import { legacyWeeklyPeriods } from './helpers/weeklyDeadlineFixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { checklistTemplates } from '../src/utils/checklistTemplates.js'
-import { checklistPeriod, validateChecklist, isChecklistItemActive, checklistTimestamp, validateEvidence } from '../src/utils/checklistRules.js'
+import { checklistPeriod, weeklyPeriodStart, validateChecklist, isChecklistItemActive, checklistTimestamp, validateEvidence } from '../src/utils/checklistRules.js'
 const sql=readFileSync(new URL('../supabase/migrations/20261112222936_management_audits.sql',import.meta.url),'utf8')
 const audits=[...sql.matchAll(/values \('([^']+)','([^']+)','([^']+)',\$audit\$(.*?)\$audit\$::jsonb\)/gs)].map(m=>({key:m[1],name:m[2],cadence:m[3],definition:JSON.parse(m[4])}))
 const text=n=>Array.isArray(n)?n.map(text).join(''):typeof n==='object'&&n?n.props?text(n.props.children):'':String(n??'')
@@ -277,4 +277,43 @@ test('a rejected audit names its reviewer beside the unchanged score',()=>{
  const row={status:'submitted',template_key:'monthly_site_assessment',template_snapshot:{timezone:'UTC',definition:[]},answers:{}}
  const rejected={...row,audit_approval:{status:'rejected',name:'Sam Reviewer',rejected_at:'2026-12-21T12:00:00Z'}}
  assert.match(managementAuditScoreText(rejected),/^Rejected by Sam Reviewer .*2026.*Audit score:/)
+})
+
+const every=(n,type)=>!n||typeof n!=='object'?[]:Array.isArray(n)?n.flatMap(c=>every(c,type)):[...(n.type===type?[n]:[]),...every(n.props?.children,type)]
+test('the current audit is the active record, then the newest rejection',()=>{
+ const rejected=(id,created_at)=>({id,created_at,audit_approval:{status:'rejected'}}), draft={id:'draft',created_at:'2026-12-01',audit_approval:null}
+ assert.equal(currentAudit([]),undefined)
+ assert.equal(currentAudit([rejected('a','2026-12-02'),rejected('b','2026-12-09'),rejected('c','2026-12-05')]).id,'b')
+ assert.equal(currentAudit([rejected('a','2026-12-02'),draft]).id,'draft')
+})
+test('a rejected audit offers its reason and a new audit to its author and to other accounts',async()=>{
+ const a=audits[0], period=checklistPeriod(a,'2026-11-12')
+ const occurrences=[{template_key:a.key,period_date:period,status:'submitted',approval_status:'rejected',rejection_reason:'Wrong site photos'}]
+ const mine={id:'old',created_by:'gm',template_key:a.key,location_id:'site',period_date:period,status:'submitted',created_at:'2026-11-02',audit_approval:{status:'rejected',reason:'Wrong site photos'}}
+ for(const records of [[],[mine]]){
+  const h=gmPage({occurrences,records});await h.flush()
+  const shown=card(h,a.key), buttons=every(shown,'button')
+  assert.match(text(shown),/Rejected.*Reason: Wrong site photos/)
+  assert.deepEqual(buttons.map(b=>b.props.children),records.length?['Start new audit','View rejected audit']:['Start new audit'])
+  await buttons[0].props.onClick();await h.flush()
+  assert.deepEqual(h.calls.at(-1),{name:'save_checklist',args:{p_template:a.key,p_location:'site',p_date:period}});h.unmount()
+ }
+ // Another account's replacement hides this account's rejected audit.
+ const h=gmPage({records:[mine],occurrences:[{template_key:a.key,period_date:period,status:'draft'}]});await h.flush()
+ assert.match(text(card(h,a.key)),/already in progress/);assert.deepEqual(every(card(h,a.key),'button'),[]);h.unmount()
+})
+test('the store QR offers to redo a rejected audit after its month ends',async()=>{
+ const a=audits[0], calls=[], context={location:{id:'site',site_code:'9001',timezone:'UTC'},templates:audits,submissions:[],weekly_periods:[{period_date:weeklyPeriodStart('2027-01-02'),period_end:'2027-01-04'}],
+  server_now:'2027-01-02T12:00:00Z',redo_audits:[{template_key:a.key,period_date:'2026-12-01',reason:'Wrong site photos'}]}
+ const h=locationHelpHarness('pages/GuestChecklists',{useLocation:()=>({search:''}),window:{location:{hash:''},history:{}},sessionStorage:{},takeGuestAccess:()=>({recoveryKey:'x'}),clearGuestAccess:()=>{},
+  createChecklistTransport:()=>({request:async()=>context,start:async body=>{calls.push(body);return {row:{id:'new',...body},evidence:[],capabilities:{}}}}),findChecklistOccurrence:async()=>null,
+  supabase:{},supabasePublicKey:'key',checklistPeriod,localChecklistDate:()=>'2027-01-02',ChecklistForm:()=>null})
+ await h.flush()
+ const cards=h.all(n=>n.type==='article'&&text(n).includes(a.name))
+ assert.equal(cards.length,2)
+ assert.match(text(cards[0]),/2027-01-01 · Available/)
+ assert.match(text(cards[1]),/2026-12-01 · Rejected.*Reason: Wrong site photos Start a new audit\./)
+ assert.deepEqual(every(cards[1],'button').map(b=>b.props.children),['Start new audit'])
+ await every(cards[1],'button')[0].props.onClick();await h.flush()
+ assert.deepEqual(calls,[{template_key:a.key,period_date:'2026-12-01'}]);h.unmount()
 })

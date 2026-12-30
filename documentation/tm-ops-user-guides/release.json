@@ -1,8 +1,9 @@
 {
-  "version": "1.110",
-  "applicationRelease": "Action Center market filter and audit rejection",
+  "version": "1.111",
+  "applicationRelease": "New audit after a rejection",
   "applicationCommit": null,
   "whatsNew": [
+    "When a Market Admin rejects a Monthly Site Assessment or Quarterly Safety Audit, the site can choose Start new audit and complete a new one for the same period. The rejected audit and its reason are kept.",
     "Filter Action Center by market or area manager. Every list and count follows your choice.",
     "Market Admins can reject a submitted Monthly Site Assessment or Quarterly Safety Audit with a reason, including audits submitted before approvals were required. A rejected audit does not count. The person who submitted it has at least 7 days to correct and resubmit it.",
     "Action Center is now its own page. Select it in the sidebar to see your actions, flags, messages and meetings together. Admins also see audits awaiting approval. The bell still opens a quick list of open actions.",

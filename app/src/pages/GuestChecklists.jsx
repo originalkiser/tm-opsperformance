@@ -6,6 +6,7 @@ import ChecklistWeeklyDue from '../components/ChecklistWeeklyDue'
 import { validateWeeklyPeriods } from '../utils/checklistWeekly'
 import { supabase, supabasePublicKey } from '../lib/supabase'
 import { takeGuestAccess, clearGuestAccess, createChecklistTransport, findChecklistOccurrence } from '../utils/checklistAccess'
+import { currentAudit } from '../utils/managementAudits'
 import { checklistPeriod, localChecklistDate } from '../utils/checklistRules'
 import '../styles/boldPages.css'
 
@@ -17,7 +18,7 @@ const groups = [
 ]
 const statusText = record => record?.status === 'submitted' && record.audit_approval?.status === 'pending' ? 'Submitted · Pending approval'
   : record?.status === 'submitted' && record.audit_approval?.status === 'approved' ? 'Approved'
-  : record?.status === 'submitted' && record.audit_approval?.status === 'rejected' ? 'Rejected · Correct and resubmit' : record?.status || 'Available'
+  : record?.status === 'submitted' && record.audit_approval?.status === 'rejected' ? 'Rejected' : record?.status || 'Available'
 export default function GuestChecklists() {
   const route = useLocation()
   const [olderWeek, setOlderWeek] = useState('')
@@ -78,6 +79,8 @@ export default function GuestChecklists() {
   }
   let today = ''
   try { if (context) today = localChecklistDate(context.location.timezone, new Date(context.server_now)) } catch { /* Invalid server/site dates block starts. */ }
+  // Rejected audits stay open to redo after their month or quarter ends.
+  const redo = context?.redo_audits || []
   const drafts = context?.submissions.filter(row => row.status === 'draft' || row.working_copy_id) || []
   return <div className="tm-bold-page tm-checklists-page min-h-screen bg-tm-cream dark:bg-tm-dark-bg text-slate-900 dark:text-tm-dark-text">
     <main data-update-safe-view={!busy && !form || undefined} data-update-block={busy || (!!context && !canResume.current) || undefined} className="max-w-5xl mx-auto p-4 space-y-5">
@@ -93,10 +96,14 @@ export default function GuestChecklists() {
         {groups.filter(group => context.templates.some(template => group.cadences.includes(template.cadence))).map(({ id: cadence, title, cadences }) => <section key={cadence} className="tm-checklist-group" data-cadence={cadence}>
           <h2 className="tm-checklist-group-heading font-bold">{title}</h2>
           {cadence === 'management' && <p className="px-4 py-3 text-sm">For the GM or AM. One audit per store and period, sent to the Market Admin for approval.</p>}
-          <div className="tm-checklist-group-body">{[...context.templates].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).filter(template => cadences.includes(template.cadence)).flatMap(template => (cadence === 'weekly' ? context.weekly_periods.filter(period => period.recent !== false || period.period_date === olderWeek) : [{ period_date: today ? checklistPeriod(template,today) : '' }]).map(option => {
+          <div className="tm-checklist-group-body">{[...context.templates].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).filter(template => cadences.includes(template.cadence)).flatMap(template => (cadence === 'weekly' ? context.weekly_periods.filter(period => period.recent !== false || period.period_date === olderWeek) : [...new Set([today ? checklistPeriod(template,today) : '', ...redo.filter(item => item.template_key === template.key).map(item => item.period_date)])].map(period_date => ({ period_date }))).map(option => {
             const period = option.period_date
-            const record = context.submissions.find(row => row.template_key === template.key && row.period_date === period)
-            return <article key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">{template.name}</h3><p>{cadence === 'management' ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period} · {statusText(record)}</p><ChecklistDailyDue task={template.key} date={period} zone={context.location.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p>{option.older ? 'Older reporting week' : option.previous ? 'Previous reporting week' : 'Current reporting week'} · {period}–{option.period_end}</p>{option.legacy_carryover && <p>Earlier reporting week · original rules apply</p>}<ChecklistWeeklyDue timing={record?.weekly_timing || option.weekly_timing} timezone={context.location.timezone} /></>}</div><button disabled={busy || !today || record?.status === 'discarding' || (option.legacy_carryover && !record)} className="tm-checklist-action min-h-12 px-4 border rounded" onClick={() => open(template, record, period)}>{record?.working_copy_id ? 'Resume correction' : record?.status === 'submitted' ? 'View submission' : record?.status === 'draft' ? 'Resume draft' : record?.status === 'discarding' ? 'Admin cleanup pending' : option.legacy_carryover ? 'No saved draft for this earlier week' : cadence === 'management' ? 'Start audit' : 'Start checklist'}</button></article>
+            const record = currentAudit(context.submissions.filter(row => row.template_key === template.key && row.period_date === period))
+            // The rejected audit may belong to an account, so the QR sees only its period and reason.
+            const redoItem = redo.find(item => item.template_key === template.key && item.period_date === period)
+            const rejected = record ? record.status === 'submitted' && record.audit_approval?.status === 'rejected' : !!redoItem
+            const reason = record?.audit_approval?.reason || redoItem?.reason
+            return <article key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">{template.name}</h3><p>{cadence === 'management' ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period} · {rejected && !record ? 'Rejected' : statusText(record)}</p><ChecklistDailyDue task={template.key} date={period} zone={context.location.timezone} submittedAt={record?.submitted_at} />{cadence === 'weekly' && <><p>{option.older ? 'Older reporting week' : option.previous ? 'Previous reporting week' : 'Current reporting week'} · {period}–{option.period_end}</p>{option.legacy_carryover && <p>Earlier reporting week · original rules apply</p>}<ChecklistWeeklyDue timing={record?.weekly_timing || option.weekly_timing} timezone={context.location.timezone} /></>}{rejected && <p className="break-words text-sm">{reason && <><strong>Reason: </strong>{reason} </>}{record ? 'Start a new audit, or correct this one.' : 'Start a new audit.'}</p>}</div>{rejected && record && !record.working_copy_id && <button disabled={busy || !today} className="tm-checklist-action min-h-12 px-4 border rounded" onClick={() => open(template, undefined, period)}>Start new audit</button>}<button disabled={busy || !today || record?.status === 'discarding' || (option.legacy_carryover && !record)} className="tm-checklist-action min-h-12 px-4 border rounded" onClick={() => open(template, record, period)}>{record?.working_copy_id ? 'Resume correction' : rejected ? (record ? 'View rejected audit' : 'Start new audit') : record?.status === 'submitted' ? 'View submission' : record?.status === 'draft' ? 'Resume draft' : record?.status === 'discarding' ? 'Admin cleanup pending' : option.legacy_carryover ? 'No saved draft for this earlier week' : cadence === 'management' ? 'Start audit' : 'Start checklist'}</button></article>
           }))}</div>
         </section>)}
         <section className="space-y-3"><h2 className="font-bold text-xl">Unfinished checklists</h2><p>Saved drafts keep their original day or week and can continue on later days.</p>

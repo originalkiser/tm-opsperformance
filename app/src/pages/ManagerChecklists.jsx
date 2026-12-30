@@ -17,6 +17,7 @@ import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { supabase, supabasePublicKey } from '../lib/supabase'
 import { checklistPeriod, localChecklistDate } from '../utils/checklistRules'
 import { createChecklistTransport, findChecklistOccurrence } from '../utils/checklistAccess'
+import { currentAudit } from '../utils/managementAudits'
 import '../styles/boldPages.css'
 
 const displayOrder = ['opening', 'midday', 'closing', 'weekly', 'weekly_pm']
@@ -222,26 +223,36 @@ export default function ManagerChecklists({ audit, embedded = false } = {}) {
           <div className="tm-checklist-group-body">{templates.filter(template => cadence === 'management' ? auditKeys.includes(template.key) : template.cadence === cadence).flatMap(template => (cadence === 'weekly' ? weeklyPeriods.filter(period => period.recent !== false) : [{ period_date: checklistPeriod(template,date) }]).map(option => {
           const period = option.period_date
           const records = rows.filter(row => row.location_id === site)
-          const record = records.find(row => row.template_key === template.key && row.period_date === period)
           const occurrence = sharedStatus && siteStatus?.key === statusKey
             ? siteStatus.occurrences.find(row => row.template_key === template.key && row.period_date === period)
             : undefined
           const management = auditKeys.includes(template.key)
+          const saved = currentAudit(records.filter(row => row.template_key === template.key && row.period_date === period))
+          // Another account may have replaced this account's rejected audit.
+          const record = saved?.audit_approval?.status === 'rejected' && occurrence && occurrence.approval_status !== 'rejected' ? undefined : saved
           const statusUnavailable = sharedStatus && (siteStatus?.key !== statusKey || (management && !siteStatus?.managementAudits))
           const displayStatus = occurrence?.status || record?.status
           const approval = occurrence?.approval_status || record?.audit_approval?.status
+          const rejected = displayStatus === 'submitted' && approval === 'rejected'
+          const reason = occurrence?.rejection_reason || record?.audit_approval?.reason
           const hours = cadence === 'daily' && exception?.key === statusKey && exception.hours
           const excused = hours && (hours.closed || (template.key === 'midday' && hours.close < '15:00'))
           const statusText = statusUnavailable ? (busy ? 'Checking status…' : 'Status unavailable')
             : displayStatus === 'submitted' && approval === 'pending' ? 'Pending approval'
             : displayStatus === 'submitted' && approval === 'approved' ? 'Approved'
-            : displayStatus === 'submitted' && approval === 'rejected' ? 'Rejected'
+            : rejected ? 'Rejected'
             : displayStatus === 'submitted' ? 'Submitted' : displayStatus === 'discarding' ? 'Discarding draft'
             : displayStatus === 'draft' ? 'Draft' : 'Available'
           return scope.some(location => location.id === site) && <section key={`${template.key}:${period}`} className="tm-checklist-card p-4 flex flex-wrap gap-4 justify-between items-center" data-status={statusUnavailable ? 'unknown' : displayStatus || 'available'}>
             <div className="tm-checklist-card-copy"><h2 className="font-bold">{template.name}</h2>{comments.counts?.[record?.id] && <CommentBadge count={comments.counts[record.id]} />}<p className="tm-checklist-card-meta"><span className="tm-checklist-status">{statusText}</span> · {auditKeys.includes(template.key) ? `${template.cadence === 'monthly' ? 'Monthly' : 'Quarterly'} · ` : ''}{period}{record?.is_pilot ? ' · Historical pilot' : ''}</p>{excused ? <span className="block text-sm">Excused · {hours.closed ? 'Closed' : 'Early close at ' + hours.close}</span> : <ChecklistDailyDue task={template.key} date={period} zone={selected?.timezone} submittedAt={record?.submitted_at} />}{cadence === 'weekly' && <><p className="text-sm">{option.previous ? 'Previous reporting week' : 'Selected reporting week'} · {period}–{option.period_end}</p><ChecklistWeeklyDue timing={option.checklists?.[template.key] || option.weekly_timing} timezone={selected?.timezone} /></>}</div>
-            {sharedStatus && displayStatus && !record ? <p className="text-sm">
-              {displayStatus === 'submitted' ? (approval === 'pending' ? 'Submitted for review. No duplicate audit is needed.' : approval === 'rejected' ? 'Rejected. The person who submitted it can correct and resubmit it.' : 'Completed for this location') : management ? 'An audit is already in progress. Continue from the original account or store QR, or coordinate with your AM.' : 'Continue from the original account or store QR.'}
+            {rejected ? <div className="w-full space-y-2">
+              <p className="break-words text-sm">{reason && <><strong>Reason: </strong>{reason} </>}Start a new audit, or the person who submitted this one can correct it.</p>
+              <div className="flex flex-wrap gap-2">
+                <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, undefined, period)}>Start new audit</button>
+                {record && <button disabled={busy} className="min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>View rejected audit</button>}
+              </div>
+            </div> : sharedStatus && displayStatus && !record ? <p className="text-sm">
+              {displayStatus === 'submitted' ? (approval === 'pending' ? 'Submitted for review. No duplicate audit is needed.' : 'Completed for this location') : management ? 'An audit is already in progress. Continue from the original account or store QR, or coordinate with your AM.' : 'Continue from the original account or store QR.'}
             </p> : <button disabled={busy || date > today || statusUnavailable} className="tm-checklist-action min-h-12 px-5 rounded border" onClick={() => open(template, record, period)}>{displayStatus === 'submitted' ? 'View submission' : displayStatus === 'discarding' ? 'Finish discarding draft' : record ? 'Resume draft' : management ? 'Start audit' : 'Start checklist'}</button>}
           </section>
         }))}</div></div>)}

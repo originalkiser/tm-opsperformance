@@ -1,5 +1,6 @@
 import { reviewProgress } from '../utils/dashboardAreaCompliance.js'
 import { localChecklistDate } from '../utils/checklistRules.js'
+import { currentAudit } from '../utils/managementAudits.js'
 import { shiftDate } from '../utils/budgetRevenue.js'
 import { leadershipWeek } from './meetingModel.js'
 
@@ -32,7 +33,7 @@ export async function loadManagerCompliance(client, { id, reviewer, date, sites 
   const audits = async () => {
     if (!sites.length) return []
     const { data, error } = await client.from('checklist_submissions')
-      .select('id,location_id,template_key,period_date,status,audit_approval')
+      .select('id,location_id,template_key,period_date,status,audit_approval,created_at')
       .in('location_id', sites.map(site => site.id)).in('template_key', siteAudits.map(audit => audit.key))
       .in('period_date', [...new Set([monthStart(date), quarterStart(date)])])
     return error || !Array.isArray(data) ? null : data
@@ -81,7 +82,7 @@ function meetings({ entries, market, sites, accountId }) {
 function auditProgress(audit, submissions, sites, date) {
   const period = audit.cadence === 'monthly' ? monthStart(date) : quarterStart(date)
   const items = sites.map(site => {
-    const row = submissions.find(item => item.location_id === site.id && item.template_key === audit.key && item.period_date === period)
+    const row = currentAudit(submissions.filter(item => item.location_id === site.id && item.template_key === audit.key && item.period_date === period))
     const submitted = row?.status === 'submitted'
     const done = submitted && (row.audit_approval?.status ?? 'approved') === 'approved'
     return { label: site.name, done, status: done ? 'Approved' : submitted && row.audit_approval.status === 'rejected' ? 'Rejected' : submitted ? 'Pending approval' : row ? 'In progress' : 'Not started' }

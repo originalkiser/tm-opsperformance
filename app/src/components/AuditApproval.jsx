@@ -73,7 +73,7 @@ export function AuditApproval({ row, onDecision, disabled }) {
   }
   const approve = () => decide('approve_market_audit', 'approved', {}, 'Approve this submitted audit? A submitted correction will require another approval.')
   const reject = () => decide('reject_market_audit', 'rejected', { p_reason: reason.trim() },
-    'Reject this submitted audit? It will stop counting until a correction is submitted and approved. The submitted answers and photos are kept.')
+    'Reject this submitted audit? It will stop counting until a new or corrected audit is approved. The submitted answers and photos are kept.')
   return <div className="space-y-3" data-update-block={saving || !!reason || undefined}>
     <p>{pending ? 'Review the answers, photos and signature before approving this revision.'
       : 'This audit was submitted before approvals were required. It counts as approved unless you reject it.'}</p>
@@ -84,7 +84,7 @@ export function AuditApproval({ row, onDecision, disabled }) {
       <label className="block text-sm font-semibold">Reason (shown on the audit)
         <textarea value={reason} maxLength={500} rows={3} disabled={disabled || saving} onChange={event => setReason(event.target.value)}
           className="mt-1 block w-full rounded border bg-transparent p-3 font-normal" /></label>
-      <p className="my-2 text-sm">The person who submitted it can correct and resubmit it for at least 7 days.</p>
+      <p className="my-2 text-sm">The site can then start a new audit for this period, or the person who submitted this one can correct it for at least 7 days.</p>
       <button type="button" className="min-h-11 rounded border border-red-600 px-4 font-semibold text-red-700 disabled:opacity-50 dark:text-red-300"
         disabled={disabled || saving || !reason.trim()} onClick={reject}>{saving ? 'Saving…' : 'Reject audit'}</button>
     </details>

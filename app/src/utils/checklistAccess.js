@@ -105,7 +105,7 @@ export async function findChecklistOccurrence(transport, { templateKey, periodDa
   let offset = 0
   while (offset <= 10000) {
     const page = await transport.request('context', { ...(locationId ? { location_id: locationId } : {}), offset })
-    const record = page.submissions.find(row => ['draft', 'submitted'].includes(row.status) && row.template_key === templateKey && row.period_date === periodDate && (!locationId || row.location_id === locationId))
+    const record = page.submissions.find(row => ['draft', 'submitted'].includes(row.status) && row.audit_approval?.status !== 'rejected' && row.template_key === templateKey && row.period_date === periodDate && (!locationId || row.location_id === locationId))
     if (record) return record
     if (!page.has_more || !Number.isInteger(page.next_offset) || page.next_offset <= offset) return null
     offset = page.next_offset
