@@ -43,8 +43,8 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 
 ## Signing in and finding your way
 
-- [Leadership Workspace shortcuts on desktop](leadership/am-entry-sidebar-desktop.jpg)
-- [Leadership Workspace navigation on mobile](leadership/am-entry-sidebar-mobile.jpg)
+- [Expanded Meeting Space in Leadership on desktop](leadership/am-entry-sidebar-desktop.jpg)
+- [Expanded Meeting Space in Leadership on a phone](leadership/am-entry-sidebar-mobile.jpg)
 
 - [Location map and sign-in card on desktop](shared/login-desktop.jpg)
 - [Location map and sign-in card on a phone](shared/login-mobile.jpg)

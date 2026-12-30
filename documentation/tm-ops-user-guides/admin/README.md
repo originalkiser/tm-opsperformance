@@ -46,7 +46,7 @@ Enter the leader, shift priority, talking points and handoff. **Save huddle** sh
 
 ## Set up weekly meetings
 
-Open **Leadership → Meeting Schedule**. Add each Monday Market Recap and Friday Weekend Push for your market and choose its time zone. Add a Weekly GM 1:1 for each location, select its active GM, then choose the day and site-local time. Select **Save schedule** for each meeting.
+Open **Leadership → Meeting Space → Meeting Schedule**. Add each Monday Market Recap and Friday Weekend Push for your market and choose its time zone. Add a Weekly GM 1:1 for each location, select its active GM, then choose the day and site-local time. Select **Save schedule** for each meeting.
 
 Every Sunday at 6 AM in the meeting’s time zone, TM Ops prepares that Sunday through Saturday. Open **Action Center → My meetings** to review drafts. Use **Change one week** before preparation to skip a week or change a time. **Pause** stops future drafts. See [meeting schedules](../shared/workflows.md#recurring-meetings) for details.
 
@@ -283,9 +283,9 @@ The tab shows the latest successful import and completed business date. Expand *
 
 ## Leadership Workspace
 
-Expand **Leadership** in the sidebar. Choose a meeting section, or select **Budget Targets** for targets and recent edits. Manager Scorecard is under **Reports → Ownership Scorecard**. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
+Expand **Leadership** in the sidebar. Open **Meeting Space** to choose a meeting or its schedule, or select **Budget Targets** for targets and recent edits. Manager Scorecard is under **Reports → Ownership Scorecard**. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
 
-Open **Leadership Workspace**. Choose **Week containing** to review that Sunday–Saturday week. The sections include **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push**, **Meeting Schedule** and **Flagged Photos**. Open **Flagged Photos** to review outstanding checklist photos by location across all dates and choose **Remove flag** to clear one without deleting evidence. **Back to Budget Targets** returns to Budget Targets and Recent edits.
+Open **Leadership Workspace**. Choose **Week containing** to review that Sunday–Saturday week. **Meeting Space** groups **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push** and **Meeting Schedule**. **Accountability** and **Flagged Photos** are available directly under **Leadership**. Open **Flagged Photos** to review outstanding checklist photos by location across all dates and choose **Remove flag** to clear one without deleting evidence. **Back to Budget Targets** returns to Budget Targets and Recent edits.
 
 ### Progress by area manager
 
@@ -514,11 +514,11 @@ GM 1:1s and Site Performance use the same five colors as market meetings for mat
 
 ### Friday Weekend Push briefing
 
-To add or correct notes after publishing, open **Leadership Workspace → Friday Weekend Push**, choose the week and select **View record**. In **Site notes**, choose **Edit site notes**. Add, change or clear text for the listed locations. Choose **Save site notes** to share the changes with the market or **Cancel** to discard them. Wait for **Site notes saved** before leaving. If another leader saved first, copy your edits and reopen the briefing to compare them with the latest notes.
+To add or correct notes after publishing, open **Leadership Workspace → Meeting Space → Friday Weekend Push**, choose the week and select **View record**. In **Site notes**, choose **Edit site notes**. Add, change or clear text for the listed locations. Choose **Save site notes** to share the changes with the market or **Cancel** to discard them. Wait for **Site notes saved** before leaving. If another leader saved first, copy your edits and reopen the briefing to compare them with the latest notes.
 
 The creator, leadership owner and Super Admins can edit with access to every included site. Only sites included at publication that still report in that market are editable. If the meeting omitted the Site notes section, it stays hidden. Saving leaves the briefing published and keeps its original KPIs, photos, actions and acknowledgments.
 
-In **Leadership Workspace → Friday Weekend Push**, expand **Edit briefing**. Add text blocks and use Bold, Italic, Heading, or Bullet. Paste a screenshot at the cursor with Command+V, drag images after a block, or use Add images. PNG, JPEG, and WebP are supported up to 8 MB each and 12 images per briefing. Use the image caption and Move up, Move down, or Remove image controls to arrange the briefing. Wait for **Draft saved** before leaving or publishing. Prior Friday fields remain visible under **Previously saved briefing fields**.
+In **Leadership Workspace → Meeting Space → Friday Weekend Push**, expand **Edit briefing**. Add text blocks and use Bold, Italic, Heading, or Bullet. Paste a screenshot at the cursor with Command+V, drag images after a block, or use Add images. PNG, JPEG, and WebP are supported up to 8 MB each and 12 images per briefing. Use the image caption and Move up, Move down, or Remove image controls to arrange the briefing. Wait for **Draft saved** before leaving or publishing. Prior Friday fields remain visible under **Previously saved briefing fields**.
 
 For the Friday meeting, Daily Checklist Compliance covers Sunday through Thursday. Weekly Checklist Compliance preserves prior-week scoring. Current Week · Weekly Checklist Progress uses the Tuesday–Monday checklist cycle. It counts submissions immediately and shows outstanding requirements as pending until the local deadline. WTD and MTD performance use completed Official DVT dates.
 
@@ -671,7 +671,7 @@ Opening Cancellations loads cancellation records for the selected dates without 
 
 ## Company GM 1:1 template
 
-In **Leadership Workspace → Weekly GM 1:1**, Super Admins can select **Edit master template** beside **New meeting**. Use the arrows, Remove and Restore to arrange sections and private coaching topics. Expand a topic to change the questions, clear a question to hide it with its supporting panel, or add one notes question per topic. The interview count remains required.
+In **Leadership Workspace → Meeting Space → Weekly GM 1:1**, Super Admins can select **Edit master template** beside **New meeting**. Use the arrows, Remove and Restore to arrange sections and private coaching topics. Expand a topic to change the questions, clear a question to hide it with its supporting panel, or add one notes question per topic. The interview count remains required.
 
 Starter text goes in Text and images and is visible to the GM after sharing. Keep private instructions in coaching. Add site photos and screenshots inside each meeting. **Reset template to defaults** clears all template customizations in the editor, including starter text. **Cancel** discards unpublished edits.
 

@@ -196,6 +196,7 @@ dialog.tm-rail {
   padding: 6px 8px;
   white-space: normal;
 }
+.tm-am-links .tm-meeting-links { margin-inline-start: 8px; }
 .tm-am-links [aria-disabled] { opacity: .7; }
 @media (max-width: 1023px) {
   .tm-am-links .tm-rail-link { min-height: 44px; font-size: .875rem; }
