@@ -4,6 +4,8 @@
 
 In **My Scorecard**, expand a measure to see its rule, actual result and deductions. Use **Score history** for your published months. Check the source meeting and requirements before reporting completion.
 
+Select **Action Center** in the sidebar to see your meeting actions, zero wash alerts, checklist comments and meetings to acknowledge. Choose **Actions**, **Flags**, **Messages** or **Meetings** to narrow the page. Finished work is under **Completed and closed**. An exclamation mark means a source could not load. Select **Try again**.
+
 Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link. Enter progress or completion notes. Optionally paste an HTTPS evidence link accessible to the leader. Choose Save progress or Mark complete. Use Refresh to check updates. Open panels also refresh every 30 seconds.
 
 Leadership follow-through counts actions due through the last completed site day. On-time completions earn credit. Late completions stay in history and miss the same credit as overdue actions. No due actions means no weight. Reopening updates live scores. Published scores stay fixed.
@@ -147,7 +149,7 @@ Full closure dates exclude Opening, Mid-Day and Closing for the affected sites o
 
 Use **← Previous Page** beside the menu to retrace your recent pages, including Site Entry tabs and individual reports. On smaller screens, use the left arrow. Press it repeatedly to go back several pages. It stops at the first page in this tab. Refreshing, signing out or switching Manager View clears the history. To change the Daily Log date, use the arrows beside the date.
 
-After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your alerts. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
+After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your actions, alerts, comments and meetings. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
 
 | Navigation | Controls and purpose | Access and conditional behavior |
 |---|---|---|

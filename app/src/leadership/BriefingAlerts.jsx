@@ -146,6 +146,7 @@ export function BriefingBell({ actionLink } = {}) {
       {(count > 0 || unread || inbox.washFailed || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.washFailed || inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
+      {inbox?.account && <Link className="block p-3 text-sm font-bold underline" to="/action-center" onClick={() => setOpen(false)}>Open Action Center</Link>}
       {inbox?.account && <ActionInbox key={inbox.account} account={inbox.account} close={()=>setOpen(false)}  />}
       <ZeroWashNotices inbox={inbox} />
       <p className="p-3 font-bold">Checklist comments</p>

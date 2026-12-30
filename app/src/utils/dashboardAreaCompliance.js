@@ -11,6 +11,33 @@ function submissionStatus(row, tasks) {
   return row.review_id ? 'draft' : 'pending'
 }
 
+// Progress for one checklist period of any frequency. Home and Accountability
+// share this so a saved, signed, late or N/A response counts the same in both.
+export function reviewProgress(row) {
+  const required = isRequiredPeriod(row.cadence, row.first_day)
+  if (!required && !row.submitted_at && !row.review_id) {
+    return { required, status: 'weekend', completed: 0, expected: 0, tasks: [] }
+  }
+  if (!Array.isArray(row.questions) || !row.questions.length || typeof row.pending !== 'boolean') throw new Error(unavailable)
+  const tasks = row.questions.map(question => {
+    // The server only timestamps valid answers, including fully documented issues.
+    const answer = row.answers?.[question.id]
+    const saved = !row.submitted_at && row.review_id && answer?.completed_at
+    const status = saved && answer.status === 'na' ? 'na'
+      : saved && ['complete', 'action_required'].includes(answer.status) ? 'saved'
+      : responsibilityTiming(row, question)
+    if (!question.id || !question.text || (row.submitted_at && !['on_time', 'late', 'na'].includes(status))) {
+      throw new Error(unavailable)
+    }
+    return { id: question.id, label: question.text, status }
+  })
+  // Cards show progress out of the whole period's checklist, including pending
+  // items. The formal report's denominator counts only items already due.
+  const expected = tasks.filter(task => task.status !== 'na').length
+  const completed = tasks.filter(task => ['saved', 'on_time', 'late'].includes(task.status)).length
+  return { required, status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks }
+}
+
 // An AM attests on today's checklist to reviews that include yesterday's work.
 // Never infer that attestation from site results or retain notes and actions.
 export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
@@ -24,32 +51,10 @@ export function areaRows(reportRows, { id, reviewer, activeAssignmentIds }) {
     if (row.first_day !== localChecklistDate(row.timezone, new Date(row.as_of))) continue
     if (seen.has(row.id)) throw new Error(unavailable)
     seen.add(row.id)
-    const required = isRequiredPeriod('daily', row.first_day)
-    const identity = {
-      assignmentId: row.id, accountId: row.account_id, name: row.name, market: row.market, date: row.first_day, required,
-    }
-    if (!required && !row.submitted_at && !row.review_id) {
-      rows.push({ ...identity, status: 'weekend', completed: 0, expected: 0, tasks: [] })
-      continue
-    }
-    if (!Array.isArray(row.questions) || !row.questions.length || typeof row.pending !== 'boolean') throw new Error(unavailable)
-    const tasks = row.questions.map(question => {
-      // The server only timestamps valid answers, including fully documented issues.
-      const answer = row.answers?.[question.id]
-      const saved = !row.submitted_at && row.review_id && answer?.completed_at
-      const status = saved && answer.status === 'na' ? 'na'
-        : saved && ['complete', 'action_required'].includes(answer.status) ? 'saved'
-        : responsibilityTiming(row, question)
-      if (!question.id || !question.text || (row.submitted_at && !['on_time', 'late', 'na'].includes(status))) {
-        throw new Error(unavailable)
-      }
-      return { id: question.id, label: question.text, status }
+    rows.push({
+      assignmentId: row.id, accountId: row.account_id, name: row.name, market: row.market, date: row.first_day,
+      ...reviewProgress(row),
     })
-    // Home shows progress out of the whole day's checklist, including pending
-    // items. The formal report's denominator counts only items already due.
-    const expected = tasks.filter(task => task.status !== 'na').length
-    const completed = tasks.filter(task => ['saved', 'on_time', 'late'].includes(task.status)).length
-    rows.push({ ...identity, status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks })
   }
   return rows
 }

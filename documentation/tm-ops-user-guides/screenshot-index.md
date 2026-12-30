@@ -91,7 +91,7 @@ The screenshots are JPEGs from the application running with synthetic accounts. 
 - [Editing published Friday site notes on desktop](leadership/friday-site-notes-desktop.jpg)
 - [Editing published Friday site notes on a phone](leadership/friday-site-notes-mobile.jpg)
 - [Friday WTD and MTD with per-site daily membership averages (synthetic desktop view)](leadership/friday-market-performance-desktop.jpg)
-- [Leadership accountability desktop](leadership/accountability-desktop.jpg)
+- [Leadership accountability with progress by area manager on desktop](leadership/accountability-desktop.jpg)
 - [Weekly GM 1:1 mobile](leadership/weekly-one-on-one-mobile.jpg)
 - [Market Meeting agenda desktop](leadership/market-meeting-agenda-desktop.jpg)
 - [GM 1:1 previous commitments desktop](leadership/gm-one-on-one-commitments-desktop.jpg)
@@ -235,5 +235,6 @@ Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning a
 - [Administrator review and finalization on desktop](admin/scorecard.jpg)
 - [My Scorecard and history on a phone](store-manager/scorecard.jpg)
 
+- [Action Center on desktop](admin/action-center.jpg)
 - [Review a meeting action](admin/meeting-action.jpg)
 - [Update an assigned action](store-manager/meeting-action.jpg)

@@ -28,6 +28,7 @@ import ImportCenter from './pages/ImportCenter'
 import DailyPosImport from './pages/DailyPosImport'
 import SalesReconciliation from './pages/SalesReconciliation'
 import ManagerScorecard from './pages/ManagerScorecard'
+import ActionCenter from './pages/ActionCenter'
 import AmEntry from './pages/AmEntry'
 import LeadershipWorkspace from './pages/LeadershipWorkspace'
 import { AreaManagerCompliancePage } from './pages/AreaManagerCompliance'
@@ -136,6 +137,7 @@ function AccountApp() {
               path="/insights"
               element={<ProtectedRoute><Insights /></ProtectedRoute>}
             />
+            <Route path="/action-center" element={<ProtectedRoute><ActionCenter /></ProtectedRoute>} />
             <Route
               path="/reports"
               element={<ProtectedRoute><ReportsRoute /></ProtectedRoute>}

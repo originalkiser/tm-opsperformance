@@ -60,6 +60,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
   const { profile, signOut, managerPreview, maintenance, user, locations = [] } = useAuth()
   const { pathname = '/', search, state } = useLocation()
   const dashboard = pathname === '/insights'
+  const actionCenter = pathname === '/action-center'
   const railKey = profile?.id ? `tm_dashboard_rail:${profile.id}` : null
   const [compact, setCompact] = useState(() => {
     try { return !!railKey && localStorage.getItem(railKey) === 'compact' }
@@ -171,9 +172,10 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     return item.path === pathname && !(pathname === '/' && entry?.tab)
   }
   const group = groups.find(row => row.label === current)
-  const title = group?.items.find(isSelected)?.label || group?.label || 'Home'
+  const title = actionCenter ? 'Action Center' : group?.items.find(isSelected)?.label || group?.label || 'Home'
   const results = finding ? searchWorkspace([
-    { label: 'Workspace', items: [{ label: 'Home', path: '/insights' }] }, ...groups,
+    { label: 'Workspace', items: [{ label: 'Home', path: '/insights' },
+      ...(managerPreview ? [] : [{ label: 'Action Center', path: '/action-center', disabled: workspace?.locked }])] }, ...groups,
   ], term) : []
   function closeNavigation() {
     drawer.current?.close()
@@ -249,11 +251,15 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
 
   function actionLink(count, open) {
     if (!actionSlot || !searchable || managerPreview) return null
-    return createPortal(<button type="button" className="tm-rail-link" title="Action Center"
-      aria-label={'Action Center, ' + count + ' notifications'} onClick={() => { closeNavigation(); open() }}>
+    const props = { className: 'tm-rail-link', title: 'Action Center', 'aria-label': 'Action Center, ' + count + ' notifications' }
+    const content = <>
       <DashboardIcon path="M3 14L6 4H18L21 14V20H3ZM3 14H9L10 16H14L15 14H21" />
       <span>Action Center</span>{count > 0 && <span className="tm-action-count">{count}</span>}
-    </button>, actionSlot)
+    </>
+    // An open meeting keeps its unsaved work on screen, so show the bell instead of leaving.
+    return createPortal(workspace?.locked
+      ? <button type="button" {...props} onClick={() => { closeNavigation(); open() }}>{content}</button>
+      : <Link {...props} to="/action-center" aria-current={actionCenter ? 'page' : undefined} onClick={closeNavigation}>{content}</Link>, actionSlot)
   }
 
   const toggleLabel = mobile ? 'Open navigation' : compact ? 'Expand navigation' : 'Collapse navigation'

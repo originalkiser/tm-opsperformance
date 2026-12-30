@@ -68,6 +68,7 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
 
 export function currentGroup(path, query) {
   if (path === '/insights') return !query.get('view') || query.get('view') === 'home' ? '' : 'Performance'
+  if (path === '/action-center') return ''
   if (path === '/') return 'Operations'
   if (['/employees', '/weekly-labor-planner'].includes(path)) return 'Workforce'
   if (path.startsWith('/management-audits/') || path.startsWith('/checklists')) return 'Compliance'

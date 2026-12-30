@@ -1,5 +1,6 @@
 import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
 import FlaggedPhotoQueue from '../leadership/FlaggedPhotoQueue'
+import ManagerComplianceCards from '../leadership/ManagerComplianceCards'
 import MeetingSchedule from '../leadership/MeetingSchedule'
 import MasterTemplate from '../leadership/MasterTemplate'
 import { gmSectionNames, marketFields, marketSections, templateFields } from '../leadership/meetingAgendaTools.js'
@@ -30,9 +31,8 @@ async function rpc(name, args) {
   return data
 }
 
-function Accountability({ reload, data, week, today, complete, busy }) {
+function Accountability({ access, date, revision, reload, data, week, today, complete, busy }) {
   const result = leadershipAccountability(data)
-  const reviewers = [...new Map(result.rows.flatMap(row => row.reviewers).map(person => [person.reviewer_id, person.name]))]
   const outstanding = data.actions.filter(action => !action.disposition && !action.completed_at)
   return <div className="space-y-4">
     <section className={panel + ' space-y-3'}>
@@ -48,16 +48,11 @@ function Accountability({ reload, data, week, today, complete, busy }) {
         </div>)}
       </dl>
       <p className="text-sm">Week starting {week}. Markets are counted where you have access to every reporting location.</p>
-      {!!reviewers.length && <div className="space-y-1"><h3 className="font-bold">By area manager</h3>
-        {reviewers.map(([id, name]) => {
-          const scope = result.rows.filter(row => row.reviewers.some(person => person.reviewer_id === id))
-          const marketEntries = data.entries.filter(row => row.reviewer_id === id && row.status !== 'draft')
-          const monday = marketEntries.filter(row => row.kind === 'monday').length
-          const friday = marketEntries.filter(row => row.kind === 'friday')
-          const recipients = marketEntries.filter(row => row.can_open).flatMap(row => row.recipients)
-          return <p className="text-sm" key={id}>{name} · {scope.filter(row => row.meeting?.reviewer_id === id).length}/{scope.length} GM 1:1s · {monday} Monday recaps · {friday.length} Friday briefings · {recipients.filter(row => row.acknowledged_at).length}/{recipients.length} acknowledgments</p>
-        })}
-      </div>}
+      <div className="space-y-1">
+        <h3 className="font-bold">By area manager</h3>
+        <p className="max-w-prose text-sm">Progress for each assigned market. Daily, weekly and monthly checklist items count once saved, the same as Home. Only signed reviews count toward the formal compliance report.</p>
+        <ManagerComplianceCards data={data} access={access} date={date} today={today} revision={revision} retry={reload} />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold">Meeting acknowledgments</h3>
         <button className={button} disabled={busy} onClick={reload}>Refresh acknowledgments</button>
@@ -396,7 +391,7 @@ function Workspace({ target, initialDate }) {
         ) : tab === 'photos' ? (
           <FlaggedPhotoQueue key={profile.id} viewer={profile.id} />
         ) : tab === 'accountability' ? (
-          <Accountability reload={() => setRefresh(n => n + 1)} data={data} today={today} week={week} busy={busy}
+          <Accountability access={compliance} date={date} revision={refresh} reload={() => setRefresh(n => n + 1)} data={data} today={today} week={week} busy={busy}
             complete={id => confirmAction('leadership_complete_action', id)} />
         ) : <section className={panel + ' space-y-3'}>
           <div className="flex flex-wrap items-center justify-between gap-2">

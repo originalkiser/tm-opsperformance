@@ -81,6 +81,19 @@ test('the Home link selects the intended AM, pending work blocks navigation and 
   assert.equal(review().props.assignment.id, 'd')
 })
 
+test('an Accountability link opens the chosen frequency and ignores an unknown one', () => {
+  const AreaComplianceReview = () => null
+  for (const [complianceCadence, expected] of [['monthly', 'monthly'], [undefined, 'daily'], ['toString', 'daily']]) {
+    const page = locationHelpHarness('pages/AreaManagerCompliance', {
+      require: () => ({ useComplianceAccess: () => superAdmin }),
+      useLocation: () => ({ state: { complianceAssignment: other.id, complianceDate: '2026-12-10', complianceCadence } }),
+      areaChecklistSelection: (directory, access, choice) => areaChecklistSelection(directory, access, choice, openedAt),
+      AreaComplianceReview, control: '', frequencies: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly' },
+    }, { directory, access: superAdmin, pending: false }, 'AreaChecklist')
+    assert.equal(page.find(node => node.type === AreaComplianceReview).props.cadence, expected)
+  }
+})
+
 test('other assignments hide signing and resolution actions even if the workspace mistakenly returns editable', async () => {
   const actions = [{ id: 'issue', location: 'Example', details: 'Review needed' }]
   const workspace = { editable: true, questions: [{ id: 1, text: 'Verify entries' }], sites: [] }

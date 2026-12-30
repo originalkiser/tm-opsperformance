@@ -6,6 +6,8 @@ In a GM 1:1 use **GM assignments → Add action**. For Monday Market Recap or Fr
 
 In **Reports → Ownership Scorecard → Manager Scorecard**, narrow Comparison view by market or location. Select a site and use **Previous location** or **Next location** to follow the filtered sort order. Return to **All locations** to change filters.
 
+Select **Action Center** in the sidebar to see everything waiting on you. Choose **Actions**, **Flags**, **Approvals**, **Messages** or **Meetings** to narrow the page. Actions include open market review follow-ups. Flags include flagged photos, zero wash alerts and sites needing budget targets. An exclamation mark means a source could not load. The bell stays available for a quick look and lists open actions only.
+
 Open Action Center → Meeting actions and expand a task. Check its due date, priority and meeting link. Review activity and select Send feedback. Use Reopen to restore the original deadline. Excuse or Cancel action excludes it from live scoring. Use Refresh to check updates. Open panels also refresh every 30 seconds.
 
 Leadership follow-through counts actions due through the last completed site day. On-time completions earn credit. Late completions stay in history and miss the same credit as overdue actions. No due actions means no weight. Reopening updates live scores. Published scores stay fixed.
@@ -177,7 +179,7 @@ Admins can use the common [Site Entry and Resources workflows](../shared/workflo
 
 Use **← Previous Page** beside the menu to retrace your recent pages, including Site Entry tabs and individual reports. On smaller screens, use the left arrow. Press it repeatedly to go back several pages. It stops at the first page in this tab. Refreshing, signing out or switching Manager View clears the history. To change the Daily Log date, use the arrows beside the date.
 
-After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your alerts. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
+After signing in, open **Home → Customize** to set a welcome name and choose the sections you want to see. These choices apply to your account in this browser. Open **Action Center** for your actions, flags, approvals, messages and meetings. Choose **Search workspace** or press Ctrl+K or Command+K to find a page. Expand **Operations** for Daily Log, **Workforce** for Employees and Weekly Labor Planner, **Performance** for dashboards, or **Compliance** for Manager Checklists. Look under **Manage** for Reports and Resources. Your access determines which links appear. Use the menu button at the top left on a phone. **Sign Out** stays at the bottom of the navigation. See [Navigation and account](../shared/workflows.md#navigation-and-account).
 
 | Workspace | Controls and purpose | Restrictions |
 |---|---|---|
@@ -285,6 +287,17 @@ Expand **Leadership** in the sidebar. Choose a meeting section, or select **Budg
 
 Open **Leadership Workspace**. Choose **Week containing** to review that Sunday–Saturday week. The sections include **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push**, **Meeting Schedule** and **Flagged Photos**. Open **Flagged Photos** to review outstanding checklist photos by location across all dates and choose **Remove flag** to clear one without deleting evidence. **Back to Budget Targets** returns to Budget Targets and Recent edits.
 
+### Progress by area manager
+
+Under **Accountability → By area manager**, each card shows one manager and assigned market. Anyone with a current market assignment appears, including a Super Admin. Super Admins see every manager. Other Admins see checklist progress only for themselves.
+
+- **Daily** counts items saved on that day’s market review, the same as Home. The note shows how many weekday reviews are signed so far this week.
+- **Weekly** adds the weekly checklist, one GM 1:1 for each site, one Monday Market Recap and one Friday Weekend Push. A meeting counts once it is finalized, for the leader who ran it. **Led by another reviewer** means someone else ran it.
+- **Monthly** counts items on the monthly checklist.
+- **Site audits in this market** shows sites with an approved Monthly Site Assessment this month and Quarterly Safety Audit this quarter. These are separate from the manager’s own totals. There is no quarterly Area Manager checklist.
+
+N/A items leave the total. Saved items count on these cards before signing, but the formal compliance report counts only signed reviews. Open **What’s included** to see each item. Choose the daily, **Weekly** or **Monthly** link to open that checklist. If checklist progress cannot be verified, the card shows meetings only. Select **Try again**.
+
 ### Area Manager Daily Market Review
 
 On **Home**, expand **Compliance** to see checklist progress for the reporting locations in your assigned markets. Select **Checklist details** under a site to see which tasks remain. The market and site filters can narrow this list. If no assigned sites match, choose **All Markets** and **All Sites** to see your full list. Super Admins can see every reporting location.
@@ -335,7 +348,7 @@ Scroll inside wide tables to keep the site column visible. Open **Report Informa
 
 - For Monday, choose **New meeting**, a market and Monday date. Write **Updates**, then use **Add images** and **Add text** to arrange additional sections. You can attach up to 12 images per meeting. Review checklist compliance and outstanding photo flags. Choose **Include in this meeting** to share a flag summary. Attach any images intended for the market separately. Review Last Week and MTD KPIs, expand **Online cancellations and action items** if needed, then check the **5-Day Forecast**. Completing the meeting saves the Monday–Friday high and low temperatures and weather icons. Earlier recaps retain their original notes.
 - For Friday, choose **New briefing**, select a market and Friday date, and review WTD and MTD. Enter company and market updates, weekend revenue and membership targets, staffing, sales and equipment readiness, and expectations. **Publish briefing** saves the snapshot and records eligible GM recipients. You can still update **Site notes** after publication. No live call is required.
-- Under **Accountability**, review completed versus expected GM meetings, market recaps and briefings. Newly shared Monday recaps and published Friday pushes alert active store accounts in the included market. A GM 1:1 alerts only the selected GM. Drafts stay private. In **Accountability → Meeting acknowledgments**, expand a meeting to see pending recipients and acknowledgment times in your local time. Select **Refresh acknowledgments** for the latest status. Earlier meetings do not generate new alerts. Check acknowledgment counts by site and outstanding or overdue actions. **Mark complete** records completion without rewriting the original assignment.
+- Under **Accountability**, review completed versus expected GM meetings, market recaps and briefings, then check [progress by area manager](#progress-by-area-manager). Newly shared Monday recaps and published Friday pushes alert active store accounts in the included market. A GM 1:1 alerts only the selected GM. Drafts stay private. In **Accountability → Meeting acknowledgments**, expand a meeting to see pending recipients and acknowledgment times in your local time. Select **Refresh acknowledgments** for the latest status. Earlier meetings do not generate new alerts. Check acknowledgment counts by site and outstanding or overdue actions. **Mark complete** records completion without rewriting the original assignment.
 
 Market entries require access to every included reporting location. The workspace uses active Admin accounts with existing location assignments. Designated Super Admins have network scope. Store Manager preview is read-only.
 
