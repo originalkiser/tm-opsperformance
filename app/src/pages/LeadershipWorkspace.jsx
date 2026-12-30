@@ -1,5 +1,5 @@
 import { checklistTimestamp } from '../utils/checklistRules'
-import { sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
+import { meetingSections, sections, sectionFor, sectionPath } from '../leadership/amNavigation.js'
 import FlaggedPhotoQueue from '../leadership/FlaggedPhotoQueue'
 import ManagerComplianceCards from '../leadership/ManagerComplianceCards'
 import MeetingSchedule from '../leadership/MeetingSchedule'
@@ -308,6 +308,13 @@ function Workspace({ target, initialDate }) {
     setEntry(value)
   }
 
+  function sectionButton(id) {
+    return <button type="button" key={id} className={id === tab ? primary : button}
+      aria-pressed={id === tab} disabled={busy} onClick={() => navigate(sectionPath(id), { state: { weekDate: date } })}>
+      {sections[id]}
+    </button>
+  }
+
   function newEntry() {
     const start = fields => show({ kind: tab, status: 'draft', meeting_date: tab === 'monday' ? shiftDate(week, 1) : tab === 'friday' ? shiftDate(week, 5) : date,
       reviewer_id: profile.id, draft_opened_at: data.draft_opened_at, ...fields, actions: [] })
@@ -380,9 +387,12 @@ function Workspace({ target, initialDate }) {
           <span>Sun {week} – Sat {shiftDate(week, 6)}</span>
         </label>}
         {admin && <nav aria-label="Leadership sections" className="flex flex-wrap gap-2">
-          {Object.entries(sections).map(([id, label]) => (
-            <button type="button" key={id} className={id === tab ? primary : button} aria-pressed={id === tab} disabled={busy} onClick={() => navigate(sectionPath(id), { state: { weekDate: date } })}>{label}</button>
-          ))}
+          {sectionButton('accountability')}
+          <div role="group" aria-label="Meeting Space" className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-300 p-2 dark:border-tm-dark-border">
+            <span className="text-sm font-semibold">Meeting Space</span>
+            {Object.keys(meetingSections).map(sectionButton)}
+          </div>
+          {sectionButton('photos')}
         </nav>}
         {loading ? (error ? <button className={button} onClick={() => { setError(''); setRefresh(value => value + 1) }}>Retry workspace</button> :
           <p role="status">Loading leadership records…</p>) : !admin ? (

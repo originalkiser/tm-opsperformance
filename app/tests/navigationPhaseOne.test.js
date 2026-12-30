@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import React from 'react'
+import { meetingSections, sectionPath } from '../src/leadership/amNavigation.js'
 import { searchWorkspace, workspaceGroups } from '../src/utils/workspaceNavigation.js'
 import { resourceAccess } from '../src/utils/resourceLibrary.js'
 import { locationHelpHarness } from './helpers/locationHelpHarness.js'
@@ -10,12 +11,12 @@ const Outlet = () => null
 const NavBar = () => null
 const active = { is_active: true, deleted_at: null }
 
-function navigation(profile, pathname = '/') {
+function navigation(profile, pathname = '/', workspace) {
   return locationHelpHarness('components/NavBar', {
     Link, useAuth: () => ({ profile, signOut() {} }), useLocation: () => ({ pathname }),
     useDarkModeCtx: () => [false, () => {}], useChecklistAccess: () => profile.is_active && !profile.deleted_at, resourceAccess, tmLogo: '',
     SettingsModal: () => null, TargetsBell: () => null, BriefingBell: () => null, BriefingBanner: () => null, HelpPanel: () => null,
-  })
+  }, { workspace })
 }
 
 function descendants(node) {
@@ -67,6 +68,34 @@ test('workspace search respects report permissions, location flags, preview and 
   assert.equal(searchWorkspace(admin, 'official dvt').length, 0)
   assert.equal(searchWorkspace(admin, 'weekly payroll').length, 0)
   assert.equal(searchWorkspace(admin, 'labor planner')[0].path, '/weekly-labor-planner')
+})
+
+test('Meeting Space groups the meeting links and schedule, retaining the selected week and lock', () => {
+  const profile = { ...active, role: 'admin' }
+  const workspace = { date: '2026-12-30', tab: 'friday' }
+  const h = navigation(profile, '/am-entry/leadership', workspace)
+  const group = () => h.find(node => node.props['aria-label'] === 'Meeting Space')
+  const toggle = () => h.find(node => node.props['aria-controls'] === 'meeting-space-links')
+  const links = descendants(group()).filter(node => node.type === Link)
+  assert.equal(toggle().props['aria-expanded'], true)
+  assert.deepEqual(links.map(node => node.props.to), Object.keys(meetingSections).map(sectionPath))
+  assert.ok(links.every(node => node.props.state.weekDate === workspace.date))
+  assert.equal(links.find(node => node.props['aria-current']).props.to, sectionPath('friday'))
+  toggle().props.onClick()
+  assert.equal(group().props.hidden, true)
+  toggle().props.onClick()
+  h.props({ workspace: { ...workspace, locked: true } })
+  assert.equal(descendants(group()).filter(node => node.props['aria-disabled']).length, 4)
+  h.unmount()
+})
+
+test('Meeting Space search finds only the destinations available to each role', () => {
+  const admin = workspaceGroups({ manager: true, active: true, reports: [] })
+  const store = workspaceGroups({ gm: true, active: true, reports: [] })
+  assert.deepEqual(searchWorkspace(admin, 'meeting space').map(item => item.label), Object.values(meetingSections))
+  assert.deepEqual(searchWorkspace(store, 'meeting space').map(item => item.label), ['Leadership Briefings'])
+  assert.equal(searchWorkspace(store, 'meeting schedule').length, 0)
+  assert.equal(searchWorkspace(admin, 'leadership recap')[0].path, sectionPath('monday'))
 })
 
 test('expanding a group closes the previous one', () => {

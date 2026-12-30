@@ -1,5 +1,5 @@
 import { currentAudit } from '../../src/utils/managementAudits.js'
-import { currentGroup, workspaceGroups, searchWorkspace } from '../../src/utils/workspaceNavigation.js'
+import { currentGroup, workspaceGroups, workspaceDestinations, searchWorkspace } from '../../src/utils/workspaceNavigation.js'
 import { sectionsFor } from '../../src/utils/reportNavigation.js'
 import { savedEntryLocation } from '../../src/utils/locationAccess.js'
 import { downtimeBySlot, entireSite, activeSite } from '../../src/utils/siteDowntime.js'
@@ -37,7 +37,7 @@ export function locationHelpHarness(path, globals = {}, props = {}, exportName =
   const mod = { exports: {} }
   const bindings = {
     StoreQrCode: () => null, currentAudit, checklistTimestamp, latestSubmission,
-    PreviousPage: () => null, currentGroup, workspaceGroups, searchWorkspace, sectionsFor, savedEntryLocation,
+    PreviousPage: () => null, currentGroup, workspaceGroups, workspaceDestinations, searchWorkspace, sectionsFor, savedEntryLocation,
     sections: {}, sectionFor: () => 'accountability', sectionPath: id => '/am-entry/leadership?section=' + id,
     useComplianceAccess: () => ({}), usePayrollAccess: () => null, useOfficialDvtAccess: () => false,
     EntryControls: React.createContext(null), ReportMenu: () => null,

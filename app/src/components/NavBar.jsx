@@ -4,9 +4,9 @@ import { ReportMenu } from './ReportLinks'
 import { usePayrollAccess } from './WeeklyPayroll'
 import useOfficialDvtAccess from '../hooks/useOfficialDvtAccess'
 import { useComplianceAccess } from '../hooks/useComplianceAccess'
-import { sections, sectionPath, reviewPath, sectionFor } from '../leadership/amNavigation.js'
+import { sectionPath, reviewPath, sectionFor } from '../leadership/amNavigation.js'
 import { sectionsFor } from '../utils/reportNavigation.js'
-import { currentGroup, workspaceGroups, searchWorkspace } from '../utils/workspaceNavigation.js'
+import { currentGroup, workspaceGroups, workspaceDestinations, searchWorkspace } from '../utils/workspaceNavigation.js'
 import { savedEntryLocation, rememberEntryLocation } from '../utils/locationAccess.js'
 import { BriefingBell, BriefingBanner } from '../leadership/BriefingAlerts'
 import ManagerViewSwitch from './ManagerViewSwitch'
@@ -149,12 +149,10 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     profile, managerPreview, maintenance, payrollScope: payroll,
     locations: locations.filter(row => !row.exclude_from_reporting),
   }) : []
-  const meetings = [{ label: 'Budget Targets', path: '/am-entry' },
-    ...Object.entries(sections).map(([id, label]) => ({ label, path: sectionPath(id) }))]
   const groups = workspaceGroups({
     manager: isManager, gm: isGM, active, preview: managerPreview, maintenance,
     checklists: canUseChecklists, resources: resourceAccess(profile), reports: available,
-    meetings, review: (amAccess ?? permissions).visible && { label: 'Area Manager Daily Market Review', path: reviewPath },
+    review: (amAccess ?? permissions).visible && { label: 'Area Manager Daily Market Review', path: reviewPath },
     weekDate: workspace?.date ?? state?.weekDate, locked: workspace?.locked,
     payroll: payroll === 'super', dvt, site,
   })
@@ -172,7 +170,12 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     return item.path === pathname && !(pathname === '/' && entry?.tab)
   }
   const group = groups.find(row => row.label === current)
-  const title = actionCenter ? 'Action Center' : group?.items.find(isSelected)?.label || group?.label || 'Home'
+  const selected = group && workspaceDestinations(group).find(isSelected)
+  const title = actionCenter ? 'Action Center' : selected?.label || group?.label || 'Home'
+  const [meetingsOpen, setMeetingsOpen] = useState(!!selected?.parent)
+  useEffect(() => {
+    if (selected?.parent) setMeetingsOpen(true)
+  }, [selected?.path])
   const results = finding ? searchWorkspace([
     { label: 'Workspace', items: [{ label: 'Home', path: '/insights' },
       ...(managerPreview ? [] : [{ label: 'Action Center', path: '/action-center', disabled: workspace?.locked }])] }, ...groups,
@@ -223,6 +226,19 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     return <Link key={key} {...props} to={item.path} state={item.state} onClick={closeNavigation}>{text}</Link>
   }
 
+  function meetingSpace(item) {
+    return <div key={item.label}>
+      <button type="button" className="tm-rail-link tm-am-parent" aria-expanded={meetingsOpen}
+        aria-controls="meeting-space-links" onClick={() => setMeetingsOpen(open => !open)}>
+        <span>{item.label}</span><span aria-hidden="true" className="tm-chevron">›</span>
+      </button>
+      <div id="meeting-space-links" className="tm-am-links tm-meeting-links" hidden={!meetingsOpen}
+        role="group" aria-label={item.label}>
+        {item.items.map(child => destination(child, current === 'Leadership' && isSelected(child)))}
+      </div>
+    </div>
+  }
+
   function category(row) {
     const expanded = !iconOnly && openGroup === row.label
     const id = 'nav-' + row.label.replaceAll(' ', '-')
@@ -242,7 +258,8 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
           <ReportMenu key={profile?.id} account={profile?.id} sections={available} selected={reportId}
             reports={reports} close={closeNavigation} /> :
           <div className="tm-am-links" role="group" aria-label={row.label + ' sections'}>
-            {row.items.map(item => destination(item, current === row.label && isSelected(item)))}
+            {row.items.map(item => item.items ? meetingSpace(item)
+              : destination(item, current === row.label && isSelected(item)))}
             {row.label === 'Leadership' && workspace?.locked && <p>Finish your current task to switch sections.</p>}
           </div>}
       </div>}

@@ -2,9 +2,9 @@
 
 ## Administrator edition
 
-Expand **Leadership Workspace** in the sidebar. Choose a meeting section, or select **AM Entry** for scorecards, targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
+Expand **Leadership → Meeting Space** in the sidebar to choose a meeting or the schedule. Select **Budget Targets** under **Leadership** for targets and recent edits. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
 
-Open **Leadership Workspace**. Choose **Week containing** to review that Monday–Sunday occurrence. The four sections are **Accountability**, **Weekly GM 1:1**, **Monday Market Recap**, and **Friday Weekend Push**. **Back to AM Entry** returns to Ownership Scorecard, Budget Targets and Recent edits.
+Choose **Week containing** to review a Sunday–Saturday week. **Meeting Space** groups **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push** and **Meeting Schedule**. Open **Accountability** or **Flagged Photos** directly under **Leadership**.
 
 ### Weekly GM 1:1
 
@@ -28,7 +28,7 @@ Market entries require access to every included reporting location. The workspac
 
 ## Store Manager edition
 
-Open **Operations → Leadership Briefings**. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. Published briefings appear for eligible assigned GMs. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
+Open **Leadership → Meeting Space → Leadership Briefings**. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. Published briefings appear for eligible assigned GMs. After a completed 1:1, the shared recap appears for its selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 
 ## Calculation and date reference
 

@@ -1,8 +1,9 @@
+import { meetingSections, sectionPath, sections, workspacePath } from '../leadership/amNavigation.js'
 import { managementAudits } from './managementAudits.js'
 import { adminCategories } from './administration.js'
 
 export function workspaceGroups({ manager, gm, active, preview, maintenance, checklists, resources,
-  reports, meetings, review, dvt, payroll, site, weekDate, locked }) {
+  reports, review, dvt, payroll, site, weekDate, locked }) {
   const link = (label, path, extra) => ({ label, path, ...extra })
   const entry = (label, tab) => link(label, '/', { tab, state: { entryTab: tab } })
   const report = id => {
@@ -10,6 +11,13 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
     return item && link(item.label, '/reports', { report: id, state: { report: id } })
   }
   const imports = manager && active
+  const leadershipLink = (label, path) => link(label, path, { disabled: locked, state: { weekDate } })
+  const meetingSpace = {
+    label: 'Meeting Space',
+    items: imports
+      ? Object.entries(meetingSections).map(([id, label]) => leadershipLink(label, sectionPath(id)))
+      : [link('Leadership Briefings', workspacePath)],
+  }
   const groups = [
     ['Operations', '/', [
       link('Site Entry', '/'), entry('Daily Log', 'daily'), entry('Snapshot', 'snapshot'),
@@ -37,10 +45,11 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
     ]],
     ['Leadership', '/am-entry/leadership', [
       gm && active && !preview && link('My Scorecard', '/manager-scorecard'),
-      gm && active && link('Leadership Briefings', '/am-entry/leadership'),
-      ...(imports ? [...meetings, ...(review ? [review] : [])].map(item => ({
-        ...item, disabled: locked, state: { weekDate },
-      })) : []),
+      imports && leadershipLink('Budget Targets', '/am-entry'),
+      imports && leadershipLink(sections.accountability, sectionPath('accountability')),
+      (imports || (gm && active)) && meetingSpace,
+      imports && leadershipLink(sections.photos, sectionPath('photos')),
+      imports && review && leadershipLink(review.label, review.path),
     ]],
     ['Maintenance', '/maintenance', maintenance && !preview
       ? ['To do', 'Parts needed', 'Downtime', 'Weekly PM', 'Completed'].map(board =>
@@ -80,14 +89,19 @@ export function currentGroup(path, query) {
   return 'Reports'
 }
 
+export function workspaceDestinations(group) {
+  return group.items.flatMap(item => item.items
+    ? item.items.map(child => ({ ...child, parent: item.label })) : [item])
+}
+
 export function searchWorkspace(groups, value) {
   const terms = value.trim().toLowerCase().split(/\s+/)
   const seen = new Set()
-  return groups.flatMap(group => group.items.filter(item => {
+  return groups.flatMap(group => workspaceDestinations(group).filter(item => {
     const key = item.path + JSON.stringify(item.state)
-    const text = (group.label + ' ' + item.label).toLowerCase()
+    const text = [group.label, item.parent, item.label].join(' ').toLowerCase()
     if (seen.has(key) || !terms.every(term => text.includes(term))) return false
     seen.add(key)
     return true
-  }).map(item => ({ ...item, group: group.label })))
+  }).map(item => ({ ...item, group: item.parent ? group.label + ' / ' + item.parent : group.label })))
 }
