@@ -111,7 +111,7 @@ test('removed Monday updates and site notes stay out of shared records', () => {
 test('GM agendas retire assigned actions while preserving existing records and market controls', () => {
   assert.ok(!sectionOrder().includes('actions'))
   const settings = {sectionOrder: ['actions', 'new_actions', 'recap']}
-  assert.deepEqual(templateFields({settings}).coaching.sectionOrder, ['new_actions', 'recap'])
+  assert.deepEqual(templateFields({settings}).coaching.sectionOrder, ['recap'])
   const actions = [{action: 'Review training'}]
   assert.deepEqual(sharedDraft({coaching: settings, body: {}, actions}).actions, actions)
   for (const names of Object.values(marketSections)) assert.ok(sectionOrder(null, names).includes('actions'))

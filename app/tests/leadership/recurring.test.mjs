@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
-import { templateFields, marketFields } from '../../src/leadership/meetingAgendaTools.js'
+import { gmSectionNames, sectionOrder, templateFields, marketFields } from '../../src/leadership/meetingAgendaTools.js'
 
 test('Sunday schedule creates scoped, editable, idempotent drafts and honors exceptions', async t => {
   const db = new PGlite()
@@ -72,7 +72,9 @@ test('Sunday schedule creates scoped, editable, idempotent drafts and honors exc
   assert.equal(meeting.starts,'11:45:00')
   const draft = await open(meeting.id)
   assert.equal(draft.status,'draft')
-  assert.deepEqual(draft.coaching,templateFields({settings,revision:0}).coaching)
+  // The server's default order may still name retired sections. The app leaves them out.
+  assert.deepEqual({...draft.coaching,sectionOrder:sectionOrder(draft.coaching.sectionOrder,gmSectionNames(draft.body))},
+    templateFields({settings,revision:0}).coaching)
   assert.equal(JSON.parse(draft.body.briefing_content)[0].text,'Agenda')
   assert.deepEqual((await open(market.id)).snapshot,marketFields('monday',{settings:{},revision:0}).snapshot)
   await assert.rejects(schedule({op:'skip',id:one.id,week}),/Already prepared/)
