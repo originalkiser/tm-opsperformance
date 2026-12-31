@@ -111,6 +111,22 @@ test('only verified generic Micrologic tickets use date identity, and a same-dat
  assert.throws(()=>november(micro(['New Signups',ordinary,micRow('Nov 15, 2026','TCWBLO','A10','Basic Wash Unlimited')])),
   /1531.*2026-11-14.*A10.*new.*2026-11-15/)
 })
+test('generic reactivation labels keep separate rows, count exact repeats once and leave real tickets unique',()=>{
+ const row=(date,site,plan,customer)=>micRow(date,site,'WAReActive',plan,customer)
+ const first=row('Nov 14, 2026','TCWEJB','Best Wash Unlimited','Private one')
+ const result=november(micro(['Reactivations',first,first,row('Nov 14, 2026','TCWEJB','Best Wash Unlimited','Private two'),
+  row('Nov 14, 2026','TCWEJB','Basic Wash Unlimited','Private three'),row('Nov 15, 2026','TCWEJB','Best Wash Unlimited','Private one'),
+  row('Nov 14, 2026','TCWBR','Best Wash Unlimited','Private one')]))
+ assert.deepEqual(result.events.map(x=>[x.site,x.date,x.product,x.occurrence,x.eligible]),[
+  ['1532','2026-11-14','Best Wash Unlimited',1,false],['1532','2026-11-14','Best Wash Unlimited',2,false],
+  ['1532','2026-11-14','Basic Wash Unlimited',1,false],['1532','2026-11-15','Best Wash Unlimited',1,false],
+  ['1528','2026-11-14','Best Wash Unlimited',1,false]])
+ assert.equal(new Set(result.events.map(x=>membershipEventKey('Micrologic',x))).size,5)
+ assert.equal(result.overlaps.length,1)
+ assert.doesNotMatch(JSON.stringify(result),/Private/)
+ const ordinary=november(micro(['Reactivations',micRow('Nov 14, 2026','TCWEJB','A10','Best Wash Unlimited')]))
+ assert.equal('occurrence' in ordinary.events[0],false)
+})
 test('a blank Micrologic regular reactivation plan stays recorded with no tier and no credit',()=>{
  const result=november(micro(['Reactivations',micRow('Nov 20, 2026','TCWCB','A200','')]))
  assert.deepEqual(result.events.map(x=>[x.product,x.tier,x.eligible]),[['',null,false]])

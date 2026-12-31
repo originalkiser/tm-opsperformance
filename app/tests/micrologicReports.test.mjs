@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { inspectImportWorkbook, previewImportWorkbook, saveImportWorkbook } from '../src/utils/posImportCenter.js'
-import { membershipTotals, parseMembershipSheet } from '../src/utils/posMembership.js'
+import { classifyMembershipProducts, membershipEventKey, membershipTotals, parseMembershipSheet } from '../src/utils/posMembership.js'
 
 // Original Dec 29, 2026 exports with every customer, plate, ticket and employee replaced.
 const engine = process.env.PGLITE_MODULE
@@ -70,12 +70,12 @@ test('Sales Commissions fixture reconciles 47 details to category, user and gran
   assert.equal(commissions.details.reduce((sum, row) => sum + row.quantity, 0), signups)
 })
 
-test('a comma in a Micrologic username no longer rejects either workbook', { skip: !engine }, async t => {
+const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+async function importerDatabase(t) {
   const { PGlite } = await import(engine)
   const db = new PGlite()
   t.after(() => db.close())
   const migrate = async name => db.exec(await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'))
-  const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
   const admin = id(1), avery = id(2), drew = id(3)
   await db.exec(`
     create role anon; create role authenticated; create role service_role; create schema auth;
@@ -116,6 +116,11 @@ test('a comma in a Micrologic username no longer rejects either workbook', { ski
       return { data: rows[0].result, error: null }
     } catch (error) { return { data: null, error } }
   } }
+  return { db, client, migrate, avery, drew, albuquerque }
+}
+
+test('a comma in a Micrologic username no longer rejects either workbook', { skip: !engine }, async t => {
+  const { db, client, migrate, avery, drew, albuquerque } = await importerDatabase(t)
   const preview = async name => {
     const file = await workbook(name)
     return { file, status: 'Reviewed', preview: await previewImportWorkbook(client, file, [], await inspectImportWorkbook(file)) }
@@ -180,4 +185,83 @@ test('a comma in a Micrologic username no longer rejects either workbook', { ski
   const event = activity.preview.request.events[0]
   const unsafe = { ...activity.preview.request, sha: 'b'.repeat(64), snapshots: [], events: [{ ...event, greeter: 'avery;1001' }] }
   assert.match((await client.rpc('pos_membership_import', { p_action: 'preview', p_payload: unsafe })).error.message, /Invalid sanitized/)
+})
+
+const reactivationSheet = (...rows) => [['ORG'], ['Unlimited Detailed Report'], [`Reactivations — ${rows.length} records`],
+  ['Date', 'Barcode', 'Store Number', 'Name', 'Plan Type', 'Ticket Number', 'Cashier', 'Greeter'],
+  ...rows.map(([date, site, product, customer, ticket = 'WAReActive']) => [date, `FIX-${customer}`, site, customer, product, ticket, 'Deryk.T', ''])]
+
+test('generic reactivation labels are saved separately and earlier merged rows are restored', { skip: !engine }, async t => {
+  const { db, client, migrate } = await importerDatabase(t)
+  await migrate('20261230120000_micrologic_comma_usernames')
+  let files = 0
+  const request = async (rows, start, end = start) => {
+    const { events, snapshots, system } = (await classifyMembershipProducts(client, parseMembershipSheet(rows, start, end))).parsed
+    return { system, events, snapshots, start, end, sha: String(++files).padStart(64, '0'), externallyValidated: false }
+  }
+  const run = async (action, payload) => {
+    const { data, error } = await client.rpc('pos_membership_import', { p_action: action, p_payload: payload })
+    if (error) throw error
+    return data
+  }
+  const commit = async (payload, reason = null) => {
+    const { rows } = await run('preview', payload)
+    // The importer before this migration returned no plan or occurrence, so match its rows by order.
+    const revisions = new Map(rows.map(row => [membershipEventKey('Micrologic', row), row.expectedRevision]))
+    return run('commit', { ...payload, reason, events: payload.events.map((row, index) => ({ ...row,
+      expectedRevision: rows[index].occurrence ? revisions.get(membershipEventKey('Micrologic', row)) : rows[index].expectedRevision })) })
+  }
+  const legacy = payload => ({ ...payload, events: payload.events.map(({ occurrence: _, ...row }) => row) })
+  const saved = async () => (await db.query(`select e.id::int event, l.site_code site, e.identity_date::text identity, r.revision, r.business_date::text as day,
+      r.source->>'product' product, r.reason, b.sha, o.batch_id is not null observed
+    from membership_private.events e join membership_private.revisions r on r.event_id=e.id
+    join membership_private.batches b on b.id=r.batch_id join public.locations l on l.id=e.location_id
+    left join membership_private.observations o on o.batch_id=r.batch_id and o.event_id=r.event_id and o.revision=r.revision
+    where lower(e.ticket)='wareactive' order by l.site_code,r.business_date,e.id`)).rows
+
+  // Production's saved history: three Jackson reactivations became revisions of one record.
+  await commit(legacy(await request(reactivationSheet(['2026-11-28', 'TCWEJB', 'Good Wash Unlimited', 'one']), '2026-11-28')))
+  await commit(legacy(await request(reactivationSheet(['2026-12-15', 'TCWEJB', 'Prepaid Good Wash 12 Month', 'two']), '2026-12-15')), 'Reviewed')
+  await commit(legacy(await request(reactivationSheet(['2026-12-21', 'TCWEJB', 'Prepaid Better Wash 3 Month', 'three'],
+    ['2026-12-21', 'TCWBR', 'Employee Best UWC', 'four']), '2026-12-21')), 'Reviewed')
+  const before = await saved()
+  assert.deepEqual(before.map(row => row.revision), [1, 1, 2, 3])
+  const pair = await request(reactivationSheet(['2026-12-30', 'TCWEJB', 'Prepaid Basic Wash 3 Month', 'five'],
+    ['2026-12-30', 'TCWEJB', 'Fam Best Wash Unlimited 22', 'six']), '2026-12-30')
+  await assert.rejects(run('preview', legacy(pair)), /Duplicate membership ticket conflict/)
+
+  await migrate('20261231120000_micrologic_reactivation_labels')
+  const facts = rows => rows.map(({ site, day, product, reason, sha, observed }) => ({ site, day, product, reason, sha, observed }))
+  const after = await saved()
+  assert.deepEqual(facts(after), facts(before))
+  assert.ok(after.every(row => row.revision === 1 && row.identity === row.day && row.observed))
+  assert.equal(new Set(after.map(row => row.event)).size, 4)
+  await assert.rejects(migrate('20261231120000_micrologic_reactivation_labels'), /already exists/)
+  await db.exec('rollback')
+
+  // The reported failure: two different plans at one site on one day.
+  assert.deepEqual((await commit(pair)).rows.map(row => [row.action, row.product, row.occurrence]),
+    [['new', 'Prepaid Basic Wash 3 Month', 1], ['new', 'Fam Best Wash Unlimited 22', 1]])
+  assert.equal((await saved()).length, 6)
+
+  // A later export repeats those rows and adds a second customer on one of the plans.
+  const wider = await request(reactivationSheet(['2026-12-30', 'TCWEJB', 'Prepaid Basic Wash 3 Month', 'five'],
+    ['2026-12-30', 'TCWEJB', 'Fam Best Wash Unlimited 22', 'six'], ['2026-12-30', 'TCWEJB', 'Fam Best Wash Unlimited 22', 'seven']), '2026-12-30')
+  assert.deepEqual((await commit(wider)).rows.map(row => [row.action, row.occurrence]), [['duplicate', 1], ['duplicate', 1], ['new', 2]])
+  assert.equal((await saved()).length, 7)
+
+  // Re-reviewing an old day matches its restored record. The previous app version still works for single rows.
+  const old = await request(reactivationSheet(['2026-11-28', 'TCWEJB', 'Good Wash Unlimited', 'one']), '2026-11-28')
+  assert.deepEqual((await run('preview', old)).rows.map(row => row.action), ['duplicate'])
+  assert.deepEqual((await run('preview', legacy(old))).rows.map(row => row.action), ['duplicate'])
+
+  // Real tickets and WASignup keep their rules, and occurrence cannot be used to bypass them.
+  const [event] = pair.events
+  const preview = events => run('preview', { ...pair, events })
+  await assert.rejects(preview([event, event]), /Duplicate membership ticket conflict/)
+  await assert.rejects(preview([{ ...event, ticket: 'A10' }]), /Invalid sanitized membership event/)
+  for (const occurrence of [0, 1.5, '2', -1, null]) await assert.rejects(preview([{ ...event, occurrence }]), /Invalid sanitized membership event/)
+  const { occurrence: _, ...plain } = event
+  await assert.rejects(preview([{ ...plain, ticket: 'A10' }, { ...plain, ticket: 'A10', product: 'Good Wash Unlimited' }]), /Duplicate membership ticket conflict/)
+  await assert.rejects(preview([{ ...plain, ticket: 'WASignup' }, { ...plain, ticket: 'wasignup' }]), /Duplicate membership ticket conflict/)
 })

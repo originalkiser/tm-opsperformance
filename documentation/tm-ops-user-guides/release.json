@@ -1,8 +1,9 @@
 {
-  "version": "1.111",
-  "applicationRelease": "New audit after a rejection",
+  "version": "1.112",
+  "applicationRelease": "Micrologic reactivation imports",
   "applicationCommit": null,
   "whatsNew": [
+    "Micrologic Unlimited Detailed workbooks now import when one site has several reactivations labeled WAReActive on the same day. Administrators can upload any workbook that was rejected for this reason again.",
     "When a Market Admin rejects a Monthly Site Assessment or Quarterly Safety Audit, the site can choose Start new audit and complete a new one for the same period. The rejected audit and its reason are kept.",
     "Filter Action Center by market or area manager. Every list and count follows your choice.",
     "Market Admins can reject a submitted Monthly Site Assessment or Quarterly Safety Audit with a reason, including audits submitted before approvals were required. A rejected audit does not count. The person who submitted it has at least 7 days to correct and resubmit it.",
