@@ -50,7 +50,11 @@ export function drbSoldCommissionStatus(value) {
 }
 
 const genericMicrologicTicket = (system, ticket) => system === 'Micrologic' && ticket.toLowerCase() === 'wasignup'
-export function membershipEventKey(system, { site, date, ticket }) {
+// Micrologic prints WAReActive on some reactivations, so one site can have
+// several on a day. Tell them apart by date, plan and position within that plan.
+const reactivationLabel = (system, ticket) => system === 'Micrologic' && ticket.toLowerCase() === 'wareactive'
+export function membershipEventKey(system, { site, date, ticket, product, occurrence = 1 }) {
+  if (reactivationLabel(system, ticket)) return JSON.stringify([site, ticket.toLowerCase(), date, posUsername(product), occurrence])
   return JSON.stringify(genericMicrologicTicket(system,ticket) ? [site,ticket.toLowerCase(),date] : [site,ticket])
 }
 const describeEvent = (event,row) => `${event.site} · ${event.date} · ticket ${event.ticket} · ${event.activity}` +
@@ -128,6 +132,12 @@ export function parseMembershipSheet(rows, start, end, { reviewDrbChanges = fals
   const record = (system,item,source) => {
     if (!item.date || !item.site || !item.ticket || (!item.product && !(system==='Micrologic' && item.activity==='regular'))) throw new Error('A transaction is missing a valid site, business date, ticket or product.')
     if (item.date<start || item.date>end) { outside++; return }
+    if (reactivationLabel(system, item.ticket)) {
+      // An identical source row is still a repeat. Any other row is a separate reactivation.
+      let occurrence = 1, saved
+      while ((saved = found.get(membershipEventKey(system, { ...item, occurrence }))) && saved.source.fields !== source.fields) occurrence++
+      item = { ...item, occurrence }
+    }
     const key=membershipEventKey(system,item), prior=found.get(key)
     if (prior) {
       // Raw fields, including customer columns, are compared only here in memory.
