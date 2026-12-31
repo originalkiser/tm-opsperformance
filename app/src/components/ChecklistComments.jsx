@@ -109,13 +109,15 @@ export function CommentTarget({ review, item, photo = null, label, parent }) {
     setMessage('')
     try {
       nonce.current ||= crypto.randomUUID()
-      await withViewWrite(() => request(parent ? 'reply' : 'send', parent ? {
+      const result = await withViewWrite(() => request(parent ? 'reply' : 'send', parent ? {
         p_submission: row.id, p_parent: parent.id, p_message_version: parent.message_version, p_comment: nonce.current, p_body: draft.trim(),
       } : { p_submission: row.id, p_revision: row.revision, p_item: item,
         p_photo: photo, p_body: draft.trim(), p_comment: nonce.current }))
       nonce.current = null
       setDraft(null)
-      setMessage(parent ? 'Reply sent to ' + parent.author_name + '.' : 'Sent to the store manager notification bell.')
+      setMessage(parent ? 'Reply sent to ' + parent.author_name + '.'
+        : result?.recipients === 0 ? 'Comment saved. No active store manager with access to this submission was notified.'
+        : 'Sent to the store manager notification bell.')
       reload()
     } catch (error) { setMessage(error.message || 'Unable to send. Try again.') }
     finally { setBusy(false) }
