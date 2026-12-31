@@ -92,7 +92,7 @@ test('a new unsaved signature blocks final submission until captured signature i
  signature.props.onDirty(true);h.render()
  assert.equal(button(h,'Submit').props.disabled,true);h.unmount()
 })
-test('both Management Audit photo controls retain the native camera/library picker',async()=>{
+test('both Management Audit photo controls offer camera capture and photo library picker',async()=>{
  // Quarterly currently has no photo-required items: use a fictional snapshot, never edit its template.
  for(const key of ['monthly_site_assessment','quarterly_safety_audit']){
   const templateData={...libraryTemplate,key}
@@ -101,7 +101,7 @@ test('both Management Audit photo controls retain the native camera/library pick
   assert.equal(pickers.length,templateData.definition.filter(i=>i.photo_required).length)
   assert.ok(pickers.length>0)
   for(const picker of pickers){assert.equal(picker.props.capture,undefined);assert.equal(picker.props.accept,'image/jpeg,image/png,image/webp')}
-  assert.equal(h.all(n=>typeof n.props?.onCapture==='function').length,0)
+  assert.equal(h.all(n=>typeof n.props?.onCapture==='function').length,pickers.length)
   h.unmount()
  }
 })
