@@ -319,3 +319,73 @@ test('the store QR offers to redo a rejected audit after its month ends',async()
  await every(cards[1],'button')[0].props.onClick();await h.flush()
  assert.deepEqual(calls,[{template_key:a.key,period_date:'2026-12-01'}]);h.unmount()
 })
+
+test('Monthly Site Assessments and Quarterly Safety Audits support save, close, reopen, camera capture, library upload, save again and submit without losing pre-existing draft progress',async()=>{
+ for(const template_key of ['monthly_site_assessment','quarterly_safety_audit']){
+  const uploads=[], saves=[], submits=[]
+  const Camera=()=>null
+  let persistedRow={
+   id:`draft-${template_key}`,location_id:'1520',template_key,period_date:'2026-12-01',status:'draft',revision:2,created_by:'gm',manager_name:'Pat Manager',
+   answers:{q1:{value:'Fail',comment:'Existing comment',followup:'Existing follow-up'}},
+   template_snapshot:{name:template_key,timezone:'UTC',definition:[{id:'q1',section:'Exterior',number:1,label:'Check signage',type:'passfail',options:['Pass','Fail'],photo_required:true}]}
+  }
+  let persistedEvidence=[
+   {id:'p1',kind:'photo',item_id:'q1',file_name:'existing.jpg'},
+   {id:'s1',kind:'signature',item_id:null,file_name:'sig.png'}
+  ]
+  const transport={
+   guest:false,
+   async load(){return {row:persistedRow,evidence:[...persistedEvidence],capabilities:{can_edit:true,can_upload:true}}},
+   async save(row,patch){
+    const submit=patch?.submit===true
+    persistedRow={...persistedRow,...patch,status:submit?'submitted':'draft',revision:row.revision+1}
+    if(submit) submits.push(persistedRow); else saves.push(persistedRow)
+    return {row:persistedRow,evidence:[...persistedEvidence],capabilities:{can_edit:!submit,can_upload:!submit}}
+   },
+   async upload(_row,file,itemId,kind){
+    uploads.push({itemId,kind,type:file.type})
+    const attachment={id:`p${uploads.length+1}`,kind,item_id:itemId,file_name:`new-${uploads.length}.jpg`}
+    persistedEvidence=[...persistedEvidence,attachment]
+    return {attachment}
+   },
+  }
+  const mount=()=>locationHelpHarness('components/ChecklistForm',{
+   ChecklistCamera:Camera,ChecklistSignature:()=>null,AuditApproval:()=>null,FlagChecklistPhoto:()=>null,
+   useReviewComments:()=>({}),ReviewNotes:()=>null,CommentTarget:({children})=>children,
+   supabase:{from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:null})}),rpc:async()=>({data:false})},
+   window:{addEventListener(){},removeEventListener(){},confirm:()=>true},document:{addEventListener(){},removeEventListener(){},visibilityState:'visible'},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+   validateChecklist:()=>({}),validateEvidence:()=>({}),checklistExplanationRequired:()=>false,checklistTimestamp:()=>'2026-12-01',isChecklistItemActive:()=>true,
+   downloadChecklistEvidence:async()=>new Blob(),checklistUploadRejection:()=>'',managementAuditScoreText:()=>''
+  },{initial:persistedRow,user:{id:'gm'},locationLabel:'1520',onClose(){},onSaved(){},transport,initialCapabilities:{can_edit:true,can_upload:true},initialEvidence:[...persistedEvidence]})
+
+  // 1. Open existing pre-repair draft, save, and close.
+  const first=mount();await first.flush()
+  const saveBtn=h=>h.find(n=>n.type==='button'&&n.props.children==='Save Draft')
+  const submitBtn=h=>h.find(n=>n.type==='button'&&n.props.children==='Submit')
+  await saveBtn(first).props.onClick();await first.flush()
+  assert.equal(saves.length,1)
+  first.unmount()
+
+  // 2. Reopen the saved draft: camera + library controls must be immediately available and prior progress preserved.
+  const reopened=mount();await reopened.flush()
+  const camera=reopened.find(n=>n.type===Camera&&n.props.itemId==='q1')
+  assert.ok(camera&&camera.props.disabled===false,`${template_key} should render enabled ChecklistCamera immediately on reopen`)
+  const libraryInput=reopened.find(n=>n.type==='input'&&n.props['aria-label']==='Choose photo from library q1')
+  assert.ok(libraryInput,`${template_key} should render Choose from photo library input`)
+  assert.equal(libraryInput.props.type,'file')
+  assert.equal(libraryInput.props.accept,'image/jpeg,image/png,image/webp')
+  assert.equal(reopened.find(n=>n.type==='input'&&n.props['aria-label']==='Upload photo q1'),undefined)
+
+  // 3. Capture a photo via camera and attach a photo via library, then save again and submit.
+  await camera.props.onCapture(new Blob(['cam'],{type:'image/jpeg'}));await reopened.flush()
+  await libraryInput.props.onChange({target:{files:[new Blob(['lib'],{type:'image/png'})],value:'x'}});await reopened.flush()
+  assert.deepEqual(uploads,[{itemId:'q1',kind:'photo',type:'image/jpeg'},{itemId:'q1',kind:'photo',type:'image/png'}])
+  assert.deepEqual(persistedEvidence.filter(f=>f.kind==='photo').map(f=>f.id),['p1','p2','p3'])
+
+  await saveBtn(reopened).props.onClick();await reopened.flush()
+  await submitBtn(reopened).props.onClick();await reopened.flush()
+  assert.equal(submits.length,1)
+  assert.deepEqual(submits[0].answers.q1,{value:'Fail',comment:'Existing comment',followup:'Existing follow-up'})
+  reopened.unmount()
+ }
+})

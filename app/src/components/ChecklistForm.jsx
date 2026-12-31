@@ -299,7 +299,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
       <p className="font-semibold">{count === 0 ? 'Photo (optional)' : count === 1 ? (section ? `One photo required for the ${item.section} section.` : 'One photo required for this item.') : `${count} photos required for ${section ? 'this section' : 'this item'}.`}</p>
       {count > 0 && item.photo_min_count != null && <p>{evidence.filter(file => file.kind === 'photo' && file.item_id === item.id).length} saved / {count} required</p>}
       {section && item.instruction && <p>{item.instruction}</p>}
-      {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && (operationalChecklist ? <div className="space-y-3">
+      {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && (operationalChecklist || managementAudit ? <div className="space-y-3">
           <ChecklistCamera itemId={item.id} disabled={busy || staleVersion.current || previewReadOnly} onCapture={file => upload(file, item.id, 'photo')} />
           <label className="block font-semibold">Choose from photo library
             <input aria-label={`Choose photo from library ${item.id}`} disabled={busy || staleVersion.current || previewReadOnly} type="file" accept="image/jpeg,image/png,image/webp"
