@@ -53,9 +53,11 @@ export function AuditAnswerRevisionControl({ row, item, followups = [], onRevise
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  const failedRule = item?.response_evidence?.Failed || null
+  const photoRequired = failedRule === 'photo' || failedRule === 'photo_and_note'
   const missingFollowup = followups.some(f => f.required !== false && !String(followupValues[f.id]?.value || '').trim())
   const missingDueDate = correctiveAction.trim().length > 0 && !dueDate
-  const canSubmit = !disabled && !saving && reason.trim().length > 0 && !missingFollowup && !missingDueDate
+  const canSubmit = !disabled && !saving && reason.trim().length > 0 && !missingFollowup && !missingDueDate && (!photoRequired || !!photo)
 
   async function submit() {
     if (!canSubmit) return
@@ -132,7 +134,7 @@ export function AuditAnswerRevisionControl({ row, item, followups = [], onRevise
         </label>
       </div>
       <div className="space-y-2">
-        <p className="font-semibold">Supporting photo (optional)</p>
+        <p className="font-semibold">Supporting photo ({photoRequired ? 'required' : 'optional'})</p>
         <ChecklistCamera itemId={`revise-${item.id}`} disabled={saving} onCapture={blob => setPhoto(blob)} />
         <label className="block text-xs font-semibold">Choose from photo library
           <input aria-label={`Supporting photo ${item.id}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={saving}

@@ -1,6 +1,7 @@
 import { withUpdateWork } from '../utils/applicationUpdate.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { RESPONSE_EVIDENCE_OPTIONS } from '../utils/checklistRules'
 import { changePmAnswer, pmChoices, allowsOperationalFollowups, checklistRemovalIds, moveChecklistQuestion, moveChecklistSection, newChecklistQuestion, photoBudget, questionRemovalReason, questionPresets, templateEditorAction } from '../utils/checklistTemplateEditor'
 import ChecklistTemplatePreview from './ChecklistTemplatePreview'
 
@@ -126,6 +127,22 @@ export default function ChecklistAdmin({ templates, reload }) {
           </label>}
           {operational && !item.condition && item.options.length > 0 && <button className={control}
             aria-label={`Add written follow-up to Question ${index + 1}`} onClick={() => addFollowup(item, index)}>Add written follow-up to Question {index + 1}</button>}
+          {!operational && item.type !== 'text' && <div className="flex flex-wrap gap-3 rounded border p-2 text-sm">
+            <span className="w-full font-semibold">Evidence requirements by response</span>
+            {[...item.options, ...(item.na_allowed ? ['N/A'] : [])].map(resp => <label key={resp} className="grid gap-1">
+              <span>When {resp}</span>
+              <select aria-label={`Evidence when ${resp} ${index + 1}`} className={control}
+                value={item.response_evidence?.[resp] || ''}
+                onChange={e => {
+                  const next = { ...(item.response_evidence || {}) }
+                  if (e.target.value) next[resp] = e.target.value
+                  else delete next[resp]
+                  change(index, { response_evidence: Object.keys(next).length ? next : undefined })
+                }}>
+                {RESPONSE_EVIDENCE_OPTIONS.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
+              </select>
+            </label>)}
+          </div>}
           {removalReason && <p id={`removal-${item.id}`} className="text-sm text-slate-600 dark:text-tm-dark-muted">{removalReason}</p>}
           <p className="text-sm">{item.type === 'text' ? 'Written response' : item.options.join(' / ')}{item.na_allowed && ' / N/A'}{key !== 'weekly_pm' && item.signature_required && ' · Required signature'}{item.photo_on_failure && ' · At least one photo on failure (preserved)'}</p>
           </div>
