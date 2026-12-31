@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import ChecklistSignature from './ChecklistSignature'
 import ChecklistCamera from './ChecklistCamera'
-import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos } from '../utils/checklistRules'
+import { checklistExplanationRequired, validateChecklist, validateEvidence, checklistTimestamp, isChecklistItemActive, requiredChecklistPhotos, responseEvidenceRule } from '../utils/checklistRules'
 import { downloadChecklistEvidence, checklistUploadRejection } from '../utils/checklistEvidence'
 
 export default function ChecklistForm({ initial, user, locationLabel, locationName, onClose, onSaved, backToChecklists = false, admin = false, reviewSubmittedPhotos = false, reviewComments = false, focusMessage, previewReadOnly = false, transport = null, initialCapabilities = null, initialEvidence = [] }) {
@@ -297,9 +297,10 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     </>
   }
   function photoControl(item, section = false) {
-    const count = requiredChecklistPhotos(item, answers[item.id])
+    const count = requiredChecklistPhotos(item, answers[item.id], managementAudit)
+    const rule = responseEvidenceRule(item, answers[item.id]?.value, managementAudit)
     return <div ref={node => { invalidTargets.current[`photo:${item.id}`] = node }} tabIndex={-1} className="space-y-1 text-sm scroll-mb-48" aria-label={section ? 'Communications Board section photo' : `Photo evidence ${item.id}`}>
-      <p className="font-semibold">{count === 0 ? 'Photo (optional)' : count === 1 ? (section ? `One photo required for the ${item.section} section.` : 'One photo required for this item.') : `${count} photos required for ${section ? 'this section' : 'this item'}.`}</p>
+      <p className="font-semibold">{rule === 'photo_or_note' ? 'Photo OR note required for this response.' : count === 0 ? 'Photo (optional)' : count === 1 ? (section ? `One photo required for the ${item.section} section.` : 'One photo required for this item.') : `${count} photos required for ${section ? 'this section' : 'this item'}.`}</p>
       {count > 0 && item.photo_min_count != null && <p>{evidence.filter(file => file.kind === 'photo' && file.item_id === item.id).length} saved / {count} required</p>}
       {section && item.instruction && <p>{item.instruction}</p>}
       {(!readonly || (previewReadOnly && row.status === 'draft')) && (!transport || capabilities?.can_upload || previewReadOnly) && (operationalChecklist || managementAudit ? <div className="space-y-3">
@@ -410,7 +411,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           <textarea aria-label={`Written response ${item.id}`} className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.value || ''} onChange={event => change(item.id, 'value', event.target.value)} />
         </label> : <div className="flex flex-wrap gap-2">{[...item.options, ...(item.na_allowed ? ['N/A'] : [])].map(option => <label key={option} className="min-h-11 flex items-center gap-2 border rounded px-3 text-sm cursor-pointer">
           <input type="radio" name={item.id} value={option} checked={answers[item.id]?.value === option} onChange={() => change(item.id, 'value', option)} className="w-5 h-5 shrink-0" />{option}</label>)}</div>}
-        {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
+        {(checklistExplanationRequired(item, answers[item.id]?.value, items, managementAudit) || responseEvidenceRule(item, answers[item.id]?.value, managementAudit) === 'photo_or_note' || answers[item.id]?.value === 'N/A' || answers[item.id]?.explanation) && <label className="block">{responseEvidenceRule(item, answers[item.id]?.value, managementAudit) === 'photo_or_note' ? 'Note (or attach a photo below)' : answers[item.id]?.value === 'N/A' ? 'N/A explanation (optional)' : 'Explanation'}
           <textarea className="block w-full border rounded p-3 bg-transparent" maxLength={4000} value={answers[item.id]?.explanation || ''} onChange={event => change(item.id, 'explanation', event.target.value)} /></label>}
         {row.template_key === 'weekly_pm' && !item.completion_id && (serviceEnabled || showRepairDetails(item)) &&
           <div className="rounded-lg bg-sky-50 px-3 text-sm text-slate-900 dark:bg-slate-800 dark:text-white">
@@ -427,7 +428,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
             </label>}
           </div>}
         {weeklyChecklist && weeklyExtras(item)}
-        {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
+        {item !== sectionPhoto && (requiredChecklistPhotos(item, answers[item.id], managementAudit) > 0 || responseEvidenceRule(item, answers[item.id]?.value, managementAudit) === 'photo_or_note') && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
       {revisionByItem[item.id] && <AuditAnswerRevisionBadge revision={revisionByItem[item.id]} timezone={row.template_snapshot.timezone} />}

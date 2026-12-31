@@ -33,12 +33,35 @@ export function checklistPeriod(template, date) {
 export function isChecklistItemActive(item, answers) {
   return !item.condition || answers[item.condition.item_id]?.value === item.condition.value
 }
-export function requiredChecklistPhotos(item, answer = {}) {
+export const RESPONSE_EVIDENCE_OPTIONS = [
+  ['', 'Use existing requirements'],
+  ['none', 'No additional requirement'],
+  ['photo', 'Photo required'],
+  ['note', 'Note required'],
+  ['photo_or_note', 'Photo OR note required'],
+  ['photo_and_note', 'Photo AND note required'],
+]
+const validEvidenceRules = new Set(['none', 'photo', 'note', 'photo_or_note', 'photo_and_note'])
+
+export function responseEvidenceRule(item, value, auditor = false) {
+  if (!auditor || !value || !item?.response_evidence || typeof item.response_evidence !== 'object') return null
+  const rule = item.response_evidence[value]
+  return validEvidenceRules.has(rule) ? rule : null
+}
+
+export function requiredChecklistPhotos(item, answer = {}, auditor = false) {
   const minimum = item.photo_min_count ?? (item.photo_required ? 1 : 0)
   if (!Number.isInteger(minimum) || minimum < 0 || minimum > 10) throw new Error('Invalid required photo count in checklist snapshot.')
+  const rule = responseEvidenceRule(item, answer?.value, auditor)
+  if (rule) {
+    if (rule === 'photo' || rule === 'photo_and_note') return Math.max(1, minimum)
+    return 0
+  }
   return Math.max(minimum, item.photo_on_failure && item.failure_values.includes(answer.value) ? 1 : 0)
 }
 export function checklistExplanationRequired(item, value, items, auditor = false) {
+  const rule = responseEvidenceRule(item, value, auditor)
+  if (rule) return rule === 'note' || rule === 'photo_and_note'
   if (value === 'N/A') return auditor && item.failure_values.includes(value)
   if (!auditor && value && items.some(child => child.type === 'text'
     && child.condition?.item_id === item.id && child.condition.value === value)) return false
@@ -50,12 +73,21 @@ export function validateChecklist(items, answers, evidence = [], name = '', audi
     if (!isChecklistItemActive(item, answers)) continue
     const answer = answers[item.id] || {}
     const optionalBlank = item.type === 'text' && item.required === false && (auditor || !item.condition) && (answer.value === undefined || (typeof answer.value === 'string' && answer.value.length <= 4000 && !answer.value.trim()))
-    if (!optionalBlank && !(item.type === 'text' ? typeof answer.value === 'string' && !!answer.value.trim() && answer.value.length <= 4000 : item.options.includes(answer.value) || (item.na_allowed && answer.value === 'N/A'))) errors[item.id] = 'Choose a response.'
-    else if (checklistExplanationRequired(item, answer.value, items, auditor) && !answer.explanation?.trim()) errors[item.id] = 'A brief explanation is required.'
+    const rule = responseEvidenceRule(item, answer.value, auditor)
+    const validPhotos = new Set(evidence.filter(file => file.item_id === item.id && file.kind === 'photo').map(file => file.id || file.object_path || file)).size
+    const minPhoto = Math.max(1, item.photo_min_count ?? (item.photo_required ? 1 : 0))
+    const hasNote = !!answer.explanation?.trim()
+
+    if (!optionalBlank && !(item.type === 'text' ? typeof answer.value === 'string' && !!answer.value.trim() && answer.value.length <= 4000 : item.options.includes(answer.value) || (item.na_allowed && answer.value === 'N/A'))) {
+      errors[item.id] = 'Choose a response.'
+    } else if (rule === 'photo_or_note') {
+      if (validPhotos < minPhoto && !hasNote) errors[item.id] = 'Add a photo or a brief note.'
+    } else {
+      if (checklistExplanationRequired(item, answer.value, items, auditor) && !hasNote) errors[item.id] = 'A brief explanation is required.'
+      const count = requiredChecklistPhotos(item, answer, auditor)
+      if (validPhotos < count) errors[item.id] = `${errors[item.id] || ''} ${count === 1 ? 'Required photo missing.' : `Required photos missing: ${validPhotos}/${count}.`}`.trim()
+    }
     if (templateKey !== 'weekly_pm' && item.signature_required && !evidence.some(file => file.kind === 'signature' && file.item_id === item.id)) errors[item.id] = `${errors[item.id] || ''} Required signature missing.`.trim()
-    const count = requiredChecklistPhotos(item, answer)
-    const valid = new Set(evidence.filter(file => file.item_id === item.id && file.kind === 'photo').map(file => file.id || file.object_path || file)).size
-    if (valid < count) errors[item.id] = `${errors[item.id] || ''} ${count === 1 ? 'Required photo missing.' : `Required photos missing: ${valid}/${count}.`}`.trim()
   }
   if (!name.trim()) errors._name = auditor ? 'Enter your full auditor name.' : 'Enter your full name.'
   if (!evidence.some(file => file.kind === 'signature' && file.item_id == null)) errors._signature = 'Draw and save your signature.'

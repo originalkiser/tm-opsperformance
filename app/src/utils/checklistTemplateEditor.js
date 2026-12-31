@@ -11,8 +11,12 @@ export function newChecklistQuestion(type, section, makeId = () => crypto.random
   return { id: `q-${makeId()}`, section, text: 'New question', instruction: '', type, ...structuredClone(presets[type]), critical: false, photo_required: false, photo_min_count: 0, na_allowed: false, required: true }
 }
 export function photoBudget(items) {
-  try { return 1 + items.reduce((sum, item) => sum + Math.max(requiredChecklistPhotos(item), item.photo_on_failure ? 1 : 0) + (item.signature_required ? 1 : 0), 0) }
-  catch { return Infinity }
+  try {
+    return 1 + items.reduce((sum, item) => {
+      const ruleNeedsPhoto = Object.values(item.response_evidence || {}).some(v => ['photo', 'photo_or_note', 'photo_and_note'].includes(v))
+      return sum + Math.max(requiredChecklistPhotos(item), item.photo_on_failure || ruleNeedsPhoto ? 1 : 0) + (item.signature_required ? 1 : 0)
+    }, 0)
+  } catch { return Infinity }
 }
 export function moveChecklistSection(items, section, direction) {
   const groups = []
