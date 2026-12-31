@@ -18,6 +18,7 @@ import { useDisplayAuth as useAuth } from '../contexts/AuthContext'
 import { useDarkModeCtx } from '../contexts/DarkModeContext'
 import SettingsModal from './SettingsModal'
 import TargetsBell from './TargetsBell'
+import ReturnToActionCenter from './ReturnToActionCenter'
 import { resourceAccess } from '../utils/resourceLibrary'
 import { useChecklistAccess } from '../hooks/useChecklistAccess'
 import '../styles/dashboardNavigation.css'
@@ -426,6 +427,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
           <aside id="tm-dashboard-links" className="tm-rail" aria-label="Main navigation">{rail}</aside>}
       </div>
       {dashboard && !isManager && <BriefingBanner />}
+      <ReturnToActionCenter />
       {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </>

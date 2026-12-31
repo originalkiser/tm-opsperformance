@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import NavBar from '../components/NavBar'
 import SetTargetsModal from '../components/SetTargetsModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -14,6 +14,7 @@ import { meetingTypes } from '../leadership/meetingModel.js'
 import { checklistTimestamp } from '../utils/checklistRules'
 import { managementAudits } from '../utils/managementAudits.js'
 import { areaChoices, flagGroups, marketLookup, orderedActions } from '../leadership/actionCenter.js'
+import { loadActionCenterPrefs, saveActionCenterPrefs } from '../utils/notificationState.js'
 
 const card = 'min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-tm-dark-border dark:bg-tm-dark-surface'
 const link = 'inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 underline dark:text-tm-teal'
@@ -93,13 +94,25 @@ export default function ActionCenter() {
 
 function Center({ inbox }) {
   const { profile, locations = [] } = useAuth()
+  const location = useLocation()
   const admin = inbox.admin
   const access = useComplianceAccess()
   const actions = useMeetingActions()
   const targets = useMissingTargets()
-  const [view, setView] = useState('all')
+  const initialPrefs = loadActionCenterPrefs(inbox.account)
+  const [view, setView] = useState(initialPrefs.view)
   const [modal, setModal] = useState(null)
-  const [area, setArea] = useState('')
+  const [area, setArea] = useState(initialPrefs.area)
+  const selectView = next => { setView(next); saveActionCenterPrefs(inbox.account, { view: next }) }
+  const selectArea = next => { setArea(next); saveActionCenterPrefs(inbox.account, { area: next }) }
+  const rememberScroll = () => saveActionCenterPrefs(inbox.account, { scrollY: globalThis.window?.scrollY || 0 })
+
+  useEffect(() => {
+    inbox.reload?.()
+    if (location.state?.fromActionCenterReturn && initialPrefs.scrollY > 0) {
+      globalThis.window?.scrollTo?.(0, initialPrefs.scrollY)
+    }
+  }, [location.key])
   const photos = useSource(() => rows('outstanding_photos'), admin, inbox.account)
   const audits = useSource(() => rows('pending_market_audits'), admin, inbox.account)
   const followUps = useSource(async () => {
@@ -158,7 +171,7 @@ function Center({ inbox }) {
   return <>
     {admin && choices.markets.length > 0 && <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
       <label className="block w-full text-sm font-semibold sm:w-80">Market or area manager
-        <select value={selected ? area : ''} onChange={event => setArea(event.target.value)}
+        <select value={selected ? area : ''} onChange={event => selectArea(event.target.value)}
           className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal dark:border-tm-dark-border dark:bg-tm-dark-surface">
           <option value="">All markets</option>
           <optgroup label="Markets">{choices.markets.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</optgroup>
@@ -170,7 +183,7 @@ function Center({ inbox }) {
       {unplaced > 0 && <p role="status" className="text-sm sm:pb-3">{unplaced === 1 ? '1 item has' : unplaced + ' items have'} no market on record and {unplaced === 1 ? 'shows' : 'show'} only under All markets.</p>}
     </div>}
     <div role="group" aria-label="Show" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-      {views.map(([id, label, count, failed]) => <button type="button" key={id} aria-pressed={view === id} onClick={() => setView(id)}
+      {views.map(([id, label, count, failed]) => <button type="button" key={id} aria-pressed={view === id} onClick={() => selectView(id)}
         className={'flex min-h-14 items-center justify-between gap-2 rounded-xl border px-4 py-2 text-left text-sm font-semibold ' + (view === id
           ? 'border-tm-navy bg-tm-teal text-tm-navy dark:border-tm-teal'
           : 'border-slate-200 bg-white dark:border-tm-dark-border dark:bg-tm-dark-surface')}>
@@ -189,7 +202,7 @@ function Center({ inbox }) {
       </Section>}
       {show('actions') && admin && (access.visible || access.error) && <Section title="Market review follow-ups" count={followUpItems.length}
         failed={followUps.failed || !!access.error} loading={followUps.loading} retry={access.error ? () => window.location.reload() : followUps.reload} empty="No open follow-ups."
-        action={<Link className={link} to="/reports/compliance/area-manager">Open report</Link>}>
+        action={<Link className={link} to="/reports/compliance/area-manager" state={{ fromActionCenter: true }} onClick={rememberScroll}>Open report</Link>}>
         <ul className="divide-y dark:divide-tm-dark-border">{followUpItems.map(item => <Item key={item.id} title={item.details}
           detail={item.location + ' · ' + item.name + ' · Follow up ' + item.follow_up_on}
           pill={item.status === 'overdue' ? 'Overdue' : 'Open'} tone={item.status === 'overdue' ? 'red' : 'plain'} />)}</ul>
@@ -200,7 +213,7 @@ function Center({ inbox }) {
       </Section>}
       {show('flags') && admin && <Section title="Flagged photos" count={photoItems.length} failed={photos.failed} loading={photos.loading}
         retry={photos.reload} empty="No flagged photos."
-        action={<Link className={link} to={sectionPath('photos')}>Review photos</Link>}>
+        action={<Link className={link} to={sectionPath('photos')} state={{ fromActionCenter: true }} onClick={rememberScroll}>Review photos</Link>}>
         <ul className="divide-y dark:divide-tm-dark-border">{photoSites.map(site => <Item key={site.id} title={site.name}
           detail={site.market + ' · Oldest checklist ' + site.oldest} pill={site.count + (site.count === 1 ? ' photo' : ' photos')} tone="amber" />)}</ul>
       </Section>}
@@ -215,28 +228,28 @@ function Center({ inbox }) {
         retry={audits.reload} empty="No audits awaiting your approval.">
         <ul className="divide-y dark:divide-tm-dark-border">{auditItems.map(item => <Item key={item.id} title={item.name}
           detail={(managementAudits.find(audit => audit.key === item.template_key)?.name ?? 'Audit') + ' · ' + item.period_date + ' · Submitted ' + checklistTimestamp(item.submitted_at, item.timezone)} pill="Pending approval" tone="amber">
-          <Link className={link} to={'/checklists/review/' + item.id}>Review audit</Link>
+          <Link className={link} to={'/checklists/review/' + item.id} state={{ fromActionCenter: true }} onClick={rememberScroll}>Review audit</Link>
         </Item>)}</ul>
       </Section>}
       {show('messages') && <Section title={admin ? 'Checklist replies' : 'Checklist comments'} count={comments.length} failed={inbox.commentsFailed || messageSites.failed} loading={!inbox.comments || messageSites.loading}
         retry={inbox.commentsFailed ? inbox.reload : messageSites.reload} empty="No messages awaiting acknowledgment."
-        action={admin && <Link className={link} to="/checklists/messages">Recent checklist messages</Link>}>
+        action={admin && <Link className={link} to="/checklists/messages" state={{ fromActionCenter: true }} onClick={rememberScroll}>Recent checklist messages</Link>}>
         <ul className="divide-y dark:divide-tm-dark-border">{comments.map(item => <Item key={item.id} title={item.title + ' · ' + item.period_date}
           detail={item.author_name + ' · ' + item.body} pill={item.edited_at ? 'Edited' : 'New'}>
-          <Link className={link} to={'/checklists/review/' + item.submission_id + '?message=' + item.id}>Open message</Link>
+          <Link className={link} to={'/checklists/review/' + item.submission_id + '?message=' + item.id} state={{ fromActionCenter: true }} onClick={rememberScroll}>Open message</Link>
         </Item>)}</ul>
       </Section>}
       {show('meetings') && <Section title={admin ? 'My meetings' : 'Meetings to acknowledge'} count={meetings.length} failed={inbox.failed}
         loading={!(admin ? inbox.meetings : inbox.items)} retry={inbox.reload}
         empty={admin ? 'No meetings waiting on you.' : 'No meetings awaiting acknowledgment.'}
-        action={admin && <Link className={link} to={sectionPath('schedule')}>Meeting Schedule</Link>}>
+        action={admin && <Link className={link} to={sectionPath('schedule')} state={{ fromActionCenter: true }} onClick={rememberScroll}>Meeting Schedule</Link>}>
         <ul className="divide-y dark:divide-tm-dark-border">{meetings.map(item => admin
           ? <Item key={item.id} title={meetingTypes[item.kind] + ' · ' + item.name} pill={item.state} tone={item.state === 'Overdue' ? 'red' : item.state === 'Meeting today' ? 'amber' : 'plain'}
             detail={[item.date, item.starts?.slice(0, 5) || 'Time pending', item.zone].filter(Boolean).join(' · ')}>
-            <Link className={link} to={sectionPath(item.kind)} state={{ openMeeting: { id: item.id, date: item.date, kind: item.kind, account: inbox.account } }}>Open meeting</Link>
+            <Link className={link} to={sectionPath(item.kind)} state={{ fromActionCenter: true, openMeeting: { id: item.id, date: item.date, kind: item.kind, account: inbox.account } }} onClick={rememberScroll}>Open meeting</Link>
           </Item>
           : <Item key={item.id} title={meetingTypes[item.kind]} detail={item.meeting_date} pill={item.opened_at ? 'Opened' : 'New'} tone={item.opened_at ? 'plain' : 'amber'}>
-            <Link className={link} to={'/am-entry/leadership?date=' + item.meeting_date + '&briefing=' + item.id}>View and acknowledge</Link>
+            <Link className={link} to={'/am-entry/leadership?date=' + item.meeting_date + '&briefing=' + item.id} state={{ fromActionCenter: true }} onClick={rememberScroll}>View and acknowledge</Link>
           </Item>)}</ul>
       </Section>}
     </div>

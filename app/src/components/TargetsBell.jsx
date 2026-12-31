@@ -5,16 +5,37 @@ import { Link } from 'react-router-dom'
 import { useBriefings, ZeroWashNotices } from '../leadership/BriefingAlerts'
 import { useState, useEffect, useRef } from 'react'
 import { useMissingTargets } from '../hooks/useMissingTargets'
+import { clearNotifications, loadClearedNotifications, notificationKey, subscribeClearedNotifications } from '../utils/notificationState.js'
 import SetTargetsModal from './SetTargetsModal'
 
 export default function TargetsBell({ actionLink, locked } = {}) {
   const { missing, loading, refetch, scope } = useMissingTargets()
   const inbox = useBriefings()
+  const account = inbox?.account || ''
+  const [cleared, setCleared] = useState(() => loadClearedNotifications(account))
+  useEffect(() => {
+    setCleared(loadClearedNotifications(account))
+    return subscribeClearedNotifications(account, setCleared)
+  }, [account])
+
   const replies = inbox?.comments || []
-  const washes = inbox?.wash?.length || 0
+  const washItems = inbox?.wash || []
   const meetings = inbox?.meetings || []
-  const pending = meetings.filter(m => m.state !== 'Completed').length
-  const total = pending + replies.length + washes + (loading ? 0 : missing.length)
+  const pendingMeetings = meetings.filter(m => m.state !== 'Completed')
+  const targetItems = loading ? [] : missing
+
+  const unreadKeys = [
+    ...pendingMeetings.map(m => notificationKey('meeting', m)),
+    ...replies.map(c => notificationKey('comment', c)),
+    ...washItems.map(w => notificationKey('wash', w)),
+    ...targetItems.map(m => notificationKey('target', m)),
+  ].filter(k => k && !cleared.has(k))
+
+  const total = unreadKeys.length
+  const pending = pendingMeetings.length
+  const washes = washItems.length
+  const markRead = key => { if (account && key) setCleared(clearNotifications(account, [key])) }
+  const clearAll = () => { if (account && unreadKeys.length) setCleared(clearNotifications(account, unreadKeys)) }
   const [open, setOpen] = useState(false)
   const [modalItems, setModalItems] = useState(null) // Keep the selected items stable while reminders refresh.
   const ref = useRef(null)
@@ -45,7 +66,10 @@ export default function TargetsBell({ actionLink, locked } = {}) {
 
         {open && (
           <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-tm-dark-card border border-gray-200 dark:border-tm-dark-border rounded-lg shadow-xl w-[min(20rem,78vw)] max-h-[65vh] overflow-y-auto py-1 text-tm-navy dark:text-tm-dark-text">
-            {!locked && inbox?.account && <Link className="block border-b p-3 text-sm font-bold underline" to="/action-center" onClick={() => setOpen(false)}>Open Action Center</Link>}
+            <div className="flex items-center justify-between gap-2 border-b p-3 text-sm">
+              {!locked && inbox?.account ? <Link className="font-bold underline" to="/action-center" onClick={() => setOpen(false)}>Open Action Center</Link> : <span className="font-bold">Notifications</span>}
+              {total > 0 && <button type="button" className="text-xs font-semibold underline" onClick={clearAll}>Clear all</button>}
+            </div>
             {inbox?.account && <ActionInbox key={inbox.account} account={inbox.account} close={()=>setOpen(false)} admin locked={locked} />}
       {inbox?.admin && <ZeroWashNotices inbox={inbox} />}
             {inbox?.admin && <section className="divide-y border-b text-sm">
@@ -59,7 +83,7 @@ export default function TargetsBell({ actionLink, locked } = {}) {
                   <span className="text-xs">{m.date} · {m.starts?.slice(0,5) || 'Time pending'} · {m.zone}</span></>
                 return locked ? <div key={m.id} className="p-3">{label}</div> :
                   <Link key={m.id} className="block p-3 hover:underline" to={sectionPath(m.kind)}
-                    state={{ openMeeting: { id:m.id, date:m.date, kind:m.kind, account:inbox.account } }} onClick={() => setOpen(false)}>{label}</Link>
+                    state={{ openMeeting: { id:m.id, date:m.date, kind:m.kind, account:inbox.account } }} onClick={() => { markRead(notificationKey('meeting', m)); setOpen(false) }}>{label}</Link>
               })}
               {!locked && <Link className="block p-3 font-bold underline" to={sectionPath('schedule')} onClick={() => setOpen(false)}>Meeting Schedule</Link>}
             </section>}
@@ -67,7 +91,7 @@ export default function TargetsBell({ actionLink, locked } = {}) {
               <Link className="block p-3 font-bold underline" to="/checklists/messages" onClick={() => setOpen(false)}>Recent checklist messages</Link>
               {inbox.commentsFailed ? <button className="p-3 underline" onClick={inbox.reload}>Unable to load replies. Retry</button> :
                 replies.length ? replies.map(c => <Link key={c.id} className="block break-words p-3 hover:underline"
-                  to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => setOpen(false)}>
+                  to={`/checklists/review/${c.submission_id}?message=${c.id}`} onClick={() => { markRead(notificationKey('comment', c)); setOpen(false) }}>
                   <strong>Reply from {c.author_name}</strong>
                   <span className="block text-xs">{c.title} · {c.period_date}</span>
                   <span className="line-clamp-3">{c.body}</span>
