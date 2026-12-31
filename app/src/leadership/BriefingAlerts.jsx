@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { withViewWrite } from '../utils/managerViewPolicy.js'
+import { clearNotifications, loadClearedNotifications, notificationKey, subscribeClearedNotifications } from '../utils/notificationState.js'
 import { meetingTypes } from './meetingModel.js'
 
 const Inbox = createContext(null)
@@ -120,6 +121,12 @@ export function ZeroWashNotices({ inbox }) {
 
 export function BriefingBell({ actionLink } = {}) {
   const inbox = useBriefings()
+  const account = inbox?.account || ''
+  const [cleared, setCleared] = useState(() => loadClearedNotifications(account))
+  useEffect(() => {
+    setCleared(loadClearedNotifications(account))
+    return subscribeClearedNotifications(account, setCleared)
+  }, [account])
   const ref = useRef(null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -131,9 +138,17 @@ export function BriefingBell({ actionLink } = {}) {
   if (!inbox) return null
   const count = inbox.pending.length
   const comments = inbox.comments || []
-  const briefings = inbox.pending.filter(item => !item.opened_at).length
+  const unreadBriefings = inbox.pending.filter(item => !item.opened_at)
+  const briefings = unreadBriefings.length
   const washes = inbox.wash || []
-  const unread = comments.length + briefings + washes.length
+  const unreadKeys = [
+    ...comments.map(c => notificationKey('comment', c)),
+    ...unreadBriefings.map(b => notificationKey('briefing', b)),
+    ...washes.map(w => notificationKey('wash', w)),
+  ].filter(k => k && !cleared.has(k))
+  const unread = unreadKeys.length
+  const clearAll = () => { if (account && unreadKeys.length) setCleared(clearNotifications(account, unreadKeys)) }
+  const hasError = inbox.washFailed || inbox.failed || inbox.commentsFailed
   return <div className="relative" ref={ref} onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); ref.current.querySelector('button').focus() }
   }}>
@@ -143,10 +158,13 @@ export function BriefingBell({ actionLink } = {}) {
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 4 2 6 2 7H3c0-1 2-3 2-7ZM10 20q2 3 4 0" />
       </svg>
-      {(count > 0 || unread || inbox.washFailed || inbox.failed || inbox.commentsFailed) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || (inbox.washFailed || inbox.failed || inbox.commentsFailed ? '!' : '•')}</span>}
+      {(unread > 0 || hasError) && <span className="absolute right-0 top-0 rounded-full bg-amber-200 px-1.5 text-xs font-bold text-tm-navy">{unread || '!'}</span>}
     </button>
     {open && <div className="absolute -right-16 top-full max-h-[65vh] w-[min(20rem,80vw)] divide-y divide-white/20 overflow-auto rounded-lg border border-white/20 bg-tm-navy text-white shadow-xl sm:right-0">
-      {inbox?.account && <Link className="block p-3 text-sm font-bold underline" to="/action-center" onClick={() => setOpen(false)}>Open Action Center</Link>}
+      <div className="flex items-center justify-between gap-2 p-3 text-sm">
+        {inbox?.account ? <Link className="font-bold underline" to="/action-center" onClick={() => setOpen(false)}>Open Action Center</Link> : <span className="font-bold">Notifications</span>}
+        {unread > 0 && <button type="button" className="text-xs font-semibold underline" onClick={clearAll}>Clear all</button>}
+      </div>
       {inbox?.account && <ActionInbox key={inbox.account} account={inbox.account} close={()=>setOpen(false)}  />}
       <ZeroWashNotices inbox={inbox} />
       <p className="p-3 font-bold">Checklist comments</p>
