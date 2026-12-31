@@ -57,7 +57,7 @@ function DashboardIcon({ path }) {
 const smallScreen = '(max-width: 1023px)'
 
 export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
-  const { profile, signOut, managerPreview, maintenance, user, locations = [] } = useAuth()
+  const { profile, signOut, managerPreview, impersonating, maintenance, user, locations = [] } = useAuth()
   const { pathname = '/', search, state } = useLocation()
   const dashboard = pathname === '/insights'
   const actionCenter = pathname === '/action-center'
@@ -150,7 +150,7 @@ export default function NavBar({ workspace, amAccess, reports, entry } = {}) {
     locations: locations.filter(row => !row.exclude_from_reporting),
   }) : []
   const groups = workspaceGroups({
-    manager: isManager, gm: isGM, active, preview: managerPreview, maintenance,
+    manager: isManager, gm: isGM, active, preview: managerPreview, impersonating, maintenance,
     checklists: canUseChecklists, resources: resourceAccess(profile), reports: available,
     review: (amAccess ?? permissions).visible && { label: 'Area Manager Daily Market Review', path: reviewPath },
     weekDate: workspace?.date ?? state?.weekDate, locked: workspace?.locked,

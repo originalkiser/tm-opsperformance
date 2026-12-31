@@ -2,7 +2,7 @@
 
 ## Meeting actions and scorecard evidence
 
-In **My Scorecard**, expand a measure to see its rule, actual result and deductions. Use **Score history** for your published months. Check the source meeting and requirements before reporting completion.
+In **Manager Performance**, expand a measure to see its rule, actual result and deductions. Use **Score history** for your published months. Check the source meeting and requirements before reporting completion.
 
 Select **Action Center** in the sidebar to see your meeting actions, zero wash alerts, checklist comments and meetings to acknowledge. Choose **Actions**, **Flags**, **Messages** or **Meetings** to narrow the page. Finished work is under **Completed and closed**. An exclamation mark means a source could not load. Select **Try again**.
 
@@ -16,7 +16,7 @@ Weekly Administrative and PM deadlines appear in the Sunday–Saturday reporting
 
 ## My Scorecard
 
-Open **Leadership → My Scorecard** to review your assigned site’s current month. Only your own published scores appear in history, including after you change sites. Older manual ratings appear when an administrator verifies and shares them. Ask your area manager about corrections before finalization. You cannot edit or publish scores.
+Open **Performance → Manager Performance** or **Leadership → My Scorecard** to review your assigned site’s current month. Only your own published scores appear in history, including after you change sites. Older manual ratings appear when an administrator verifies and shares them. Ask your area manager about corrections before finalization. You cannot edit or publish scores.
 
 Each month starts with 100 possible points. Expand any measure to see its source, target and scoring rule. Most measures earn their share of the target, capped at full credit with a minimum of zero. The live preview runs through yesterday at the site and shows the latest completed DVT date. The total scales available points to 100. A missing import or assessment shows **Pending data** and prevents finalization. No applicable requirement, such as no assigned actions, removes that weight. A verified zero still counts.
 
@@ -166,7 +166,7 @@ After signing in, open **Home → Customize** to set a welcome name and choose t
 
 ## Leadership Briefings
 
-Use **My Scorecard** for your own scores. Administrators compare all locations in **Reports → Ownership Scorecard → Manager Scorecard**. Continue to submit your daily **Ownership Log** under **Operations → Site Entry** when enabled for your site.
+Use **Manager Performance** under **Performance** for your own scores. Administrators compare all locations in **Reports → Ownership Scorecard → Manager Scorecard**. Continue to submit your daily **Ownership Log** under **Operations → Site Entry** when enabled for your site.
 
 Open **Leadership → Meeting Space → Leadership Briefings**. Choose **Week containing** and expand a dated **Monday Market Recap** or **My weekly GM 1:1**. Market meetings include completed Monday recaps and published Friday briefings for your current market when your location was included. Only your own completed 1:1 at your assigned site appears, with its shared summary, support commitments and saved performance and compliance figures. Drafts and private coaching notes are hidden. Meeting content is view only. Use the **Leadership Briefings** bell or **View now** on the Dashboard to open a new Monday Market Recap, Friday Weekend Push or your weekly GM 1:1. The number counts unopened meetings. A dot means you opened all pending meetings. After reviewing each one, select **Acknowledge briefing** at the bottom to clear its reminder. Your leader can see your name and acknowledgment time. The Friday snapshot can include WTD and MTD market performance, plus WTD daily and weekly checklist compliance. Swipe wide tables to review additional columns. Open **Report Information** to interpret **N/A**, partial data, and pending weeks. When the meeting leader selects **Finalize & Share**, the shared 1:1 recap appears for the selected GM. **My commitments** shows assignments and due dates. Use **Mark complete** when your assigned action has been met.
 

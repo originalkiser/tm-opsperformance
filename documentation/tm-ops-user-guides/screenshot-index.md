@@ -235,6 +235,8 @@ Teal highlights the day plan and traffic forecast, amber marks tunnel cleaning a
 ## Site Manager Scorecard
 
 - [Administrator review and finalization on desktop](admin/scorecard.jpg)
+- [Manager Performance comparison on desktop](admin/manager-performance-desktop.jpg)
+- [Manager Performance score and history on a phone](store-manager/manager-performance-mobile.jpg)
 - [My Scorecard and history on a phone](store-manager/scorecard.jpg)
 
 - [Action Center on desktop](admin/action-center.jpg)

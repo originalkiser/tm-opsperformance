@@ -3,7 +3,7 @@ import { managementAudits } from './managementAudits.js'
 import { adminCategories } from './administration.js'
 
 export function workspaceGroups({ manager, gm, active, preview, maintenance, checklists, resources,
-  reports, review, dvt, payroll, site, weekDate, locked }) {
+  reports, review, dvt, payroll, site, weekDate, locked, impersonating }) {
   const link = (label, path, extra) => ({ label, path, ...extra })
   const entry = (label, tab) => link(label, '/', { tab, state: { entryTab: tab } })
   const report = id => {
@@ -35,6 +35,7 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
       link('Market dashboard', '/insights?view=market'),
       link('Location dashboard', '/insights?view=location'),
       active && !preview && (manager || gm) && link('Performance ratings', '/insights?view=ratings'),
+      active && !preview && !impersonating && (manager || gm) && link('Manager Performance', '/manager-performance', { disabled: locked }),
       report('sites'), report('team'),
     ]],
     ['Compliance', '/checklists', [
@@ -77,6 +78,7 @@ export function workspaceGroups({ manager, gm, active, preview, maintenance, che
 
 export function currentGroup(path, query) {
   if (path === '/insights') return !query.get('view') || query.get('view') === 'home' ? '' : 'Performance'
+  if (path === '/manager-performance') return 'Performance'
   if (path === '/action-center') return ''
   if (path === '/') return 'Operations'
   if (['/employees', '/weekly-labor-planner'].includes(path)) return 'Workforce'
