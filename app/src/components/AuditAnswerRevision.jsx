@@ -47,12 +47,15 @@ export function AuditAnswerRevisionControl({ row, item, followups = [], onRevise
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [followupValues, setFollowupValues] = useState({})
+  const [correctiveAction, setCorrectiveAction] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [photo, setPhoto] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   const missingFollowup = followups.some(f => f.required !== false && !String(followupValues[f.id]?.value || '').trim())
-  const canSubmit = !disabled && !saving && reason.trim().length > 0 && !missingFollowup
+  const missingDueDate = correctiveAction.trim().length > 0 && !dueDate
+  const canSubmit = !disabled && !saving && reason.trim().length > 0 && !missingFollowup && !missingDueDate
 
   async function submit() {
     if (!canSubmit) return
@@ -79,11 +82,15 @@ export function AuditAnswerRevisionControl({ row, item, followups = [], onRevise
         p_reason: reason.trim(),
         p_followup_answers: followupValues,
         p_photo_object_path: photoPath,
+        p_corrective_action: correctiveAction.trim() || null,
+        p_due_date: correctiveAction.trim() ? dueDate : null,
       }))
       if (rpcErr || !data?.row) throw new Error(rpcErr?.message || 'Revision could not be saved.')
       setOpen(false)
       setReason('')
       setFollowupValues({})
+      setCorrectiveAction('')
+      setDueDate('')
       setPhoto(null)
       onRevised?.(data)
     } catch (err) {
@@ -111,6 +118,19 @@ export function AuditAnswerRevisionControl({ row, item, followups = [], onRevise
           onChange={e => setFollowupValues(prev => ({ ...prev, [f.id]: { value: e.target.value } }))}
           className="mt-1 block w-full rounded border bg-transparent p-2 font-normal" />
       </label>)}
+      <div className="space-y-2 rounded border p-2">
+        <p className="font-semibold">Corrective action (optional — creates an open Action Center task for the GM)</p>
+        <label className="block text-xs font-semibold">Required corrective action
+          <textarea aria-label={`Corrective action ${item.id}`} value={correctiveAction} maxLength={500} rows={2} disabled={saving}
+            onChange={e => setCorrectiveAction(e.target.value)}
+            className="mt-1 block w-full rounded border bg-transparent p-2 font-normal" />
+        </label>
+        <label className="block text-xs font-semibold">Due date{correctiveAction.trim() ? ' (required)' : ''}
+          <input aria-label={`Corrective action due date ${item.id}`} type="date" value={dueDate} disabled={saving}
+            onChange={e => setDueDate(e.target.value)}
+            className="mt-1 block rounded border bg-transparent p-2 font-normal" />
+        </label>
+      </div>
       <div className="space-y-2">
         <p className="font-semibold">Supporting photo (optional)</p>
         <ChecklistCamera itemId={`revise-${item.id}`} disabled={saving} onCapture={blob => setPhoto(blob)} />
