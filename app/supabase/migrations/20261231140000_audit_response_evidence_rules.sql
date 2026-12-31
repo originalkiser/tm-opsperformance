@@ -171,5 +171,44 @@ create trigger require_reviewer_revision_photo
   before insert on checklist_private.answer_revisions
   for each row execute function checklist_private.require_reviewer_revision_photo();
 
+-- Allow the server-side template editor (configuration_private.validate_template) to accept,
+-- validate, save and publish optional response_evidence rules on Monthly Site Assessments
+-- and Quarterly Safety Audits while keeping daily/weekly checklists unchanged.
+do $patch_editor$
+declare
+  fn regprocedure := to_regprocedure('configuration_private.validate_template(text,jsonb,boolean,integer)');
+  def text;
+begin
+  if fn is null then return; end if;
+  def := pg_get_functiondef(fn);
+  if position('response_evidence' in def) > 0 then return; end if;
+
+  def := replace(
+    def,
+    $old$'photo_min_count','na_allowed']$old$,
+    $new$'photo_min_count','na_allowed','response_evidence']$new$
+  );
+  def := replace(
+    def,
+    $old$+case when operational and i ? 'condition' and i->>'type'='text' then 1 else 0 end)$old$,
+    $new$+case when operational and i ? 'condition' and i->>'type'='text' then 1 else 0 end+case when not operational and i ? 'response_evidence' and i->>'type'<>'text' then 1 else 0 end)$new$
+  );
+  def := replace(
+    def,
+    $old$or (i->>'type'='text' and i->'na_allowed'<>'false'::jsonb)$old$,
+    $new$or (i->>'type'='text' and i->'na_allowed'<>'false'::jsonb) then raise exception 'Invalid question text or flags'; end if;
+  if i ? 'response_evidence' then
+    if operational or i->>'type'='text' then raise exception 'Per-response evidence rules apply only to management audit choice questions'; end if;
+    perform checklist_private.validate_response_evidence_map(i->'response_evidence');
+  end if;
+  if false$new$
+  );
+
+  if position('validate_response_evidence_map' in def) = 0 then
+    raise exception 'Review configuration_private.validate_template before adding response_evidence support';
+  end if;
+  execute def;
+end $patch_editor$;
+
 notify pgrst, 'reload schema';
 commit;
