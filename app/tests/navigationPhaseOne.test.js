@@ -46,7 +46,7 @@ test('operational direct links highlight their primary section', () => {
     ['/management-audits/quarterly-safety-audit', 'Compliance'], ['/management-audits/monthly-site-assessment', 'Compliance'],
     ['/import-center/official-dvt', 'Import Center'], ['/daily-pos-import', 'Import Center'],
     ['/import-center/weekly-payroll', 'Import Center'], ['/import-center/monthly-budget', 'Import Center'],
-    ['/reports', 'Reports'], ['/am-entry', 'Leadership'], ['/admin', 'Administration'],
+    ['/manager-performance', 'Performance'], ['/reports', 'Reports'], ['/am-entry', 'Leadership'], ['/admin', 'Administration'],
   ]) {
     const h = navigation({ ...active, role: 'admin' }, pathname)
     const parent = h.find(node => node.props['aria-current'] === 'location')
@@ -68,6 +68,21 @@ test('workspace search respects report permissions, location flags, preview and 
   assert.equal(searchWorkspace(admin, 'official dvt').length, 0)
   assert.equal(searchWorkspace(admin, 'weekly payroll').length, 0)
   assert.equal(searchWorkspace(admin, 'labor planner')[0].path, '/weekly-labor-planner')
+})
+
+test('Manager Performance is a direct Performance destination for active accounts outside preview', () => {
+  const account = { active: true, reports: [] }
+  for (const role of [{ manager: true }, { gm: true }]) {
+    const find = options => searchWorkspace(workspaceGroups({ ...account, ...role, ...options }), 'manager performance')
+    assert.deepEqual(find({}).map(item => [item.group, item.path]), [['Performance', '/manager-performance']])
+    assert.equal(find({ locked: true })[0].disabled, true)
+    for (const options of [{ preview: true }, { impersonating: true }, { active: false }]) {
+      assert.equal(find(options).length, 0)
+    }
+  }
+  const h = navigation({ ...active, role: 'admin' }, '/manager-performance')
+  assert.equal(h.find(node => node.props.to === '/manager-performance').props['aria-current'], 'page')
+  h.unmount()
 })
 
 test('Meeting Space groups the meeting links and schedule, retaining the selected week and lock', () => {

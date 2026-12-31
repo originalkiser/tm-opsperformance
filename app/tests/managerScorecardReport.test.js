@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { locationHelpHarness } from './helpers/locationHelpHarness.js'
 import { readCard, readCards, scorecardRow } from '../src/utils/readManagerScore.js'
 import { MEASURES, score } from '../src/utils/managerScore.js'
 import { isUpdateScreen } from '../src/utils/applicationUpdate.js'
@@ -87,6 +88,26 @@ test('sites without one clear GM account stay listed',()=>{
   assert.equal(scorecardRow(sites[0],{data},month).status,'No GM account')
   assert.equal(scorecardRow(sites[0],{data:{...data,people:[{id:1},{id:2}]}},month).status,'Choose GM account')
   assert.deepEqual(MEASURES.map(m=>m.key),score({}).rows.map(r=>r.key))
+})
+
+test('Manager Performance uses the authorized comparison or the manager’s own scorecard', () => {
+  const ManagerScorecardReport = () => null
+  const ManagerScorecard = () => null
+  const open = (role, flags = {}) => locationHelpHarness('pages/ManagerPerformance', {
+    useDisplayAuth: () => ({ profile: { id: 'me', role, is_active: true }, locations: [sites[0], site('hidden', { exclude_from_reporting: true })], ...flags }),
+    useMemo: fn => fn(), NavBar: () => null, ManagerScorecardReport, ManagerScorecard,
+  })
+  for (const flags of [{}, { impersonating: true }, { managerPreview: true }]) {
+    const h = open('admin', flags)
+    const report = h.find(node => node.type === ManagerScorecardReport)
+    assert.deepEqual(report.props.locations, [sites[0]])
+    assert.equal(report.props.available, !flags.impersonating && !flags.managerPreview)
+    h.unmount()
+  }
+  const store = open('store')
+  assert.equal(store.find(node => node.type === ManagerScorecard).props.title, 'Manager Performance')
+  assert.equal(store.find(node => node.type === ManagerScorecardReport), undefined)
+  store.unmount()
 })
 
 test('Manager Scorecard sits beside Ownership Scorecard for admins only',()=>{

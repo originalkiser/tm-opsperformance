@@ -4,7 +4,7 @@
 
 In a GM 1:1 use **GM assignments → Add action**. For Monday Market Recap or Friday Weekend Push, open **Action items**. Use Arrange sections to restore it if needed. Enter the expected behavior, description or target, owner, priority and due date. Text or screenshots elsewhere in the meeting do not assign a task. Finalizing or publishing activates the assignment for the owner and the leader who finalized it.
 
-In **Reports → Ownership Scorecard → Manager Scorecard**, narrow Comparison view by market or location. Select a site and use **Previous location** or **Next location** to follow the filtered sort order. Return to **All locations** to change filters.
+In **Performance → Manager Performance**, narrow Comparison view by market or location. Select a site and use **Previous location** or **Next location** to follow the filtered sort order. Return to **All locations** to change filters.
 
 Select **Action Center** in the sidebar to see everything waiting on you. Choose **Actions**, **Flags**, **Approvals**, **Messages** or **Meetings** to narrow the page. Actions include open market review follow-ups. Flags include flagged photos, zero wash alerts and sites needing budget targets. An exclamation mark means a source could not load. The bell stays available for a quick look and lists open actions only.
 
@@ -18,7 +18,7 @@ Weekly Administrative and PM deadlines appear in the Sunday–Saturday reporting
 
 ## Site Manager Scorecard
 
-Open **Reports → Ownership Scorecard** and choose **Manager Scorecard**. The table lists every reporting location for the month, with points earned for each measure, the overall score and its status. Use the arrows to change month. Select a column heading to sort, or drag its edge to resize. **Reset Layout** restores the original order and widths. Top and bottom performers appear above the table. Provisional scores are ranked on the points available so far. A dash means data is pending and N/A means the measure does not apply. Hover over a score to see the figures behind it. The manager name comes from that month's Ownership Scorecard when one was entered, otherwise from the GM account.
+Open **Performance → Manager Performance** for the monthly comparison. You can also open **Reports → Ownership Scorecard → Manager Scorecard** where Ownership Tools is enabled. The table lists every reporting location for the month, with points earned for each measure, the overall score and its status. Use the arrows to change month. Select a column heading to sort, or drag its edge to resize. **Reset Layout** restores the original order and widths. Top and bottom performers appear above the table. Provisional scores are ranked on the points available so far. A dash means data is pending and N/A means the measure does not apply. Hover over a score to see the figures behind it. The manager name comes from that month's Ownership Scorecard when one was entered, otherwise from the GM account.
 
 Select a site to open its full scorecard, then choose **All locations** to return. Check the GM account before publishing. Check the assigned account and all source reports before choosing **Finalize scorecard**. Only complete, closed months can be published. Confirm the account and month carefully. Publication is permanent and follows the manager after a transfer.
 
@@ -283,7 +283,7 @@ The tab shows the latest successful import and completed business date. Expand *
 
 ## Leadership Workspace
 
-Expand **Leadership** in the sidebar. Open **Meeting Space** to choose a meeting or its schedule, or select **Budget Targets** for targets and recent edits. Manager Scorecard is under **Reports → Ownership Scorecard**. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
+Expand **Leadership** in the sidebar. Open **Meeting Space** to choose a meeting or its schedule, or select **Budget Targets** for targets and recent edits. Open **Performance → Manager Performance** for manager scorecards. On a phone, open navigation first. Assigned Area Managers and reviewers also see **Area Manager Daily Market Review**. Finish an open meeting before switching sections.
 
 Open **Leadership Workspace**. Choose **Week containing** to review that Sunday–Saturday week. **Meeting Space** groups **Weekly GM 1:1**, **Monday Market Recap**, **Friday Weekend Push** and **Meeting Schedule**. **Accountability** and **Flagged Photos** are available directly under **Leadership**. Open **Flagged Photos** to review outstanding checklist photos by location across all dates and choose **Remove flag** to clear one without deleting evidence. **Back to Budget Targets** returns to Budget Targets and Recent edits.
 

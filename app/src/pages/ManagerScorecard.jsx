@@ -162,7 +162,7 @@ export function Review({site,profile,month,admin,onPublished}) {
   </>
 }
 
-export default function ManagerScorecard() {
+export default function ManagerScorecard({ title } = {}) {
   const {profile,locations,managerPreview,impersonating} = useDisplayAuth()
   const [params,setParams] = useSearchParams()
   const initial = useInitialLocation()
@@ -177,7 +177,7 @@ export default function ManagerScorecard() {
   return <div className="min-h-screen bg-tm-cream dark:bg-tm-dark-bg dark:text-tm-dark-text">
     <NavBar/>
     <main className="max-w-5xl mx-auto p-4 space-y-4">
-      <h1 id="manager-score-title" tabIndex={-1} className="text-2xl font-bold">{admin ? 'Manager Scorecard' : 'My Scorecard'}</h1>
+      <h1 id="manager-score-title" tabIndex={-1} className="text-2xl font-bold">{title || (admin ? 'Manager Scorecard' : 'My Scorecard')}</h1>
       {!allowed ? <p>Sign in with your assigned account to see scores.</p> : <>
         {admin && <div className="flex flex-wrap gap-3">
           <label>Location <select className={control} value={site.id} onChange={e => setParams({site:e.target.value,month})}>
