@@ -46,10 +46,12 @@ export function Assignment({item:a, account, admin, close, refresh, locked, card
     </summary>
     <p>{a.target} · {a.priority} priority</p>
     <p>{a.assigner} assigned to {a.owner} on {new Date(a.assigned).toLocaleDateString()}</p>
-    {!locked && <Link className="underline" onClick={close}
-      to={admin ? sectionPath(a.kind) : '/am-entry/leadership?date='+a.date+'&briefing='+a.entry_id}
-      state={admin ? {openMeeting:{id:a.entry_id,date:a.date,kind:a.kind,account}} : undefined}>
-      {meetingTypes[a.kind]} · {a.date}</Link>}
+    {!locked && (a.kind === 'monthly_site_assessment'
+      ? <Link className="underline" onClick={close} to="/checklists">Monthly Site Assessment · {a.date}</Link>
+      : <Link className="underline" onClick={close}
+          to={admin ? sectionPath(a.kind) : '/am-entry/leadership?date='+a.date+'&briefing='+a.entry_id}
+          state={admin ? {openMeeting:{id:a.entry_id,date:a.date,kind:a.kind,account}} : undefined}>
+          {meetingTypes[a.kind]} · {a.date}</Link>)}
     {a.completed_at && <p>Completed {new Date(a.completed_at).toLocaleString()}</p>}
     <ol>{a.history.map((h,i)=><li key={i} className="my-2 border-l pl-2">
       {new Date(h.at).toLocaleString()} · {h.by} · {h.operation}

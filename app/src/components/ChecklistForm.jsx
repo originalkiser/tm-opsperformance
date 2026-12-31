@@ -1,4 +1,5 @@
 import { AuditApproval } from './AuditApproval'
+import { useAuditAnswerRevisions, AuditAnswerRevisionBadge, AuditAnswerRevisionControl } from './AuditAnswerRevision'
 import { useReviewComments, ReviewNotes, CommentTarget } from './ChecklistComments'
 import ChecklistDailyDue from '../components/ChecklistDailyDue'
 import { FlagChecklistPhoto } from '../leadership/FridayPhotoReview'
@@ -59,6 +60,8 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
   const [expandedItems, setExpandedItems] = useState({})
   const weeklyTiming = capabilities?.weekly_timing || row.weekly_timing
   const managementAudit = ['monthly_site_assessment', 'quarterly_safety_audit'].includes(row.template_key)
+  const answerRevisions = useAuditAnswerRevisions(row, row.template_key === 'monthly_site_assessment' && row.status === 'submitted' && !transport?.guest && !row.preview_only)
+  const revisionByItem = Object.fromEntries((answerRevisions.revisions || []).map(r => [r.item_id, r]))
   const signerLabel = managementAudit ? 'Auditor full name' : 'Checklist completed by:'
   const items = row.template_snapshot.definition
   useEffect(() => {
@@ -397,7 +400,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
           {evidenceGroup(`section:${index}`, evidence.filter(file => file.item_id === sectionPhoto.id), canFlagPhoto)}
         </>}
       </div>}
-      <fieldset disabled={readonly || busy || (correcting && !!item.completion_id)} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
+      <fieldset disabled={readonly || busy || (correcting && (!!item.completion_id || !!revisionByItem[item.id]))} className={`py-2 space-y-2 ${errors[item.id] ? 'border-2 border-red-500 p-3 rounded' : 'border-b'}`}>
         <legend className="pt-2 font-semibold text-sm sm:text-base leading-snug">{item.number ?? index - items.findIndex(previous => previous.section === item.section) + 1}. {item.text}{item.required === false ? ' (optional)' : ''} {item.critical && <span className="text-red-600 dark:text-red-300"> · Critical question</span>}</legend>
         {item.completion_id && <p className="text-sm">{correcting ? 'Repair decisions are locked after submission.' : 'Submit this checklist to confirm the fix or return it to Maintenance with an explanation.'}</p>}
         {row.template_snapshot.open_repairs?.filter(job=>job.items.includes(item.id)).map((job,i)=><p key={i} className="font-semibold text-amber-800 dark:text-amber-300">Maintenance · {job.status} when started</p>)}
@@ -427,6 +430,22 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
         {item !== sectionPhoto && requiredChecklistPhotos(item, answers[item.id]) > 0 && photoControl(item)}
         {errors[item.id] && <p role="alert" className="text-red-600 dark:text-red-300">{errors[item.id]}</p>}
       </fieldset>
+      {revisionByItem[item.id] && <AuditAnswerRevisionBadge revision={revisionByItem[item.id]} timezone={row.template_snapshot.timezone} />}
+      {answerRevisions.canRevise && !previewReadOnly && !correcting && row.status === 'submitted' && answers[item.id]?.value === 'Passed' && !revisionByItem[item.id] &&
+        Array.isArray(item.options) && item.options.includes('Failed') &&
+        <AuditAnswerRevisionControl
+          row={row}
+          item={item}
+          followups={items.filter(f => f.condition?.item_id === item.id && f.condition?.value === 'Failed')}
+          disabled={busy}
+          onRevised={result => {
+            activity.current++
+            setRow(result.row)
+            setAnswers(result.row.answers)
+            setNotice('Response changed from Passed to Failed. Audit score updated and GM notified.')
+            answerRevisions.reload()
+            onSaved?.(result.row)
+          }} />}
       {review && !correcting && <CommentTarget key={row.revision} review={review} item={item.id} label="question" />}
       {item.signature_required && (row.template_key !== 'weekly_pm' || (readonly && row.status === 'submitted' && evidence.some(file => file.kind === 'signature' && file.item_id === item.id))) && signatureControl(item)}
       {item !== sectionPhoto && evidenceGroup(`photo:${item.id}`, evidence.filter(file => file.item_id === item.id && file.kind === 'photo'), canFlagPhoto)}
