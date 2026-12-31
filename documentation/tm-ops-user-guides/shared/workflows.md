@@ -25,6 +25,7 @@
 3. A correction draft leaves the submitted version unchanged. Submitting the correction returns the audit to **Pending approval**. Existing correction deadlines still apply.
 4. A Market Admin can reject a pending audit with a reason. **Rejected** audits do not count. The site can choose **Start new audit** to complete a new one for the same period, or the person who submitted it can correct and resubmit it for at least 7 days. Starting a new audit closes the rejected one to correction. Both options remain after the month or quarter ends.
 5. Audits submitted before approval was introduced keep their original status until a correction is submitted or a Market Admin rejects them. Daily and weekly checklists are unchanged.
+6. On pending or approved **Monthly Site Assessments**, an authorized Area Manager (for assigned locations) or Super Admin can change an individual **Passed** item to **Failed** with a required reason, required failed-question follow-up details, and an optional supporting photo. Existing approval status, original answers, photos, signature and submission history are preserved; the audit score and Manager Scorecard recalculate automatically; the GM is notified; and GM corrections cannot reverse the reviewer-imposed failure.
 
 ## Completed by on daily entries
 
