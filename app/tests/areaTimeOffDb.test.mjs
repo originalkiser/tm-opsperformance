@@ -74,6 +74,21 @@ test('Area Managers schedule their own PTO, which flags daily reviews and never 
   assert.deepEqual(rows.map(r => [r.starts_on, r.ends_on]), [[day(-2), day(-1)]])
   await assert.rejects(call('other', { mode: 'cancel', id: rows[0].id }), /Only a Super Admin/)
   assert.deepEqual(await call('super', { mode: 'cancel', id: rows[0].id }), [])
+  // Only PTO on every weekday excuses a weekly checklist. Split entries count together.
+  const weekOff = async (from, through) => {
+    await db.exec('delete from am_compliance_private.time_off')
+    for (const [a, b] of [].concat(from).map((x, i) => [x, [].concat(through)[i]])) {
+      await db.query(`insert into am_compliance_private.time_off(account_id,starts_on,ends_on,created_by) values($1,$2,$3,$1)`, [other, a, b])
+    }
+    return (await db.query(`select array(select am_compliance_private.period_time_off($1,c,date '2026-12-06') from unnest(array['weekly','monthly']) c) r`, [other])).rows[0].r
+  }
+  assert.deepEqual(await weekOff('2026-12-07', '2026-12-11'), [true, false])
+  assert.deepEqual(await weekOff('2026-12-07', '2026-12-10'), [false, false])
+  assert.deepEqual(await weekOff('2026-12-08', '2026-12-14'), [false, false])
+  assert.deepEqual(await weekOff(['2026-12-07', '2026-12-10'], ['2026-12-09', '2026-12-11']), [true, false])
+  const week = (await read('super', { mode: 'report', cadence: 'weekly', from: '2026-12-06', through: '2026-12-19' })).filter(r => r.name === 'other')
+  assert.deepEqual(week.map(r => [r.first_day, r.time_off]), [['2026-12-13', false], ['2026-12-06', true]])
+
   const { rows: [{ n }] } = await db.query(`select count(*)::int n from am_compliance_private.audit where event like 'time off%'`)
   assert.equal(n, 5)
 })

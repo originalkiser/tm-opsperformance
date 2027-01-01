@@ -1,10 +1,10 @@
 export const actionStatusLabels = { open: 'Open', overdue: 'Overdue', resolved: 'Resolved' }
 export const timingLabels = { on_time: 'On time', late: 'Late', overdue: 'Overdue', pending: 'Pending', upcoming: 'Upcoming', na: 'N/A' }
 
-// Scheduled PTO makes a daily review optional, the same as a weekend.
+// The server sets timeOff for a PTO day, or a week with PTO every weekday.
 export function isRequiredPeriod(cadence, date, timeOff = false) {
-  if (cadence !== 'daily') return true
   if (timeOff === true) return false
+  if (cadence !== 'daily') return true
   // Use the market calendar date regardless of the viewer's time zone.
   const day = new Date(date + 'T00:00:00Z').getUTCDay()
   return day !== 0 && day !== 6

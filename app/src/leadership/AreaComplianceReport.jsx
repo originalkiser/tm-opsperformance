@@ -6,8 +6,8 @@ import { exportCsv, exportXlsx } from '../utils/exportTable'
 import { control, frequencies, readCompliance, statuses, timeLabel, today } from './areaManagerCompliance'
 
 const labels = { signed: 'Submitted on time', late: 'Submitted late', pending: 'Pending', draft: 'Draft overdue', missing: 'Missing', pto: 'PTO · Optional' }
-// PTO days stay visible so a gap in reviews is explained, but never count.
-const onPto = row => row.cadence === 'daily' && row.time_off === true
+// PTO periods stay visible so a gap in reviews is explained, but never count.
+const onPto = row => row.time_off === true
 const itemTiming = (row, question) => onPto(row) && !row.submitted_at ? 'Optional' : timingLabels[responsibilityTiming(row, question)]
 const statusOf = row => onPto(row) && !row.submitted_at ? 'pto' : row.submitted_at ? row.submission_timing === 'late' ? 'late' : 'signed'
   : row.pending ? 'pending' : row.review_id ? 'draft' : 'missing'
@@ -121,6 +121,7 @@ export default function AreaComplianceReport({ directory }) {
         <button className={control} onClick={() => setRefresh(value => value + 1)}>Reload</button>
       </div>
     </details>
+    {cadence === 'weekly' && <p>A week with PTO every Monday through Friday is shown but never counts.</p>}
     {cadence === 'daily' && <p>Daily compliance and exports include Monday through Friday only. Scheduled PTO days are shown but never count, even if a review is signed.</p>}
     <details>
       <summary className="cursor-pointer font-semibold">Report Information</summary>

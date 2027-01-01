@@ -2,7 +2,8 @@ begin;
 set local lock_timeout='5s';
 
 -- Scheduled PTO makes the Daily Market Review optional, exactly like a weekend.
--- It never blocks a review, changes a signed record or affects weekly and monthly work.
+-- A week with PTO every Monday through Friday also makes that weekly checklist optional.
+-- It never blocks a review, changes a signed record or affects monthly work.
 create table am_compliance_private.time_off (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.user_profiles(id),
@@ -22,6 +23,15 @@ create function am_compliance_private.on_time_off(p_account uuid, p_day date) re
 language sql stable set search_path='' as $$
   select exists(select from am_compliance_private.time_off t where t.account_id=p_account
     and t.canceled_at is null and p_day between t.starts_on and t.ends_on)
+$$;
+
+-- Weekly periods start on Sunday. Weekend reviews are never required, so a full
+-- week is every weekday, whether entered as one range or several.
+create function am_compliance_private.period_time_off(p_account uuid, p_cadence text, p_start date) returns boolean
+language sql stable set search_path='' as $$
+  select case p_cadence when 'daily' then am_compliance_private.on_time_off(p_account,p_start)
+    when 'weekly' then (select bool_and(am_compliance_private.on_time_off(p_account,p_start+n)) from generate_series(1,5) n)
+    else false end
 $$;
 
 -- An Area Manager sees their own PTO. A Super Admin sees everyone's.
@@ -107,13 +117,14 @@ create function public.read_area_manager_time_off() returns jsonb
 language sql stable security invoker set search_path='' as $$ select am_compliance_private.time_off_list() $$;
 create function public.write_area_manager_time_off(payload jsonb) returns jsonb
 language sql security invoker set search_path='' as $$ select am_compliance_private.change_time_off(payload) $$;
-revoke all on function am_compliance_private.on_time_off(uuid,date), am_compliance_private.time_off_list(),
-  am_compliance_private.change_time_off(jsonb), public.read_area_manager_time_off(), public.write_area_manager_time_off(jsonb)
+revoke all on function am_compliance_private.on_time_off(uuid,date), am_compliance_private.period_time_off(uuid,text,date),
+  am_compliance_private.time_off_list(), am_compliance_private.change_time_off(jsonb),
+  public.read_area_manager_time_off(), public.write_area_manager_time_off(jsonb)
   from public,anon,authenticated,service_role;
 grant execute on function am_compliance_private.time_off_list(), am_compliance_private.change_time_off(jsonb),
   public.read_area_manager_time_off(), public.write_area_manager_time_off(jsonb) to authenticated;
 
--- Flag daily reviews in the existing scoped responses. No other content changes.
+-- Flag excused periods in the existing scoped responses. No other content changes.
 do $patch$
 declare
   item record;
@@ -121,9 +132,9 @@ declare
 begin
   for item in select * from (values
     ($a$'cadence',selected_cadence,'pending',$a$,
-     $a$'time_off',selected_cadence='daily' and am_compliance_private.on_time_off(o.account_id,o.first_day),'cadence',selected_cadence,'pending',$a$),
+     $a$'time_off',am_compliance_private.period_time_off(o.account_id,selected_cadence,o.first_day),'cadence',selected_cadence,'pending',$a$),
     ($a$'period',selected_period,'today',local_day,$a$,
-     $a$'time_off',selected_cadence='daily' and am_compliance_private.on_time_off(assignment.account_id,selected_period),'period',selected_period,'today',local_day,$a$)
+     $a$'time_off',am_compliance_private.period_time_off(assignment.account_id,selected_cadence,selected_period),'period',selected_period,'today',local_day,$a$)
   ) as patch(needle,replacement) loop
     definition := pg_get_functiondef('am_compliance_private.read(jsonb)'::regprocedure);
     if array_length(string_to_array(definition,item.needle),1) is distinct from 2 then

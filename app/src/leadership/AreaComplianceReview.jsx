@@ -137,7 +137,7 @@ function ReviewForm({ data, assignment, cadence, period, readOnly, onPending, re
   return <section data-update-block={pending || undefined} className="space-y-3">
     {required ? <p className="text-sm">
       Period starting {period} · Due {timeLabel(data.due_at, assignment.timezone)} ({assignment.timezone})
-    </p> : data.time_off ? <p role="status">{assignment.name} has PTO scheduled for {period}. This checklist is optional and does not affect compliance.</p>
+    </p> : data.time_off ? <p role="status">{assignment.name} has PTO scheduled {cadence === 'weekly' ? 'Monday through Friday of the week starting ' : 'for '}{period}. This checklist is optional and does not affect compliance.</p>
       : <p role="status">No daily checklist is required on weekends. Optional entries for {period} do not affect compliance.</p>}
     {!editable && !saved?.submitted_at && <p>This period is read-only.</p>}
     {saved?.submitted_at && <p>

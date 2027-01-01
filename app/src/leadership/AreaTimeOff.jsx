@@ -39,7 +39,7 @@ export default function AreaTimeOff({ directory, access, disabled = false, onSav
   return <details className="rounded border border-slate-300 p-3 dark:border-tm-dark-border" data-update-block={busy || !!from || !!through || undefined}>
     <summary className="cursor-pointer font-bold">Scheduled PTO</summary>
     <div className="space-y-3 pt-2">
-      <p className="text-sm">Daily Market Reviews are optional on PTO days and do not count toward compliance. They stay open if you want to complete one. Weekly and monthly checklists are still required.</p>
+      <p className="text-sm">Daily Market Reviews are optional on PTO days and do not count toward compliance. They stay open if you want to complete one. PTO covering every Monday through Friday of a week also makes that weekly checklist optional. Monthly checklists are still required.</p>
       <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
         event.preventDefault()
         if (valid) change({ mode: 'add', account, from, through }, 'PTO saved.')

@@ -9,12 +9,14 @@ const row = { id: 'a', cadence: 'daily', first_day: '2027-01-04', timezone: 'Ame
 const signed = { ...row, review_id: 'r', submitted_at: '2027-01-05T01:00:00Z', submission_timing: 'late',
   answers: { 1: { status: 'complete', timing_status: 'late', completed_at: '2027-01-05T01:00:00Z' } } }
 
-test('PTO makes only the daily review optional', () => {
+test('PTO flagged by the server makes that period optional', () => {
   assert.equal(isRequiredPeriod('daily', row.first_day), true)
   assert.equal(isRequiredPeriod('daily', row.first_day, false), true)
   assert.equal(isRequiredPeriod('daily', row.first_day, true), false)
-  assert.equal(isRequiredPeriod('weekly', row.first_day, true), true)
-  assert.equal(isRequiredPeriod('monthly', row.first_day, true), true)
+  assert.equal(isRequiredPeriod('weekly', row.first_day, false), true)
+  assert.equal(isRequiredPeriod('weekly', row.first_day, true), false)
+  assert.equal(addScores([{ ...row, cadence: 'weekly', time_off: true }]).expected, 0)
+  assert.equal(reviewProgress({ ...row, cadence: 'weekly', time_off: true }).status, 'pto')
 })
 
 test('missed PTO reviews do not count, and a completed one is shown without affecting scores', () => {

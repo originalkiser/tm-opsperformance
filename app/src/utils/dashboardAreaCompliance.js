@@ -15,7 +15,7 @@ function submissionStatus(row, tasks) {
 // share this so a saved, signed, late or N/A response counts the same in both.
 export function reviewProgress(row) {
   const required = isRequiredPeriod(row.cadence, row.first_day, row.time_off)
-  const optional = row.cadence === 'daily' && row.time_off === true ? 'pto' : 'weekend'
+  const optional = row.time_off === true ? 'pto' : 'weekend'
   if (!required && !row.submitted_at && !row.review_id) {
     return { required, status: optional, completed: 0, expected: 0, tasks: [] }
   }
