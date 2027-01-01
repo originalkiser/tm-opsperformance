@@ -368,7 +368,7 @@ export default function ChecklistForm({ initial, user, locationLabel, locationNa
     {managementAudit && row.audit_approval?.status === 'rejected' && <p role="note" className="rounded border border-red-500 p-3"><strong>Rejected: </strong>{row.audit_approval.reason}<span className="block text-sm">{capabilities?.replaced ? 'A new audit has replaced this one.' : 'Start a new audit from the checklists page, or the person who submitted this one can correct it. A new or corrected audit counts once approved.'}</span></p>}
     {review && <ReviewNotes review={review} focusMessage={focusMessage} />}
     <ChecklistPrintButton row={row} transport={transport} locationLabel={locationLabel} locationName={locationName} disabled={busy || !evidenceReady || unavailable.current} />
-    <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} />
+    <ChecklistDailyDue task={row.template_key} date={row.period_date} zone={row.template_snapshot.timezone} submittedAt={row.submitted_at} openingDue={row.opening_due} />
     <ChecklistWeeklyDue timing={weeklyTiming} timezone={row.template_snapshot.timezone} />
     {weeklyTiming && <p className="text-sm">Initial submissions remain allowed after this deadline; those received late are permanently marked Completed Late. Corrections close at this deadline.</p>}
     {transport && !weeklyTiming && correctionDeadline && !capabilities?.replaced && <p className="text-sm">Corrections close: {checklistTimestamp(correctionDeadline, row.template_snapshot.timezone)}.{row.audit_approval?.status === 'rejected' ? '' : ' The assigned date or week sets this deadline.'}</p>}

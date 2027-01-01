@@ -71,6 +71,11 @@ export async function fetchChecklistCompliance(client, range) {
     mondayOf(day)
     return { location_id, day }
   })
+  const openingDue = (data.opening_due ?? []).map(({ location_id, day, due }) => {
+    if (!ids.has(location_id) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(due)) throw Error('Delayed opening outside report scope.')
+    mondayOf(day)
+    return { location_id, day, due }
+  })
   const keys = Object.values(complianceTemplates).flat().map(template => template.key)
   for (const row of data.submissions) {
     const key = `${row.location_id}:${row.template_key}:${row.period_date}`
@@ -93,7 +98,7 @@ export async function fetchChecklistCompliance(client, range) {
   }
   // Retain only the documented reporting fields, including for export.
   return {
-    generated_at: data.generated_at, weekly_cycle_start: cutover, closures, ...(middayExcused.length ? { middayExcused } : {}),
+    generated_at: data.generated_at, weekly_cycle_start: cutover, closures, ...(middayExcused.length ? { middayExcused } : {}), ...(openingDue.length ? { openingDue } : {}),
     locations: data.locations.map(({ id, site_code, name, market, timezone, local_today }) => ({ id, site_code, name, market, timezone, local_today })),
     submissions: data.submissions.map(({ location_id, template_key, period_date, status, is_pilot, submitted_at, weekly_timing }) => ({
       location_id, template_key, period_date, status, is_pilot,
@@ -102,10 +107,13 @@ export async function fetchChecklistCompliance(client, range) {
   }
 }
 
+export const openingDeadlines = data => new Map((data.openingDue || []).map(row => [row.location_id + ':' + row.day, row.due]))
+
 export function buildComplianceRows(data, cadence, range) {
   const templates = complianceTemplates[cadence]
   const closures = new Set((data.closures || []).map(row => (row.location_id ?? '') + ':' + row.day))
   const middayExcused = new Set((data.middayExcused || []).map(row => row.location_id + ':' + row.day))
+  const openingDue = openingDeadlines(data)
   const statuses = new Map(data.submissions.map(row => [`${row.location_id}:${row.template_key}:${row.period_date}`, row]))
   const cutover = data.weekly_cycle_start
   const periods = []
@@ -135,7 +143,7 @@ export function buildComplianceRows(data, cadence, range) {
       if (cadence === 'daily' && !future && !record?.is_pilot) {
         const status = record?.status || 'missing'
         const submitted = status === 'submitted'
-        const pastDue = afterDailyDeadline(template.key, period, site.timezone, submitted ? record.submitted_at : data.generated_at)
+        const pastDue = afterDailyDeadline(template.key, period, site.timezone, submitted ? record.submitted_at : data.generated_at, openingDue.get(site.id + ':' + period))
         const displayStatus = pastDue ? (submitted ? 'submitted_late' : 'overdue')
           : status === 'missing' && period === site.local_today ? 'pending' : status
         const pending = !submitted && period === site.local_today && !pastDue

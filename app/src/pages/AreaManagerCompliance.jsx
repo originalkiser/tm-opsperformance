@@ -7,6 +7,7 @@ import { control, frequencies, readCompliance } from '../leadership/areaManagerC
 import { areaChecklistSelection } from '../leadership/areaChecklistSelection'
 import AreaComplianceReview from '../leadership/AreaComplianceReview'
 import AreaComplianceReport from '../leadership/AreaComplianceReport'
+import AreaTimeOff from '../leadership/AreaTimeOff'
 import AreaComplianceAdministration from '../leadership/AreaComplianceAdministration'
 
 const title = 'Area Manager Daily Market Review'
@@ -55,7 +56,10 @@ export function AreaManagerCompliance({ access, report = false, administration =
     {directory && (administration
       ? access.reviewer && <AreaComplianceAdministration directory={directory} refresh={() => setReload(value => value + 1)} />
       : report ? <AreaComplianceReport directory={directory} />
-      : <AreaChecklist directory={directory} access={access} pending={pending} onPending={setPending} />)}
+      : <>
+        <AreaTimeOff directory={directory} access={access} disabled={pending} onSaved={() => setReload(value => value + 1)} />
+        <AreaChecklist key={'checklist-' + reload} directory={directory} access={access} pending={pending} onPending={setPending} />
+      </>)}
   </section>
 }
 

@@ -1,8 +1,10 @@
 export const actionStatusLabels = { open: 'Open', overdue: 'Overdue', resolved: 'Resolved' }
 export const timingLabels = { on_time: 'On time', late: 'Late', overdue: 'Overdue', pending: 'Pending', upcoming: 'Upcoming', na: 'N/A' }
 
-export function isRequiredPeriod(cadence, date) {
+// Scheduled PTO makes a daily review optional, the same as a weekend.
+export function isRequiredPeriod(cadence, date, timeOff = false) {
   if (cadence !== 'daily') return true
+  if (timeOff === true) return false
   // Use the market calendar date regardless of the viewer's time zone.
   const day = new Date(date + 'T00:00:00Z').getUTCDay()
   return day !== 0 && day !== 6
@@ -19,7 +21,7 @@ export function responsibilityTiming(row, question) {
 
 export function score(row) {
   const scores = { onTime: 0, late: 0, credited: 0, expected: 0 }
-  if (!isRequiredPeriod(row.cadence, row.first_day)) return scores
+  if (!isRequiredPeriod(row.cadence, row.first_day, row.time_off)) return scores
   for (const question of row.questions) {
     const status = responsibilityTiming(row, question)
     if (['na', 'pending', 'upcoming'].includes(status)) continue

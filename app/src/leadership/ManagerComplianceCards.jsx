@@ -42,7 +42,8 @@ function Items({ title, items }) {
 }
 
 const taskItems = progress => progress.tasks.map(task => ({
-  label: task.label, timestamp: task.completed, status: task.status === 'saved' ? 'Saved' : timingLabels[task.status],
+  label: task.label, timestamp: task.completed, status: task.status === 'saved' ? 'Saved'
+    : progress.status === 'pto' && task.status !== 'na' ? 'Optional' : timingLabels[task.status],
 }))
 // An all-N/A checklist has nothing left to credit, so it is not a missing one.
 const missing = progress => progress && !progress.expected ? (progress.required ? 'All N/A' : 'Optional') : 'No checklist'

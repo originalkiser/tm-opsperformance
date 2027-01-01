@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { dailyDueLabel, delayedOpeningDue } from '../utils/checklistDeadlines.js'
 import { getEffectiveSchedule, scheduleOn } from '../utils/operatingHours.js'
 
 const control = 'block w-full min-h-11 rounded-lg border bg-white p-2 dark:bg-tm-dark-surface'
@@ -119,10 +120,11 @@ export default function HolidayHours({ locations, initialSite }) {
             <h3 className="font-bold">Review {preview.length} {preview.length === 1 ? "location" : "locations"} · local time</h3>
             {preview.map(({ site, normal, open, close, conflict, invalid }) => <p key={site.id} className="py-1 text-sm">
               {site.name} · {normal.open}–{normal.close} → {conflict ? 'Remove existing exception first' : invalid ? 'Enter a shorter valid day'
-                : kind === 'closed' ? 'Closed · daily checklists excused' : open + '–' + close + (close < '15:00' ? ' · Mid-Day excused' : '')}
+                : kind === 'closed' ? 'Closed · daily checklists excused' : open + '–' + close + (close < '15:00' ? ' · Mid-Day excused' : '') +
+                  (late ? ' · Opening Checklist due ' + dailyDueLabel('opening', delayedOpeningDue(open, normal.open)) : '')}
             </p>)}
           </div>}
-          <p className="text-sm">Short days still require Opening and Closing. Mid-Day is excused only for a close before 3 PM. Only time inside operating hours counts toward downtime.</p>
+          <p className="text-sm">Short days still require Opening and Closing. A delayed opening moves the 9:00 AM Opening Checklist deadline by the same amount. Mid-Day is excused only for a close before 3 PM. Only time inside operating hours counts toward downtime.</p>
           <button className={action} disabled={!valid}>Save special hours</button>
         </fieldset>
       </form>
