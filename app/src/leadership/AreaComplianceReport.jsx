@@ -5,8 +5,11 @@ import AreaComplianceHistory from './AreaComplianceHistory'
 import { exportCsv, exportXlsx } from '../utils/exportTable'
 import { control, frequencies, readCompliance, statuses, timeLabel, today } from './areaManagerCompliance'
 
-const labels = { signed: 'Submitted on time', late: 'Submitted late', pending: 'Pending', draft: 'Draft overdue', missing: 'Missing' }
-const statusOf = row => row.submitted_at ? row.submission_timing === 'late' ? 'late' : 'signed'
+const labels = { signed: 'Submitted on time', late: 'Submitted late', pending: 'Pending', draft: 'Draft overdue', missing: 'Missing', pto: 'PTO · Optional' }
+// PTO periods stay visible so a gap in reviews is explained, but never count.
+const onPto = row => row.time_off === true
+const itemTiming = (row, question) => onPto(row) && !row.submitted_at ? 'Optional' : timingLabels[responsibilityTiming(row, question)]
+const statusOf = row => onPto(row) && !row.submitted_at ? 'pto' : row.submitted_at ? row.submission_timing === 'late' ? 'late' : 'signed'
   : row.pending ? 'pending' : row.review_id ? 'draft' : 'missing'
 
 const columns = [
@@ -59,7 +62,7 @@ export default function AreaComplianceReport({ directory }) {
         return (actions.length ? actions : [null]).map(action => [
           row.name, row.market, frequencies[cadence], row.first_day, labels[statusOf(row)], value.credited,
           value.expected, percent(value), onTimePercent(value), row.due_at, row.completed_at, row.submitted_at, question.text,
-          statuses[answer?.status], row.timing?.[question.id]?.due_at, answer?.completed_at, timingLabels[responsibilityTiming(row, question)], action?.details || answer?.details, action?.location, action?.follow_up_on,
+          statuses[answer?.status], row.timing?.[question.id]?.due_at, answer?.completed_at, itemTiming(row, question), action?.details || answer?.details, action?.location, action?.follow_up_on,
           actionStatusLabels[action?.status], action?.resolution, action?.resolved_at,
         ])
       })
@@ -118,7 +121,8 @@ export default function AreaComplianceReport({ directory }) {
         <button className={control} onClick={() => setRefresh(value => value + 1)}>Reload</button>
       </div>
     </details>
-    {cadence === 'daily' && <p>Daily compliance and exports include Monday through Friday only.</p>}
+    {cadence === 'weekly' && <p>A week with PTO every Monday through Friday is shown but never counts.</p>}
+    {cadence === 'daily' && <p>Daily compliance and exports include Monday through Friday only. Scheduled PTO days are shown but never count, even if a review is signed.</p>}
     <details>
       <summary className="cursor-pointer font-semibold">Report Information</summary>
       <p>Signed Complete and documented Action Required responses earn the same review credit. On-time compliance counts only reviews completed before their individual deadline. Late reviews still count toward overall compliance. Signed N/A and responsibilities whose deadlines are still ahead are excluded when applicable. An overdue responsibility without a signed review earns zero. Signature timing is measured separately against the submission deadline.</p>
@@ -160,14 +164,14 @@ export default function AreaComplianceReport({ directory }) {
       }}>
       <summary className="cursor-pointer font-semibold">{periods[0].name || 'Area Manager'} · {periods[0].market} · {percent(summary)} · On time {onTimePercent(summary)}</summary>
       {periods.map(row => <details key={row.id + '/' + row.first_day} className="border-t p-2">
-        <summary className="cursor-pointer">{row.first_day} · {labels[statusOf(row)]}
+        <summary className="cursor-pointer">{row.first_day} · {labels[statusOf(row)]}{onPto(row) && row.submitted_at && ' · PTO'}
           {row.submitted_at && ' · ' + timeLabel(row.submitted_at, row.timezone)} · {percent(score(row))} · On time {onTimePercent(score(row))}</summary>
         <p className="text-sm">Due {timeLabel(row.due_at, row.timezone)} · Completed {timeLabel(row.completed_at, row.timezone)} · Submitted {timeLabel(row.submitted_at, row.timezone)}</p>
         <ul className="divide-y">{row.questions.map(question => {
           const answer = row.answers?.[question.id]
           const actions = row.actions.filter(item => item.question_id === question.id)
           return <li key={question.id} className="py-2">
-            <p>{question.text} <strong>· {statuses[answer?.status] || 'Unanswered'} · {timingLabels[responsibilityTiming(row, question)]}</strong></p>
+            <p>{question.text} <strong>· {statuses[answer?.status] || 'Unanswered'} · {itemTiming(row, question)}</strong></p>
             <p className="text-sm">Review due {timeLabel(row.timing?.[question.id]?.due_at, row.timezone)}
               {answer?.completed_at && ` · Review completed ${timeLabel(answer.completed_at, row.timezone)}`}</p>
             {answer?.details && <p>{answer.details}</p>}

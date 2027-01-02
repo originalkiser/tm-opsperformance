@@ -42,7 +42,8 @@ function Items({ title, items }) {
 }
 
 const taskItems = progress => progress.tasks.map(task => ({
-  label: task.label, timestamp: task.completed, status: task.status === 'saved' ? 'Saved' : timingLabels[task.status],
+  label: task.label, timestamp: task.completed, status: task.status === 'saved' ? 'Saved'
+    : progress.status === 'pto' && task.status !== 'na' ? 'Optional' : timingLabels[task.status],
 }))
 // An all-N/A checklist has nothing left to credit, so it is not a missing one.
 const missing = progress => progress && !progress.expected ? (progress.required ? 'All N/A' : 'Optional') : 'No checklist'
@@ -59,8 +60,8 @@ export function ManagerCard({ card, date, mine, canOpen, verified }) {
       {card.assigned && <Meter label="Daily" done={daily?.completed} total={daily?.expected} status={daily?.status} empty={missing(daily)}
         note={card.day + (card.signed.total ? ' · ' + card.signed.done + '/' + card.signed.total + ' weekday reviews signed this week' : '')} />}
       {daily?.submitted && <p className="text-xs">Submitted {daily.submitted}</p>}
-      <Meter label={weekly.checklist ? 'Weekly' : 'Weekly meetings'} done={weekly.done} total={weekly.total} status={weekly.checklist?.status}
-        note={[...(weekly.checklist ? ['Checklist ' + weekly.checklist.completed + '/' + weekly.checklist.expected] : []),
+      <Meter label={weekly.checklist ? 'Weekly' : 'Weekly meetings'} done={weekly.done} total={weekly.total} status={weekly.checklist?.required ? weekly.checklist.status : undefined}
+        note={[...(weekly.checklist ? [weekly.checklist.required ? 'Checklist ' + weekly.checklist.completed + '/' + weekly.checklist.expected : 'Checklist optional (PTO)'] : []),
           ...weekly.parts.map(part => part.label + ' ' + part.done + '/' + part.total)].join(' · ')} />
       {weekly.checklist?.submitted && <p className="text-xs">Submitted {weekly.checklist.submitted}</p>}
       {card.assigned && <Meter label="Monthly" done={monthly?.completed} total={monthly?.expected} status={monthly?.status}

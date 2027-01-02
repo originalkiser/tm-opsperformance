@@ -24,6 +24,7 @@ async function loadCompliance(range, allowed) {
   return {
     checklist: {
       locations, submissions: checklist.submissions.filter(inScope), middayExcused: checklist.middayExcused?.filter(inScope),
+      openingDue: checklist.openingDue?.filter(inScope),
       weekly_periods: checklist.weekly_periods?.filter(inScope), weekly_cycle_start: checklist.weekly_cycle_start,
     },
     closures: checklist.closures.filter(row => row.location_id === null || inScope(row)),

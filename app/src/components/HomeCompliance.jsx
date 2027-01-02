@@ -11,7 +11,7 @@ import { DashboardSiteCard, DashboardSiteGrid } from './DashboardSiteCards'
 
 export const reviewStatuses = {
   complete: 'Signed', late: 'Signed · Late', draft: 'Draft', pending: 'Pending',
-  overdue: 'Overdue', weekend: 'Optional',
+  overdue: 'Overdue', weekend: 'Optional', pto: 'PTO · Optional',
 }
 
 export function reviewStatusStyle(status) {
@@ -39,7 +39,7 @@ function ReviewCard({ row, mine }) {
       <ul className="divide-y dark:divide-tm-dark-border">
         {row.tasks.map(task => <li key={task.id} className="flex items-start justify-between gap-2 py-2">
           <span className="min-w-0 break-words">{task.label}{task.completed && <span className="block">{task.completed}</span>}</span>
-          <span className="shrink-0 font-semibold">{task.status === 'saved' ? 'Saved' : !row.required && task.status !== 'na' ? (row.status === 'weekend' ? 'Optional' : 'Completed') : timingLabels[task.status]}</span>
+          <span className="shrink-0 font-semibold">{task.status === 'saved' ? 'Saved' : !row.required && task.status !== 'na' ? (row.status === 'complete' ? 'Completed' : 'Optional') : timingLabels[task.status]}</span>
         </li>)}
       </ul>
     </details>}
@@ -66,7 +66,7 @@ export function AreaPanel({ account, rows, reviewer, onRefresh }) {
   if (required.length) parts.push(signed + '/' + required.length + (required.length === 1 ? ' review signed' : ' reviews signed'))
   if (overdue) parts.push(overdue + ' overdue')
   if (optionalSigned) parts.push(optionalSigned + (optionalSigned === 1 ? ' optional review signed' : ' optional reviews signed'))
-  else if (!required.length) parts.push('Weekend reviews are optional')
+  else if (!required.length) parts.push(visible.some(row => row.status === 'pto') ? 'Optional today · PTO' : 'Weekend reviews are optional')
   const summary = !rows ? 'Review status unavailable' : !visible.length ? 'No reviews found' : parts.join(' · ')
   return <CompliancePanel id="dashboard-area-compliance" title="Area Manager Daily Market Review" summary={summary} flagged={overdue > 0}
     storageKey={'tm_section_open_am_compliance:' + account} onRefresh={onRefresh}>
@@ -74,7 +74,7 @@ export function AreaPanel({ account, rows, reviewer, onRefresh }) {
       : !visible.length ? <p role="status">No daily reviews were found for your assignments today.</p>
         : <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Sign by 6:00 PM market local time Monday through Friday. Cards show saved progress. Only signed reviews count toward compliance. Weekends are optional.</p>
+            <p className="max-w-prose text-sm my-2">Today’s review includes yesterday’s entries and checklists. Sign by 6:00 PM market local time Monday through Friday. Cards show saved progress. Only signed reviews count toward compliance. Weekends and scheduled PTO are optional.</p>
             {reviewer && markets.length > 1 && <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">Review market
               <select className="min-h-10 max-w-full rounded border bg-transparent px-2 dark:bg-tm-dark-card"
                 value={market} onChange={event => setChoice(event.target.value)}>

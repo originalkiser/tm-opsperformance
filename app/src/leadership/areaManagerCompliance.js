@@ -28,5 +28,11 @@ async function rpc(name, payload) {
   return data
 }
 
+export async function readTimeOff() {
+  const { data, error } = await supabase.rpc('read_area_manager_time_off')
+  if (error) throw error
+  return data
+}
+export const writeTimeOff = payload => withViewWrite(() => rpc('write_area_manager_time_off', payload))
 export const readCompliance = payload => rpc('read_area_manager_compliance', payload)
 export const writeCompliance = payload => withViewWrite(() => rpc('write_area_manager_compliance', payload))

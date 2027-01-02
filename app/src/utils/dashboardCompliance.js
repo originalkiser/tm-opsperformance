@@ -1,4 +1,5 @@
 import { afterDailyDeadline, dailyDueLabel, siteStamp } from './checklistDeadlines.js'
+import { openingDeadlines } from './checklistCompliance.js'
 import { localChecklistDate, mondayOf, weeklyPeriodStart } from './checklistRules.js'
 
 export const complianceTasks = [
@@ -18,11 +19,13 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
   const submissions = new Map(checklist.submissions.map(row => [`${row.location_id}:${row.template_key}:${row.period_date}`, row]))
   const weeklyPeriods = new Map((checklist.weekly_periods ?? []).map(row => [`${row.location_id}:${row.period_date}`, row.weekly_timing]))
   const middayExcused = new Set((checklist.middayExcused || []).map(row => row.location_id + ':' + row.day))
+  const openingDue = openingDeadlines(checklist)
   const closureDays = new Set(closures.map(row => `${row.location_id ?? ''}:${row.day}`))
   const visible = new Set(checklist.locations.map(site => site.id))
   return locations.map(site => {
     const date = localChecklistDate(site.timezone, now)
     const key = `${site.id}:${date}`
+    const due = openingDue.get(key)
     const monday = mondayOf(date) === date
     const closed = closureDays.has(key) || closureDays.has(':' + date)
     if (!visible.has(site.id)) return { site, date, closed, unavailable: !visible.has(site.id), tasks: [], expected: 0, completed: 0 }
@@ -33,11 +36,11 @@ export function dashboardComplianceRows(locations, { checklist, closures }, now)
       const timing = weekly ? record?.weekly_timing ?? weeklyPeriods.get(`${site.id}:${week}`) : null
       const required = !weekly || monday
       const status = record?.status === 'submitted' ? 'complete'
-        : (weekly ? timing && now >= new Date(timing.due_at) : afterDailyDeadline(task, date, site.timezone, now)) ? 'overdue' : 'pending'
+        : (weekly ? timing && now >= new Date(timing.due_at) : afterDailyDeadline(task, date, site.timezone, now, due)) ? 'overdue' : 'pending'
       const stamp = status === 'complete' && siteStamp(record.submitted_at, site.timezone, date)
       const late = status === 'complete' && (weekly ? timing?.phase === 'completed_late'
-        : afterDailyDeadline(task, date, site.timezone, record.submitted_at))
-      return { task, label, status, required, ...(!weekly && { due: dailyDueLabel(task) }),
+        : afterDailyDeadline(task, date, site.timezone, record.submitted_at, due))
+      return { task, label, status, required, ...(!weekly && { due: dailyDueLabel(task, due) }),
         ...(stamp && { stamp }), ...(late && { late: true }) }
     })
     if (closed) {

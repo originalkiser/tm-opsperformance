@@ -14,9 +14,10 @@ function submissionStatus(row, tasks) {
 // Progress for one checklist period of any frequency. Home and Accountability
 // share this so a saved, signed, late or N/A response counts the same in both.
 export function reviewProgress(row) {
-  const required = isRequiredPeriod(row.cadence, row.first_day)
+  const required = isRequiredPeriod(row.cadence, row.first_day, row.time_off)
+  const optional = row.time_off === true ? 'pto' : 'weekend'
   if (!required && !row.submitted_at && !row.review_id) {
-    return { required, status: 'weekend', completed: 0, expected: 0, tasks: [] }
+    return { required, status: optional, completed: 0, expected: 0, tasks: [] }
   }
   if (!Array.isArray(row.questions) || !row.questions.length || typeof row.pending !== 'boolean') throw new Error(unavailable)
   const tasks = row.questions.map(question => {
@@ -37,7 +38,7 @@ export function reviewProgress(row) {
   const expected = tasks.filter(task => task.status !== 'na').length
   const completed = tasks.filter(task => ['saved', 'on_time', 'late'].includes(task.status)).length
   return { required, ...(row.submitted_at && { submitted: checklistTimestamp(row.submitted_at, row.timezone) }),
-    status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : 'weekend', completed, expected, tasks }
+    status: required ? submissionStatus(row, tasks) : row.submitted_at ? 'complete' : optional, completed, expected, tasks }
 }
 
 // An AM attests on today's checklist to reviews that include yesterday's work.

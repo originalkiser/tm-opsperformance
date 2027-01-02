@@ -130,8 +130,8 @@ export function managerCards(data, compliance, { date, today, now = new Date() }
       signed: { done: weekdays.filter(row => ['complete', 'late'].includes(row.status)).length, total: weekdays.length },
       weekly: {
         checklist: weekly, parts,
-        done: parts.reduce((sum, part) => sum + part.done, weekly?.completed ?? 0),
-        total: parts.reduce((sum, part) => sum + part.total, weekly?.expected ?? 0),
+        done: parts.reduce((sum, part) => sum + part.done, weekly?.required ? weekly.completed : 0),
+        total: parts.reduce((sum, part) => sum + part.total, weekly?.required ? weekly.expected : 0),
       },
       audits: compliance?.audits ? siteAudits.map(audit => auditProgress(audit, compliance.audits, card.sites, date)) : null,
     }
