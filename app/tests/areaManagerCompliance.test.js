@@ -17,6 +17,15 @@ test('submission readiness requires explanations and every corrective action fie
   assert.equal(canSubmit(questions, { ...answers, 2: { status: 'action_required', actions: [action, {}] } }), false)
 })
 
+test('only damage claim questions accept N/A without an explanation', () => {
+  const claims = [{ id: 1, text: 'Review new damage claims and contact the applicable sites promptly.' },
+    { id: 2, text: 'Verify damage claim compliance with established webinar standards.' }]
+  const na = { 1: { status: 'na' }, 2: { status: 'na', details: '' } }
+  assert.equal(canSubmit(claims, na), true)
+  assert.equal(canSubmit(claims, { 1: { status: 'na' } }), false)
+  assert.equal(canSubmit([...claims, { id: 3, text: 'Verify schedule adherence.' }], { ...na, 3: { status: 'na' } }), false)
+})
+
 test('late signed corrective actions earn review credit without on-time credit, and signed N/A is excluded', () => {
   const signed = { questions, answers: {
     ...answers,

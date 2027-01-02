@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ChecklistSignature from '../components/ChecklistSignature'
-import { actionStatusLabels, canSubmit, isRequiredPeriod, timingLabels } from './areaManagerComplianceScoring'
+import { actionStatusLabels, canSubmit, isRequiredPeriod, naNeedsExplanation, timingLabels } from './areaManagerComplianceScoring'
 import AreaComplianceHistory from './AreaComplianceHistory'
 import AreaComplianceEvidence from './AreaComplianceEvidence'
 import { control, periodFor, readCompliance, statuses, timeLabel, writeCompliance } from './areaManagerCompliance'
@@ -168,7 +168,7 @@ function ReviewForm({ data, assignment, cadence, period, readOnly, onPending, re
                 {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
-            {answer.status === 'na' && <label className="flex flex-col gap-1">N/A explanation (required)
+            {answer.status === 'na' && <label className="flex flex-col gap-1">N/A explanation ({naNeedsExplanation(question) ? 'required' : 'optional'})
               <textarea className={control} maxLength={4000} value={answer.details || ''} onChange={event => change(id, 'details', event.target.value)} />
             </label>}
             {answer.status === 'action_required' && <IssueFields answer={answer} sites={data.sites} editable={editable}
