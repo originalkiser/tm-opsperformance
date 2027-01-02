@@ -54,12 +54,13 @@ export function csvRecords(text) {
 }
 
 function sourceDate(value) {
-  // Exports use either M/D/YYYY or YYYY-MM-DD.
+  // Exports use YYYY-MM-DD or M/D/YYYY. Excel shortens years to M/D/YY when it
+  // saves a CSV; those are always 20YY.
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  const match = iso ? [value, iso[2], iso[3], iso[1]] : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
+  const match = iso ? [value, iso[2], iso[3], iso[1]] : /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/.exec(value)
   if (!match) return null
   const [, month, day, year] = match
-  const date = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-')
+  const date = [year.padStart(4, '20'), month.padStart(2, '0'), day.padStart(2, '0')].join('-')
   const parsed = new Date(date + 'T00:00:00Z')
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === date ? date : null
 }
