@@ -28,6 +28,13 @@ test('reads YYYY-MM-DD dates the same as M/D/YYYY', () => {
   assert.throws(() => parseOnlineCancellationCsv([header, iso.replace('2026-12-02', '2026-02-30')].join('\n')), /invalid date/)
 })
 
+test('reads the two-digit years Excel saves as 20YY', () => {
+  const short = row.replace('12/1/2026', '12/1/26').replace('12/2/2026', '12/2/26')
+  assert.deepEqual(parseOnlineCancellationCsv([header, short].join('\n')), parseOnlineCancellationCsv([header, row].join('\n')))
+  for (const date of ['2/30/26', '12/2/6', '12/2/026'])
+    assert.throws(() => parseOnlineCancellationCsv([header, short.replace('12/2/26', date)].join('\n')), /invalid date/)
+})
+
 test('keeps unknown reasons and missing tenure distinguishable from zero', () => {
   const [record] = parseOnlineCancellationCsv(header + '\n2,1520 Example,,12/2/2026,,New reason,')
   assert.equal(record.normalized_reason, null)
