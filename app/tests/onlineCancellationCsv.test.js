@@ -14,6 +14,20 @@ test('preserves quoted comments and ticket identity, and normalizes known aliase
   assert.equal(record.member_comments, 'quote "here",\nnext line')
 })
 
+test('reports every service reason as Service and keeps the original text', () => {
+  for (const reason of ['Service', 'Service Quality', 'Service Staff', 'Service Experience']) {
+    const [record] = parseOnlineCancellationCsv([header, row.replace('Service Experience', reason)].join('\n'))
+    assert.equal(record.normalized_reason, 'Service')
+    assert.equal(record.cancellation_reason, reason)
+  }
+})
+
+test('reads YYYY-MM-DD dates the same as M/D/YYYY', () => {
+  const iso = row.replace('12/1/2026', '2026-12-01').replace('12/2/2026', '2026-12-02')
+  assert.deepEqual(parseOnlineCancellationCsv([header, iso].join('\n')), parseOnlineCancellationCsv([header, row].join('\n')))
+  assert.throws(() => parseOnlineCancellationCsv([header, iso.replace('2026-12-02', '2026-02-30')].join('\n')), /invalid date/)
+})
+
 test('keeps unknown reasons and missing tenure distinguishable from zero', () => {
   const [record] = parseOnlineCancellationCsv(header + '\n2,1520 Example,,12/2/2026,,New reason,')
   assert.equal(record.normalized_reason, null)
