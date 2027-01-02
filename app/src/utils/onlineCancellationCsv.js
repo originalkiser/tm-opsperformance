@@ -3,9 +3,12 @@ const columns = [
   'days_as_member', 'cancellation_reason', 'member_comments',
 ]
 
+// The report groups by the generated normalized_reason column in
+// online_cancellation_requests. Keep this list and that column in step.
 const reasons = new Map([
   ['usage', 'Usage'], ['moved', 'Moved'], ['cost', 'Cost'], ['service', 'Service'],
-  ['service experience', 'Service'], ['other', 'Other'], ['no real reason', 'Other'],
+  ['service experience', 'Service'], ['service quality', 'Service'], ['service staff', 'Service'],
+  ['other', 'Other'], ['no real reason', 'Other'],
 ])
 
 export function csvRecords(text) {
@@ -51,7 +54,9 @@ export function csvRecords(text) {
 }
 
 function sourceDate(value) {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
+  // Exports use either M/D/YYYY or YYYY-MM-DD.
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const match = iso ? [value, iso[2], iso[3], iso[1]] : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
   if (!match) return null
   const [, month, day, year] = match
   const date = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-')

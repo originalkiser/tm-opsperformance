@@ -45,10 +45,18 @@ test('online cancellation detail is scoped at the database and write access is d
       insert into online_cancellation_private.imports(actor,source_sha,start_date,end_date,row_count)
         values ('${id(13)}',repeat('a',64),'2026-12-01','2026-12-01',2);
       insert into online_cancellation_requests(ticket_id,location_id,cancellation_request_date,cancellation_reason,member_comments,import_id)
-        values ('1','${id(1)}','2026-12-01','Service Experience','Fictional A',1),
+        values ('1','${id(1)}','2026-12-01','Service Quality','Fictional A',1),
           ('2','${id(2)}','2026-12-01','A new reason','Fictional B',1);
-      set role anon;
     `)
+    const reasons = () => db.query('select cancellation_reason, normalized_reason from online_cancellation_requests order by ticket_id')
+      .then(({ rows }) => rows.map(row => [row.cancellation_reason, row.normalized_reason]))
+    assert.deepEqual(await reasons(), [['Service Quality', null], ['A new reason', null]])
+    const serviceReasons = await readFile(new URL('../supabase/migrations/20270102120000_online_cancellation_service_reasons.sql', import.meta.url), 'utf8')
+    for (let run = 0; run < 2; run++) {
+      await db.exec(serviceReasons)
+      assert.deepEqual(await reasons(), [['Service Quality', 'Service'], ['A new reason', null]])
+    }
+    await db.exec('set role anon')
     await assert.rejects(db.query('select * from online_cancellation_requests'), { code: '42501' })
     await db.exec('reset role; set role authenticated')
     for (const [actor, expected] of [[11,['1']], [12,['2']], [13,['1','2']], [14,[]], [15,[]], [16,[]], [17,['1']], [18,[]], [19,['1','2']]]) {
