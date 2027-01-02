@@ -11,6 +11,8 @@ import { dailyEntryRows, fetchDailyEntryCompliance } from '../utils/dailyEntryCo
 import useSitePerformanceDvt from '../hooks/useSitePerformanceDvt'
 import { summarizeOfficialPerformance, dvtMetricCoverage } from '../utils/dvtMetricAuthority'
 import { summarizeSitePerformance } from '../utils/sitePerformance'
+import { fetchEmployeeLogs } from '../utils/employeePerformance'
+import { hourlyEntryIssues } from '../utils/hourlyEntryIssues'
 import { control, readCompliance, timeLabel } from './areaManagerCompliance'
 
 const checklistLabels = { opening: 'Opening', midday: 'Mid-Day', closing: 'Closing', weekly: 'Manager Administrative', weekly_pm: 'PM' }
@@ -34,7 +36,8 @@ function Evidence({ source, assignment, sites, cadence, period, localToday }) {
   if (source === 'performance' || source === 'prior_performance') {
     const start = source === 'prior_performance' ? shiftDate(period, -1) : period
     const through = cadence === 'monthly' ? shiftDate(nextMonth(period), -1) : cadence === 'weekly' ? shiftDate(period, 6) : start
-    return <Performance sites={sites} range={{ start, end: through < localToday ? through : localToday }} />
+    return <Performance sites={sites} range={{ start, end: through < localToday ? through : localToday }}
+      hourlyDate={source === 'prior_performance' && cadence === 'daily' ? start : null} />
   }
   if (source === 'entries') return <Entries sites={sites} period={period} />
   return <Checklists source={source} assignment={assignment} sites={sites} cadence={cadence} period={period} />
@@ -131,12 +134,42 @@ export function Checklists({ source, assignment, sites, cadence, period }) {
   </div>
 }
 
-function Performance({ sites, range }) {
+// undefined while loading, null when the entries could not be read.
+function useHourlyEntries(sites, date) {
+  const ids = date ? sites.map(site => site.id).sort().join(',') : ''
+  const key = ids + ':' + date
+  const [state, setState] = useState(null)
+  useEffect(() => {
+    if (!ids) return
+    let active = true
+    fetchEmployeeLogs(supabase, ids.split(','), { start: date, end: date })
+      .then(rows => { if (active) setState({ key, rows }) })
+      .catch(() => { if (active) setState({ key, rows: null }) })
+    return () => { active = false }
+  }, [key])
+  return state?.key === key ? state.rows : undefined
+}
+
+export function HourlyEntryStatus({ rows, site, date }) {
+  if (rows === undefined) return <p className="text-sm">Checking hourly entries…</p>
+  if (rows === null) return <p className="text-sm">Hourly entries could not be checked.</p>
+  const issues = hourlyEntryIssues(rows, site, date)
+  if (!issues) return <p className="text-sm">No hourly entries saved</p>
+  if (!issues.length) return <p className="text-sm">✓ No hourly entry errors found</p>
+  return <details className="my-1 rounded border border-amber-600 bg-amber-50 p-2 text-sm text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100">
+    <summary className="cursor-pointer font-semibold">⚠ {issues.length} hourly entry {issues.length === 1 ? 'error' : 'errors'}</summary>
+    <ul className="mt-1 list-disc space-y-1 pl-5">{issues.map((issue, index) =>
+      <li key={index}><strong>{issue.checkpoint}</strong> · {issue.message}</li>)}</ul>
+  </details>
+}
+
+function Performance({ sites, range, hourlyDate }) {
   const { profile } = useAuth()
   const visibleSites = sites.filter(site => profile?.role === 'admin' || site.id === profile?.location_id)
   const { sources, report, sites: rows } = useSitePerformanceReportData(visibleSites,
     visibleSites.filter(site => site.show_budget_tracking), range, profile?.role === 'admin')
   const authority = useSitePerformanceDvt(visibleSites, range, profile?.id)
+  const hourly = useHourlyEntries(visibleSites, hourlyDate)
   if (!visibleSites.length) return <p>Some market sites require existing Site Performance access.</p>
   if (authority.error) return <p role="alert">The performance reporting source is unavailable.</p>
   if (!rows || !authority.data) return <p role="status">Loading site performance…</p>
@@ -153,6 +186,7 @@ function Performance({ sites, range }) {
         {' · '}Conversion {metrics.conversion == null ? '—' : (100 * metrics.conversion).toFixed(1) + '%'}
         {official ? <p className="text-sm">{dvtMetricCoverage(official.tw)}</p>
           : legacy.coverage.tw.sources.length > 0 && <p className="text-sm">{legacy.coverage.tw.sources.join(', ')}</p>}
+        {hourlyDate && <HourlyEntryStatus rows={hourly} site={visibleSites.find(site => site.id === row.location.id)} date={hourlyDate} />}
         {profile?.role === 'admin'
           ? <Link className="underline" to="/reports" state={{ report: 'sites', locationId: row.location.id, dateRange: range }}>Open Site Performance</Link>
           : <Link className="underline" to="/insights">Open Dashboard</Link>}
