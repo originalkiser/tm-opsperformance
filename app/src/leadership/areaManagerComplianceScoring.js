@@ -44,11 +44,14 @@ export function addScores(rows) {
   }, { expected: 0, credited: 0, onTime: 0, late: 0 })
 }
 
+// Most days have no damage claims. am_compliance_private.write applies the same rule.
+export const naNeedsExplanation = question => !/damage claim/i.test(question.text ?? '')
+
 export function canSubmit(questions, answers) {
-  return questions.every(({ id }) => {
-    const answer = answers[id]
+  return questions.every(question => {
+    const answer = answers[question.id]
     return answer?.status === 'complete' ||
-      (answer?.status === 'na' && !!answer.details?.trim()) ||
+      (answer?.status === 'na' && (!naNeedsExplanation(question) || !!answer.details?.trim())) ||
       (answer?.status === 'action_required' && !!answer.actions?.length &&
         answer.actions.every(action => !!action.details?.trim() && !!action.location_id && !!action.follow_up_on))
   })
